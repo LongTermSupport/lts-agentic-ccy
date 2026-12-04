@@ -1,0 +1,37 @@
+# Scratch space, run logs and private clones: never tracked.
+untracked/
+
+# Go build and coverage output
+/bin/
+/dist/
+*.test
+*.out
+*.cover
+cover/
+
+# Claude Code local settings
+.claude/settings.local.json
+.claude.json
+
+# Claude Code hooks daemon: backups and temporary files
+.claude/*.backup
+.claude/*.bak
+.claude/*.bak*
+*.pre-inject
+
+# Secrets and key material never enter this public repository
+*.secret
+*.secret.*
+*.key
+*.pem
+*.crt
+*.p12
+*.pfx
+.env
+.env.*
+!.env.example
+
+# Editors
+.idea/
+.vscode/
+*.swp
