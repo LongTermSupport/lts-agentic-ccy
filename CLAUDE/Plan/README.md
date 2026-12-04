@@ -10,7 +10,7 @@ folder (e.g. `00001-feature-name/`) with a `PLAN.md` file.
 
 ## Active Plans
 
-_No active plans yet._
+- [00001: ccy extraction](00001-ccy-extraction/PLAN.md) - In Progress: scaffolding done, waits on fedora-desktop Plan 00270 Phase 1 and the kit and teamchat releases
 
 ## Completed Plans
 
@@ -18,6 +18,6 @@ _No completed plans yet._
 
 ## Statistics
 
-- **Total**: 0
-- **Active**: 0
+- **Total**: 1
+- **Active**: 1
 - **Completed**: 0
