@@ -102,7 +102,7 @@ and plugins.
   [lts-agentic-go-kit issue 2](https://github.com/LongTermSupport/lts-agentic-go-kit/issues/2));
   if an actions-qa-ci release reads `docsOnly.exempt`, they become exempt entries in the same
   change.
-  - Built on `ci/go-qa-ci-reusable`, pinned at go-qa-ci `0b9a0f0` (its pull request 30) in every
+  - Built on `ci/go-qa-ci-reusable`, pinned at go-qa-ci `62e7338` (its pull request 31) in every
     `uses:`, `go-qa-ci-ref` and `qa/go.mod`, which also does Task 1.2 (no seed step). A called
     job reports as `<caller job> / <inner job>`, so every required name but `actions-qa-ci`
     changes; `.github/actions-qa-ci.yml` lists the new ones. `main` moves once the owner has set
