@@ -59,10 +59,10 @@ and plugins.
 - **fedora-desktop Plan 00282** (v1 bus removal): independent of this import, which carries no
   v1 code either way. Where 00282 moves something v2 still borrows from v1's files (the Matrix
   client list among them), the import takes 00282's result, not the v1 original.
-- **go-qa-ci**: pull request 24 (arm64 tool pins) and issue 23 (reusable workflows) change this
-  repository's CI (Task 1.2).
-- **actions-qa-ci**: a release that reads `docsOnly.exempt` (its pull request 52) turns the two
-  docsOnlyPush exceptions into exempt entries (Task 1.2).
+- **go-qa-ci**: its arm64 tool pins are merged (pull request 24, `8fcbc37`), so the pin bump
+  (Task 1.2) is ready; its reusable workflows (issue 23) are not, and block Task 1.3.
+- **actions-qa-ci**: a release that reads `docsOnly.exempt` (its pull request 52) would turn the
+  two docsOnlyPush exceptions into exempt entries (Task 1.3); nothing waits on it.
 - **fedora-desktop Plan 00266 C.2** (`lxc@<name>.service`): contained mode's restore order (Task 5.4).
 
 ## Tasks
@@ -74,21 +74,23 @@ and plugins.
   `main` is protected: the six CI jobs required, signed commits, no force-push, no deletion.
   - Acceptance: CI green on `main`; `go -C qa tool go-qa --root .. run --no-fix` passes; the
     daemon passes `hooks-daemon health`.
-- [ ] 🔄 **Task 1.2**: CI follows go-qa-ci. Until go-qa-ci's arm64 tool pins land (its pull
-  request 24), `go-qa (arm64)` runs the whole `go-qa run --ci` on release tools seeded by
-  `ci.yml`, each archive checked against that pull request's `[checksums.linux_arm64]` sha256.
-  It has landed (go-qa-ci `8fcbc37`): `qa/go.mod` and `GO_QA_CI_SHA` move to it and the seed
-  step goes. Both workflows run on every push, documentation included, under two
-  `actionsqaci.docsOnlyPush` exceptions (the owner's decision, lts-agentic-go-kit issue 2); when
-  an actions-qa-ci release reads `docsOnly.exempt`, they become exempt entries. When its
-  reusable workflows land (its issue 23), the go-qa, cross-build, gitleaks and public-safety jobs
-  are replaced by calls to them, pinned by sha, and the required check names in
-  `.github/actions-qa-ci.yml` and the branch protection change in the same commit.
-  - Acceptance: the arm64 job runs every tool from go-qa's own pins with no seed step; every push
-    runs both workflows; after the switch, a run on `ci/<topic>` is green,
-    `actions-qa-ci` reports nothing, and the branch protection requires the new check names
-    (compared with `actions-qa check --online`).
-- [ ] ⬜ **Task 1.3**: The project gates that travel with ccy: a nested `qa` module with a
+- [ ] ⬜ **Task 1.2**: The arm64 pin bump, ready to do. go-qa-ci's arm64 tool pins are merged
+  (its pull request 24, commit `8fcbc37`). Until this task, `go-qa (arm64)` runs the whole
+  `go-qa run --ci` on release tools seeded by `ci.yml`, each archive checked against those
+  `[checksums.linux_arm64]` sha256 pins. The task moves `qa/go.mod`'s go-qa-ci requirement and
+  `GO_QA_CI_SHA` (public-safety.yml) to `8fcbc37` or later together, and deletes the seed step.
+  - Acceptance: the arm64 job installs every tool through `go-qa install-tools` with no seed
+    step, and both workflows are green on `ci/<topic>`.
+- [ ] ⬜ **Task 1.3**: go-qa-ci's reusable workflows, blocked on go-qa-ci issue 23. When they
+  land, the go-qa, cross-build, gitleaks and public-safety jobs are replaced by calls to them,
+  pinned by sha, and the required check names in `.github/actions-qa-ci.yml` and the branch
+  protection change in the same commit. Both workflows run on every push, documentation
+  included, under two `actionsqaci.docsOnlyPush` exceptions (the owner's decision,
+  lts-agentic-go-kit issue 2); if an actions-qa-ci release reads `docsOnly.exempt`, they become
+  exempt entries in the same change.
+  - Acceptance: a run on `ci/<topic>` is green, `actions-qa-ci` reports nothing, and the branch
+    protection requires the new check names (compared with `actions-qa check --online`).
+- [ ] ⬜ **Task 1.4**: The project gates that travel with ccy: a nested `qa` module with a
   driver (`qa/driver`, go-qa-ci's `[analyzers]`) holding the ccy project rules (`ccyversionbase`,
   `lxcattach`, `nokill` and the generic rules sorted in fedora-desktop Plan 00270 Task 1.4 that
   go-qa-ci has not taken), and the bash-limits gate with its ratchet allowlist for the bash

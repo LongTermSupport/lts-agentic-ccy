@@ -10,8 +10,8 @@ name: CI
 #   govulncheck, go mod, build, race tests, the coverage floor, the cross-build stage).
 # - go-qa (arm64): the same run on the arm64 runner. The go-qa-ci commit pinned here holds release
 #   archive pins for linux/amd64 only, so the arm64 archives are seeded first, each verified
-#   against the sha256 go-qa-ci pull request 24 pins for it. Plan 00001 Task 1.2 removes the seed
-#   step once that pull request lands and qa/go.mod is bumped past it.
+#   against the sha256 go-qa-ci pull request 24 pins for it. That pull request is merged
+#   (go-qa-ci 8fcbc37); Plan 00001 Task 1.2 bumps qa/go.mod to it and removes the seed step.
 # - cross build: every package static (CGO_ENABLED=0) for linux/amd64 and linux/arm64.
 # - actions-qa-ci: the workflows themselves.
 #
