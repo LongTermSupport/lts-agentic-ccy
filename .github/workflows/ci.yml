@@ -15,13 +15,21 @@ name: CI
 # - cross build: every package static (CGO_ENABLED=0) for linux/amd64 and linux/arm64.
 # - actions-qa-ci: the workflows themselves.
 #
-# Every push starts a run, because a commit `main` moves to must carry the required checks (the
-# actionsqaci.docsOnlyPush exception in .github/actions-qa-ci.yml). The seconds-long `changes` job
-# runs first; when the change touches only documentation it reports code=false, every other job is
-# skipped by its `if:`, and GitHub counts a skipped job as passed.
+# CI proves the change safe and tests nothing the change did not touch. Every push starts a run,
+# because a commit `main` moves to must carry the required checks (the actionsqaci.docsOnlyPush
+# exception in .github/actions-qa-ci.yml), and the `changes` job decides how much of it runs
+# (mode):
+#   docs    documentation only: every other job is skipped by its `if:`, which counts as passed.
+#   scoped  go-qa runs in diff mode (`run --changed`): lint, vet, build and tests on the changed
+#           packages and the packages that import them; the cross build builds those same
+#           packages; actions-qa-ci is skipped, since no workflow changed.
+#   full    everything: a change to what judges the code (workflows, qa/, go.mod, go.sum, a
+#           golangci configuration), a release tag, a release/** branch (the branch a release
+#           reaches `main` from), a manual run, or a change with no passed commit to measure from.
 on:
   push:
-    branches: ["main", "ci/**"]
+    branches: ["main", "ci/**", "release/**"]
+    tags: ["v*"]
   pull_request:
   workflow_dispatch:
 
@@ -39,18 +47,18 @@ env:
   GOTOOLCHAIN: local
 
 jobs:
-  # Does the change touch anything but documentation? Documentation is what actions-qa-ci's
-  # actionsqaci.docsOnlyPush counts as docs: Markdown anywhere and everything under docs/ (its
-  # default), plus each file the record's docsOnly.paths names (.github/actions-qa-ci.yml).
   # The change is measured from a commit whose code CI has already passed: the push's `before` on
   # `main`, the merge base with `main` on any other branch (its own earlier tip may have failed),
-  # the base of a pull request. With no such commit (a manual run among them), every job runs.
+  # the base of a pull request. Documentation is what actions-qa-ci's actionsqaci.docsOnlyPush
+  # counts as docs: Markdown anywhere and everything under docs/ (its default), plus each file the
+  # record's docsOnly.paths names (.github/actions-qa-ci.yml).
   changes:
     name: changes
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     outputs:
-      code: ${{ steps.classify.outputs.code }}
+      mode: ${{ steps.classify.outputs.mode }}
+      base: ${{ steps.classify.outputs.base }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -62,55 +70,60 @@ jobs:
           EVENT: ${{ github.event_name }}
           BEFORE: ${{ github.event.before }}
           PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD_REF: ${{ github.head_ref }}
         run: |
           set -euo pipefail
           from=""
-          case "${EVENT}" in
-            push)
-              if [[ "${GITHUB_REF}" == refs/heads/main ]]; then
-                from="${BEFORE}"
-              else
-                from="$(git merge-base origin/main "${GITHUB_SHA}")"
-              fi
-              ;;
-            pull_request) from="${PR_BASE}" ;;
+          case "${EVENT}:${GITHUB_REF}" in
+            push:refs/heads/main) from="${BEFORE}" ;;
+            push:refs/heads/*) from="$(git merge-base origin/main "${GITHUB_SHA}")" ;;
+            pull_request:*) from="${PR_BASE}" ;;
           esac
-          code=true
-          if [[ -z "${from}" || "${from}" =~ ^0+$ ]]; then
-            echo "no earlier commit to measure from (${EVENT}): every job runs" >&2
+          mode=full
+          if [[ "${GITHUB_REF}" == refs/tags/* || "${GITHUB_REF}" == refs/heads/release/* || "${PR_HEAD_REF}" == release/* ]]; then
+            echo "a release point (${GITHUB_REF} ${PR_HEAD_REF}): the full suite runs" >&2
+          elif [[ -z "${from}" || "${from}" =~ ^0+$ ]]; then
+            echo "no passed commit to measure from (${EVENT}): the full suite runs" >&2
           elif ! git cat-file -e "${from}^{commit}"; then
-            echo "${from} is not in the clone: every job runs" >&2
+            echo "${from} is not in the clone: the full suite runs" >&2
           else
             git diff --no-renames --name-only -z "${from}" "${GITHUB_SHA}" > "${RUNNER_TEMP}/changed"
             yq '.docsOnly.paths // [] | .[]' .github/actions-qa-ci.yml > "${RUNNER_TEMP}/docs-paths"
             mapfile -d '' -t changed < "${RUNNER_TEMP}/changed"
             mapfile -t docs_paths < "${RUNNER_TEMP}/docs-paths"
-            code=false
+            mode=docs
             for f in "${changed[@]}"; do
-              kind=code
-              case "${f}" in *.md | docs/*) kind=docs ;; esac
+              case "${f}" in
+                *.md | docs/*) kind=docs ;;
+                .github/* | qa/* | go.mod | go.sum | go.work | go.work.sum | .golangci.* | */.golangci.*) kind=judge ;;
+                *) kind=code ;;
+              esac
               for p in "${docs_paths[@]}"; do
                 if [[ "${f}" == "${p}" ]]; then kind=docs; fi
               done
               echo "${kind}: ${f}" >&2
-              if [[ "${kind}" == code ]]; then code=true; fi
+              if [[ "${kind}" == judge ]]; then mode=full; fi
+              if [[ "${kind}" == code && "${mode}" == docs ]]; then mode=scoped; fi
             done
           fi
-          echo "code=${code} (measured from ${from:-nothing})" >&2
-          echo "code=${code}" >> "${GITHUB_OUTPUT}"
+          echo "mode=${mode} (measured from ${from:-nothing})" >&2
+          echo "mode=${mode}" >> "${GITHUB_OUTPUT}"
+          echo "base=${from}" >> "${GITHUB_OUTPUT}"
 
+  # Each job below runs unless the gate said documentation only: a failed gate leaves no output,
+  # so every job runs in full and gives a real verdict instead of a skip that counts as a pass.
+  # In scoped mode go-qa gets an absolute --root: with a relative one its diff mode refuses every
+  # package (https://github.com/LongTermSupport/go-qa-ci/issues/28).
   go-qa-amd64:
     name: go-qa (amd64)
     needs: changes
-    # Runs unless the gate said documentation only: a failed gate leaves no output, so every job
-    # runs and gives a real verdict instead of a skip that counts as a pass.
-    if: ${{ !cancelled() && needs.changes.outputs.code != 'false' }}
+    if: ${{ !cancelled() && needs.changes.outputs.mode != 'docs' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          # The record ratchet compares against the merge base with main, which needs the history.
+          # The record ratchet and diff mode compare against a merge base, which needs the history.
           fetch-depth: 0
           persist-credentials: false
       - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
@@ -124,12 +137,19 @@ jobs:
       - name: Install the tools go-qa pins
         run: go -C qa tool go-qa install-tools --print-path >> "${GITHUB_PATH}"
       - name: go-qa run --ci
-        run: go -C qa tool go-qa --root .. run --ci
+        env:
+          MODE: ${{ needs.changes.outputs.mode }}
+          BASE: ${{ needs.changes.outputs.base }}
+        run: |
+          set -euo pipefail
+          scope=()
+          if [[ "${MODE}" == scoped ]]; then scope=(--changed --base "${BASE}"); fi
+          go -C qa tool go-qa --root "${GITHUB_WORKSPACE}" run --ci "${scope[@]}"
 
   go-qa-arm64:
     name: go-qa (arm64)
     needs: changes
-    if: ${{ !cancelled() && needs.changes.outputs.code != 'false' }}
+    if: ${{ !cancelled() && needs.changes.outputs.mode != 'docs' }}
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 30
     steps:
@@ -176,17 +196,28 @@ jobs:
       - name: Install the Go-built tools go-qa pins
         run: go -C qa tool go-qa install-tools --print-path >> "${GITHUB_PATH}"
       - name: go-qa run --ci
-        run: go -C qa tool go-qa --root .. run --ci
+        env:
+          MODE: ${{ needs.changes.outputs.mode }}
+          BASE: ${{ needs.changes.outputs.base }}
+        run: |
+          set -euo pipefail
+          scope=()
+          if [[ "${MODE}" == scoped ]]; then scope=(--changed --base "${BASE}"); fi
+          go -C qa tool go-qa --root "${GITHUB_WORKSPACE}" run --ci "${scope[@]}"
 
+  # Scoped, go-qa's diff mode picks the packages (the changed ones and their importers) and its
+  # build step compiles them for each target; go-qa itself is built for the runner first, so the
+  # target GOOS/GOARCH reach only the build it starts.
   cross-build:
     name: cross build
     needs: changes
-    if: ${{ !cancelled() && needs.changes.outputs.code != 'false' }}
+    if: ${{ !cancelled() && needs.changes.outputs.mode != 'docs' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          fetch-depth: 0
           persist-credentials: false
       - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
         with:
@@ -194,18 +225,29 @@ jobs:
           cache-dependency-path: qa/go.sum
         env:
           GOTOOLCHAIN: auto
-      - name: Build every package for linux/amd64 and linux/arm64
+      - name: Build for linux/amd64 and linux/arm64
+        env:
+          MODE: ${{ needs.changes.outputs.mode }}
+          BASE: ${{ needs.changes.outputs.base }}
         run: |
           set -euo pipefail
+          if [[ "${MODE}" == scoped ]]; then
+            go -C qa build -o "${RUNNER_TEMP}/go-qa" github.com/LongTermSupport/go-qa-ci/cmd/go-qa
+          fi
           for arch in amd64 arm64; do
-            echo "cross build: linux/${arch}"
-            CGO_ENABLED=0 GOOS=linux GOARCH="${arch}" go build -trimpath -buildvcs=false -o /dev/null ./...
+            echo "cross build: linux/${arch} (${MODE:-full})"
+            if [[ "${MODE}" == scoped ]]; then
+              CGO_ENABLED=0 GOOS=linux GOARCH="${arch}" "${RUNNER_TEMP}/go-qa" --root "${GITHUB_WORKSPACE}" run --ci --changed --base "${BASE}" -t build
+            else
+              CGO_ENABLED=0 GOOS=linux GOARCH="${arch}" go build -trimpath -buildvcs=false -o /dev/null ./...
+            fi
           done
 
+  # Judges the workflows, so it runs only in full mode: any workflow change makes the run full.
   actions-qa-ci:
     name: actions-qa-ci
     needs: changes
-    if: ${{ !cancelled() && needs.changes.outputs.code != 'false' }}
+    if: ${{ !cancelled() && needs.changes.outputs.mode != 'docs' && needs.changes.outputs.mode != 'scoped' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
