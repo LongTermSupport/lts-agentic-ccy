@@ -84,13 +84,21 @@ and plugins.
 - [ ] ⬜ **Task 1.3**: go-qa-ci's reusable workflows, blocked on go-qa-ci issue 23. When they
   land, the go-qa, cross-build, gitleaks and public-safety jobs are replaced by calls to them,
   pinned by sha, and the required check names in `.github/actions-qa-ci.yml` and the branch
-  protection change in the same commit. Both workflows run on every push, documentation
-  included, and CI's `changes` gate picks how much runs: a docs-only change skips every other CI
-  job (counted as passed), a code change runs go-qa's diff mode (the changed packages and their
-  importers), and a change to the workflows, `qa/`, `go.mod` or `go.sum`, a release tag, a
-  `release/**` branch or a manual run gets the full suite. They run under two `actionsqaci.docsOnlyPush` exceptions (the owner's decision,
-  lts-agentic-go-kit issue 2); if an actions-qa-ci release reads `docsOnly.exempt`, they become
-  exempt entries in the same change.
+  protection change in the same commit. Both workflows run on documentation-only pushes too.
+  `public-safety.yml` (gitleaks and the denylist scan) runs in full on every push of any branch
+  or tag and on every pull request, with no path filter. `ci.yml` runs on pushes to `main`,
+  `ci/**` and `release/**`, `v*` tags, pull requests and manual runs, and its `changes` gate
+  picks how much runs: a docs-only change skips every other CI job (counted as passed), a code
+  change runs go-qa's diff mode (the changed packages and their importers), and the full suite
+  runs on a changed file under `.github/` or `qa/`, a root `go.mod`, `go.sum`, `go.work` or
+  `go.work.sum`, or a `.golangci.*` file at any depth; on a tag push (`v*`); on a push to a
+  `release/**` branch or a pull request from a `release/*` branch; and whenever there is no
+  passed commit to measure from (a manual run, a `before` of all zeros, or a commit missing from
+  the clone).
+  They run under two `actionsqaci.docsOnlyPush` exceptions (the owner's decision,
+  [lts-agentic-go-kit issue 2](https://github.com/LongTermSupport/lts-agentic-go-kit/issues/2));
+  if an actions-qa-ci release reads `docsOnly.exempt`, they become exempt entries in the same
+  change.
   - Acceptance: a run on `ci/<topic>` is green, `actions-qa-ci` reports nothing, and the branch
     protection requires the new check names (compared with `actions-qa check --online`).
 - [ ] ⬜ **Task 1.4**: The project gates that travel with ccy: a nested `qa` module with a

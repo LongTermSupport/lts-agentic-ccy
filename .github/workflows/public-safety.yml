@@ -11,11 +11,13 @@ name: Public safety
 # go-qa-ci's scan scripts are taken from the same go-qa-ci commit qa/go.mod pins (GO_QA_CI_SHA
 # below), so one version of the toolchain judges every job. Bump the two together.
 #
-# Every push is scanned, documentation included: a leak in documentation is still a leak (the
-# actionsqaci.docsOnlyPush exception in .github/actions-qa-ci.yml).
+# Every push of any branch or tag is scanned, and every pull request, with no path filter and
+# documentation included: a leak in documentation is still a leak (the actionsqaci.docsOnlyPush
+# exception in .github/actions-qa-ci.yml).
 on:
   push:
-    branches: ["main", "ci/**"]
+    branches: ["**"]
+    tags: ["**"]
   pull_request:
   workflow_dispatch:
 

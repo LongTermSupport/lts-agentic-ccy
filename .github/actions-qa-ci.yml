@@ -27,5 +27,5 @@ exceptions:
   - id: actionsqaci.docsOnlyPush
     path: .github/workflows/public-safety.yml
     hazard: "A push that changes only documentation starts the secret and denylist scans, spending runner time on every docs change"
-    scope: "Only public-safety.yml, which scans what a push publishes: a leak in documentation is still a leak, so it must see docs-only pushes"
+    scope: "Only public-safety.yml, which scans what every push of a branch or tag publishes: a leak in documentation is still a leak, so it must see docs-only pushes"
     decision: https://github.com/LongTermSupport/lts-agentic-go-kit/issues/2
