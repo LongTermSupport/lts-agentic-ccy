@@ -21,8 +21,8 @@ requiredChecks:
 exceptions:
   - id: actionsqaci.docsOnlyPush
     path: .github/workflows/ci.yml
-    hazard: "A push that changes only documentation starts the full CI run, spending runner time on a change no Go gate judges"
-    scope: "Only ci.yml, whose jobs are required checks on main: a commit main moves to must carry them, so a docs-only commit that started no run could never reach main"
+    hazard: "A push that changes only documentation starts a CI run"
+    scope: "Only ci.yml, which runs on every push because main requires its checks on every commit it moves to; on a docs-only push only its seconds-long changes job runs and every other job is skipped by its if:, which GitHub counts as passed"
     decision: https://github.com/LongTermSupport/lts-agentic-go-kit/issues/2
   - id: actionsqaci.docsOnlyPush
     path: .github/workflows/public-safety.yml

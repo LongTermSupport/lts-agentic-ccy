@@ -15,8 +15,10 @@ name: CI
 # - cross build: every package static (CGO_ENABLED=0) for linux/amd64 and linux/arm64.
 # - actions-qa-ci: the workflows themselves.
 #
-# Every push runs, documentation included: a commit `main` moves to must carry the required checks
-# (the actionsqaci.docsOnlyPush exception in .github/actions-qa-ci.yml).
+# Every push starts a run, because a commit `main` moves to must carry the required checks (the
+# actionsqaci.docsOnlyPush exception in .github/actions-qa-ci.yml). The seconds-long `changes` job
+# runs first; when the change touches only documentation it reports code=false, every other job is
+# skipped by its `if:`, and GitHub counts a skipped job as passed.
 on:
   push:
     branches: ["main", "ci/**"]
@@ -37,8 +39,72 @@ env:
   GOTOOLCHAIN: local
 
 jobs:
+  # Does the change touch anything but documentation? Documentation is what actions-qa-ci's
+  # actionsqaci.docsOnlyPush counts as docs: Markdown anywhere and everything under docs/ (its
+  # default), plus each file the record's docsOnly.paths names (.github/actions-qa-ci.yml).
+  # The change is measured from a commit whose code CI has already passed: the push's `before` on
+  # `main`, the merge base with `main` on any other branch (its own earlier tip may have failed),
+  # the base of a pull request. With no such commit (a manual run among them), every job runs.
+  changes:
+    name: changes
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      code: ${{ steps.classify.outputs.code }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Classify the change
+        id: classify
+        env:
+          EVENT: ${{ github.event_name }}
+          BEFORE: ${{ github.event.before }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          set -euo pipefail
+          from=""
+          case "${EVENT}" in
+            push)
+              if [[ "${GITHUB_REF}" == refs/heads/main ]]; then
+                from="${BEFORE}"
+              else
+                from="$(git merge-base origin/main "${GITHUB_SHA}")"
+              fi
+              ;;
+            pull_request) from="${PR_BASE}" ;;
+          esac
+          code=true
+          if [[ -z "${from}" || "${from}" =~ ^0+$ ]]; then
+            echo "no earlier commit to measure from (${EVENT}): every job runs" >&2
+          elif ! git cat-file -e "${from}^{commit}"; then
+            echo "${from} is not in the clone: every job runs" >&2
+          else
+            git diff --no-renames --name-only -z "${from}" "${GITHUB_SHA}" > "${RUNNER_TEMP}/changed"
+            yq '.docsOnly.paths // [] | .[]' .github/actions-qa-ci.yml > "${RUNNER_TEMP}/docs-paths"
+            mapfile -d '' -t changed < "${RUNNER_TEMP}/changed"
+            mapfile -t docs_paths < "${RUNNER_TEMP}/docs-paths"
+            code=false
+            for f in "${changed[@]}"; do
+              kind=code
+              case "${f}" in *.md | docs/*) kind=docs ;; esac
+              for p in "${docs_paths[@]}"; do
+                if [[ "${f}" == "${p}" ]]; then kind=docs; fi
+              done
+              echo "${kind}: ${f}" >&2
+              if [[ "${kind}" == code ]]; then code=true; fi
+            done
+          fi
+          echo "code=${code} (measured from ${from:-nothing})" >&2
+          echo "code=${code}" >> "${GITHUB_OUTPUT}"
+
   go-qa-amd64:
     name: go-qa (amd64)
+    needs: changes
+    # Runs unless the gate said documentation only: a failed gate leaves no output, so every job
+    # runs and gives a real verdict instead of a skip that counts as a pass.
+    if: ${{ !cancelled() && needs.changes.outputs.code != 'false' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
@@ -62,6 +128,8 @@ jobs:
 
   go-qa-arm64:
     name: go-qa (arm64)
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.code != 'false' }}
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 30
     steps:
@@ -112,6 +180,8 @@ jobs:
 
   cross-build:
     name: cross build
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.code != 'false' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
@@ -134,6 +204,8 @@ jobs:
 
   actions-qa-ci:
     name: actions-qa-ci
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.code != 'false' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
