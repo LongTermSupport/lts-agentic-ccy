@@ -85,8 +85,10 @@ and plugins.
   land, the go-qa, cross-build, gitleaks and public-safety jobs are replaced by calls to them,
   pinned by sha, and the required check names in `.github/actions-qa-ci.yml` and the branch
   protection change in the same commit. Both workflows run on every push, documentation
-  included (on a docs-only change CI's `changes` gate skips every other CI job, which counts as
-  passed, so the run takes seconds), under two `actionsqaci.docsOnlyPush` exceptions (the owner's decision,
+  included, and CI's `changes` gate picks how much runs: a docs-only change skips every other CI
+  job (counted as passed), a code change runs go-qa's diff mode (the changed packages and their
+  importers), and a change to the workflows, `qa/`, `go.mod` or `go.sum`, a release tag, a
+  `release/**` branch or a manual run gets the full suite. They run under two `actionsqaci.docsOnlyPush` exceptions (the owner's decision,
   lts-agentic-go-kit issue 2); if an actions-qa-ci release reads `docsOnly.exempt`, they become
   exempt entries in the same change.
   - Acceptance: a run on `ci/<topic>` is green, `actions-qa-ci` reports nothing, and the branch
