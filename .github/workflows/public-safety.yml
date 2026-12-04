@@ -24,12 +24,11 @@ on:
 permissions:
   contents: read
 
-# A newer push cancels the older scan of a branch or a pull request. Every run on main has a group
-# of its own, so it is neither cancelled nor replaced while it waits, and every commit main holds
-# keeps its verdict.
+# Every push is scanned in a group of its own, so a newer push never cancels or replaces it and
+# every commit main holds keeps its verdict; runs of one pull request collapse.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref == 'refs/heads/main' && github.run_id || github.ref }}
-  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
   GOTOOLCHAIN: local

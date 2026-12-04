@@ -86,8 +86,8 @@ and plugins.
   pinned by sha, and the required check names in `.github/actions-qa-ci.yml` and the branch
   protection change in the same commit. Both workflows run on documentation-only pushes too.
   `public-safety.yml` (gitleaks and the denylist scan) runs in full on every push of any branch
-  or tag and on every pull request, with no path filter; a scan on `main` has a concurrency group
-  of its own, so a newer push never cancels or replaces it. `ci.yml` runs on pushes to `main`,
+  or tag and on every pull request, with no path filter; each push is scanned in a concurrency group of
+  its own (only runs of one pull request collapse), so a newer push never cancels or replaces it. `ci.yml` runs on pushes to `main`,
   `ci/**` and `release/**`, `v*` tags, pull requests and manual runs, and its `changes` gate
   picks how much runs: a docs-only change skips every other CI job (counted as passed), a code
   change runs go-qa's diff mode (the changed packages and their importers), and the full suite
