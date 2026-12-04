@@ -1,0 +1,197 @@
+name: CI
+
+# The gate `main` moves on. Work is pushed to ci/<topic>; this workflow runs there, and `main` is
+# fast-forwarded only to a commit whose required checks passed (branch protection names each job
+# below, and .github/actions-qa-ci.yml lists them). A push to `main` and a pull request run it too.
+#
+# - go-qa (amd64): go-qa-ci's go-qa, pinned by the tool directive of qa/go.mod and configured by
+#   qa/go-qa.toml, every tool in CI mode (formatters, detectors, golangci-lint, analyzers,
+#   govulncheck, go mod, build, race tests, the coverage floor, the cross-build stage).
+# - go-qa (arm64): the same on the arm64 runner, less the tools go-qa installs from a release
+#   archive, which go-qa-ci pins for linux/amd64 only until its pull request 24 lands (the plan's
+#   CI task switches this job to the whole run then).
+# - cross build: every package static (CGO_ENABLED=0) for linux/amd64 and linux/arm64.
+# - gitleaks: the secret scan over the tracked tree and every commit of every ref.
+# - public safety: go-qa-ci's denylist scan over the tree and the history, the terms coming from
+#   the PRIVATE_TERMS repository secret at run time. No secret (a fork's pull request has none) is
+#   a failure, never a pass with nothing checked.
+# - actions-qa-ci: the workflows themselves.
+#
+# go-qa-ci's scan scripts are taken from the same go-qa-ci commit qa/go.mod pins (GO_QA_CI_SHA
+# below), so one version of the toolchain judges every job. Bump the two together.
+#
+# A push that changes only documentation starts no run (actionsqaci.docsOnlyPush). Such a commit
+# still needs the required checks before `main` can move to it: run this workflow on its
+# ci/<topic> branch by hand (`gh workflow run ci.yml --ref ci/<topic>`). The Markdown agents read
+# as instructions (CLAUDE.md, .claude/) and the workflows' own tree are kept in. A pull request is
+# never filtered.
+on:
+  push:
+    branches: ["main", "ci/**"]
+    paths:
+      - "**"
+      - "!**.md"
+      - "!docs/**"
+      - "**/CLAUDE.md"
+      - "**/AGENTS.md"
+      - ".claude/**"
+      - ".github/**"
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# A newer push cancels the older run of a ci/<topic> branch or a pull request; a run on `main`
+# always finishes, so every commit `main` holds has a verdict.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+# Every go command runs with the Go setup-go installed (go.mod's toolchain line), never a fetched one.
+env:
+  GOTOOLCHAIN: local
+  GO_QA_CI_SHA: 9e77e13913e62dab768b31fb96ff2d4ba4596205
+
+jobs:
+  go-qa-amd64:
+    name: go-qa (amd64)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The record ratchet compares against the merge base with main, which needs the history.
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version-file: go.mod
+          cache-dependency-path: qa/go.sum
+        env:
+          GOTOOLCHAIN: auto
+      - name: Fetch main for the record ratchet
+        run: git fetch --no-tags origin +refs/heads/main:refs/remotes/origin/main
+      - name: Install the tools go-qa pins
+        run: go -C qa tool go-qa install-tools --print-path >> "${GITHUB_PATH}"
+      - name: go-qa run --ci
+        run: go -C qa tool go-qa --root .. run --ci
+
+  go-qa-arm64:
+    name: go-qa (arm64)
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version-file: go.mod
+          cache-dependency-path: qa/go.sum
+        env:
+          GOTOOLCHAIN: auto
+      - name: Fetch main for the record ratchet
+        run: git fetch --no-tags origin +refs/heads/main:refs/remotes/origin/main
+      # fmt, summary, ast-grep and golangci need a release archive go-qa-ci pins for amd64 only;
+      # the amd64 job runs them. Everything built from Go source runs here.
+      - name: go-qa run --ci (the tools built from Go source)
+        run: >-
+          go -C qa tool go-qa --root .. run --ci
+          -t record -t suppression -t docs -t ci -t analyzers -t deadcode
+          -t vuln -t mod -t build -t test -t coverage -t cross-build
+
+  cross-build:
+    name: cross build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version-file: go.mod
+          cache-dependency-path: qa/go.sum
+        env:
+          GOTOOLCHAIN: auto
+      - name: Build every package for linux/amd64 and linux/arm64
+        run: |
+          set -euo pipefail
+          for arch in amd64 arm64; do
+            echo "cross build: linux/${arch}"
+            CGO_ENABLED=0 GOOS=linux GOARCH="${arch}" go build -trimpath -buildvcs=false -o /dev/null ./...
+          done
+
+  gitleaks:
+    name: gitleaks (tree and history)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version-file: go.mod
+          cache-dependency-path: qa/go.sum
+        env:
+          GOTOOLCHAIN: auto
+      - name: Fetch go-qa-ci's scan scripts at the pinned commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: LongTermSupport/go-qa-ci
+          ref: ${{ env.GO_QA_CI_SHA }}
+          path: untracked/go-qa-ci
+          persist-credentials: false
+      - name: Install gitleaks (version and sha256 from go-qa's tools.lock)
+        run: go -C qa tool go-qa install-tools --print-path gitleaks >> "${GITHUB_PATH}"
+      - run: untracked/go-qa-ci/scripts/secret-scan.sh --history
+      - run: untracked/go-qa-ci/scripts/secret-scan.sh --tree
+
+  public-safety:
+    name: public safety (denylist)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Fetch go-qa-ci's scan scripts at the pinned commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: LongTermSupport/go-qa-ci
+          ref: ${{ env.GO_QA_CI_SHA }}
+          path: untracked/go-qa-ci
+          persist-credentials: false
+      - name: Write the denylist outside the checkout
+        env:
+          PRIVATE_TERMS: ${{ secrets.PRIVATE_TERMS }}
+        run: |
+          set -euo pipefail
+          if [ -z "${PRIVATE_TERMS}" ]; then
+            echo "::error::the PRIVATE_TERMS repository secret is not available to this run, so the denylist scan cannot run"
+            exit 1
+          fi
+          umask 077
+          path="${RUNNER_TEMP}/public-safety-denylist"
+          printf '%s\n' "${PRIVATE_TERMS}" > "${path}"
+          echo "GQACI_DENYLIST=${path}" >> "${GITHUB_ENV}"
+      - name: Scan the tracked tree
+        run: untracked/go-qa-ci/scripts/public-safety-scan.sh --tree
+      - name: Scan every ref, commit, identity and tag message
+        run: untracked/go-qa-ci/scripts/public-safety-scan.sh --history
+
+  actions-qa-ci:
+    name: actions-qa-ci
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Judge the workflows
+        uses: LongTermSupport/actions-qa-ci@ad81f5c1a62b26b8dbffd51a2180df7ba3c0120b # v0.2.0
