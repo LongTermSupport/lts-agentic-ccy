@@ -1,0 +1,3 @@
+# The project record (go-qa-ci docs/record.md): one entry per exception to a defence, each naming
+# the hazard accepted and its scope. It holds none: nothing in this repository is excepted. An entry
+# needs a [ratchet] table signed by a decider (qa/go-qa.toml [record] deciders).

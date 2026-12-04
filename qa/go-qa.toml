@@ -1,0 +1,50 @@
+# go-qa-ci over this repository (go-qa-ci README). go-qa is pinned by the tool directive of qa/go.mod
+# (its version there, its content in qa/go.sum) and runs from that module:
+#
+#     go -C qa tool go-qa --root .. run --no-fix
+#
+# The root is the repository; the module under test is the root module. qa/ is a nested module that
+# only pins the tools, so their dependencies stay out of the module other repositories import. The
+# project's own analyzers join it here (modules, [analyzers]) when the first rule lands.
+
+[tools]
+# The project record (qa/record.toml) holds every exception to a defence. It is empty: nothing is
+# excepted. The suppression detector fails any in-code directive the record does not cover, and
+# every path or text exclusion rule in a golangci configuration.
+record = true
+suppression = true
+
+[record]
+path = "qa/record.toml"
+deciders = ["repository-owner"]
+max_total = 30
+history_base = "origin/main"
+
+# A model the record does not map is rejected, so a model that writes an entry is listed here.
+[record.trust.models]
+claude-opus = "medium"
+claude-sonnet = "low"
+
+[record.trust.medium]
+max_review_days = 30
+
+# The floor fedora-desktop's Go gate holds today. Raise it as coverage rises; never lower it to let
+# a change in.
+[coverage]
+fail_under_statements = 90
+
+# Every package built static for both architectures the seats run on. The built-in build tool
+# judges the host's own architecture alone.
+[[stage]]
+name = "cross-build"
+phase = "detectors"
+when = "full"
+says = "every package built with CGO_ENABLED=0 for linux/amd64 and linux/arm64"
+fix = "Make the package build for the architecture named above the failure"
+command = ["bash", "-c", '''
+set -euo pipefail
+for arch in amd64 arm64; do
+  echo "cross build: linux/$arch" >&2
+  CGO_ENABLED=0 GOOS=linux GOARCH="$arch" go build -trimpath -buildvcs=false -o /dev/null ./...
+done
+''']
