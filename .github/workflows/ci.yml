@@ -2,36 +2,35 @@ name: CI
 
 # The gate `main` moves on, with .github/workflows/public-safety.yml. Work is pushed to
 # ci/<topic>; both workflows run there, and `main` is fast-forwarded only to a commit whose
-# required checks passed (branch protection names each job, and .github/actions-qa-ci.yml lists
-# them). A push to `main` and a pull request run them too.
+# required checks passed (branch protection names each, and .github/actions-qa-ci.yml lists
+# them). A push to `main` and a pull request run them too. go-qa and cross-build are go-qa-ci's
+# reusable workflows, pinned to one go-qa-ci commit, the same one in every `uses:`, in
+# public-safety.yml and in the tool directive of qa/go.mod (go-qa-ci docs/consumer-starter.md). A
+# called job reports its checks as `<caller job> / <inner job>`:
 #
-# - go-qa (amd64): go-qa-ci's go-qa, pinned by the tool directive of qa/go.mod and configured by
-#   qa/go-qa.toml, every tool in CI mode (formatters, detectors, golangci-lint, analyzers,
-#   govulncheck, go mod, build, race tests, the coverage floor, the cross-build stage).
-# - go-qa (arm64): the same run on the arm64 runner. The go-qa-ci commit pinned here holds release
-#   archive pins for linux/amd64 only, so the arm64 archives are seeded first, each verified
-#   against the sha256 go-qa-ci pull request 24 pins for it. That pull request is merged
-#   (go-qa-ci 8fcbc37); Plan 00001 Task 1.2 bumps qa/go.mod to it and removes the seed step.
-# - cross build: every package static (CGO_ENABLED=0) for linux/amd64 and linux/arm64.
-# - actions-qa-ci: the workflows themselves.
+# - go-qa / Scope, go-qa / go-qa (ubuntu-24.04), go-qa / go-qa (ubuntu-24.04-arm): go-qa-ci's
+#   go-qa, configured by qa/go-qa.toml, on amd64 and arm64 (formatters, detectors, golangci-lint,
+#   analyzers, govulncheck, go mod, build, race tests, the coverage floor, the cross-build stage).
+#   The tool directive is in qa/go.mod, so go-qa runs from qa/ with the root as --root.
+# - cross-build / Scope, cross-build / Cross build: every package static (CGO_ENABLED=0) for
+#   linux/amd64 and linux/arm64.
+# - actions-qa-ci: the workflows themselves, on every push.
 #
 # CI proves the change safe and tests nothing the change did not touch. Every push starts a run,
 # because a commit `main` moves to must carry the required checks (the actionsqaci.docsOnlyPush
-# exception in .github/actions-qa-ci.yml), and the `changes` job decides how much of it runs
-# (mode):
-#   docs    documentation only: every other job is skipped by its `if:`, which counts as passed.
-#   scoped  go-qa runs in diff mode (`run --changed`): lint, vet, build and tests on the changed
-#           packages and the packages that import them; the cross build builds those same
-#           packages; actions-qa-ci is skipped, since no workflow changed.
-#   full    everything: a change to what judges the code (workflows, qa/, go.mod, go.sum, a
-#           golangci configuration), a release tag, a release/** branch (the branch a release
-#           reaches `main` from), a manual run, or a change with no passed commit to measure from.
+# exception in .github/actions-qa-ci.yml), and each reusable workflow's Scope job decides how much
+# runs: a docs-only change runs go-qa's repo-wide defences only (seconds) and skips the cross
+# build's steps; a code change runs go-qa's diff mode (the changed packages and their importers);
+# the full suite runs on a change to a workflow, qa/, go.mod, go.sum or a golangci configuration, a
+# release tag, a release/** branch, a manual run and the weekly schedule.
 on:
   push:
-    branches: ["main", "ci/**", "release/**"]
-    tags: ["v*"]
+    branches: ["**"]
+    tags: ["v[0-9]+.[0-9]+.[0-9]+"]
   pull_request:
   workflow_dispatch:
+  schedule:
+    - cron: "17 4 * * 1"
 
 permissions:
   contents: read
@@ -42,212 +41,25 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || github.run_id }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
-# Every go command runs with the Go setup-go installed (go.mod's toolchain line), never a fetched one.
-env:
-  GOTOOLCHAIN: local
-
 jobs:
-  # The change is measured from a commit whose code CI has already passed: the push's `before` on
-  # `main`, the merge base with `main` on any other branch (its own earlier tip may have failed),
-  # the base of a pull request. Documentation is what actions-qa-ci's actionsqaci.docsOnlyPush
-  # counts as docs: Markdown anywhere and everything under docs/ (its default), plus each file the
-  # record's docsOnly.paths names (.github/actions-qa-ci.yml).
-  changes:
-    name: changes
-    runs-on: ubuntu-24.04
-    timeout-minutes: 5
-    outputs:
-      mode: ${{ steps.classify.outputs.mode }}
-      base: ${{ steps.classify.outputs.base }}
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 0
-          persist-credentials: false
-      - name: Classify the change
-        id: classify
-        env:
-          EVENT: ${{ github.event_name }}
-          BEFORE: ${{ github.event.before }}
-          PR_BASE: ${{ github.event.pull_request.base.sha }}
-          PR_HEAD_REF: ${{ github.head_ref }}
-        run: |
-          set -euo pipefail
-          from=""
-          case "${EVENT}:${GITHUB_REF}" in
-            push:refs/heads/main) from="${BEFORE}" ;;
-            push:refs/heads/*) from="$(git merge-base origin/main "${GITHUB_SHA}")" ;;
-            pull_request:*) from="${PR_BASE}" ;;
-          esac
-          mode=full
-          if [[ "${GITHUB_REF}" == refs/tags/* || "${GITHUB_REF}" == refs/heads/release/* || "${PR_HEAD_REF}" == release/* ]]; then
-            echo "a release point (${GITHUB_REF} ${PR_HEAD_REF}): the full suite runs" >&2
-          elif [[ -z "${from}" || "${from}" =~ ^0+$ ]]; then
-            echo "no passed commit to measure from (${EVENT}): the full suite runs" >&2
-          elif ! git cat-file -e "${from}^{commit}"; then
-            echo "${from} is not in the clone: the full suite runs" >&2
-          else
-            git diff --no-renames --name-only -z "${from}" "${GITHUB_SHA}" > "${RUNNER_TEMP}/changed"
-            yq '.docsOnly.paths // [] | .[]' .github/actions-qa-ci.yml > "${RUNNER_TEMP}/docs-paths"
-            mapfile -d '' -t changed < "${RUNNER_TEMP}/changed"
-            mapfile -t docs_paths < "${RUNNER_TEMP}/docs-paths"
-            mode=docs
-            for f in "${changed[@]}"; do
-              case "${f}" in
-                *.md | docs/*) kind=docs ;;
-                .github/* | qa/* | go.mod | go.sum | go.work | go.work.sum | .golangci.* | */.golangci.*) kind=judge ;;
-                *) kind=code ;;
-              esac
-              for p in "${docs_paths[@]}"; do
-                if [[ "${f}" == "${p}" ]]; then kind=docs; fi
-              done
-              echo "${kind}: ${f}" >&2
-              if [[ "${kind}" == judge ]]; then mode=full; fi
-              if [[ "${kind}" == code && "${mode}" == docs ]]; then mode=scoped; fi
-            done
-          fi
-          echo "mode=${mode} (measured from ${from:-nothing})" >&2
-          echo "mode=${mode}" >> "${GITHUB_OUTPUT}"
-          echo "base=${from}" >> "${GITHUB_OUTPUT}"
+  go-qa:
+    uses: LongTermSupport/go-qa-ci/.github/workflows/reusable-go-qa.yml@0b9a0f07b6269d75b4980177d338620049b82cb6
+    with:
+      module-dir: qa
+      command: go tool go-qa --root .. run
+      go-version-file: go.mod
+      # The root module has no dependency yet, so no go.sum; qa/go.sum keys the cache.
+      cache-dependency-path: qa/go.sum
 
-  # Each job below runs unless the gate said documentation only: a failed gate leaves no output,
-  # so every job runs in full and gives a real verdict instead of a skip that counts as a pass.
-  # In scoped mode go-qa gets an absolute --root: with a relative one its diff mode refuses every
-  # package (https://github.com/LongTermSupport/go-qa-ci/issues/28).
-  go-qa-amd64:
-    name: go-qa (amd64)
-    needs: changes
-    if: ${{ !cancelled() && needs.changes.outputs.mode != 'docs' }}
-    runs-on: ubuntu-24.04
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          # The record ratchet and diff mode compare against a merge base, which needs the history.
-          fetch-depth: 0
-          persist-credentials: false
-      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
-        with:
-          go-version-file: go.mod
-          cache-dependency-path: qa/go.sum
-        env:
-          GOTOOLCHAIN: auto
-      - name: Fetch main for the record ratchet
-        run: git fetch --no-tags origin +refs/heads/main:refs/remotes/origin/main
-      - name: Install the tools go-qa pins
-        run: go -C qa tool go-qa install-tools --print-path >> "${GITHUB_PATH}"
-      - name: go-qa run --ci
-        env:
-          MODE: ${{ needs.changes.outputs.mode }}
-          BASE: ${{ needs.changes.outputs.base }}
-        run: |
-          set -euo pipefail
-          scope=()
-          if [[ "${MODE}" == scoped ]]; then scope=(--changed --base "${BASE}"); fi
-          go -C qa tool go-qa --root "${GITHUB_WORKSPACE}" run --ci "${scope[@]}"
-
-  go-qa-arm64:
-    name: go-qa (arm64)
-    needs: changes
-    if: ${{ !cancelled() && needs.changes.outputs.mode != 'docs' }}
-    runs-on: ubuntu-24.04-arm
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 0
-          persist-credentials: false
-      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
-        with:
-          go-version-file: go.mod
-          cache-dependency-path: qa/go.sum
-        env:
-          GOTOOLCHAIN: auto
-      - name: Fetch main for the record ratchet
-        run: git fetch --no-tags origin +refs/heads/main:refs/remotes/origin/main
-      # Each archive is checked against go-qa-ci pull request 24's [checksums.linux_arm64] pin
-      # before it is unpacked, and its binary lands where go-qa resolves the pinned copy:
-      # <tools dir>/<name>/<version>/<name>, the versions being those of the go-qa qa/go.mod pins.
-      - name: Seed the arm64 release tools (sha256 from go-qa-ci pull request 24)
-        run: |
-          set -euo pipefail
-          t="${RUNNER_TEMP}/go-qa-tools"
-          a="${RUNNER_TEMP}/archives"
-          echo "GOQA_TOOLS_DIR=${t}" >> "${GITHUB_ENV}"
-          mkdir -p "${a}" "${t}/golangci-lint/2.14.0" "${t}/ast-grep/0.50.0" "${t}/gitleaks/8.30.1" "${t}/actionlint/1.7.12"
-
-          curl -fsSL -o "${a}/golangci-lint.tar.gz" https://github.com/golangci/golangci-lint/releases/download/v2.14.0/golangci-lint-2.14.0-linux-arm64.tar.gz
-          echo "ee7ec5f3453d15ddf106fae5a4d6c71737712348a979d1fe9cd52ec7ea299bae  ${a}/golangci-lint.tar.gz" | sha256sum -c -
-          tar -xzOf "${a}/golangci-lint.tar.gz" golangci-lint-2.14.0-linux-arm64/golangci-lint > "${t}/golangci-lint/2.14.0/golangci-lint"
-
-          curl -fsSL -o "${a}/ast-grep.zip" https://github.com/ast-grep/ast-grep/releases/download/0.50.0/app-aarch64-unknown-linux-gnu.zip
-          echo "3a4ad22dd1dca7a4900a173de65885578617af57fa13dd93b8d345d6b352770e  ${a}/ast-grep.zip" | sha256sum -c -
-          unzip -p "${a}/ast-grep.zip" ast-grep > "${t}/ast-grep/0.50.0/ast-grep"
-
-          curl -fsSL -o "${a}/gitleaks.tar.gz" https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_arm64.tar.gz
-          echo "e4a487ee7ccd7d3a7f7ec08657610aa3606637dab924210b3aee62570fb4b080  ${a}/gitleaks.tar.gz" | sha256sum -c -
-          tar -xzOf "${a}/gitleaks.tar.gz" gitleaks > "${t}/gitleaks/8.30.1/gitleaks"
-
-          curl -fsSL -o "${a}/actionlint.tar.gz" https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_linux_arm64.tar.gz
-          echo "325e971b6ba9bfa504672e29be93c24981eeb1c07576d730e9f7c8805afff0c6  ${a}/actionlint.tar.gz" | sha256sum -c -
-          tar -xzOf "${a}/actionlint.tar.gz" actionlint > "${t}/actionlint/1.7.12/actionlint"
-
-          chmod 0755 "${t}/golangci-lint/2.14.0/golangci-lint" "${t}/ast-grep/0.50.0/ast-grep" "${t}/gitleaks/8.30.1/gitleaks" "${t}/actionlint/1.7.12/actionlint"
-      - name: Install the Go-built tools go-qa pins
-        run: go -C qa tool go-qa install-tools --print-path >> "${GITHUB_PATH}"
-      - name: go-qa run --ci
-        env:
-          MODE: ${{ needs.changes.outputs.mode }}
-          BASE: ${{ needs.changes.outputs.base }}
-        run: |
-          set -euo pipefail
-          scope=()
-          if [[ "${MODE}" == scoped ]]; then scope=(--changed --base "${BASE}"); fi
-          go -C qa tool go-qa --root "${GITHUB_WORKSPACE}" run --ci "${scope[@]}"
-
-  # Scoped, go-qa's diff mode picks the packages (the changed ones and their importers) and its
-  # build step compiles them for each target; go-qa itself is built for the runner first, so the
-  # target GOOS/GOARCH reach only the build it starts.
   cross-build:
-    name: cross build
-    needs: changes
-    if: ${{ !cancelled() && needs.changes.outputs.mode != 'docs' }}
-    runs-on: ubuntu-24.04
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 0
-          persist-credentials: false
-      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
-        with:
-          go-version-file: go.mod
-          cache-dependency-path: qa/go.sum
-        env:
-          GOTOOLCHAIN: auto
-      - name: Build for linux/amd64 and linux/arm64
-        env:
-          MODE: ${{ needs.changes.outputs.mode }}
-          BASE: ${{ needs.changes.outputs.base }}
-        run: |
-          set -euo pipefail
-          if [[ "${MODE}" == scoped ]]; then
-            go -C qa build -o "${RUNNER_TEMP}/go-qa" github.com/LongTermSupport/go-qa-ci/cmd/go-qa
-          fi
-          for arch in amd64 arm64; do
-            echo "cross build: linux/${arch} (${MODE:-full})"
-            if [[ "${MODE}" == scoped ]]; then
-              CGO_ENABLED=0 GOOS=linux GOARCH="${arch}" "${RUNNER_TEMP}/go-qa" --root "${GITHUB_WORKSPACE}" run --ci --changed --base "${BASE}" -t build
-            else
-              CGO_ENABLED=0 GOOS=linux GOARCH="${arch}" go build -trimpath -buildvcs=false -o /dev/null ./...
-            fi
-          done
+    uses: LongTermSupport/go-qa-ci/.github/workflows/reusable-cross-build.yml@0b9a0f07b6269d75b4980177d338620049b82cb6
+    with:
+      commands: ./...
+      tool-dir: qa
+      cache-dependency-path: qa/go.sum
 
-  # Judges the workflows, so it runs only in full mode: any workflow change makes the run full.
   actions-qa-ci:
     name: actions-qa-ci
-    needs: changes
-    if: ${{ !cancelled() && needs.changes.outputs.mode != 'docs' && needs.changes.outputs.mode != 'scoped' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:

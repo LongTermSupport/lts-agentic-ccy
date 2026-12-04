@@ -74,14 +74,14 @@ and plugins.
   `main` is protected: the six CI jobs required, signed commits, no force-push, no deletion.
   - Acceptance: CI green on `main`; `go -C qa tool go-qa --root .. run --no-fix` passes; the
     daemon passes `hooks-daemon health`.
-- [ ] ⬜ **Task 1.2**: The arm64 pin bump, ready to do. go-qa-ci's arm64 tool pins are merged
+- [ ] 🔄 **Task 1.2**: The arm64 pin bump, on `ci/go-qa-ci-reusable` with Task 1.3. go-qa-ci's arm64 tool pins are merged
   (its pull request 24, commit `8fcbc37`). Until this task, `go-qa (arm64)` runs the whole
   `go-qa run --ci` on release tools seeded by `ci.yml`, each archive checked against those
   `[checksums.linux_arm64]` sha256 pins. The task moves `qa/go.mod`'s go-qa-ci requirement and
   `GO_QA_CI_SHA` (public-safety.yml) to `8fcbc37` or later together, and deletes the seed step.
   - Acceptance: the arm64 job installs every tool through `go-qa install-tools` with no seed
     step, and both workflows are green on `ci/<topic>`.
-- [ ] ⬜ **Task 1.3**: go-qa-ci's reusable workflows, blocked on go-qa-ci issue 23. When they
+- [ ] 🔄 **Task 1.3**: go-qa-ci's reusable workflows (go-qa-ci issue 23). When they
   land, the go-qa, cross-build, gitleaks and public-safety jobs are replaced by calls to them,
   pinned by sha, and the required check names in `.github/actions-qa-ci.yml` and the branch
   protection change in the same commit. Both workflows run on documentation-only pushes too.
@@ -102,6 +102,11 @@ and plugins.
   [lts-agentic-go-kit issue 2](https://github.com/LongTermSupport/lts-agentic-go-kit/issues/2));
   if an actions-qa-ci release reads `docsOnly.exempt`, they become exempt entries in the same
   change.
+  - Built on `ci/go-qa-ci-reusable`, pinned at go-qa-ci `0b9a0f0` (its pull request 30) in every
+    `uses:`, `go-qa-ci-ref` and `qa/go.mod`, which also does Task 1.2 (no seed step). A called
+    job reports as `<caller job> / <inner job>`, so every required name but `actions-qa-ci`
+    changes; `.github/actions-qa-ci.yml` lists the new ones. `main` moves once the owner has set
+    the protection to them.
   - Acceptance: a run on `ci/<topic>` is green, `actions-qa-ci` reports nothing, and the branch
     protection requires the new check names (compared with `actions-qa check --online`).
 - [ ] ⬜ **Task 1.4**: The project gates that travel with ccy: a nested `qa` module with a

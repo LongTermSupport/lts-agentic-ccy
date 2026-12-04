@@ -1,19 +1,25 @@
 version: 1
 
-# The checks branch protection on main requires. Each is a job of .github/workflows/ci.yml or
-# .github/workflows/public-safety.yml, which run on pull requests as well as pushes.
+# The checks branch protection on main requires. Each is a check of .github/workflows/ci.yml or
+# .github/workflows/public-safety.yml, which run on pull requests as well as pushes. A job that
+# calls a go-qa-ci reusable workflow reports each of its jobs as `<caller job> / <inner job>`
+# (go-qa-ci docs/consumer-starter.md).
 requiredChecks:
-  - context: go-qa (amd64)
+  - context: go-qa / Scope
     branch: default
-  - context: go-qa (arm64)
+  - context: go-qa / go-qa (ubuntu-24.04)
     branch: default
-  - context: cross build
+  - context: go-qa / go-qa (ubuntu-24.04-arm)
     branch: default
-  - context: gitleaks (tree and history)
+  - context: cross-build / Scope
     branch: default
-  - context: public safety (denylist)
+  - context: cross-build / Cross build
     branch: default
   - context: actions-qa-ci
+    branch: default
+  - context: public-safety / Secret scan (gitleaks)
+    branch: default
+  - context: public-safety / Denylist scan (tree and history)
     branch: default
 
 # Every exception to an actions-qa-ci rule, each with the hazard accepted, its scope and the
@@ -22,7 +28,7 @@ exceptions:
   - id: actionsqaci.docsOnlyPush
     path: .github/workflows/ci.yml
     hazard: "A push that changes only documentation starts a CI run"
-    scope: "Only ci.yml, which runs on every push because main requires its checks on every commit it moves to; on a docs-only push only its seconds-long changes job runs and every other job is skipped by its if:, which GitHub counts as passed"
+    scope: "Only ci.yml, which runs on every push because main requires its checks on every commit it moves to; on a docs-only push go-qa-ci's Scope jobs find documentation only, go-qa runs only its repo-wide defences (seconds) and the cross build's steps skip, so every required check still reports under its own name"
     decision: https://github.com/LongTermSupport/lts-agentic-go-kit/issues/2
   - id: actionsqaci.docsOnlyPush
     path: .github/workflows/public-safety.yml
