@@ -1,30 +1,25 @@
 name: CI
 
-# The gate `main` moves on. Work is pushed to ci/<topic>; this workflow runs there, and `main` is
-# fast-forwarded only to a commit whose required checks passed (branch protection names each job
-# below, and .github/actions-qa-ci.yml lists them). A push to `main` and a pull request run it too.
+# The gate `main` moves on, with .github/workflows/public-safety.yml. Work is pushed to
+# ci/<topic>; both workflows run there, and `main` is fast-forwarded only to a commit whose
+# required checks passed (branch protection names each job, and .github/actions-qa-ci.yml lists
+# them). A push to `main` and a pull request run them too.
 #
 # - go-qa (amd64): go-qa-ci's go-qa, pinned by the tool directive of qa/go.mod and configured by
 #   qa/go-qa.toml, every tool in CI mode (formatters, detectors, golangci-lint, analyzers,
 #   govulncheck, go mod, build, race tests, the coverage floor, the cross-build stage).
-# - go-qa (arm64): the same on the arm64 runner, less the tools go-qa installs from a release
-#   archive, which go-qa-ci pins for linux/amd64 only until its pull request 24 lands (the plan's
-#   CI task switches this job to the whole run then).
+# - go-qa (arm64): the same run on the arm64 runner. The go-qa-ci commit pinned here holds release
+#   archive pins for linux/amd64 only, so the arm64 archives are seeded first, each verified
+#   against the sha256 go-qa-ci pull request 24 pins for it. Plan 00001 Task 1.2 removes the seed
+#   step once that pull request lands and qa/go.mod is bumped past it.
 # - cross build: every package static (CGO_ENABLED=0) for linux/amd64 and linux/arm64.
-# - gitleaks: the secret scan over the tracked tree and every commit of every ref.
-# - public safety: go-qa-ci's denylist scan over the tree and the history, the terms coming from
-#   the PRIVATE_TERMS repository secret at run time. No secret (a fork's pull request has none) is
-#   a failure, never a pass with nothing checked.
 # - actions-qa-ci: the workflows themselves.
 #
-# go-qa-ci's scan scripts are taken from the same go-qa-ci commit qa/go.mod pins (GO_QA_CI_SHA
-# below), so one version of the toolchain judges every job. Bump the two together.
-#
 # A push that changes only documentation starts no run (actionsqaci.docsOnlyPush). Such a commit
-# still needs the required checks before `main` can move to it: run this workflow on its
-# ci/<topic> branch by hand (`gh workflow run ci.yml --ref ci/<topic>`). The Markdown agents read
-# as instructions (CLAUDE.md, .claude/) and the workflows' own tree are kept in. A pull request is
-# never filtered.
+# still needs the required checks before `main` can move to it: run both workflows on its
+# ci/<topic> branch by hand (`gh workflow run ci.yml --ref ci/<topic>`, and public-safety.yml).
+# The Markdown agents read as instructions (CLAUDE.md, .claude/) and the workflows' own tree are
+# kept in. A pull request is never filtered.
 on:
   push:
     branches: ["main", "ci/**"]
@@ -51,7 +46,6 @@ concurrency:
 # Every go command runs with the Go setup-go installed (go.mod's toolchain line), never a fetched one.
 env:
   GOTOOLCHAIN: local
-  GO_QA_CI_SHA: 9e77e13913e62dab768b31fb96ff2d4ba4596205
 
 jobs:
   go-qa-amd64:
@@ -94,13 +88,38 @@ jobs:
           GOTOOLCHAIN: auto
       - name: Fetch main for the record ratchet
         run: git fetch --no-tags origin +refs/heads/main:refs/remotes/origin/main
-      # fmt, summary, ast-grep and golangci need a release archive go-qa-ci pins for amd64 only;
-      # the amd64 job runs them. Everything built from Go source runs here.
-      - name: go-qa run --ci (the tools built from Go source)
-        run: >-
-          go -C qa tool go-qa --root .. run --ci
-          -t record -t suppression -t docs -t ci -t analyzers -t deadcode
-          -t vuln -t mod -t build -t test -t coverage -t cross-build
+      # Each archive is checked against go-qa-ci pull request 24's [checksums.linux_arm64] pin
+      # before it is unpacked, and its binary lands where go-qa resolves the pinned copy:
+      # <tools dir>/<name>/<version>/<name>, the versions being those of the go-qa qa/go.mod pins.
+      - name: Seed the arm64 release tools (sha256 from go-qa-ci pull request 24)
+        run: |
+          set -euo pipefail
+          t="${RUNNER_TEMP}/go-qa-tools"
+          a="${RUNNER_TEMP}/archives"
+          echo "GOQA_TOOLS_DIR=${t}" >> "${GITHUB_ENV}"
+          mkdir -p "${a}" "${t}/golangci-lint/2.14.0" "${t}/ast-grep/0.50.0" "${t}/gitleaks/8.30.1" "${t}/actionlint/1.7.12"
+
+          curl -fsSL -o "${a}/golangci-lint.tar.gz" https://github.com/golangci/golangci-lint/releases/download/v2.14.0/golangci-lint-2.14.0-linux-arm64.tar.gz
+          echo "ee7ec5f3453d15ddf106fae5a4d6c71737712348a979d1fe9cd52ec7ea299bae  ${a}/golangci-lint.tar.gz" | sha256sum -c -
+          tar -xzOf "${a}/golangci-lint.tar.gz" golangci-lint-2.14.0-linux-arm64/golangci-lint > "${t}/golangci-lint/2.14.0/golangci-lint"
+
+          curl -fsSL -o "${a}/ast-grep.zip" https://github.com/ast-grep/ast-grep/releases/download/0.50.0/app-aarch64-unknown-linux-gnu.zip
+          echo "3a4ad22dd1dca7a4900a173de65885578617af57fa13dd93b8d345d6b352770e  ${a}/ast-grep.zip" | sha256sum -c -
+          unzip -p "${a}/ast-grep.zip" ast-grep > "${t}/ast-grep/0.50.0/ast-grep"
+
+          curl -fsSL -o "${a}/gitleaks.tar.gz" https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_arm64.tar.gz
+          echo "e4a487ee7ccd7d3a7f7ec08657610aa3606637dab924210b3aee62570fb4b080  ${a}/gitleaks.tar.gz" | sha256sum -c -
+          tar -xzOf "${a}/gitleaks.tar.gz" gitleaks > "${t}/gitleaks/8.30.1/gitleaks"
+
+          curl -fsSL -o "${a}/actionlint.tar.gz" https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_linux_arm64.tar.gz
+          echo "325e971b6ba9bfa504672e29be93c24981eeb1c07576d730e9f7c8805afff0c6  ${a}/actionlint.tar.gz" | sha256sum -c -
+          tar -xzOf "${a}/actionlint.tar.gz" actionlint > "${t}/actionlint/1.7.12/actionlint"
+
+          chmod 0755 "${t}/golangci-lint/2.14.0/golangci-lint" "${t}/ast-grep/0.50.0/ast-grep" "${t}/gitleaks/8.30.1/gitleaks" "${t}/actionlint/1.7.12/actionlint"
+      - name: Install the Go-built tools go-qa pins
+        run: go -C qa tool go-qa install-tools --print-path >> "${GITHUB_PATH}"
+      - name: go-qa run --ci
+        run: go -C qa tool go-qa --root .. run --ci
 
   cross-build:
     name: cross build
@@ -123,67 +142,6 @@ jobs:
             echo "cross build: linux/${arch}"
             CGO_ENABLED=0 GOOS=linux GOARCH="${arch}" go build -trimpath -buildvcs=false -o /dev/null ./...
           done
-
-  gitleaks:
-    name: gitleaks (tree and history)
-    runs-on: ubuntu-24.04
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 0
-          persist-credentials: false
-      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
-        with:
-          go-version-file: go.mod
-          cache-dependency-path: qa/go.sum
-        env:
-          GOTOOLCHAIN: auto
-      - name: Fetch go-qa-ci's scan scripts at the pinned commit
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          repository: LongTermSupport/go-qa-ci
-          ref: ${{ env.GO_QA_CI_SHA }}
-          path: untracked/go-qa-ci
-          persist-credentials: false
-      - name: Install gitleaks (version and sha256 from go-qa's tools.lock)
-        run: go -C qa tool go-qa install-tools --print-path gitleaks >> "${GITHUB_PATH}"
-      - run: untracked/go-qa-ci/scripts/secret-scan.sh --history
-      - run: untracked/go-qa-ci/scripts/secret-scan.sh --tree
-
-  public-safety:
-    name: public safety (denylist)
-    runs-on: ubuntu-24.04
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 0
-          persist-credentials: false
-      - name: Fetch go-qa-ci's scan scripts at the pinned commit
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          repository: LongTermSupport/go-qa-ci
-          ref: ${{ env.GO_QA_CI_SHA }}
-          path: untracked/go-qa-ci
-          persist-credentials: false
-      - name: Write the denylist outside the checkout
-        env:
-          PRIVATE_TERMS: ${{ secrets.PRIVATE_TERMS }}
-        run: |
-          set -euo pipefail
-          if [ -z "${PRIVATE_TERMS}" ]; then
-            echo "::error::the PRIVATE_TERMS repository secret is not available to this run, so the denylist scan cannot run"
-            exit 1
-          fi
-          umask 077
-          path="${RUNNER_TEMP}/public-safety-denylist"
-          printf '%s\n' "${PRIVATE_TERMS}" > "${path}"
-          echo "GQACI_DENYLIST=${path}" >> "${GITHUB_ENV}"
-      - name: Scan the tracked tree
-        run: untracked/go-qa-ci/scripts/public-safety-scan.sh --tree
-      - name: Scan every ref, commit, identity and tag message
-        run: untracked/go-qa-ci/scripts/public-safety-scan.sh --history
 
   actions-qa-ci:
     name: actions-qa-ci

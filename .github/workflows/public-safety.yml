@@ -1,0 +1,101 @@
+name: Public safety
+
+# Keeps this public repository free of secrets and install-specific names. Both jobs are required
+# checks of `main` (.github/actions-qa-ci.yml).
+#
+# - gitleaks: the secret scan over the tracked tree and every commit of every ref.
+# - public safety: go-qa-ci's denylist scan over the tree and the history, the terms coming from
+#   the PRIVATE_TERMS repository secret at run time. No secret (a fork's pull request has none) is
+#   a failure, never a pass with nothing checked.
+#
+# go-qa-ci's scan scripts are taken from the same go-qa-ci commit qa/go.mod pins (GO_QA_CI_SHA
+# below), so one version of the toolchain judges every job. Bump the two together.
+#
+# The push filter is ci.yml's (actionsqaci.docsOnlyPush): a docs-only commit is scanned by a manual
+# run (`gh workflow run public-safety.yml --ref ci/<topic>`) before `main` can move to it.
+on:
+  push:
+    branches: ["main", "ci/**"]
+    paths:
+      - "**"
+      - "!**.md"
+      - "!docs/**"
+      - "**/CLAUDE.md"
+      - "**/AGENTS.md"
+      - ".claude/**"
+      - ".github/**"
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+env:
+  GOTOOLCHAIN: local
+  GO_QA_CI_SHA: 9e77e13913e62dab768b31fb96ff2d4ba4596205
+
+jobs:
+  gitleaks:
+    name: gitleaks (tree and history)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version-file: go.mod
+          cache-dependency-path: qa/go.sum
+        env:
+          GOTOOLCHAIN: auto
+      - name: Fetch go-qa-ci's scan scripts at the pinned commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: LongTermSupport/go-qa-ci
+          ref: ${{ env.GO_QA_CI_SHA }}
+          path: untracked/go-qa-ci
+          persist-credentials: false
+      - name: Install gitleaks (version and sha256 from go-qa's tools.lock)
+        run: go -C qa tool go-qa install-tools --print-path gitleaks >> "${GITHUB_PATH}"
+      - run: untracked/go-qa-ci/scripts/secret-scan.sh --history
+      - run: untracked/go-qa-ci/scripts/secret-scan.sh --tree
+
+  public-safety:
+    name: public safety (denylist)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Fetch go-qa-ci's scan scripts at the pinned commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: LongTermSupport/go-qa-ci
+          ref: ${{ env.GO_QA_CI_SHA }}
+          path: untracked/go-qa-ci
+          persist-credentials: false
+      - name: Write the denylist outside the checkout
+        env:
+          PRIVATE_TERMS: ${{ secrets.PRIVATE_TERMS }}
+        run: |
+          set -euo pipefail
+          if [ -z "${PRIVATE_TERMS}" ]; then
+            echo "::error::the PRIVATE_TERMS repository secret is not available to this run, so the denylist scan cannot run"
+            exit 1
+          fi
+          umask 077
+          path="${RUNNER_TEMP}/public-safety-denylist"
+          printf '%s\n' "${PRIVATE_TERMS}" > "${path}"
+          echo "GQACI_DENYLIST=${path}" >> "${GITHUB_ENV}"
+      - name: Scan the tracked tree
+        run: untracked/go-qa-ci/scripts/public-safety-scan.sh --tree
+      - name: Scan every ref, commit, identity and tag message
+        run: untracked/go-qa-ci/scripts/public-safety-scan.sh --history

@@ -1,7 +1,7 @@
 version: 1
 
-# The checks branch protection on main requires. Each is a job of .github/workflows/ci.yml, which
-# runs on pull requests as well as pushes.
+# The checks branch protection on main requires. Each is a job of .github/workflows/ci.yml or
+# .github/workflows/public-safety.yml, which run on pull requests as well as pushes.
 requiredChecks:
   - context: go-qa (amd64)
     branch: default
