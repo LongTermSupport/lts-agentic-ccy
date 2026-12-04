@@ -66,3 +66,16 @@ Non-trivial work is planned in `CLAUDE/Plan/` ([CLAUDE/PlanWorkflow.md](CLAUDE/P
 Create a plan with `CLAUDE/Plan/mkplan.bash "<kebab-name>"`, never by hand, and journal with
 `CLAUDE/Plan/mkplan.bash --journal <plan> <category> <body-file>`. Plan state is committed with the
 work it tracks.
+
+### Hooks Daemon
+
+This project uses [claude-code-hooks-daemon](https://github.com/Edmonds-Commerce-Limited/claude-code-hooks-daemon) for automated safety and workflow enforcement.
+
+After editing `.claude/hooks-daemon.yaml` — restart the daemon using the `hooks-daemon` skill:
+
+- **Restart**: use the `hooks-daemon` skill with args `restart`
+- **Health check**: use the `hooks-daemon` skill with args `health`
+
+A fresh clone provisions the daemon with `bash .claude/provision.sh` (gitignored, per checkout).
+
+**Key files**: `.claude/hooks-daemon.yaml` (handler configuration). **Documentation**: `.claude/hooks-daemon/CLAUDE/LLM-INSTALL.md`
