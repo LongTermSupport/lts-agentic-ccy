@@ -15,22 +15,11 @@ name: CI
 # - cross build: every package static (CGO_ENABLED=0) for linux/amd64 and linux/arm64.
 # - actions-qa-ci: the workflows themselves.
 #
-# A push that changes only documentation starts no run (actionsqaci.docsOnlyPush). Such a commit
-# still needs the required checks before `main` can move to it: run both workflows on its
-# ci/<topic> branch by hand (`gh workflow run ci.yml --ref ci/<topic>`, and public-safety.yml).
-# The Markdown agents read as instructions (CLAUDE.md, .claude/) and the workflows' own tree are
-# kept in. A pull request is never filtered.
+# Every push runs, documentation included: a commit `main` moves to must carry the required checks
+# (the actionsqaci.docsOnlyPush exception in .github/actions-qa-ci.yml).
 on:
   push:
     branches: ["main", "ci/**"]
-    paths:
-      - "**"
-      - "!**.md"
-      - "!docs/**"
-      - "**/CLAUDE.md"
-      - "**/AGENTS.md"
-      - ".claude/**"
-      - ".github/**"
   pull_request:
   workflow_dispatch:
 

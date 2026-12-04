@@ -15,3 +15,17 @@ requiredChecks:
     branch: default
   - context: actions-qa-ci
     branch: default
+
+# Every exception to an actions-qa-ci rule, each with the hazard accepted, its scope and the
+# decision that accepted it. Both workflows run on every push, documentation included.
+exceptions:
+  - id: actionsqaci.docsOnlyPush
+    path: .github/workflows/ci.yml
+    hazard: "A push that changes only documentation starts the full CI run, spending runner time on a change no Go gate judges"
+    scope: "Only ci.yml, whose jobs are required checks on main: a commit main moves to must carry them, so a docs-only commit that started no run could never reach main"
+    decision: https://github.com/LongTermSupport/lts-agentic-go-kit/issues/2
+  - id: actionsqaci.docsOnlyPush
+    path: .github/workflows/public-safety.yml
+    hazard: "A push that changes only documentation starts the secret and denylist scans, spending runner time on every docs change"
+    scope: "Only public-safety.yml, which scans what a push publishes: a leak in documentation is still a leak, so it must see docs-only pushes"
+    decision: https://github.com/LongTermSupport/lts-agentic-go-kit/issues/2

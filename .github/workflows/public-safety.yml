@@ -11,19 +11,11 @@ name: Public safety
 # go-qa-ci's scan scripts are taken from the same go-qa-ci commit qa/go.mod pins (GO_QA_CI_SHA
 # below), so one version of the toolchain judges every job. Bump the two together.
 #
-# The push filter is ci.yml's (actionsqaci.docsOnlyPush): a docs-only commit is scanned by a manual
-# run (`gh workflow run public-safety.yml --ref ci/<topic>`) before `main` can move to it.
+# Every push is scanned, documentation included: a leak in documentation is still a leak (the
+# actionsqaci.docsOnlyPush exception in .github/actions-qa-ci.yml).
 on:
   push:
     branches: ["main", "ci/**"]
-    paths:
-      - "**"
-      - "!**.md"
-      - "!docs/**"
-      - "**/CLAUDE.md"
-      - "**/AGENTS.md"
-      - ".claude/**"
-      - ".github/**"
   pull_request:
   workflow_dispatch:
 
