@@ -167,6 +167,21 @@ and plugins.
   command, the bash-limits gate, the coverage floor of 90 percent, and the help detector over
   `cmd/`. `qa/go-qa.toml` gains them in the same commit as the code they judge.
   - Acceptance: CI green on `ci/import`; `main` fast-forwarded to it.
+- [ ] ⬜ **Task 2.5**: A seat never runs unguarded silently ([ccy issue 124](https://github.com/LongTermSupport/lts-agentic-ccy/issues/124)).
+  The supervisor decision is `internal/ccystart` (`ccystart.go`, the "Supervisor:" block): with no
+  `.claude/ccy/claude-supervise.py` it prints "not present … UNGUARDED" and starts claude anyway.
+  Done in the import's own commit series (after Task 2.1), in two steps. (1) Fail closed: a launch
+  with `--teams` and no supervisor stops with an error naming `ccy.deploy_supervisor: true` and the
+  opt-out; `CCY_NO_SUPERVISOR=1` stays the one explicit way to run unsupervised, and a plain
+  non-team launch keeps today's notice. (2) The image ships a default supervisor that a project's
+  own copy overrides, so a project that ships none is still supervised; step (1) then only fires
+  when the image has none. Step (1) is enough to close the issue alone; (2) removes the need for
+  each project to track the deployed file.
+  - Acceptance: a team launch in a project with no supervisor refuses with the message (test:
+    `start_test.go` case beside the existing supervisor cases, a fake project dir without the
+    file); the same launch with `CCY_NO_SUPERVISOR=1` runs, and the "Supervisor: off" line says it
+    was asked for; a project that ships the file is unchanged; the changelog and `docs/ccy*.md`
+    say what happens with no project supervisor.
 
 ### Phase 3: release (fedora-desktop Plan 00270 Task 4.2)
 
