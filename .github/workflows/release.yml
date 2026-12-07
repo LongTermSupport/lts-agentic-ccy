@@ -1,14 +1,18 @@
 name: Release
 
-# A release, made when a tag vX.Y.Z is pushed and at no other time. One job, on one runner:
+# A release, made when a tag vX.Y.Z is pushed and at no other time. Three jobs:
 #
-# - every command under cmd/ built static (CGO_ENABLED=0) for linux/amd64 and linux/arm64, with
-#   -trimpath -buildvcs=false and the tag linked in as version.release, named <cmd>-linux-<arch>;
-# - ccy-<version>.tar.gz of files/ and docs/ (the image sources, the bash launcher, the plugins),
-#   where <version> is the tag without its leading v;
-# - sha256sums.txt over all of them, and sha256sums.txt.sig, its SSH signature (namespace "file")
-#   made with the release key;
-# - a GitHub release for the tag carrying every file above.
+# - build: checks the tagged commit, then builds every command under cmd/ static (CGO_ENABLED=0)
+#   for linux/amd64 and linux/arm64, with -trimpath -buildvcs=false and the tag linked in as
+#   version.release, named <cmd>-linux-<arch>, and packs ccy-<version>.tar.gz of files/ and docs/
+#   (the image sources, the bash launcher, the plugins), where <version> is the tag without its
+#   leading v;
+# - smoke: runs the built binaries of each architecture on a runner of that architecture
+#   (ubuntu-24.04 for amd64, ubuntu-24.04-arm for arm64), so an arm64 binary is executed before
+#   it is published, not only cross-compiled. Every command answers `--version` with the tag;
+# - release: sha256sums.txt over every file, sha256sums.txt.sig, its SSH signature (namespace
+#   "file") made with the release key, and a GitHub release for the tag carrying them all. It runs
+#   only when both smoke jobs passed, on the files the smoke jobs ran.
 #
 # Installers pin the version and the tarball's sha256 (fedora-desktop's plays); the signature lets
 # anyone check sha256sums.txt against the release key's public half:
@@ -17,7 +21,7 @@ name: Release
 #
 # The key is the repository secret RELEASE_SIGNING_KEY, an unencrypted OpenSSH private key, set by
 # the owner. Without it the run fails at the signing step and publishes nothing: a release is never
-# made unsigned. ci.yml runs the full suite on the same tag push.
+# made unsigned. ci.yml runs the full suite on the same tag push, on amd64 and arm64.
 
 on:
   push:
@@ -33,12 +37,12 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  release:
-    name: Build, sign and publish
+  build:
+    name: Build
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     permissions:
-      contents: write
+      contents: read
       actions: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -74,10 +78,7 @@ jobs:
           TAG: ${{ github.ref_name }}
         run: |
           set -euo pipefail
-          # The runner context is not available to a job's env, so the later steps get it here.
-          DIST="$RUNNER_TEMP/dist"
-          echo "DIST=$DIST" >> "$GITHUB_ENV"
-          mkdir "$DIST"
+          mkdir dist
           mapfile -t cmds < <(find cmd -mindepth 1 -maxdepth 1 -type d -printf '%f\n' | sort)
           if [ "${#cmds[@]}" -eq 0 ]; then
             echo "::error::no command under cmd/: there is nothing to release"
@@ -87,15 +88,85 @@ jobs:
           for arch in amd64 arm64; do
             for cmd in "${cmds[@]}"; do
               CGO_ENABLED=0 GOOS=linux GOARCH="$arch" go build -trimpath -buildvcs=false \
-                -ldflags "$ldflags" -o "$DIST/$cmd-linux-$arch" "./cmd/$cmd"
+                -ldflags "$ldflags" -o "dist/$cmd-linux-$arch" "./cmd/$cmd"
             done
           done
           # Owner, group and times fixed, so the tarball's checksum depends on its content alone.
           tar --sort=name --owner=0 --group=0 --numeric-owner --mtime='@0' \
-            -czf "$DIST/ccy-${TAG#v}.tar.gz" files docs
+            -czf "dist/ccy-${TAG#v}.tar.gz" files docs
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dist
+          path: dist/
+          if-no-files-found: error
+          retention-days: 7
+
+  smoke:
+    name: Smoke test (${{ matrix.arch }})
+    needs: build
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: ubuntu-24.04
+            arch: amd64
+            machine: x86_64
+          - runner: ubuntu-24.04-arm
+            arch: arm64
+            machine: aarch64
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: dist
+          path: dist
+
+      - name: Run every command built for this architecture
+        env:
+          TAG: ${{ github.ref_name }}
+          ARCH: ${{ matrix.arch }}
+          MACHINE: ${{ matrix.machine }}
+        run: |
+          set -euo pipefail
+          # The binary runs natively, never under emulation: the runner is the architecture.
+          if [ "$(uname -m)" != "$MACHINE" ]; then
+            echo "::error::runner is $(uname -m), not $MACHINE: the $ARCH binaries would not run natively"
+            exit 1
+          fi
+          mapfile -t bins < <(find dist -maxdepth 1 -type f -name "*-linux-$ARCH" | sort)
+          if [ "${#bins[@]}" -eq 0 ]; then
+            echo "::error::no linux-$ARCH binary in the build"
+            exit 1
+          fi
+          for bin in "${bins[@]}"; do
+            chmod 755 "$bin"
+            got="$("$bin" --version)"
+            if [ "$got" != "$TAG" ]; then
+              echo "::error::$bin --version printed '$got', not $TAG"
+              exit 1
+            fi
+            echo "$bin --version: $got" >&2
+          done
+
+  release:
+    name: Sign and publish
+    needs: smoke
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: dist
+          path: dist
 
       - name: Write the checksums
-        working-directory: ${{ runner.temp }}/dist
+        working-directory: dist
         run: |
           set -euo pipefail
           sha256sum -- * > sha256sums.txt
@@ -115,9 +186,9 @@ jobs:
           printf '%s\n' "$RELEASE_KEY" > "$keydir/key"
           # The public half is derived, never configured, so it cannot disagree with the private one.
           printf 'release %s\n' "$(ssh-keygen -y -f "$keydir/key")" > "$keydir/allowed_signers"
-          ssh-keygen -Y sign -f "$keydir/key" -n file "$DIST/sha256sums.txt"
+          ssh-keygen -Y sign -f "$keydir/key" -n file dist/sha256sums.txt
           ssh-keygen -Y verify -f "$keydir/allowed_signers" -I release -n file \
-            -s "$DIST/sha256sums.txt.sig" < "$DIST/sha256sums.txt"
+            -s dist/sha256sums.txt.sig < dist/sha256sums.txt
           rm -rf "$keydir"
 
       - name: Publish the release
@@ -126,4 +197,5 @@ jobs:
           TAG: ${{ github.ref_name }}
         run: |
           set -euo pipefail
-          gh release create "$TAG" --verify-tag --title "$TAG" --notes "ccy $TAG" "$DIST"/*
+          gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --verify-tag --title "$TAG" \
+            --notes "ccy $TAG" dist/*
