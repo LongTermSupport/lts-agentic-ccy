@@ -55,10 +55,11 @@ func TestEveryShippedExemptionMatchesATrackedFile(t *testing.T) {
 			if p == "" {
 				return false
 			}
-			if hit, matchErr := matchPattern(e.Pattern, path.Clean(p)); matchErr != nil || hit {
-				return true
+			hit, matchErr := matchPattern(e.Pattern, path.Clean(p))
+			if matchErr != nil {
+				t.Fatalf("%q does not parse as a path pattern: %v", e.Pattern, matchErr)
 			}
-			return false
+			return hit
 		})
 		if !matched {
 			t.Errorf("%q matches no tracked file: delete the entry, or add it when the files arrive", e.Pattern)

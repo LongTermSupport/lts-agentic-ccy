@@ -27,6 +27,11 @@ allowlist starts empty and stays empty unless the owner decides otherwise: an em
 base that has none passes, a list with an entry against such a base fails, and any entry added
 after that fails against the merge base.
 
+The daemon-owned single files (`CLAUDE/Plan/mkplan.bash`, `.claude/init.sh`,
+`.claude/provision.sh`) count as exempt only while a hooks-daemon upgrade commit in the history
+names them in its `UPGRADE_METADATA` `modified_files=` list. No such commit exists yet, so the
+stage stays unwired until one does; wiring it earlier fails all three.
+
 ## assignment-masks-substitution-failure
 
 `local x="$(cmd)"` and `export x="$(cmd)"` take the exit status of `local` or `export`, so a
