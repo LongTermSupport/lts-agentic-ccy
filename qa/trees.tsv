@@ -1,0 +1,41 @@
+# The directory trees the QA gates must not gate on, one source for every reader.
+#
+# list <TAB> dir
+#   list  shell: shell discovery. python: Python discovery.
+#   dir   a directory, or one file, matched as a whole /<dir>/ segment sequence anywhere in the
+#         path, not only at the repository root.
+#
+# Daemon-deployed files are excluded, never gated here (owner's decision, 2026-11-09): the hooks
+#   daemon ships and rewrites them on every upgrade, its own QA is their gate, and a finding in
+#   one is reported upstream and never blocks this repository. They are .claude/ccy,
+#   .claude/hooks, .claude/skills, .claude/init.sh, .claude/provision.sh, CLAUDE/Plan/mkplan.bash
+#   and CLAUDE/core.
+#
+# .git, untracked, node_modules: not source.
+# .claude/hooks-daemon: upstream dependency.
+# .claude/hooks-daemon-backups: the upgrade keeps the previous copy of any daemon-deployed tree it
+#   replaces; recreated by every upgrade.
+# .claude/worktrees: checkouts of other branches, gated on their own branch.
+shell	.git
+shell	.claude/hooks-daemon
+shell	.claude/hooks-daemon-backups
+shell	.claude/ccy
+shell	.claude/hooks
+shell	.claude/skills
+shell	.claude/init.sh
+shell	.claude/provision.sh
+shell	CLAUDE/Plan/mkplan.bash
+shell	CLAUDE/core
+shell	.claude/worktrees
+shell	node_modules
+shell	untracked
+python	.git
+python	.claude/hooks-daemon
+python	.claude/ccy
+python	.claude/worktrees
+python	.claude/skills
+python	node_modules
+python	untracked
+python	__pycache__
+python	.venv
+python	venv

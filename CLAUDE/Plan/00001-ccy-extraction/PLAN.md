@@ -74,14 +74,14 @@ and plugins.
   `main` is protected: the six CI jobs required, signed commits, no force-push, no deletion.
   - Acceptance: CI green on `main`; `go -C qa tool go-qa --root .. run --no-fix` passes; the
     daemon passes `hooks-daemon health`.
-- [ ] 🔄 **Task 1.2**: The arm64 pin bump, on `ci/go-qa-ci-reusable` with Task 1.3. go-qa-ci's arm64 tool pins are merged
+- [x] ✅ **Task 1.2**: The arm64 pin bump, on `ci/go-qa-ci-reusable` with Task 1.3. go-qa-ci's arm64 tool pins are merged
   (its pull request 24, commit `8fcbc37`). Until this task, `go-qa (arm64)` runs the whole
   `go-qa run --ci` on release tools seeded by `ci.yml`, each archive checked against those
   `[checksums.linux_arm64]` sha256 pins. The task moves `qa/go.mod`'s go-qa-ci requirement and
   `GO_QA_CI_SHA` (public-safety.yml) to `8fcbc37` or later together, and deletes the seed step.
   - Acceptance: the arm64 job installs every tool through `go-qa install-tools` with no seed
     step, and both workflows are green on `ci/<topic>`.
-- [ ] 🔄 **Task 1.3**: go-qa-ci's reusable workflows (go-qa-ci issue 23). When they
+- [x] ✅ **Task 1.3**: go-qa-ci's reusable workflows (go-qa-ci issue 23). When they
   land, the go-qa, cross-build, gitleaks and public-safety jobs are replaced by calls to them,
   pinned by sha, and the required check names in `.github/actions-qa-ci.yml` and the branch
   protection change in the same commit. Both workflows run on documentation-only pushes too.
@@ -109,13 +109,34 @@ and plugins.
     the protection to them.
   - Acceptance: a run on `ci/<topic>` is green, `actions-qa-ci` reports nothing, and the branch
     protection requires the new check names (compared with `actions-qa check --online`).
-- [ ] ⬜ **Task 1.4**: The project gates that travel with ccy: a nested `qa` module with a
-  driver (`qa/driver`, go-qa-ci's `[analyzers]`) holding the ccy project rules (`ccyversionbase`,
-  `lxcattach`, `nokill` and the generic rules sorted in fedora-desktop Plan 00270 Task 1.4 that
-  go-qa-ci has not taken), and the bash-limits gate with its ratchet allowlist for the bash
-  launcher. Each rule arrives with its red/green proof.
+  - Evidence: `main` (`46de99f`) holds `ci.yml` and `public-safety.yml` calling go-qa-ci's
+    reusable workflows at `62e7338` (the `ci/go-qa-ci-reusable` tip `1820532` is an ancestor of
+    `main`, and its CI and Public safety runs passed). Branch protection on `main` requires
+    exactly the eight check names `.github/actions-qa-ci.yml` lists (`go-qa / Scope`,
+    `go-qa / go-qa (ubuntu-24.04)`, `go-qa / go-qa (ubuntu-24.04-arm)`, `cross-build / Scope`,
+    `cross-build / Cross build`, `actions-qa-ci`, `public-safety / Secret scan (gitleaks)`,
+    `public-safety / Denylist scan (tree and history)`), with signed commits required and force
+    pushes and deletions refused, read from the branch protection API; `actions-qa check
+    --online` itself needs a token and was not run.
+- [ ] 🔄 **Task 1.4**: The project gates that travel with ccy: a nested `qa` module with a
+  driver (`qa/driver`, go-qa-ci's `[analyzers]`) holding the ccy project rules (the 22 rows of
+  fedora-desktop Plan 00270's `rule-scopes.tsv` with scope `ccy`, which need no imported
+  code), and the bash-limits gate with its ratchet allowlist for the bash launcher. Each rule
+  arrives with its red/green proof. The `ccyversionbase`, `lxcattach` and `nokill` gates are
+  commands over fedora-desktop's tree, not analyzers: they travel with the import (Task 2.1).
   - Acceptance: each rule's `analysistest` proof passes; a fixture of each class fails the gate;
     `go-qa rules` lists every rule with a page.
+  - Built: `qa/rules` (the 22 analyzers, each with its `analysistest` fixture, copied from
+    fedora-desktop where each was red on its defect first), `qa/driver`, `qa/seattext` (the
+    shapes `project_seat_number_text` judges), and `qa/bashlimits` with `qa/cmd/qa-bash-limits`
+    and their plumbing over the empty `qa/bash-limits.allowlist` (Q3: each repository copies the
+    gates first). The 22 rules run now (the analyzers stage).
+  - Open: the `bash-limits` stage is written but not wired (commented in `qa/go-qa.toml`). Run
+    over this repository it reports `CLAUDE/Plan/mkplan.bash` (1117 lines): the gate exempts a
+    daemon-owned file only while a hooks-daemon upgrade commit names it in `UPGRADE_METADATA`, and
+    this repository's install commit carries none. Wire it once a daemon upgrade commit names the
+    file, or the owner decides to allowlist it (which cannot pass the first pull request: a base
+    with no allowlist accepts only an empty one).
 
 ### Phase 2: import (fedora-desktop Plan 00270 Task 4.1)
 

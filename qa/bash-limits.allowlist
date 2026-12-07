@@ -1,0 +1,15 @@
+# Ratchet allowlist for the bash limits (the qa-bash-limits stage, CLAUDE.md).
+#
+# Every bash file over a limit, at its current measurement. A file may shrink and be ported to
+# Go; it may never grow or gain a flag, and a new over-limit file does not belong here.
+# Records only move down: `the qa-bash-limits stage --update` lowers them and removes
+# entries that are within limits or whose file is gone; it refuses to drop one whose file still
+# exists. Never edit a number up or add a line by hand; the gate compares this file with the
+# merge-base with the default branch and fails on either.
+#
+# The one exception is a new measurer: when the way files are measured changes, its version
+# rises and `--remeasure` rewrites every record at the new measure, in the commit that
+# changes the measurer. The version below is the measurer these records were taken with.
+#
+# path <TAB> code lines <TAB> functions <TAB> statements <TAB> grandfathered flags (assoc, ui, data or -)
+# measurer: 2
