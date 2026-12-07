@@ -20,6 +20,13 @@ compares the allowlist with its copy at the merge base and fails on any entry ad
 (`TestEveryBashFileTheTreesTableExcludesIsUnjudged`), so the two lists cannot drift apart. Add a
 tree to the table and to `qa/bashlimits/exempt.go` together.
 
+Every entry of the bash-limits exemption tables names files this repository tracks
+(`TestEveryShippedExemptionMatchesATrackedFile`): an entry that matches nothing exempts whatever
+is added there later, so it is deleted, and added back when the files arrive. The ratchet
+allowlist starts empty and stays empty unless the owner decides otherwise: an empty list against a
+base that has none passes, a list with an entry against such a base fails, and any entry added
+after that fails against the merge base.
+
 ## assignment-masks-substitution-failure
 
 `local x="$(cmd)"` and `export x="$(cmd)"` take the exit status of `local` or `export`, so a

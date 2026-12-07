@@ -1,5 +1,8 @@
 // Package rules holds ccy's project rules (Defence Before Fix): go/analysis analyzers for the
-// defect classes the ccy-teams and ccy-sessions ports hit. Each is proven alone on a fixture
+// defect classes the ccy-teams and ccy-sessions ports hit. A reference such as `fedora-desktop#264`
+// or `Plan 00266` in a rule's text names an issue or plan of the public fedora-desktop repository
+// (https://github.com/LongTermSupport/fedora-desktop), where ccy was written and the defect found.
+// Each is proven alone on a fixture
 // reproducing the defect (testdata) and run over this module by go-qa, which loads the driver
 // that registers All (qa/go-qa.toml, [analyzers]).
 //

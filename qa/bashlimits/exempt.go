@@ -51,17 +51,9 @@ func IsTestCode(p string) bool {
 // The exemptions are from the limits only: the rule assignment-masks-substitution-failure
 // (masked.go) judges every exempt file too, but an Unjudged one.
 var Exemptions = []Exemption{
-	{"scripts/test-*.bash", "test suites drive a command or library; a Go port retires its suite rather than porting it", true, false},
-	{"tests/", "test suites and fixtures drive a command or library; a Go port retires them", true, false},
-	{".semgrep/", "semgrep rule fixtures: deliberately full of the patterns the rules flag, and the cases that must not be flagged", true, true},
-	{"files/home/.local/share/vmtest/guest-acceptance-*.bash", "guest-side acceptance checkers, the test suites the VM lab runs inside a guest", true, false},
-	{"files/home/.local/share/vmtest/guest-prepare-*.bash", "guest-side test fixtures that set up the state a guest acceptance checker then judges", true, false},
 	{"CLAUDE/Plan/[0-9]*/", "plan-folder scripts are plan-local scaffolding that CLAUDE/PlanScriptStandards.md requires; shared plan tooling sits directly in CLAUDE/Plan/ and is not exempt", false, false},
 	{"CLAUDE/Plan/Completed/", "completed plans' scaffolding, kept as history", false, false},
 	{"CLAUDE/Plan/Cancelled/", "cancelled plans' scaffolding, kept as history", false, false},
-	{"vendor/", "third-party Go modules as go mod vendor writes them (Plan 00204); never edited here, and qa-go-deps fails any byte that differs", false, true},
-	{".claude/init.sh", "daemon-owned file, replaced on every hooks-daemon upgrade", false, true},
-	{".claude/provision.sh", "daemon-owned file, replaced on every hooks-daemon upgrade", false, true},
 	{".claude/hooks/*", "daemon-generated hook scripts (one per event, and status-line), replaced on every hooks-daemon upgrade; the project handlers under .claude/hooks/handlers/ are Python and not matched", false, true},
 	{".claude/skills/hooks-daemon/", daemonSkillReason, false, true},
 	{".claude/skills/docs-qa/", daemonSkillReason, false, true},

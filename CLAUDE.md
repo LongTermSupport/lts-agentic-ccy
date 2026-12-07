@@ -25,8 +25,10 @@ then fixed conventionally.
 ### Tooling is Go
 
 New tooling is written in Go. Bash is kept only for very small helpers and for the launcher and
-libraries ccy already carries, which are ported to Go when reworked and never grow. Go code is
-typed, linted, unit tested through fakes, and gated by go-qa.
+libraries ccy already carries, which are ported to Go when reworked and never grow. A bash file
+stays within these limits: at most 60 code lines, 90 statements and 4 functions, no associative
+arrays, no interactive UI, and no data parsing past one `jq` call (CLAUDE/QA.md, "bash-limits").
+Go code is typed, linted, unit tested through fakes, and gated by go-qa.
 
 ### Public repository: nothing install-specific
 
