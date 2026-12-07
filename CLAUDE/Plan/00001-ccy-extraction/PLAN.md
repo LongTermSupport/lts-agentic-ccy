@@ -170,7 +170,7 @@ and plugins.
 
 ### Phase 3: release (fedora-desktop Plan 00270 Task 4.2)
 
-- [ ] ⬜ **Task 3.1**: A release workflow on a `vX.Y.Z` tag: every command built for linux/amd64
+- [ ] 🔄 **Task 3.1**: A release workflow on a `vX.Y.Z` tag: every command built for linux/amd64
   and linux/arm64 with `-trimpath -buildvcs=false` and the release linked into
   `version.release`, `ccy-<version>.tar.gz` of the image sources, bash launcher and plugins,
   `sha256sums.txt` over all of them, a signature with the release key, all attached to a GitHub
@@ -178,6 +178,9 @@ and plugins.
   hold or whose CI did not pass.
   - Acceptance: a dry run on a `ci/` branch builds every artefact for both architectures;
     `sha256sum -c sha256sums.txt` passes; the signature verifies with the published key.
+  - Written: `.github/workflows/release.yml`, run by a tag push only. It fails until the import
+    brings `cmd/`, `files/` and `docs/`, and until the owner sets the repository secret
+    `RELEASE_SIGNING_KEY`. The dry run waits for the import (Task 2.1).
 - [ ] ⬜ **Task 3.2**: `CCY_VERSION` becomes the release tag. The version-bump rule (a change to
   the image sources needs a version bump) moves here as a project rule against the last tag.
   - Acceptance: the rule's proof fails a fixture change to the image sources without a bump.

@@ -1,0 +1,129 @@
+name: Release
+
+# A release, made when a tag vX.Y.Z is pushed and at no other time. One job, on one runner:
+#
+# - every command under cmd/ built static (CGO_ENABLED=0) for linux/amd64 and linux/arm64, with
+#   -trimpath -buildvcs=false and the tag linked in as version.release, named <cmd>-linux-<arch>;
+# - ccy-<version>.tar.gz of files/ and docs/ (the image sources, the bash launcher, the plugins),
+#   where <version> is the tag without its leading v;
+# - sha256sums.txt over all of them, and sha256sums.txt.sig, its SSH signature (namespace "file")
+#   made with the release key;
+# - a GitHub release for the tag carrying every file above.
+#
+# Installers pin the version and the tarball's sha256 (fedora-desktop's plays); the signature lets
+# anyone check sha256sums.txt against the release key's public half:
+#
+#     ssh-keygen -Y verify -f allowed_signers -I release -n file -s sha256sums.txt.sig < sha256sums.txt
+#
+# The key is the repository secret RELEASE_SIGNING_KEY, an unencrypted OpenSSH private key, set by
+# the owner. Without it the run fails at the signing step and publishes nothing: a release is never
+# made unsigned. ci.yml runs the full suite on the same tag push.
+
+on:
+  push:
+    tags: ["v[0-9]+.[0-9]+.[0-9]+"]
+
+permissions:
+  contents: read
+
+# A newer push of the same tag replaces a run still in progress; nothing is published before the
+# last step, so a cancelled run leaves nothing half made.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  release:
+    name: Build, sign and publish
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      # Only a commit main holds, and one CI passed on, is released. ci.yml also runs on this tag
+      # push, so its runs still in progress are not counted against the commit.
+      - name: Check the tagged commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DEFAULT: ${{ github.event.repository.default_branch }}
+        run: |
+          set -euo pipefail
+          git merge-base --is-ancestor "$GITHUB_SHA" "origin/$DEFAULT"
+          # The workflow's unfiltered listing, matched here: a listing filtered by commit is
+          # answered from an index that can lag by hours.
+          passed=$(gh run list --workflow ci.yml --limit 300 --json headSha,conclusion --jq '
+            any(.[]; .headSha == env.GITHUB_SHA and .conclusion == "success")')
+          if [ "$passed" != true ]; then
+            echo "::error::CI has not passed on $GITHUB_SHA: a release is made only from a commit it passed on"
+            exit 1
+          fi
+
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6.5.0
+        with:
+          go-version-file: go.mod
+          cache: false
+
+      - name: Build the commands and pack the tarball
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          # The runner context is not available to a job's env, so the later steps get it here.
+          DIST="$RUNNER_TEMP/dist"
+          echo "DIST=$DIST" >> "$GITHUB_ENV"
+          mkdir "$DIST"
+          mapfile -t cmds < <(find cmd -mindepth 1 -maxdepth 1 -type d -printf '%f\n' | sort)
+          if [ "${#cmds[@]}" -eq 0 ]; then
+            echo "::error::no command under cmd/: there is nothing to release"
+            exit 1
+          fi
+          ldflags="-X github.com/LongTermSupport/lts-agentic-ccy/version.release=$TAG"
+          for arch in amd64 arm64; do
+            for cmd in "${cmds[@]}"; do
+              CGO_ENABLED=0 GOOS=linux GOARCH="$arch" go build -trimpath -buildvcs=false \
+                -ldflags "$ldflags" -o "$DIST/$cmd-linux-$arch" "./cmd/$cmd"
+            done
+          done
+          # Owner, group and times fixed, so the tarball's checksum depends on its content alone.
+          tar --sort=name --owner=0 --group=0 --numeric-owner --mtime='@0' \
+            -czf "$DIST/ccy-${TAG#v}.tar.gz" files docs
+
+      - name: Write the checksums
+        working-directory: ${{ runner.temp }}/dist
+        run: |
+          set -euo pipefail
+          sha256sum -- * > sha256sums.txt
+
+      - name: Sign the checksums
+        env:
+          RELEASE_KEY: ${{ secrets.RELEASE_SIGNING_KEY }}
+        run: |
+          set -euo pipefail
+          if [ -z "$RELEASE_KEY" ]; then
+            echo "::error::the release key is not set: the repository needs its RELEASE_SIGNING_KEY secret"
+            exit 1
+          fi
+          keydir="$RUNNER_TEMP/release-key"
+          mkdir -m 700 "$keydir"
+          umask 077
+          printf '%s\n' "$RELEASE_KEY" > "$keydir/key"
+          # The public half is derived, never configured, so it cannot disagree with the private one.
+          printf 'release %s\n' "$(ssh-keygen -y -f "$keydir/key")" > "$keydir/allowed_signers"
+          ssh-keygen -Y sign -f "$keydir/key" -n file "$DIST/sha256sums.txt"
+          ssh-keygen -Y verify -f "$keydir/allowed_signers" -I release -n file \
+            -s "$DIST/sha256sums.txt.sig" < "$DIST/sha256sums.txt"
+          rm -rf "$keydir"
+
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          gh release create "$TAG" --verify-tag --title "$TAG" --notes "ccy $TAG" "$DIST"/*
