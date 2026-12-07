@@ -175,7 +175,9 @@ and plugins.
   `version.release`, `ccy-<version>.tar.gz` of the image sources, bash launcher and plugins,
   `sha256sums.txt` over all of them, a signature with the release key, all attached to a GitHub
   release. Third-party actions pinned by sha; the job refuses a tag whose commit `main` does not
-  hold or whose CI did not pass.
+  hold or whose CI did not pass. Before anything is signed, each architecture's binaries run on a
+  runner of that architecture (ubuntu-24.04-arm for arm64) and must answer `--version` with the
+  tag: arm64 is the primary deployment target, so it is executed, not only cross-compiled.
   - Acceptance: a dry run on a `ci/` branch builds every artefact for both architectures;
     `sha256sum -c sha256sums.txt` passes; the signature verifies with the published key.
   - Written: `.github/workflows/release.yml`, run by a tag push only. It fails until the import
