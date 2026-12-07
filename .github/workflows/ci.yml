@@ -44,7 +44,7 @@ concurrency:
 
 jobs:
   go-qa:
-    uses: LongTermSupport/go-qa-ci/.github/workflows/reusable-go-qa.yml@62e7338268ab1b2b5c2dfcb624aa043ac4653db8
+    uses: LongTermSupport/go-qa-ci/.github/workflows/reusable-go-qa.yml@10c4a84bb37822c1cf9d1db633c269d8ca5c20ca
     with:
       module-dir: qa
       command: go tool go-qa --root .. run
@@ -53,7 +53,7 @@ jobs:
       cache-dependency-path: qa/go.sum
 
   cross-build:
-    uses: LongTermSupport/go-qa-ci/.github/workflows/reusable-cross-build.yml@62e7338268ab1b2b5c2dfcb624aa043ac4653db8
+    uses: LongTermSupport/go-qa-ci/.github/workflows/reusable-cross-build.yml@10c4a84bb37822c1cf9d1db633c269d8ca5c20ca
     with:
       commands: ./...
       tool-dir: qa
