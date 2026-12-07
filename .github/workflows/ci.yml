@@ -14,7 +14,8 @@ name: CI
 #   The tool directive is in qa/go.mod, so go-qa runs from qa/ with the root as --root.
 # - cross-build / Scope, cross-build / Cross build: every package static (CGO_ENABLED=0) for
 #   linux/amd64 and linux/arm64.
-# - actions-qa-ci: the workflows themselves, on every push.
+# - actions-qa-ci: the workflows themselves, judged when something that judges them changed (the
+#   scope job decides; a skipped job counts as passed for the required check).
 #
 # CI proves the change safe and tests nothing the change did not touch. Every push starts a run,
 # because a commit `main` moves to must carry the required checks (the actionsqaci.docsOnlyPush
@@ -58,8 +59,60 @@ jobs:
       tool-dir: qa
       cache-dependency-path: qa/go.sum
 
+  # The scope gate (actions-qa scope, the standard of actionsqaci.scopedRun): the go-qa and
+  # cross-build workflows scope themselves, so this answer decides the actions-qa-ci job, which a
+  # change to documentation alone skips (a skipped job counts as passed for the required check).
+  scope:
+    name: Scope of the change
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      scope: ${{ steps.gate.outputs.scope }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: LongTermSupport/actions-qa-ci@cedb67d172c093bdc27fcd36ea15de262910b244 # v0.3.0
+        with:
+          args: version
+      - name: Decide the scope of the change
+        id: gate
+        env:
+          EVENT: ${{ github.event_name }}
+          REF: ${{ github.ref }}
+          HEAD_REF: ${{ github.head_ref }}
+          TITLE: ${{ github.event.pull_request.title }}
+          DEFAULT: ${{ github.event.repository.default_branch }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          BEFORE: ${{ github.event.before }}
+        run: |
+          set -euo pipefail
+          # A pull request is measured from its base, a push to the default branch from the push
+          # before it, any other push from its merge base with the default branch. No base to
+          # compare with: no files, which scope reads as unknown-change and runs in full.
+          base="$PR_BASE"
+          if [ "$EVENT" = push ]; then
+            if [ "$REF" = "refs/heads/$DEFAULT" ]; then
+              base="$BEFORE"
+            else
+              base="$(git merge-base "origin/$DEFAULT" "$GITHUB_SHA" 2>/dev/null || true)"
+            fi
+          fi
+          changed=""
+          if [ -n "$base" ] && git cat-file -e "$base^{commit}" 2>/dev/null; then
+            changed="$(git diff --name-only --no-renames "$base" "$GITHUB_SHA")"
+          fi
+          printf '%s\n' "$changed" |
+            actions-qa scope --event "$EVENT" --ref "$REF" --head-ref "$HEAD_REF" --title "$TITLE" >> "$GITHUB_OUTPUT"
+
   actions-qa-ci:
     name: actions-qa-ci
+    needs: scope
+    # The workflows are judged when something that judges them changed (a workflow, qa/, go.mod,
+    # a release, a manual or scheduled run), not for documentation or code that leaves them alone.
+    # A failed gate leaves the scope empty, which is neither, so the job runs.
+    if: ${{ !cancelled() && needs.scope.outputs.scope != 'docs' && needs.scope.outputs.scope != 'changed' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -67,4 +120,4 @@ jobs:
         with:
           persist-credentials: false
       - name: Judge the workflows
-        uses: LongTermSupport/actions-qa-ci@ad81f5c1a62b26b8dbffd51a2180df7ba3c0120b # v0.2.0
+        uses: LongTermSupport/actions-qa-ci@cedb67d172c093bdc27fcd36ea15de262910b244 # v0.3.0
