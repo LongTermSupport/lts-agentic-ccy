@@ -178,6 +178,11 @@ and plugins.
   hold or whose CI did not pass. Before anything is signed, each architecture's binaries run on a
   runner of that architecture (ubuntu-24.04-arm for arm64) and must answer `--version` with the
   tag: arm64 is the primary deployment target, so it is executed, not only cross-compiled.
+  That makes a contract of every command under `cmd/`: `--version` prints `version.String()` on
+  stdout and exits 0, with no other effect, and a test per command proves it. The imported
+  commands do not meet it yet (`claude-yolo` hands `--version` to its bash launcher and links
+  `main.Version`; the others have no such flag); they are brought to it before the first tag,
+  with Task 3.2 joining `main.Version` to `version.release`.
   - Acceptance: a dry run on a `ci/` branch builds every artefact for both architectures;
     `sha256sum -c sha256sums.txt` passes; the signature verifies with the published key.
   - Written: `.github/workflows/release.yml`, run by a tag push only. It fails until the import
