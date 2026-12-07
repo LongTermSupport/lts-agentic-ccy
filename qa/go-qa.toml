@@ -34,8 +34,8 @@ claude-sonnet = "low"
 [record.trust.medium]
 max_review_days = 30
 
-# The floor fedora-desktop's Go gate holds today. Raise it as coverage rises; never lower it to let
-# a change in.
+# The floor ccy's Go gate held in its previous home. Raise it as coverage rises; never lower it to
+# let a change in.
 [coverage]
 fail_under_statements = 90
 
