@@ -52,8 +52,8 @@ on a yes.`,
 
 func runPinRecordUnconfirmed(pass *analysis.Pass) {
 	path := pass.Pkg.Path()
-	judged := inTree(path, "internal") || inTree(path, "cmd")
-	if !judged || inTree(path, "qa") {
+	judged := inTree(path, pkgs.internal) || inTree(path, pkgs.cmd)
+	if !judged || inTree(path, pkgs.qa) {
 		return
 	}
 	for _, f := range pass.Files {
@@ -62,7 +62,7 @@ func runPinRecordUnconfirmed(pass *analysis.Pass) {
 		}
 		for _, decl := range f.Decls {
 			fd, ok := decl.(*ast.FuncDecl)
-			if !ok || fd.Body == nil || (fd.Recv == nil && fd.Name.Name == pinRecordSelf && ownedBy(path, checkoutPinPkg)) {
+			if !ok || fd.Body == nil || (fd.Recv == nil && fd.Name.Name == pinRecordSelf && ownedBy(path, pkgs.checkoutpin)) {
 				continue
 			}
 			judgePinRecords(pass, fd.Body)
@@ -98,7 +98,7 @@ func judgePinRecords(pass *analysis.Pass, body *ast.BlockStmt) {
 // isPinRecord is whether sel is the Record method of internal/checkoutpin's Store.
 func isPinRecord(pass *analysis.Pass, sel *ast.SelectorExpr) bool {
 	fn, ok := pass.TypesInfo.Uses[sel.Sel].(*types.Func)
-	if !ok || fn.Name() != "Record" || fn.Pkg() == nil || !ownedBy(fn.Pkg().Path(), checkoutPinPkg) {
+	if !ok || fn.Name() != "Record" || fn.Pkg() == nil || !ownedBy(fn.Pkg().Path(), pkgs.checkoutpin) {
 		return false
 	}
 	recv := fn.Signature().Recv()

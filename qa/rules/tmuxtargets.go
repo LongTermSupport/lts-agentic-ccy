@@ -10,9 +10,6 @@ import (
 	"golang.org/x/tools/go/analysis"
 )
 
-// tmuxOwner is the package that builds tmux argv.
-const tmuxOwner = "internal/tmuxccy"
-
 // paneCommands take a pane target: "=name:" for the session's current pane. The bare "=name"
 // is refused by real tmux for these ("can't find pane", fedora-desktop#69).
 var paneCommands = []string{"capture-pane", "send-keys", "pipe-pane", "select-pane", "paste-buffer", "display-message"}
@@ -46,7 +43,7 @@ How to fix: use paneTarget(name) for a pane command, "=" + name for a session co
 }
 
 func runTmuxTargets(pass *analysis.Pass) {
-	if !ownedBy(pass.Pkg.Path(), tmuxOwner) {
+	if !ownedBy(pass.Pkg.Path(), pkgs.tmuxccy) {
 		return
 	}
 	for _, f := range pass.Files {
@@ -123,7 +120,7 @@ func unescapedTarget(pass *analysis.Pass, e ast.Expr) ast.Expr {
 		return e
 	}
 	fn := calledFunc(pass, call)
-	if fn == nil || fn.Name() != tmuxWordFunc || fn.Pkg() == nil || !ownedBy(fn.Pkg().Path(), tmuxOwner) || !isPlainFunc(fn) {
+	if fn == nil || fn.Name() != tmuxWordFunc || fn.Pkg() == nil || !ownedBy(fn.Pkg().Path(), pkgs.tmuxccy) || !isPlainFunc(fn) {
 		return e
 	}
 	return call.Args[0]
@@ -135,7 +132,7 @@ func isPaneTarget(pass *analysis.Pass, e ast.Expr) bool {
 		return false
 	}
 	fn := calledFunc(pass, call)
-	return fn != nil && fn.Name() == "paneTarget" && fn.Pkg() != nil && ownedBy(fn.Pkg().Path(), tmuxOwner)
+	return fn != nil && fn.Name() == "paneTarget" && fn.Pkg() != nil && ownedBy(fn.Pkg().Path(), pkgs.tmuxccy)
 }
 
 func isSessionTarget(pass *analysis.Pass, e ast.Expr) bool {

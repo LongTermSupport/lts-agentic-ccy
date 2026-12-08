@@ -8,9 +8,6 @@ import (
 	"golang.org/x/tools/go/analysis"
 )
 
-// screenPkg is the package whose State says what Claude's input box shows.
-const screenPkg = "internal/screen"
-
 // ScreenStateCompared forbids judging what Claude's input box shows by == or != against one
 // screen.State.
 var ScreenStateCompared = &analysis.Analyzer{
@@ -62,5 +59,5 @@ func isScreenState(pass *analysis.Pass, e ast.Expr) bool {
 		return false
 	}
 	obj := named.Obj()
-	return obj.Name() == "State" && obj.Pkg() != nil && ownedBy(obj.Pkg().Path(), screenPkg)
+	return obj.Name() == "State" && obj.Pkg() != nil && ownedBy(obj.Pkg().Path(), pkgs.screen)
 }

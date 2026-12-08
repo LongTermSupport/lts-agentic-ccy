@@ -172,7 +172,7 @@ func isTmuxEscape(pass *analysis.Pass, it argvItem) bool {
 	if it.spread {
 		want = tmuxWordsFunc
 	}
-	return fn != nil && fn.Name() == want && fn.Pkg() != nil && ownedBy(fn.Pkg().Path(), tmuxOwner) && isPlainFunc(fn)
+	return fn != nil && fn.Name() == want && fn.Pkg() != nil && ownedBy(fn.Pkg().Path(), pkgs.tmuxccy) && isPlainFunc(fn)
 }
 
 func isPlainFunc(fn *types.Func) bool {

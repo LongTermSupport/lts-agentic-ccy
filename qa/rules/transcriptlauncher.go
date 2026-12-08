@@ -7,10 +7,6 @@ import (
 	"golang.org/x/tools/go/analysis"
 )
 
-// transcriptPkg owns the transcript directories: its Dir is the table of where each launcher
-// (ccy, cc) keeps a session's transcripts.
-const transcriptPkg = "internal/teamchat/transcript"
-
 // launcherParam is the parameter name a function taking a launcher (ccy or cc) gives it.
 const launcherParam = "launcher"
 
@@ -44,10 +40,10 @@ launcher), or the launcher the caller was given.`,
 }
 
 func runTranscriptLauncher(pass *analysis.Pass) {
-	if ownedBy(pass.Pkg.Path(), transcriptPkg) || inTree(pass.Pkg.Path(), "qa") {
+	if ownedBy(pass.Pkg.Path(), pkgs.teamchatTranscript) || inTree(pass.Pkg.Path(), pkgs.qa) {
 		return
 	}
-	library := ownedBy(pass.Pkg.Path(), conversationPkg)
+	library := ownedBy(pass.Pkg.Path(), pkgs.conversation)
 	for _, f := range pass.Files {
 		if isTestFile(pass, f) {
 			continue
@@ -80,7 +76,7 @@ func isTranscriptDir(pass *analysis.Pass, fun ast.Expr) bool {
 		return false
 	}
 	fn, ok := pass.TypesInfo.Uses[id].(*types.Func)
-	return ok && fn.Name() == "Dir" && fn.Pkg() != nil && ownedBy(fn.Pkg().Path(), transcriptPkg)
+	return ok && fn.Name() == "Dir" && fn.Pkg() != nil && ownedBy(fn.Pkg().Path(), pkgs.teamchatTranscript)
 }
 
 // constantLauncher is whether call gives a constant to a parameter named launcher.

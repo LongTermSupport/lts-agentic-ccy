@@ -56,7 +56,7 @@ file; remove by Store.RemoveFile, or Store.RemoveSession for every record of a s
 }
 
 func runRecordFileByName(pass *analysis.Pass) {
-	if ownedBy(pass.Pkg.Path(), registryPkg) {
+	if ownedBy(pass.Pkg.Path(), pkgs.registry) {
 		return
 	}
 	held := registryDirHolders(pass)
@@ -106,7 +106,7 @@ func namesRecordFile(pass *analysis.Pass, n ast.Node, held map[types.Object]bool
 func isRegistryStoreMethod(f *types.Func, name string) bool {
 	named := receiverNamed(f)
 	return f.Name() == name && named != nil && named.Obj().Name() == registryStore &&
-		f.Pkg() != nil && ownedBy(f.Pkg().Path(), registryPkg)
+		f.Pkg() != nil && ownedBy(f.Pkg().Path(), pkgs.registry)
 }
 
 // isRegistryDirCall is whether e calls Store.Dir or the registry package's Dir.
@@ -116,7 +116,7 @@ func isRegistryDirCall(pass *analysis.Pass, e ast.Expr) bool {
 		return false
 	}
 	f := calledFunc(pass, call)
-	if f == nil || f.Name() != registryDirName || f.Pkg() == nil || !ownedBy(f.Pkg().Path(), registryPkg) {
+	if f == nil || f.Name() != registryDirName || f.Pkg() == nil || !ownedBy(f.Pkg().Path(), pkgs.registry) {
 		return false
 	}
 	return receiverNamed(f) == nil || isRegistryStoreMethod(f, registryDirName)

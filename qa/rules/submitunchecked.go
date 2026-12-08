@@ -64,7 +64,7 @@ given only when it returns nil.`,
 }
 
 func runSubmitUnchecked(pass *analysis.Pass) {
-	owner := ownedBy(pass.Pkg.Path(), tmuxOwner)
+	owner := ownedBy(pass.Pkg.Path(), pkgs.tmuxccy)
 	for _, f := range pass.Files {
 		if isTestFile(pass, f) {
 			continue
@@ -170,7 +170,7 @@ func plusLeaves(e ast.Expr) []ast.Expr {
 // tmuxMethod is the name of the tmuxccy Tmux method sel selects, or "".
 func tmuxMethod(pass *analysis.Pass, sel *ast.SelectorExpr) string {
 	fn, ok := pass.TypesInfo.Uses[sel.Sel].(*types.Func)
-	if !ok || fn.Pkg() == nil || !ownedBy(fn.Pkg().Path(), tmuxOwner) {
+	if !ok || fn.Pkg() == nil || !ownedBy(fn.Pkg().Path(), pkgs.tmuxccy) {
 		return ""
 	}
 	sig, isSig := fn.Type().(*types.Signature)

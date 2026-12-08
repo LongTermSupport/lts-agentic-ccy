@@ -16,16 +16,16 @@ import (
 // seatTextTrees are the trees whose text a person reads at a launch, a chooser, a restore or a
 // repair: ccy-teams, ccy-sessions and the launch, and teamchat-admin's operator text with the one
 // text of a seat's renewal that its fixes name.
-var seatTextTrees = []string{
-	"internal/teams", "internal/sessions", "internal/conversation", "internal/ccylaunch",
-	"internal/registry", "cmd/ccy-teams", "cmd/ccy-sessions",
-	"internal/teamchat/admin", "internal/teamchat/reissue", "cmd/teamchat-admin",
-	"internal/teamchat/carry", "internal/teamchat/restore",
+var seatTextTrees = []tree{
+	tree(pkgs.teams), tree(pkgs.sessions), tree(pkgs.conversation), tree(pkgs.ccylaunch),
+	tree(pkgs.registry), tree(pkgs.ccyTeamsCmd), tree(pkgs.ccySessionsCmd),
+	tree(pkgs.teamchatAdmin), tree(pkgs.teamchatReissue), tree(pkgs.teamchatAdminCmd),
+	tree(pkgs.teamchatCarry), tree(pkgs.teamchatRestore),
 }
 
 // seatTextAllowances are the functions project_seat_number_text does not judge.
 var seatTextAllowances = []allowance{
-	{pkg: "internal/teams/shutdown", fn: "v2Label", reason: "names an LXC seat that has no handle yet in the not-reached line of a shutdown, for diagnosis; it is never a choice's row"},
+	{pkg: pkgs.teamsShutdown, fn: "v2Label", reason: "names an LXC seat that has no handle yet in the not-reached line of a shutdown, for diagnosis; it is never a choice's row"},
 }
 
 // seatValue stands, in a string's template, for a value the program fills in.
@@ -77,7 +77,7 @@ which finds the seat, and show a seat by its role and its last conversation.`,
 }
 
 func runSeatNumberText(pass *analysis.Pass) {
-	if !slices.ContainsFunc(seatTextTrees, func(tree string) bool { return inTree(pass.Pkg.Path(), tree) }) {
+	if !slices.ContainsFunc(seatTextTrees, func(t tree) bool { return inTree(pass.Pkg.Path(), t) }) {
 		return
 	}
 	for _, f := range pass.Files {
