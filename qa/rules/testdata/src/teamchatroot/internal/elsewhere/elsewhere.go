@@ -4,7 +4,7 @@ package elsewhere
 import (
 	"os"
 
-	tp "teamchatroot/internal/teamchat/paths"
+	tp "github.com/LongTermSupport/lts-agentic-teamchat/paths"
 )
 
 func read(team string) error {

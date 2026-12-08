@@ -6,8 +6,8 @@ import (
 	"fmt"
 	"os"
 
-	tp "teamchatroot/internal/teamchat/paths"
-	"teamchatroot/internal/teamchat/status"
+	tp "github.com/LongTermSupport/lts-agentic-teamchat/paths"
+	"github.com/LongTermSupport/lts-agentic-teamchat/status"
 )
 
 // Config carries the root the records are read under.

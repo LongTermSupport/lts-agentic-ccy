@@ -4,8 +4,9 @@ package conversation
 import (
 	"path/filepath"
 
-	"fix/internal/teamchat/paths"
 	"fix/internal/teams/membership"
+
+	"github.com/LongTermSupport/lts-agentic-teamchat/paths"
 )
 
 // File is the v1 record's name: its own declaration is not a reading of it.

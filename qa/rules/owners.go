@@ -4,6 +4,12 @@ package rules
 // matched by inTree. A package of pkgs used as a tree is converted where it is used.
 type tree string
 
+// The modules besides ccy's own whose packages the rules name.
+const (
+	kitModule      = "github.com/LongTermSupport/lts-agentic-go-kit"
+	teamchatModule = "github.com/LongTermSupport/lts-agentic-teamchat"
+)
+
 // pkgs is every package and tree the rules name, the one table they read. A package of this
 // repository is named by its path in its module (internal/..., cmd/..., qa/...), which ownedBy
 // matches as a suffix on whole elements so a fixture tree shares the row; a package of another
@@ -17,10 +23,8 @@ var pkgs = struct {
 	ccyTeamsCmd, ccySessionsCmd                                    string
 	term, execx, fsx                                               string
 	teamchatPaths, teamchatTranscript                              string
-	teamchatAdmin, teamchatReissue, teamchatCarry, teamchatRestore string
-	teamchatAdminCmd                                               string
 	internal, cmd, qa                                              tree
-	teamchatMember                                                 tree
+	teamchatMember, teamchatMemberInternal                         tree
 }{
 	rules: "qa/rules",
 	proc:  "qa/internal/proc",
@@ -44,22 +48,18 @@ var pkgs = struct {
 	ccyTeamsCmd:    "cmd/ccy-teams",
 	ccySessionsCmd: "cmd/ccy-sessions",
 
-	term:  "internal/term",
-	execx: "internal/execx",
-	fsx:   "internal/fsx",
+	term:  kitModule + "/term",
+	execx: kitModule + "/execx",
+	fsx:   kitModule + "/fsx",
 
-	teamchatPaths:      "internal/teamchat/paths",
-	teamchatTranscript: "internal/teamchat/transcript",
-	teamchatAdmin:      "internal/teamchat/admin",
-	teamchatReissue:    "internal/teamchat/reissue",
-	teamchatCarry:      "internal/teamchat/carry",
-	teamchatRestore:    "internal/teamchat/restore",
-	teamchatAdminCmd:   "cmd/teamchat-admin",
+	teamchatPaths:      teamchatModule + "/paths",
+	teamchatTranscript: teamchatModule + "/transcript",
 
-	internal:       "internal",
-	cmd:            "cmd",
-	qa:             "qa",
-	teamchatMember: "internal/teamchat/member",
+	internal:               "internal",
+	cmd:                    "cmd",
+	qa:                     "qa",
+	teamchatMember:         teamchatModule + "/member",
+	teamchatMemberInternal: teamchatModule + "/internal/member",
 }
 
 // execOwners are the only packages that may start a process: every external command goes

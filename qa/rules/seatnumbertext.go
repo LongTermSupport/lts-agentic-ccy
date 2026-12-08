@@ -14,13 +14,11 @@ import (
 )
 
 // seatTextTrees are the trees whose text a person reads at a launch, a chooser, a restore or a
-// repair: ccy-teams, ccy-sessions and the launch, and teamchat-admin's operator text with the one
-// text of a seat's renewal that its fixes name.
+// repair: ccy-teams, ccy-sessions and the launch. teamchat-admin's operator text is teamchat's
+// to judge: ccy neither builds nor imports it.
 var seatTextTrees = []tree{
 	tree(pkgs.teams), tree(pkgs.sessions), tree(pkgs.conversation), tree(pkgs.ccylaunch),
 	tree(pkgs.registry), tree(pkgs.ccyTeamsCmd), tree(pkgs.ccySessionsCmd),
-	tree(pkgs.teamchatAdmin), tree(pkgs.teamchatReissue), tree(pkgs.teamchatAdminCmd),
-	tree(pkgs.teamchatCarry), tree(pkgs.teamchatRestore),
 }
 
 // seatTextAllowances are the functions project_seat_number_text does not judge.
@@ -44,9 +42,7 @@ const seatTextFix = " (project_seat_number_text): " + seattext.Fix
 var SeatNumberText = &analysis.Analyzer{
 	Name: "project_seat_number_text",
 	Doc: `project_seat_number_text flags, in internal/teams, internal/sessions, internal/conversation,
-internal/ccylaunch, internal/registry, cmd/ccy-teams and cmd/ccy-sessions, and teamchat-admin's
-internal/teamchat/admin, internal/teamchat/reissue, cmd/teamchat-admin and its backup and restore
-engines internal/teamchat/carry and internal/teamchat/restore, and below, outside test
+internal/ccylaunch, internal/registry, cmd/ccy-teams and cmd/ccy-sessions, and below, outside test
 files, a string (a literal, a concatenation, or a printf format with its arguments) that has a
 person type or pick a seat:
 
@@ -64,8 +60,8 @@ person type or pick a seat:
 
 Only a seat as the thing a person types or picks is the defect (Plan 00265 R90: a person never
 needs a seat number, which only the machine knows). An info, progress or error line that names a
-seat for diagnosis is not flagged, nor are keeper logs and agent-facing text (teamchat outside
-teamchat-admin's trees), which no person is asked to act on.
+seat for diagnosis is not flagged, nor are keeper logs and agent-facing text, which no person is
+asked to act on.
 
 Not caught: a seat list joined into an argv and printed whole (restore's replayed command); a
 row built outside a row builder; help text and docs outside Go (embedded .txt, markdown).

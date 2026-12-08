@@ -1,7 +1,7 @@
 // Package badword has a helper of the same name outside tmuxccy: only tmuxccy's escape counts.
 package badword
 
-import "fix/internal/execx"
+import "github.com/LongTermSupport/lts-agentic-go-kit/execx"
 
 func commandWord(w string) string { return w }
 

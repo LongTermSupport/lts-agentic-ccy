@@ -5,7 +5,8 @@ import (
 	"fmt"
 
 	"fix/internal/declare"
-	"fix/internal/term"
+
+	"github.com/LongTermSupport/lts-agentic-go-kit/term"
 )
 
 // translatesItsCode hands the kind on whole through the tools' translation of a child's code.

@@ -13,11 +13,12 @@ import (
 // spellings outside the package (a literal, a constant built in pieces, File through another
 // import name, the v2 layout's ConversationFile called, held as a value and as a method
 // expression, a command), the clean forms (the locator, File's own declaration, the record's
-// owners in teamchat/paths and teamchat/member, other file names, tests). The root is its own,
+// owners in teamchat's paths and member link, other file names, tests). The root is its own,
 // because the owners and the locator are matched by package path.
 func TestConversationRecord(t *testing.T) {
 	root := filepath.Join(analysistest.TestData(), "conversationrecord")
 	analysistest.Run(t, root, ConversationRecord,
 		"fix/internal/conversation", "fix/internal/badrecord", "fix/internal/goodrecord",
-		"fix/internal/teamchat/paths", "fix/internal/teamchat/member/link", "fix/cmd/tool")
+		"github.com/LongTermSupport/lts-agentic-teamchat/paths",
+		"github.com/LongTermSupport/lts-agentic-teamchat/internal/member/link", "fix/cmd/tool")
 }
