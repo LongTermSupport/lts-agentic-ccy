@@ -1,6 +1,7 @@
 package main
 
 import (
+	"path/filepath"
 	"testing"
 
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/ccystart"
@@ -14,6 +15,10 @@ func TestRunStartsTheSessionInTheImagePaths(t *testing.T) {
 	if s.Paths != ccystart.ImagePaths() {
 		t.Fatalf("paths %+v", s.Paths)
 	}
+	// The image's own settings and config are not this test's to read: Code Mode is off in an
+	// empty directory.
+	s.Paths.GlobalConfig = filepath.Join(t.TempDir(), ".claude.json")
+	s.Paths.UserSettings = filepath.Join(t.TempDir(), "settings.json")
 	s.Env = func(k string) (string, bool) {
 		v, ok := map[string]string{"PINGBUS_MEMBERSHIP": "off", "CCY_NO_SUPERVISOR": "1"}[k]
 		return v, ok

@@ -59,8 +59,9 @@ const (
 // agents slice's unit (sliceUnit) where the play installs it; it is not snapshotted.
 var sandboxDirs = []string{"bin", "home", cwdProject, cwdOutside, "tmp", "run", "dev", zoneinfoDir, configDir}
 
-// scenarioSlots bounds the launchers running at once to half the machine's processors.
-var scenarioSlots = make(chan struct{}, max(2, runtime.NumCPU()/2))
+// scenarioSlots bounds the launchers running at once to the machine's processors: all at once
+// starve each other past the run timeout, and half of them leave the machine idle.
+var scenarioSlots = make(chan struct{}, max(2, runtime.NumCPU()))
 
 const (
 	// configDir is the sandbox's XDG_CONFIG_HOME.
