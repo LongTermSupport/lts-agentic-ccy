@@ -189,9 +189,11 @@ and plugins.
   - Written: `.github/workflows/release.yml`, run by a tag push only. It fails until the import
     brings `cmd/`, `files/` and `docs/`, and until the owner sets the repository secret
     `RELEASE_SIGNING_KEY`. The dry run waits for the import (Task 2.1).
-- [ ] ⬜ **Task 3.2**: `CCY_VERSION` becomes the release tag. The version-bump rule (a change to
+- [x] ✅ **Task 3.2**: `CCY_VERSION` becomes the release tag. The version-bump rule (a change to
   the image sources needs a version bump) moves here as a project rule against the last tag.
   - Acceptance: the rule's proof fails a fixture change to the image sources without a bump.
+  - Done: `CCY_VERSION` is the release number (v0.1.1); `qa/imagebump` and the `image-version-bump`
+    stage fail an image-source change under the last tag's number, proved on a real git repository.
 - [ ] ⬜ **Task 3.3**: Tag `v0.1.0` (the owner tags, or approves the tag).
   - Acceptance: the GitHub release holds the binaries for both architectures, the tarball,
     `sha256sums.txt` and the signature; each checksum and the signature verify.

@@ -1,0 +1,3 @@
+## 22:45 · action · —
+
+Issue 156 shipped as v0.1.1 (main 8abe440, signed tag, release verified: sha256sums, release-signers signature, claude-yolo -v prints ccy version 0.1.1 in an install laid out from the tarball). Front takes its version from version.release; CCY_VERSION is the release number; the tarball carries VERSION and source-commit; the image builder clones this repository and takes teamchat v0.1.7 by sha256. hooks-daemon 3.78.0 landed on main c602367. Task 3.2 rule written: qa/imagebump, qa/cmd/qa-image-version-bump and the image-version-bump stage, proved on a real git repository (changed Dockerfile refused until CCY_VERSION moves). Not run: an image build on a podman engine; the Dockerfile builder stage is covered by tests and CI only.

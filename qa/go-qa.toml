@@ -133,3 +133,14 @@ go -C qa vet -vettool="$d/driver" ./...
 # says = "every bash file within the tooling-is-Go limits, with an empty ratchet allowlist"
 # fix = "Cut the file back within the limits or write it in Go; the allowlist never gains an entry"
 # command = ["bash", "-c", 'set -euo pipefail; go -C qa run ./cmd/qa-bash-limits --base origin/main --root "$PWD"']
+
+# CCY_VERSION is the release number, so a change to what the image is built from needs a new one:
+# the last release already is the image those sources built (Plan 00001 Task 3.2). The rule needs
+# the tags, which a checkout without history does not have; it then refuses to judge.
+[[stage]]
+name = "image-version-bump"
+phase = "detectors"
+when = "full"
+says = "CCY_VERSION is bumped whenever the image's sources changed since the last release tag"
+fix = "Raise CCY_VERSION in files/var/local/claude-yolo/claude-yolo to the next release number"
+command = ["bash", "-c", 'set -euo pipefail; go -C qa run ./cmd/qa-image-version-bump']
