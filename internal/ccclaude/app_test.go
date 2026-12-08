@@ -12,6 +12,7 @@ import (
 	"testing"
 
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/compactwindow"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/modroot"
 	"github.com/LongTermSupport/lts-agentic-go-kit/execx"
 	"github.com/LongTermSupport/lts-agentic-go-kit/term"
 )
@@ -233,11 +234,7 @@ func TestExecFailingOtherwiseFails(t *testing.T) {
 
 func launcherText(t *testing.T) string {
 	t.Helper()
-	root, err := filepath.Abs(filepath.Join("..", "..", ".."))
-	if err != nil {
-		t.Fatal(err)
-	}
-	raw, err := fs.ReadFile(os.DirFS(root), "files/var/local/claude-yolo/claude-yolo")
+	raw, err := fs.ReadFile(os.DirFS(modroot.Dir(t)), "files/var/local/claude-yolo/claude-yolo")
 	if err != nil {
 		t.Fatal(err)
 	}

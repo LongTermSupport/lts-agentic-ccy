@@ -7,6 +7,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/modroot"
 	"github.com/LongTermSupport/lts-agentic-go-kit/execx"
 )
 
@@ -298,7 +299,7 @@ func TestKnownPromptsAreUniqueAndNonEmpty(t *testing.T) {
 }
 
 func TestKnownPromptsMatchTheBashTableInOrder(t *testing.T) {
-	root := repoRoot(t)
+	root := modroot.Dir(t)
 	lib := filepath.Join(root, "files/var/local/claude-yolo/lib/common-pure.bash")
 	res, err := execx.OS{}.Run(context.Background(), execx.Cmd{
 		Name: "bash", Args: []string{"-c", `set -euo pipefail; source "$1"; ccy_known_prompts; printf 'ENDED\t%s\n' "$2"`, "bash", lib, EndedText},
@@ -329,7 +330,7 @@ func TestKnownPromptsMatchTheBashTableInOrder(t *testing.T) {
 }
 
 func TestEndedTextIsTheRegistrysSentence(t *testing.T) {
-	root := repoRoot(t)
+	root := modroot.Dir(t)
 	raw, err := os.ReadFile(filepath.Clean(filepath.Join(root, "files/var/local/claude-yolo/lib/session-registry.bash")))
 	if err != nil {
 		t.Fatal(err)
@@ -337,19 +338,4 @@ func TestEndedTextIsTheRegistrysSentence(t *testing.T) {
 	if !strings.Contains(string(raw), `CCY_SESSION_ENDED_TEXT="`+EndedText+`"`) {
 		t.Fatalf("session-registry.bash does not define %q", EndedText)
 	}
-}
-
-func repoRoot(t *testing.T) string {
-	t.Helper()
-	wd, err := os.Getwd()
-	if err != nil {
-		t.Fatal(err)
-	}
-	for dir := wd; dir != filepath.Dir(dir); dir = filepath.Dir(dir) {
-		if _, statErr := os.Stat(filepath.Join(dir, "files/var/local/claude-yolo/lib/common-pure.bash")); statErr == nil {
-			return dir
-		}
-	}
-	t.Fatalf("repo root not found above %s", wd)
-	return ""
 }

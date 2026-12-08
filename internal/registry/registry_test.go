@@ -10,6 +10,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/modroot"
 	"github.com/LongTermSupport/lts-agentic-go-kit/execx"
 )
 
@@ -502,25 +503,10 @@ func TestLocateUsesEnvironment(t *testing.T) {
 
 // --- format compatibility with the bash library, both directions ---
 
-func repoRoot(t *testing.T) string {
-	t.Helper()
-	wd, err := os.Getwd()
-	if err != nil {
-		t.Fatal(err)
-	}
-	for dir := wd; dir != filepath.Dir(dir); dir = filepath.Dir(dir) {
-		if _, statErr := os.Stat(filepath.Join(dir, "files/var/local/claude-yolo/lib/session-registry.bash")); statErr == nil {
-			return dir
-		}
-	}
-	t.Fatalf("repo root not found above %s", wd)
-	return ""
-}
-
 // bash runs a snippet with the real registry library sourced and print_error stubbed.
 func bash(t *testing.T, stateDir, snippet string) string {
 	t.Helper()
-	lib := filepath.Join(repoRoot(t), "files/var/local/claude-yolo/lib/session-registry.bash")
+	lib := filepath.Join(modroot.Dir(t), "files/var/local/claude-yolo/lib/session-registry.bash")
 	script := "set -euo pipefail\nprint_error() { printf 'ERROR: %s\\n' \"$*\" >&2; }\nsource \"$1\"\n" + snippet
 	res, err := execx.OS{}.Run(context.Background(), execx.Cmd{
 		Name: "bash", Args: []string{"-c", script, "bash", lib},

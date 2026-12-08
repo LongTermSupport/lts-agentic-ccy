@@ -11,27 +11,9 @@ import (
 	"syscall"
 	"testing"
 
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/modroot"
 	"github.com/LongTermSupport/lts-agentic-go-kit/execx"
 )
-
-// repoRoot walks up from the test's directory to the checkout holding the real declare.py.
-func repoRoot(t *testing.T) string {
-	t.Helper()
-	dir, err := os.Getwd()
-	if err != nil {
-		t.Fatal(err)
-	}
-	for {
-		if _, err := os.Stat(filepath.Join(dir, "helpers", "agent_bus", "declare.py")); err == nil {
-			return dir
-		}
-		parent := filepath.Dir(dir)
-		if parent == dir {
-			t.Fatal("no helpers/agent_bus/declare.py above the test directory")
-		}
-		dir = parent
-	}
-}
 
 // realClient runs the real declare.py. Its status reads the LXC bridge with ip, so a fake ip
 // first on PATH says there is none: the result does not depend on the machine running the test.
@@ -51,7 +33,7 @@ func realClient(t *testing.T) *Client {
 		t.Fatal(err)
 	}
 	t.Setenv("PATH", bin+string(os.PathListSeparator)+os.Getenv("PATH"))
-	return &Client{Runner: execx.OS{}, Root: repoRoot(t), File: file}
+	return &Client{Runner: execx.OS{}, Root: modroot.Dir(t), File: file}
 }
 
 func TestRealDeclared(t *testing.T) {

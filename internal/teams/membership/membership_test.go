@@ -9,6 +9,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/modroot"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/registry"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/teams/teamtest"
 	"github.com/LongTermSupport/lts-agentic-go-kit/term"
@@ -266,7 +267,7 @@ func TestWriteDesiredRefusesAMembershipValidateDidNotMake(t *testing.T) {
 // The seat and team grammar is pingbus's (helpers/pingbus/protocol.py); this package holds a
 // copy so the launcher's list is checked before anything is written. The copy is pinned here.
 func TestTheGrammarIsPingbusOwn(t *testing.T) {
-	src := readFile(t, filepath.Join(repoRoot(t), "helpers/pingbus/protocol.py"))
+	src := readFile(t, filepath.Join(modroot.Dir(t), "helpers/pingbus/protocol.py"))
 	for name, ours := range map[string]string{
 		"HANDLE_SEAT_PATTERN": seatPattern, "TEAM_NAME_PATTERN": teamPattern,
 		"HANDLE_REPO_PATTERN": handleRepoPattern, "HANDLE_HOST_PATTERN": handleHostPattern,
@@ -286,21 +287,6 @@ func TestTheGrammarIsPingbusOwn(t *testing.T) {
 	if want := `"` + strings.ReplaceAll(handleTypes, "|", `", "`) + `"`; m == nil || m[1] != want {
 		t.Fatalf("HANDLE_TYPES in protocol.py is %v, %s here", m, want)
 	}
-}
-
-func repoRoot(t *testing.T) string {
-	t.Helper()
-	wd, err := os.Getwd()
-	if err != nil {
-		t.Fatal(err)
-	}
-	for dir := wd; dir != filepath.Dir(dir); dir = filepath.Dir(dir) {
-		if _, statErr := os.Stat(filepath.Join(dir, "helpers/pingbus/protocol.py")); statErr == nil {
-			return dir
-		}
-	}
-	t.Fatalf("repo root not found above %s", wd)
-	return ""
 }
 
 // ccRig is newRig with a session registry holding a cc session's record, as cc's tmux start

@@ -11,6 +11,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/modroot"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/screen"
 	"github.com/LongTermSupport/lts-agentic-go-kit/execx"
 	"github.com/LongTermSupport/lts-agentic-go-kit/testkit/fifotest"
@@ -593,7 +594,7 @@ func TestExitUnattendedStopIsTheLaunchersStatus(t *testing.T) {
 	stop := filepath.Join(dir, "stopped", "ccy-x")
 	script := `source "$1"; ccy_unattended_stop token-select "nobody could choose a token"`
 	res, err := execx.OS{}.Run(context.Background(), execx.Cmd{
-		Name: "bash", Args: []string{"-c", script, "bash", filepath.Join(repoRoot(t), "files/var/local/claude-yolo/lib/unattended-stop.bash")},
+		Name: "bash", Args: []string{"-c", script, "bash", filepath.Join(modroot.Dir(t), "files/var/local/claude-yolo/lib/unattended-stop.bash")},
 		Env: []string{StopEnv + "=" + stop},
 	})
 	if exitErr, ok := errors.AsType[*execx.ExitError](err); !ok || exitErr.Code != ExitUnattendedStop {
@@ -759,7 +760,7 @@ func TestReadAllFailsWhenTheDirectoryCannotBeListed(t *testing.T) {
 // bashWithArgs runs a snippet with the registry library sourced and the given words as $1....
 func bashWithArgs(t *testing.T, snippet string, args ...string) string {
 	t.Helper()
-	root := repoRoot(t)
+	root := modroot.Dir(t)
 	script := "set -euo pipefail\nprint_error() { printf 'ERROR: %s\\n' \"$*\" >&2; }\nsource \"$1\"\nshift\n" + snippet
 	res, err := execx.OS{}.Run(context.Background(), execx.Cmd{
 		Name: "bash", Args: append([]string{"-c", script, "bash", filepath.Join(root, "files/var/local/claude-yolo/lib/session-registry.bash")}, args...),

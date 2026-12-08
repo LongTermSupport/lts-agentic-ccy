@@ -4,41 +4,22 @@ import (
 	"context"
 	"errors"
 	"os"
-	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
 
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/declare"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/modroot"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/teams/teamtest"
 	"github.com/LongTermSupport/lts-agentic-go-kit/execx"
 	"github.com/LongTermSupport/lts-agentic-go-kit/term"
 )
 
-// repoRoot is the checkout holding the real declare.py, above the test's directory.
-func repoRoot(t *testing.T) string {
-	t.Helper()
-	dir, err := os.Getwd()
-	if err != nil {
-		t.Fatal(err)
-	}
-	for {
-		if _, statErr := os.Stat(filepath.Join(dir, "helpers", "agent_bus", "declare.py")); statErr == nil {
-			return dir
-		}
-		parent := filepath.Dir(dir)
-		if parent == dir {
-			t.Fatal("no helpers/agent_bus/declare.py above the test directory")
-		}
-		dir = parent
-	}
-}
-
 // realDeclare runs the real declare.py for the checks and the edit of an LXC member, against the
 // world's host_vars file, so what the owner saw is what the test sees.
 func (r *rig) realDeclare(t *testing.T) {
 	t.Helper()
-	root := repoRoot(t)
+	root := modroot.Dir(t)
 	for _, sub := range []string{"lxc-check", "lxc-add", "lxc-compare"} {
 		r.Fake.OnFunc(strings.Fields(r.DeclarePrefix(sub)), func(c execx.Cmd) (execx.Result, error) {
 			c.Args = slices.Clone(c.Args)

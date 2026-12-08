@@ -9,12 +9,23 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/modroot"
 	"github.com/LongTermSupport/lts-agentic-go-kit/term"
 )
 
-// repoDenySettings is the deny file play-claude-yolo.yml installs at CC.DenySettings, read from
-// this checkout.
-const repoDenySettings = "../../../../files/var/local/claude-code/cc-teams-settings.json"
+// repoDenySettings is the deny file play-claude-yolo.yml installs at CC.DenySettings, as a slash
+// path in this checkout.
+const repoDenySettings = "files/var/local/claude-code/cc-teams-settings.json"
+
+// readDenySettings is the checkout's deny file.
+func readDenySettings(t *testing.T) []byte {
+	t.Helper()
+	data, err := os.ReadFile(filepath.Join(modroot.Dir(t), filepath.FromSlash(repoDenySettings)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return data
+}
 
 // hostLaneDeny is the host seat's lane (Plan 00263 decision D3, the static half): a host cc
 // session runs deployments and triage, never tests, builds or the heavy QA, which belong in a
@@ -70,10 +81,7 @@ func missingHostLane(rules []string) []string {
 
 // The deny file the host kit ships holds every host-lane rule.
 func TestTheDenyFileHoldsTheHostLane(t *testing.T) {
-	data, err := os.ReadFile(filepath.FromSlash(repoDenySettings))
-	if err != nil {
-		t.Fatal(err)
-	}
+	data := readDenySettings(t)
 	if missing := missingHostLane(denyRulesOf(t, data)); len(missing) > 0 {
 		t.Errorf("%s does not deny %q", repoDenySettings, missing)
 	}
@@ -102,11 +110,7 @@ func denies(rules []string, command string) bool {
 // the deployment route and the plain commands a host seat needs. No rule names a verb that does
 // not exist (run.bash has no qa verb) or every qa script at once.
 func TestTheDenyFileDeniesOnlyTheHeavyQA(t *testing.T) {
-	data, err := os.ReadFile(filepath.FromSlash(repoDenySettings))
-	if err != nil {
-		t.Fatal(err)
-	}
-	rules := denyRulesOf(t, data)
+	rules := denyRulesOf(t, readDenySettings(t))
 	for _, command := range []string{
 		"./scripts/qa-all.bash", "scripts/qa-changed.bash", "./scripts/qa-changed.bash --all",
 		"./scripts/qa-go-qa.bash", "bash scripts/qa-go-deps.bash", "./scripts/qa-go-vuln.bash",
@@ -135,10 +139,7 @@ func TestTheDenyFileDeniesOnlyTheHeavyQA(t *testing.T) {
 // Both cc-run paths assemble the shipped deny file into the session's settings, so each
 // host-lane rule reaches claude: teamchat's extra settings and agent-bus's merged settings.
 func TestCCRunAssemblesTheHostLane(t *testing.T) {
-	data, err := os.ReadFile(filepath.FromSlash(repoDenySettings))
-	if err != nil {
-		t.Fatal(err)
-	}
+	data := readDenySettings(t)
 	w := newCC(t)
 	writeTestFile(t, w.cc.DenySettings, string(data))
 	w.pool("repo.1+site.host")

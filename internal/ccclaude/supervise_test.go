@@ -10,6 +10,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/modroot"
 	"github.com/LongTermSupport/lts-agentic-go-kit/execx"
 	"github.com/LongTermSupport/lts-agentic-go-kit/term"
 )
@@ -276,10 +277,7 @@ func copyFile(t *testing.T, src, dst string) {
 // sidecar directory, and a directory holding the stand-in claude.
 func supervisedCheckout(t *testing.T) (dir, sidecars, bin string) {
 	t.Helper()
-	repo, err := filepath.Abs(filepath.Join("..", "..", ".."))
-	if err != nil {
-		t.Fatal(err)
-	}
+	repo := modroot.Dir(t)
 	dir = checkout(t, false, false)
 	for _, name := range []string{SupervisorLauncher, SupervisorScript} {
 		copyFile(t, filepath.Join(repo, name), filepath.Join(dir, name))

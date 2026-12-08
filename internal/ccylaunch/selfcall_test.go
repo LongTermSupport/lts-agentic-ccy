@@ -12,6 +12,8 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/modroot"
 )
 
 // Issue #478, Defence Before Fix: the bash launcher asks the front beside it
@@ -248,7 +250,7 @@ func TestDeletingTheTokenUsageRefusalGoesRed(t *testing.T) {
 func TestEveryFrontCallUsesARefusedFlag(t *testing.T) {
 	refused := refusedFrontFlags(t, checkoutFile(t, launcherRel))
 	files := []string{launcherRel}
-	libs, err := filepath.Glob(filepath.Join(repoRoot(t), "files", "var", "local", "claude-yolo", "lib", "*.bash"))
+	libs, err := filepath.Glob(filepath.Join(modroot.Dir(t), "files", "var", "local", "claude-yolo", "lib", "*.bash"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -261,7 +263,7 @@ func TestEveryFrontCallUsesARefusedFlag(t *testing.T) {
 			t.Errorf("%s is not a regular file", lib)
 			continue
 		}
-		rel, relErr := filepath.Rel(repoRoot(t), lib)
+		rel, relErr := filepath.Rel(modroot.Dir(t), lib)
 		if relErr != nil {
 			t.Fatal(relErr)
 		}

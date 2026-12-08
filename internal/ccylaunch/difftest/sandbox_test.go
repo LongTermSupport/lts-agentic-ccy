@@ -24,6 +24,7 @@ import (
 
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/ccylaunch"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/checkoutpin"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/modroot"
 	"github.com/LongTermSupport/lts-agentic-go-kit/execx"
 	"github.com/LongTermSupport/lts-agentic-go-kit/shellword"
 )
@@ -197,20 +198,10 @@ type launcher struct {
 	hash    string
 }
 
-// repoRoot is the checkout this package is in.
-func repoRoot(t *testing.T) string {
-	t.Helper()
-	root, err := filepath.Abs(filepath.Join("..", "..", "..", ".."))
-	if err != nil {
-		t.Fatal(err)
-	}
-	return root
-}
-
 // bashLauncherDir is the bash launcher's source in the checkout.
 func bashLauncherDir(t *testing.T) string {
 	t.Helper()
-	return filepath.Join(repoRoot(t), "files", "var", "local", "claude-yolo")
+	return filepath.Join(modroot.Dir(t), "files", "var", "local", "claude-yolo")
 }
 
 // installBash lays the checkout's bash launcher out as the play installs it, in a directory of
