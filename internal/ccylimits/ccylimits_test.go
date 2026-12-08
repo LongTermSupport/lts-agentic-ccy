@@ -10,6 +10,8 @@ import (
 	"strings"
 	"syscall"
 	"testing"
+
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/modroot"
 )
 
 // meminfo64 is /proc/meminfo on a machine with exactly 64 GiB.
@@ -235,10 +237,10 @@ func TestTheLibrarysValues(t *testing.T) {
 	}
 }
 
-// checkoutFile is a file of this checkout, read from the module's parent.
+// checkoutFile is a file of this checkout.
 func checkoutFile(t *testing.T, rel string) string {
 	t.Helper()
-	b, err := os.ReadFile(filepath.Join("..", "..", "..", rel))
+	b, err := os.ReadFile(filepath.Join(modroot.Dir(t), rel))
 	if err != nil {
 		t.Fatal(err)
 	}

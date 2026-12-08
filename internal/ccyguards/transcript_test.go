@@ -8,6 +8,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/modroot"
 	"github.com/LongTermSupport/lts-agentic-go-kit/execx"
 	"github.com/LongTermSupport/lts-agentic-teamchat/transcript"
 )
@@ -35,28 +36,13 @@ func write(t *testing.T, path, text string) {
 	}
 }
 
-func repoRoot(t *testing.T) string {
-	t.Helper()
-	wd, err := os.Getwd()
-	if err != nil {
-		t.Fatal(err)
-	}
-	for dir := wd; dir != filepath.Dir(dir); dir = filepath.Dir(dir) {
-		if _, statErr := os.Stat(filepath.Join(dir, "files/var/local/claude-yolo/lib/session-registry.bash")); statErr == nil {
-			return dir
-		}
-	}
-	t.Fatalf("repo root not found above %s", wd)
-	return ""
-}
-
 // The transcript package's functions answer what ccy's bash library (with jq) answers on the same
 // files.
 func TestTranscriptAgreesWithTheBashLibrary(t *testing.T) {
 	if _, err := exec.LookPath("jq"); err != nil {
 		t.Skip("jq is not installed, so there is no bash answer to compare with")
 	}
-	root := repoRoot(t)
+	root := modroot.Dir(t)
 	f := filepath.Join(t.TempDir(), "t.jsonl")
 	write(t, f, sample+"\n"+
 		`{"type":"user","timestamp":"2026-10-08T10:05:00.120Z","message":{"content":"continue"}}`+"\n"+

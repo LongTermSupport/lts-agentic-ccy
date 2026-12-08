@@ -33,6 +33,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/modroot"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/pingbus/statusline"
 	"github.com/LongTermSupport/lts-agentic-go-kit/execx"
 	"github.com/LongTermSupport/lts-agentic-go-kit/testkit/procend"
@@ -813,7 +814,7 @@ func expectedExit(st step) int {
 // does, and returns the command that runs its status line.
 func pythonZipapp(t *testing.T) []string {
 	t.Helper()
-	repo := repoRoot(t)
+	repo := modroot.Dir(t)
 	out := filepath.Join(t.TempDir(), "pingbus.pyz")
 	build := execx.Cmd{
 		Name: "python3",
@@ -824,23 +825,4 @@ func pythonZipapp(t *testing.T) []string {
 		t.Fatalf("build the Python zipapp: %v", err)
 	}
 	return []string{out, "status-line"}
-}
-
-// repoRoot walks up from the package directory to the checkout that holds the bundle tool.
-func repoRoot(t *testing.T) string {
-	t.Helper()
-	dir, err := os.Getwd()
-	if err != nil {
-		t.Fatal(err)
-	}
-	for {
-		if _, err := os.Stat(filepath.Join(dir, "helpers", "pingbus", "bundle.py")); err == nil {
-			return dir
-		}
-		parent := filepath.Dir(dir)
-		if parent == dir {
-			t.Fatal("no checkout with helpers/pingbus/bundle.py above the package")
-		}
-		dir = parent
-	}
 }

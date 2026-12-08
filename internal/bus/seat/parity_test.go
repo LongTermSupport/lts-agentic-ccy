@@ -11,6 +11,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/modroot"
 	"github.com/LongTermSupport/lts-agentic-go-kit/execx"
 )
 
@@ -96,12 +97,10 @@ func lineDiff(goText, v1Text string) string {
 	return out.String()
 }
 
-func repoRoot(t *testing.T) string {
+// v1Root is the checkout, which must hold v1's agent bus.
+func v1Root(t *testing.T) string {
 	t.Helper()
-	root, err := filepath.Abs(filepath.Join("..", "..", "..", ".."))
-	if err != nil {
-		t.Fatal(err)
-	}
+	root := modroot.Dir(t)
 	if _, err := os.Stat(filepath.Join(root, "helpers", "agent_bus", "cli.py")); err != nil {
 		t.Fatalf("v1 not found at the repository root: %v", err)
 	}
@@ -203,7 +202,7 @@ func TestParityWithV1(t *testing.T) {
 	// Fedora 44 host's python3) nests deeper.
 	res, err := execx.OS{}.Run(context.Background(), execx.Cmd{
 		Name: "python3.13", Args: []string{"-P", "-c", v1Harness},
-		Env: []string{"PYTHONPATH=" + repoRoot(t)}, Stdin: strings.NewReader(string(input)),
+		Env: []string{"PYTHONPATH=" + v1Root(t)}, Stdin: strings.NewReader(string(input)),
 	})
 	if err != nil {
 		t.Fatal(err)

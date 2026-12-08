@@ -14,6 +14,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/modroot"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/teams/membership"
 	"github.com/LongTermSupport/lts-agentic-go-kit/term"
 	"github.com/LongTermSupport/lts-agentic-teamchat/duty"
@@ -380,7 +381,7 @@ var v1ReaderNames = map[string][]string{
 func v1ReaderCalls(t *testing.T) map[string]bool {
 	t.Helper()
 	found := map[string]bool{}
-	internal := filepath.Join("..", "..")
+	internal := filepath.Join(modroot.Dir(t), "internal")
 	for _, top := range []string{"teams", "conversation"} {
 		err := filepath.WalkDir(filepath.Join(internal, top), func(path string, d fs.DirEntry, err error) error {
 			if err != nil {

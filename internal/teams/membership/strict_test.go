@@ -11,6 +11,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/modroot"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/teams/teamtest"
 	"github.com/LongTermSupport/lts-agentic-go-kit/execx"
 )
@@ -301,7 +302,7 @@ func TestPingbusReadsTheCasesTheSameWay(t *testing.T) {
 		t.Fatal(err)
 	}
 	args := make([]string, 0, 3+len(cases))
-	args = append(args, "-I", script, repoRoot(t))
+	args = append(args, "-I", script, modroot.Dir(t))
 	for _, c := range cases {
 		kind := "desired"
 		if c.report {
@@ -450,7 +451,7 @@ func TestAReadErrorIsNotNotExist(t *testing.T) {
 // The file contract's bounds, grammar and closed sets are pingbus's (helpers/pingbus/membership.py);
 // this package holds a copy, pinned here.
 func TestTheFileContractIsPingbusOwn(t *testing.T) {
-	src := readFile(t, filepath.Join(repoRoot(t), "helpers/pingbus/membership.py"))
+	src := readFile(t, filepath.Join(modroot.Dir(t), "helpers/pingbus/membership.py"))
 	tuple := func(alternatives string) string { return `("` + strings.ReplaceAll(alternatives, "|", `", "`) + `")` }
 	for _, line := range []string{
 		fmt.Sprintf("MAX_FILE_BYTES = %d\n", maxDesiredBytes),
