@@ -55,6 +55,49 @@ for arch in amd64 arm64; do
 done
 ''']
 
+# Files behind a build tag are invisible to the untagged build, so each tag has a stage of its own:
+# the tests and vet over the packages that carry it, then the project rules (qa/rules) over the
+# same pairs, because the analyzers stage judges the untagged build only. Full runs only: the
+# built-in tools never set a tag. ccyteamstest swaps the teams packages' real host calls for a fake
+# machine; difftest builds claude-yolo's clock for the launcher differential tests.
+[[stage]]
+name = "tagged-tests"
+phase = "runners"
+when = "full"
+says = "go vet and go test over the ccyteamstest and difftest builds"
+fix = "Make the tagged build vet and pass; the tag is named above the failure"
+command = ["bash", "-c", '''
+set -euo pipefail
+go vet -tags ccyteamstest ./internal/teams/...
+go test -tags ccyteamstest ./internal/teams/...
+go vet -tags difftest ./cmd/claude-yolo/... ./internal/ccylaunch/...
+go test -tags difftest ./cmd/claude-yolo/... ./internal/ccylaunch/...
+''']
+
+[[stage]]
+name = "project-rules-tagged"
+phase = "detectors"
+when = "full"
+says = "the project rules (qa/rules) over the ccyteamstest and difftest builds"
+fix = "Fix what the project rules report in the tagged build named above the finding"
+command = ["bash", "-c", '''
+set -uo pipefail
+pairs=(
+  "ccyteamstest ./internal/teams/..."
+  "difftest ./cmd/claude-yolo/..."
+)
+d=$(mktemp -d) || exit 1
+trap 'rm -rf "$d"' EXIT
+go -C qa build -o "$d/driver" ./driver || exit 1
+status=0
+for pair in "${pairs[@]}"; do
+  read -r tag pkgs <<<"$pair"
+  echo "project rules: -tags $tag $pkgs" >&2
+  go vet -vettool="$d/driver" -tags "$tag" "$pkgs" || status=1
+done
+exit "$status"
+''']
+
 # Tooling is Go: a bash file stays within the limits CLAUDE.md names, and the ratchet allowlist
 # (qa/bash-limits.allowlist) is empty, so no file is over them. The gate is compared with the
 # allowlist at the merge base, so an entry can never be added.
