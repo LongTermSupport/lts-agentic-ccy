@@ -41,7 +41,7 @@ func All() []*analysis.Analyzer {
 		SeatMemberType, SubmitUnchecked, StartDecision, ScreenStateCompared, TmuxGoneText,
 		ConversationRecord, RecordFileByName, SelectorParse, SeatNumberText, TeamchatRootRead,
 		CheckoutConfigPin, RecordLauncherExec, PinRecordUnconfirmed, CheckoutPathSeam,
-		TranscriptLauncher, RecordRemovedOffEnd,
+		TranscriptLauncher, RecordRemovedOffEnd, CheckoutRootClimb,
 	}
 }
 
