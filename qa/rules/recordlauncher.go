@@ -8,10 +8,6 @@ import (
 	"golang.org/x/tools/go/analysis"
 )
 
-// recordLauncherPkg owns the session record: it reads and writes its launcher= line, and its
-// Launcher function is the fixed table a session is started by (Plan 00266 Task A.4).
-const recordLauncherPkg = "internal/registry"
-
 const recordLauncherFix = " (project_record_launcher_exec): any process of the user can write a session record, so the path it records is not a program to run; start the session by registry.Launcher, the fixed table's program for its prefix"
 
 // RecordLauncherExec confines the reading of a session record's launcher= path to internal/registry.
@@ -44,8 +40,8 @@ How to fix: registry.Launcher(getenv, rec).`,
 
 func runRecordLauncherExec(pass *analysis.Pass) {
 	path := pass.Pkg.Path()
-	judged := inTree(path, "internal") || inTree(path, "cmd")
-	if !judged || inTree(path, "qa") || ownedBy(path, recordLauncherPkg) {
+	judged := inTree(path, pkgs.internal) || inTree(path, pkgs.cmd)
+	if !judged || inTree(path, pkgs.qa) || ownedBy(path, pkgs.registry) {
 		return
 	}
 	for _, f := range pass.Files {
@@ -84,5 +80,5 @@ func isRecordLauncher(pass *analysis.Pass, sel *ast.SelectorExpr) bool {
 	if !isVar || !field.IsField() || field.Name() != "Launcher" || field.Pkg() == nil {
 		return false
 	}
-	return ownedBy(field.Pkg().Path(), recordLauncherPkg) && isFieldOf(field, "Record")
+	return ownedBy(field.Pkg().Path(), pkgs.registry) && isFieldOf(field, "Record")
 }

@@ -8,9 +8,6 @@ import (
 	"golang.org/x/tools/go/analysis"
 )
 
-// teamsTree is ccy-teams' package tree, the one whose runs are given a teamchat root.
-const teamsTree = "internal/teams"
-
 // teamchatRootName is the name a root the machine's teamchat records are read under is held
 // in: config.Config's and host.Host's TeamchatRoot field, or a parameter named for it.
 const teamchatRootName = "teamchatroot"
@@ -34,7 +31,7 @@ var TeamchatRootRead = &analysis.Analyzer{
 	Name: "project_teamchat_root_read",
 	Doc: `project_teamchat_root_read flags, in the non-test files of internal/teams and the
 packages under it, a call argument that names one of teamchat's fixed machine records
-(internal/teamchat/paths' StatusRoot, StatusInstalledFile, LXCRecordDir, StatusTeamDir,
+(teamchat's paths: StatusRoot, StatusInstalledFile, LXCRecordDir, StatusTeamDir,
 StatusFile, StampFile, ApprovedFile, LXCOnlineFile or SetRecord) without a root in front: the
 argument is not a + chain whose leftmost operand is a name or field called TeamchatRoot (any
 case, so a parameter teamchatRoot counts). Calls of fmt and errors are not judged: they word a
@@ -58,7 +55,7 @@ paths.StatusFile(id), or system.StatusUnder(h.TeamchatRoot) for a Status func).`
 }
 
 func runTeamchatRootRead(pass *analysis.Pass) {
-	if !inTree(pass.Pkg.Path(), teamsTree) {
+	if !inTree(pass.Pkg.Path(), tree(pkgs.teams)) {
 		return
 	}
 	for _, f := range pass.Files {
@@ -125,7 +122,7 @@ func isMachineRecordRef(pass *analysis.Pass, e ast.Expr) bool {
 		return false
 	}
 	obj := pass.TypesInfo.Uses[sel.Sel]
-	if obj == nil || obj.Pkg() == nil || !ownedBy(obj.Pkg().Path(), teamchatPathsPkg) {
+	if obj == nil || obj.Pkg() == nil || !ownedBy(obj.Pkg().Path(), pkgs.teamchatPaths) {
 		return false
 	}
 	for _, name := range machineRecordNames {

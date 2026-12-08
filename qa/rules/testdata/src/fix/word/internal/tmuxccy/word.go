@@ -3,9 +3,10 @@
 package tmuxccy
 
 import (
-	"fix/internal/execx"
 	"slices"
 	"strings"
+
+	"github.com/LongTermSupport/lts-agentic-go-kit/execx"
 )
 
 const tmuxBinary = "tmux"

@@ -9,18 +9,6 @@ import (
 	"golang.org/x/tools/go/analysis"
 )
 
-// The packages the rules name by path suffix, so the fixtures and the real module share the tables.
-const (
-	rulesPkg         = "qa/rules"
-	agentbusPkg      = "internal/agentbus"
-	termPkg          = "internal/term"
-	teamchatPathsPkg = "internal/teamchat/paths"
-)
-
-// execOwners are the only packages that may start a process: every external command goes
-// through the runner of one of them so a fake sees it.
-var execOwners = []string{"internal/execx", "qa/internal/proc"}
-
 // codeField is the field of a child's exit that carries its code.
 const codeField = "Code"
 
@@ -31,7 +19,7 @@ const (
 )
 
 // allowance excuses one function of one package from a rule. It is data, with the reason,
-// never a comment in the code. pkg is a package path suffix, as for an owner.
+// never a comment in the code. pkg is a package of pkgs.
 type allowance struct {
 	pkg    string
 	fn     string // the enclosing function; "" is a package-level declaration
@@ -57,13 +45,14 @@ func allowedIn(pass *analysis.Pass, fn string, allow []allowance) bool {
 
 // inTree reports whether a package (or its test variant) is the tree or below it, wherever the
 // module puts it.
-func inTree(pkgPath, tree string) bool {
+func inTree(pkgPath string, t tree) bool {
 	path := pkgPath
 	if i := strings.IndexByte(path, ' '); i >= 0 {
 		path = path[:i]
 	}
 	path = strings.TrimSuffix(path, "_test")
-	return ownedBy(path, tree) || strings.HasPrefix(path, tree+"/") || strings.Contains(path, "/"+tree+"/")
+	root := string(t)
+	return ownedBy(path, root) || strings.HasPrefix(path, root+"/") || strings.Contains(path, "/"+root+"/")
 }
 
 // isFieldOf is whether field is one of the fields of the struct type typeName of its package.
@@ -87,7 +76,7 @@ func isFieldOf(field *types.Var, typeName string) bool {
 // isFromChild is whether fn is term.FromChild, the translation of a child's code.
 func isFromChild(fn *types.Func) bool {
 	sig, ok := fn.Type().(*types.Signature)
-	return ok && sig.Recv() == nil && fn.Name() == "FromChild" && fn.Pkg() != nil && ownedBy(fn.Pkg().Path(), termPkg)
+	return ok && sig.Recv() == nil && fn.Name() == "FromChild" && fn.Pkg() != nil && ownedBy(fn.Pkg().Path(), pkgs.term)
 }
 
 // isString is whether e is of a string type.

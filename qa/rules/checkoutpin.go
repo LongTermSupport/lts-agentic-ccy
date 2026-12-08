@@ -10,10 +10,6 @@ import (
 	"golang.org/x/tools/go/analysis"
 )
 
-// checkoutPinPkg is the one package that may name a checkout file the host applies: it reads each
-// through the approval a person recorded outside the checkout (Plan 00266 Task A.1).
-const checkoutPinPkg = "internal/checkoutpin"
-
 // checkoutPinNames are the checkout files the host launcher applies, which a container session
 // can write: the project mounts (binds of the session's next launch), the saved launch choices
 // (the SSH keys and network a launch nobody attends takes) and the compose files and their
@@ -69,8 +65,8 @@ How to fix: ask internal/checkoutpin (its names, its Mounts and Compose readers)
 
 func runCheckoutConfigPin(pass *analysis.Pass) {
 	path := pass.Pkg.Path()
-	judged := inTree(path, "internal") || inTree(path, "cmd")
-	if !judged || inTree(path, "qa") || ownedBy(path, checkoutPinPkg) {
+	judged := inTree(path, pkgs.internal) || inTree(path, pkgs.cmd)
+	if !judged || inTree(path, pkgs.qa) || ownedBy(path, pkgs.checkoutpin) {
 		return
 	}
 	for _, f := range pass.Files {
@@ -108,5 +104,5 @@ func isConstSelector(pass *analysis.Pass, e ast.Expr) bool {
 		return false
 	}
 	c, isConst := pass.TypesInfo.Uses[sel.Sel].(*types.Const)
-	return isConst && c.Pkg() != nil && !ownedBy(c.Pkg().Path(), checkoutPinPkg)
+	return isConst && c.Pkg() != nil && !ownedBy(c.Pkg().Path(), pkgs.checkoutpin)
 }

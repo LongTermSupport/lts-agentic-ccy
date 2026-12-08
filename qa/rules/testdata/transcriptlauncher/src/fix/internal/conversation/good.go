@@ -1,6 +1,6 @@
 package conversation
 
-import "fix/internal/teamchat/transcript"
+import "github.com/LongTermSupport/lts-agentic-teamchat/transcript"
 
 // record is a session or seat record that says which launcher ran it.
 type record struct{ prefix, dir string }

@@ -80,7 +80,7 @@ var checkoutPathCalls = [][2]string{
 	{"os", "OpenRoot"},
 	{"path/filepath", "Walk"},
 	{"path/filepath", "WalkDir"},
-	{"internal/fsx", "WriteAtomic"},
+	{pkgs.fsx, "WriteAtomic"},
 }
 
 // checkoutPathDepth bounds how far a path is followed through locals and functions.
@@ -88,8 +88,8 @@ const checkoutPathDepth = 6
 
 func runCheckoutPathSeam(pass *analysis.Pass) {
 	pkg := pass.Pkg.Path()
-	judged := inTree(pkg, "internal") || inTree(pkg, "cmd")
-	if !judged || inTree(pkg, "qa") || ownedBy(pkg, checkoutPinPkg) || ownedBy(pkg, teamtestPkg) {
+	judged := inTree(pkg, pkgs.internal) || inTree(pkg, pkgs.cmd)
+	if !judged || inTree(pkg, pkgs.qa) || ownedBy(pkg, pkgs.checkoutpin) || ownedBy(pkg, pkgs.teamsTeamtest) {
 		return
 	}
 	funcs := packageFuncs(pass)
@@ -112,12 +112,6 @@ func runCheckoutPathSeam(pass *analysis.Pass) {
 		}
 	}
 }
-
-// teamtestPkg is the fake machine the teams tests run on: test scaffolding outside a _test.go
-// file, which plants a test's own world and never acts for the host. It is the one package the
-// rule leaves out for that; a function elsewhere is judged whatever its parameters (a
-// testing.TB taken by production code makes it no test helper).
-const teamtestPkg = "internal/teams/teamtest"
 
 // judge reports a call that acts by name on a checkout path one of its arguments names.
 func (w pathWalk) judge(call *ast.CallExpr) {

@@ -21,10 +21,10 @@ const recordRemovedFix = "session record removed outside the seams that end a se
 // (project_record_removed_off_end): each ends a session for good, on a person's word or because
 // its launcher returned. fn is "func" or "Type.method"; a closure is judged by its declaration.
 var recordRemovers = []allowance{
-	{pkg: "internal/sessions", fn: "App.confirmEnd", reason: "End (Ctrl-X): the session is killed and ended for good, on a person's yes"},
-	{pkg: "internal/sessions", fn: "App.forget", reason: "ccy-sessions forget: a person removes a record by name, refused for a live session"},
-	{pkg: "internal/teams", fn: "newLaunch", reason: "bus-disconnected's end of a session whose launcher returned with a status: the trampoline's twin, which removes the record of a run that is over"},
-	{pkg: "internal/sessclose", fn: "Closer.retire", reason: "a close asked to retire the session (Target.Retire): End's removal, said in the close's note"},
+	{pkg: pkgs.sessions, fn: "App.confirmEnd", reason: "End (Ctrl-X): the session is killed and ended for good, on a person's yes"},
+	{pkg: pkgs.sessions, fn: "App.forget", reason: "ccy-sessions forget: a person removes a record by name, refused for a live session"},
+	{pkg: pkgs.teams, fn: "newLaunch", reason: "bus-disconnected's end of a session whose launcher returned with a status: the trampoline's twin, which removes the record of a run that is over"},
+	{pkg: pkgs.sessclose, fn: "Closer.retire", reason: "a close asked to retire the session (Target.Retire): End's removal, said in the close's note"},
 }
 
 // RecordRemovedOffEnd holds the removal of a session record to the seams that end a session for
@@ -62,7 +62,7 @@ do it in one of the table's seams, or add a row with its reason.`,
 }
 
 func runRecordRemovedOffEnd(pass *analysis.Pass, allow []allowance) {
-	if ownedBy(pass.Pkg.Path(), registryPkg) {
+	if ownedBy(pass.Pkg.Path(), pkgs.registry) {
 		return
 	}
 	for _, f := range pass.Files {

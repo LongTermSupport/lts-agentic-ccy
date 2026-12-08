@@ -67,5 +67,5 @@ func isKindCcy(pass *analysis.Pass, e ast.Expr) bool {
 		return false
 	}
 	c, ok := pass.TypesInfo.Uses[id].(*types.Const)
-	return ok && c.Name() == "KindCcy" && c.Pkg() != nil && ownedBy(c.Pkg().Path(), boardPkg)
+	return ok && c.Name() == "KindCcy" && c.Pkg() != nil && ownedBy(c.Pkg().Path(), pkgs.teamsBoard)
 }

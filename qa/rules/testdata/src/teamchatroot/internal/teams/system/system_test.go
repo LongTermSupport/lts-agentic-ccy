@@ -4,7 +4,7 @@ import (
 	"os"
 	"testing"
 
-	tp "teamchatroot/internal/teamchat/paths"
+	tp "github.com/LongTermSupport/lts-agentic-teamchat/paths"
 )
 
 // A test file is not judged: it spells the fixed path as the expectation.
