@@ -36,6 +36,10 @@ max_review_days = 30
 
 # The floor ccy's Go gate held in its previous home. Raise it as coverage rises; never lower it to
 # let a change in.
+[test]
+# The launcher parity scenarios and the teams packages run past go test's default ten minutes.
+timeout = "30m"
+
 [coverage]
 fail_under_statements = 90
 
