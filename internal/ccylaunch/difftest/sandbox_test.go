@@ -15,6 +15,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"regexp"
+	"runtime"
 	"slices"
 	"strconv"
 	"strings"
@@ -57,6 +58,9 @@ const (
 // machine's GPU nor its tzdata decides a golden. config is XDG_CONFIG_HOME, holding the
 // agents slice's unit (sliceUnit) where the play installs it; it is not snapshotted.
 var sandboxDirs = []string{"bin", "home", cwdProject, cwdOutside, "tmp", "run", "dev", zoneinfoDir, configDir}
+
+// scenarioSlots bounds the launchers running at once to half the machine's processors.
+var scenarioSlots = make(chan struct{}, max(2, runtime.NumCPU()/2))
 
 const (
 	// configDir is the sandbox's XDG_CONFIG_HOME.
@@ -582,6 +586,11 @@ func runScenario(t *testing.T, m matrix, l launcher, sc scenario) outcome {
 	if sc.Stdin != "" {
 		c.Stdin = strings.NewReader(sc.Stdin)
 	}
+	// A run counts against its timeout only once it holds a slot: every scenario is a parallel
+	// subtest, and a few dozen launchers at once starve one another on a small machine until the
+	// timeout kills them.
+	scenarioSlots <- struct{}{}
+	defer func() { <-scenarioSlots }()
 	ctx, cancel := context.WithTimeout(context.Background(), runTimeout)
 	defer cancel()
 	res, err := (execx.OS{}).Run(ctx, c)

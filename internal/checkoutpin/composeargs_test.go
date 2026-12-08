@@ -20,7 +20,11 @@ type composeFilesResult struct {
 // composeFilesRun runs V4 in r.dir with a fresh private directory.
 func composeFilesRun(t *testing.T, r *rig, engine string) composeFilesResult {
 	t.Helper()
+	// mktemp -d makes a 0700 directory; t.TempDir's mode is the umask's, which a runner may leave open.
 	res := composeFilesResult{private: t.TempDir()}
+	if err := os.Chmod(res.private, 0o700); err != nil {
+		t.Fatal(err)
+	}
 	r.env["CCY_STATE_DIR"] = r.state
 	res.code = r.cmd().ComposeFiles([]string{engine, res.private})
 	raw, err := os.ReadFile(filepath.Join(res.private, composeArgsFile))
