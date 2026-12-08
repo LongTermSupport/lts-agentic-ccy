@@ -50,6 +50,8 @@ type Paths struct {
 	Teamchat          string // the v2 kit
 	TeamchatLink      string
 	TeamchatDesired   string // the v2 membership mount, TEAMCHAT_MEMBERSHIP's one value
+	GlobalConfig      string // Claude Code's global config, where it records the owner's answers
+	UserSettings      string // Claude Code's user settings, whose env block can turn Code Mode on
 }
 
 // ImagePaths are the ccy image's.
@@ -61,6 +63,8 @@ func ImagePaths() Paths {
 		Teamchat:          "/opt/claude-yolo/optional/teamchat",
 		TeamchatLink:      "/usr/local/bin/teamchat",
 		TeamchatDesired:   "/run/teamchat/membership",
+		GlobalConfig:      "/root/.claude.json",
+		UserSettings:      "/root/.claude/settings.json",
 	}
 }
 
@@ -79,6 +83,7 @@ const (
 	envMembership = "PINGBUS_MEMBERSHIP"
 	envTeamchat   = "TEAMCHAT_MEMBERSHIP"
 	envWrapperVar = "CCY_CLAUDE_WRAPPER"
+	envCodeMode   = "CLAUDE_CODE_EXPERIMENTAL_CODE_MODE"
 	membershipOff = "off"
 	claudeCmd     = "claude"
 )
@@ -125,6 +130,9 @@ func Start(ctx context.Context, sess Session) term.ExitCode {
 	s := &start{Session: sess}
 	s.cmd.Args = slices.Clone(s.Args)
 	err := s.bus()
+	if err == nil {
+		err = s.codeMode()
+	}
 	if err == nil {
 		err = s.wrap(ctx)
 	}
