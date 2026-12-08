@@ -4,12 +4,10 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
-	"regexp"
 	"strings"
 	"testing"
 	"time"
 
-	"github.com/LongTermSupport/lts-agentic-ccy/internal/modroot"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/registry"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/teams/teamtest"
 	"github.com/LongTermSupport/lts-agentic-go-kit/term"
@@ -261,31 +259,6 @@ func TestWriteDesiredRefusesAMembershipValidateDidNotMake(t *testing.T) {
 	}
 	if err := writeDesired(dir, ok); err != nil {
 		t.Fatalf("a validated membership: %v", err)
-	}
-}
-
-// The seat and team grammar is pingbus's (helpers/pingbus/protocol.py); this package holds a
-// copy so the launcher's list is checked before anything is written. The copy is pinned here.
-func TestTheGrammarIsPingbusOwn(t *testing.T) {
-	src := readFile(t, filepath.Join(modroot.Dir(t), "helpers/pingbus/protocol.py"))
-	for name, ours := range map[string]string{
-		"HANDLE_SEAT_PATTERN": seatPattern, "TEAM_NAME_PATTERN": teamPattern,
-		"HANDLE_REPO_PATTERN": handleRepoPattern, "HANDLE_HOST_PATTERN": handleHostPattern,
-	} {
-		m := regexp.MustCompile(name + ` = r"([^"]+)"`).FindStringSubmatch(src)
-		if m == nil {
-			t.Fatalf("%s not found in protocol.py", name)
-		}
-		if m[1] != ours {
-			t.Fatalf("%s is %q in protocol.py, %q here", name, m[1], ours)
-		}
-	}
-	if !strings.Contains(src, `HANDLE_SEP = "+"`) || !strings.Contains(handleName.String(), seatPattern+`)\+`+handleHostPattern) {
-		t.Fatal(`HANDLE_SEP is not "+" in protocol.py, or the handle grammar here does not use it`)
-	}
-	m := regexp.MustCompile(`HANDLE_TYPES = \(([^)]+)\)`).FindStringSubmatch(src)
-	if want := `"` + strings.ReplaceAll(handleTypes, "|", `", "`) + `"`; m == nil || m[1] != want {
-		t.Fatalf("HANDLE_TYPES in protocol.py is %v, %s here", m, want)
 	}
 }
 

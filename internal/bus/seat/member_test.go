@@ -18,9 +18,6 @@ type memberCase struct {
 	setup  func(f fx, dir string) // builds member.json itself; doc is then unused
 	want   string
 	handle string
-	// notOn311 marks a case python 3.11 (the container) answers differently from the host's
-	// 3.13+, which the Go follows (SPEC-view B-S5); the parity test sets it aside.
-	notOn311 bool
 }
 
 const limitKeys = "send_per_minute, send_burst, recv_per_sender_minute, ack_timeout_s, " +
@@ -182,8 +179,8 @@ func hostCases() []memberCase {
 		{about: "plain_http_hosts upper case", doc: hosts(`["2001:DB8::1"]`), want: canonical},
 		{about: "plain_http_hosts uncompressed", doc: hosts(`["2001:db8:0:0::1"]`), want: canonical},
 		{about: "plain_http_hosts twice", doc: hosts(`["192.0.2.1", "192.0.2.1"]`), want: refuse("plain_http_hosts", "lists an address twice")},
-		{about: "plain_http_hosts IPv4-mapped, dotted", doc: hosts(`["::ffff:192.0.2.1"]`), notOn311: true},
-		{about: "plain_http_hosts IPv4-mapped, hex", doc: hosts(`["::ffff:c000:201"]`), want: canonical, notOn311: true},
+		{about: "plain_http_hosts IPv4-mapped, dotted", doc: hosts(`["::ffff:192.0.2.1"]`)},
+		{about: "plain_http_hosts IPv4-mapped, hex", doc: hosts(`["::ffff:c000:201"]`), want: canonical},
 	}
 }
 
