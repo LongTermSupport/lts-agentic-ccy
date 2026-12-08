@@ -76,3 +76,22 @@ func TestAnswerSaysWhenTheVersionCannotBeWritten(t *testing.T) {
 		t.Fatalf("Answer with no output at all = %d, %v, want 1 and asked", code, asked)
 	}
 }
+
+func TestNumberOfAReleaseIsTheTagWithoutItsV(t *testing.T) {
+	t.Parallel()
+
+	cases := map[string]string{
+		"v0.1.1":      "0.1.1",
+		"v10.20.30":   "10.20.30",
+		"0.1.1":       "0.1.1",
+		"":            "",
+		"development": "",
+		"v0.1.1-rc.1": "0.1.1-rc.1",
+	}
+
+	for linked, want := range cases {
+		if got := version.NumberOf(linked); got != want {
+			t.Errorf("version.NumberOf(%q) = %q, want %q", linked, got, want)
+		}
+	}
+}

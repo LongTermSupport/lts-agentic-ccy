@@ -8,6 +8,7 @@ package version
 import (
 	"fmt"
 	"io"
+	"strings"
 )
 
 // release is set at link time by a release build, and is empty otherwise.
@@ -28,6 +29,22 @@ func Of(linked string) string {
 	}
 
 	return linked
+}
+
+// Number returns the release this binary was built from without its leading v, which is how the
+// bash launcher's CCY_VERSION names it, or "" for a build with no release linked in.
+func Number() string {
+	return NumberOf(release)
+}
+
+// NumberOf returns the number a build linked with the given release reports: the release without
+// its leading v, or "" when none is linked or the build is a development build.
+func NumberOf(linked string) string {
+	if Of(linked) == development {
+		return ""
+	}
+
+	return strings.TrimPrefix(linked, "v")
 }
 
 // failed is the exit status of a command that could not write its version.

@@ -22,70 +22,61 @@ RUN target="$(uname -m)-unknown-linux-musl" \
 # The static binary will be copied into the runtime image below
 
 # ============================================================================
-# Build stage: the files of this image built from fedora-desktop's own source
+# Build stage: the files of this image built from ccy's own source
 # ============================================================================
-# ccy-start-claude and teamchat (Go, src-go/cmd/) are built here, from the public repository
-# cloned at the commit CCY_SOURCE_COMMIT names, so the build context stays the repository's own files and a pipeline
-# that stages them, pinned by checksum, can build this image (issue 235). Only the paths
-# image-source-paths lists are taken from that commit, so a build that reads any other path
-# fails rather than building from a source the key below does not cover. The list is git
-# pathspecs, generated from this stage's own go build lines by
-# scripts/git-hooks/lib/ccy-image-source-paths.bash (CLAUDE/QA.md#ccy-image-sources): the
-# packages these commands build from and the module files, so `set -f`
-# keeps the shell from globbing them. The play passes the last commit that changed one of those
-# paths (git log -1 HEAD -- <paths>), not its checkout's HEAD, and writes it to source-commit for
-# the launcher's rebuilds; a files-only pipeline passes the commit it pins. The commit must be on
-# GitHub (pushed) for the fetch to find it. The ARG changes only when the image's own source
-# does, so a commit that touches nothing the image is built from (another Go command's code
-# included, issue 285) leaves this stage, and the image's id, as they were (issue 277); the
-# pre-commit hook asks for a container version bump on exactly the changes these paths match.
+# ccy-start-claude (Go) is built here from this repository, cloned at the commit CCY_SOURCE_COMMIT
+# names: the commit of the release the image is built from, which the release writes to the
+# source-commit file beside this Dockerfile and the launcher passes to every build (issue 156).
+# Only the paths below are taken from that commit, so a build that reads any other path fails
+# rather than building from a source the commit does not hold. The commit must be on GitHub for
+# the fetch to find it. teamchat is not built here: the image takes the teamchat release
+# TEAMCHAT_VERSION, which must be the one go.mod pins (a test holds the two together), and
+# refuses a binary whose sha256 is not the pinned one for the build's architecture.
 #
-# The image's tag is the Go toolchain src-go/go.mod pins on its toolchain line; the build fails
-# when they differ (GOTOOLCHAIN=local never downloads another). Go builds for the build's own
+# The image's tag is the Go toolchain go.mod pins on its toolchain line; the build fails when
+# they differ (GOTOOLCHAIN=local never downloads another). Go builds for the build's own
 # architecture (x86_64 or aarch64; golang images are published for both), static
-# (CGO_ENABLED=0), because the runtime image is Debian and must link no host glibc, and offline
-# from the committed src-go/vendor (-mod=vendor). teamchat's source digest, as `teamchat version`
-# prints it, is image-source-digest's over these paths at the commit: the script play-teamchat.yml
-# runs for the host's teamchat too, so one teamchat source prints one digest (Plan 00265 R57).
+# (CGO_ENABLED=0), because the runtime image is Debian and must link no host glibc.
 FROM golang:1.26.11 AS ccy-builder
-RUN apt-get update && apt-get install -y --no-install-recommends git ca-certificates \
+RUN apt-get update && apt-get install -y --no-install-recommends git ca-certificates curl \
     && rm -rf /var/lib/apt/lists/*
-COPY image-source-paths /image-source-paths
-COPY image-source-digest /image-source-digest
 ARG CCY_SOURCE_COMMIT=""
 RUN set -eu; \
     if [ -z "${CCY_SOURCE_COMMIT}" ]; then \
-        echo "CCY_SOURCE_COMMIT is not set: pass --build-arg CCY_SOURCE_COMMIT=<the full 40-hex fedora-desktop commit to build from>" >&2; exit 1; \
+        echo "CCY_SOURCE_COMMIT is not set: pass --build-arg CCY_SOURCE_COMMIT=<the full 40-hex lts-agentic-ccy commit to build from>" >&2; exit 1; \
     fi; \
     if ! printf '%s\n' "${CCY_SOURCE_COMMIT}" | grep -Eqx '[0-9a-f]{40}'; then \
         echo "CCY_SOURCE_COMMIT='${CCY_SOURCE_COMMIT}' is not a full 40-hex commit id" >&2; exit 1; \
     fi; \
     git init -q /repo; \
-    if ! git -C /repo fetch -q --depth 1 https://github.com/LongTermSupport/fedora-desktop.git "${CCY_SOURCE_COMMIT}"; then \
+    if ! git -C /repo fetch -q --depth 1 https://github.com/LongTermSupport/lts-agentic-ccy.git "${CCY_SOURCE_COMMIT}"; then \
         echo "cannot fetch commit ${CCY_SOURCE_COMMIT} from GitHub: is it pushed?" >&2; exit 1; \
     fi; \
     test "$(git -C /repo rev-parse FETCH_HEAD)" = "${CCY_SOURCE_COMMIT}"; \
-    paths="$(cat /image-source-paths)"; \
-    if [ -z "${paths}" ]; then echo "image-source-paths lists no path" >&2; exit 1; fi; \
-    set -f; \
-    git -C /repo archive -o /tmp/source.tar FETCH_HEAD -- ${paths}; \
-    set +f; \
     mkdir /src; \
-    tar -xf /tmp/source.tar -C /src; \
-    rm /tmp/source.tar
-WORKDIR /src/src-go
-ENV GOTOOLCHAIN=local GOFLAGS=-mod=vendor CGO_ENABLED=0
+    git -C /repo archive FETCH_HEAD -- go.mod go.sum cmd/ccy-start-claude internal/ccystart version | tar -x -C /src
+WORKDIR /src
+ENV GOTOOLCHAIN=local CGO_ENABLED=0
+ARG TEAMCHAT_VERSION="v0.1.7"
+ARG TEAMCHAT_SHA256_AMD64="e1121556593665b19173358570528e7278dd1f409b649e4915813968bbcf1cd4"
+ARG TEAMCHAT_SHA256_ARM64="feba725c2cf086e8315faab1959161a3d824bcd93110b55ea4fd100cc62600b9"
 RUN set -eu; \
     pinned="$(awk '$1 == "toolchain" { print $2 }' go.mod)"; \
     have="$(go env GOVERSION)"; \
     if [ "${pinned}" != "${have}" ]; then \
-        echo "src-go/go.mod pins toolchain '${pinned}', this stage has ${have}: move FROM golang: to it" >&2; exit 1; \
+        echo "go.mod pins toolchain '${pinned}', this stage has ${have}: move FROM golang: to it" >&2; exit 1; \
     fi; \
-    digest="$(bash /image-source-digest /repo FETCH_HEAD /image-source-paths)"; \
+    arch="$(dpkg --print-architecture)"; \
+    case "${arch}" in \
+        amd64) teamchat_sha="${TEAMCHAT_SHA256_AMD64}" ;; \
+        arm64) teamchat_sha="${TEAMCHAT_SHA256_ARM64}" ;; \
+        *) echo "teamchat: no build pinned for ${arch}" >&2; exit 1 ;; \
+    esac; \
     mkdir -p /out/optional/teamchat/bin; \
     go build -trimpath -buildvcs=false -o /out/ccy-start-claude ./cmd/ccy-start-claude; \
-    go build -trimpath -buildvcs=false -ldflags "-X main.SourceDigest=${digest}" \
-        -o /out/optional/teamchat/bin/teamchat ./cmd/teamchat
+    curl -fsSL --retry 5 -o /out/optional/teamchat/bin/teamchat \
+        "https://github.com/LongTermSupport/lts-agentic-teamchat/releases/download/${TEAMCHAT_VERSION}/teamchat-linux-${arch}"; \
+    echo "${teamchat_sha}  /out/optional/teamchat/bin/teamchat" | sha256sum -c -
 
 # Track the latest Node LTS rather than pinning a major. Claude Code raises its
 # minimum Node engine over time (e.g. 2.1.x requires >=22); a floating LTS tag
@@ -687,11 +678,9 @@ COPY plugins/phpantom-lsp/ /opt/claude-yolo/plugins/phpantom-lsp/
 # apt/npm/Chromium layers above it. Re-declared because ARGs do not cross stage boundaries.
 ARG DOCKERFILE_HASH="unknown"
 LABEL claude-yolo-dockerfile-hash="${DOCKERFILE_HASH}"
-# The image-source commit: the commit the ccy-builder stage built this image's own commands from
-# (issue 235), the last one that changed a path image-source-paths lists, NOT the checkout's HEAD
-# the image was built in. Readable with `podman image inspect`. It changes only when that source
-# does (issue 277), so an image built today names an older commit when nothing it is built from
-# changed since (Plan 00265 R57). No label carries the checkout's HEAD: it would change the image
-# on every commit (the build-arg-volatile rule).
+# The image-source commit: the commit of the release the ccy-builder stage built this image's own
+# commands from, readable with `podman image inspect`. It changes only with a release, so no label
+# carries a checkout's HEAD: that would change the image on every commit (the build-arg-volatile
+# rule).
 ARG CCY_SOURCE_COMMIT=""
 LABEL ccy-image-source-commit="${CCY_SOURCE_COMMIT}"

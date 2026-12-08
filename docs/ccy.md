@@ -94,15 +94,12 @@ with `ccy --engine docker`. Podman is strongly preferred — see
 | `~/.claude-tokens/ccy/tokens/`         | The named token pool                               |
 
 The playbook then builds the base image, tagged `claude-yolo:latest`. The build context holds
-repository files only; the image's own Go commands are built inside the
-build by a builder stage that clones this repository at the last commit that changed their
-source, so the checkout must be pushed first. A commit that changes none of that source does
-not rebuild the image. The commit is recorded in `/opt/claude-yolo/source-commit`, and `ccy`'s
-own rebuilds use it too. The image carries it as the label `ccy-image-source-commit`: the
-image-source commit, not the checkout's HEAD, so an image built today can name an older commit
-when nothing it is built from changed since. Its `teamchat version` prints the image-source
-digest of that commit (`files/var/local/claude-yolo/image-source-digest`), the same digest the
-teamchat play gives the host's `teamchat`, so equal digests mean the same teamchat source. See
+repository files only. The image's `ccy-start-claude` is built inside the build by a builder
+stage that clones lts-agentic-ccy at the commit in the `source-commit` file beside the
+Dockerfile (a release writes its own commit there), so that commit must be on GitHub. `teamchat`
+is not built: the builder downloads the teamchat release the Dockerfile's `TEAMCHAT_VERSION`
+names (the one `go.mod` pins) and refuses it unless its sha256 is the pinned one. The image
+carries the commit as the label `ccy-image-source-commit`. See
 [ContainerRules.md](../CLAUDE/ContainerRules.md).
 
 ---

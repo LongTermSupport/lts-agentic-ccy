@@ -5,16 +5,15 @@
 #
 # Version: 3.0.0 - Simplified: removed sessions, use project-level .claude/ naturally
 #
-# IMPORTANT: When modifying this script, ALWAYS increment CCY_VERSION!
-# The hash validates script integrity - if hash changes but version doesn't,
-# users will get a warning that version wasn't properly updated.
+# CCY_VERSION is the release this launcher belongs to, without its v: the release workflow
+# refuses a tag that names another number, and the claude-yolo front compares it with its own
+# release. It changes only when a release is prepared, never per change.
 #
 # The CCY_VERSION comment is ONE short line describing the CURRENT release only -
 # the rebuild banner prints it verbatim to the user. Release notes go in
-# docs/ccy-changelog.md; per-change detail is in git. Do NOT append "Prior x.y.z:"
-# history here: it grew to 6,881 characters before being moved out.
+# docs/ccy-changelog.md; per-change detail is in git.
 #
-CCY_VERSION="3.124.711"  # Container 2.84.708: ccy-teams reads the desktop session's environment through printenv; see docs/ccy-changelog.md
+CCY_VERSION="0.1.1"  # The release this launcher belongs to, without its v; see docs/ccy-changelog.md
 
 # Secrets are never exported for the whole script: every program it starts (getenforce, curl,
 # timedatectl, tmux, whose server would give them to every pane) would get them. A token the

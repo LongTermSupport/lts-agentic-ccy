@@ -15,18 +15,16 @@ import (
 	"github.com/LongTermSupport/lts-agentic-go-kit/term"
 )
 
-// Version is the launcher's CCY_VERSION, set at build time with
-// -ldflags "-X main.Version=<version>" by play-claude-yolo.yml.
-var Version string
-
 func main() {
 	if code, asked := version.Answer(os.Args[1:], os.Stdout, os.Stderr); asked {
 		os.Exit(code)
 	}
-	os.Exit(int(run(os.Args[1:], Version)))
+	// The launcher's CCY_VERSION is the release without its v; a development build has none and
+	// the front says so.
+	os.Exit(int(run(os.Args[1:], version.Number())))
 }
 
-func run(args []string, version string) term.ExitCode {
+func run(args []string, launcherVersion string) term.ExitCode {
 	self, err := os.Executable()
 	if err != nil {
 		if _, werr := fmt.Fprintf(os.Stderr, "ccy: cannot find this program's own path: %v\n", err); werr != nil {
@@ -42,7 +40,7 @@ func run(args []string, version string) term.ExitCode {
 		return term.ExitFailure
 	}
 	front := ccylaunch.Front{
-		Version: version, Self: self, Args: args, Environ: os.Environ(), LookPath: exec.LookPath,
+		Version: launcherVersion, Self: self, Args: args, Environ: os.Environ(), LookPath: exec.LookPath,
 		Runner: execx.OS{}, Execer: execx.OS{}, Stdin: os.Stdin, Stdout: os.Stdout, Stderr: os.Stderr, Clock: c,
 	}
 	return front.Run(context.Background())

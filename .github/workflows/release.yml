@@ -5,8 +5,10 @@ name: Release
 # - build: checks the tagged commit, then builds every command under cmd/ static (CGO_ENABLED=0)
 #   for linux/amd64 and linux/arm64, with -trimpath -buildvcs=false and the tag linked in as
 #   version.release, named <cmd>-linux-<arch>, and packs ccy-<version>.tar.gz of files/ and docs/
-#   (the image sources, the bash launcher, the plugins), where <version> is the tag without its
-#   leading v;
+#   (the image sources, the bash launcher, the plugins) and a VERSION file, where <version> is the
+#   tag without its leading v; the launcher's CCY_VERSION must be that number, or the build fails.
+#   The tarball's files/var/local/claude-yolo/source-commit is the tagged commit, which the image
+#   build clones to build ccy-start-claude;
 # - smoke: runs the built binaries of each architecture on a runner of that architecture
 #   (ubuntu-24.04 for amd64, ubuntu-24.04-arm for arm64), so an arm64 binary is executed before
 #   it is published, not only cross-compiled. Every command answers `--version` with the tag;
@@ -78,6 +80,13 @@ jobs:
           TAG: ${{ github.ref_name }}
         run: |
           set -euo pipefail
+          # The launcher's CCY_VERSION is the release without its v: a tag that disagrees would
+          # ship a front and a launcher that name two versions (issue 156).
+          launcher_version=$(sed -n 's/^CCY_VERSION="\([^"]*\)".*/\1/p' files/var/local/claude-yolo/claude-yolo)
+          if [ "$launcher_version" != "${TAG#v}" ]; then
+            echo "::error::the launcher's CCY_VERSION is '$launcher_version', the tag $TAG needs '${TAG#v}'"
+            exit 1
+          fi
           mkdir dist
           mapfile -t cmds < <(find cmd -mindepth 1 -maxdepth 1 -type d -printf '%f\n' | sort)
           if [ "${#cmds[@]}" -eq 0 ]; then
@@ -91,9 +100,14 @@ jobs:
                 -ldflags "$ldflags" -o "dist/$cmd-linux-$arch" "./cmd/$cmd"
             done
           done
+          # The tarball names its version (VERSION) and the commit its image is built from
+          # (source-commit, beside the Dockerfile the launcher builds from), so an installed
+          # release builds its own image without any other repository.
+          printf '%s\n' "${TAG#v}" > VERSION
+          printf '%s\n' "$GITHUB_SHA" > files/var/local/claude-yolo/source-commit
           # Owner, group and times fixed, so the tarball's checksum depends on its content alone.
           tar --sort=name --owner=0 --group=0 --numeric-owner --mtime='@0' \
-            -czf "dist/ccy-${TAG#v}.tar.gz" files docs
+            -czf "dist/ccy-${TAG#v}.tar.gz" VERSION files docs
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
