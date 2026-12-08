@@ -5,11 +5,11 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/agentbus"
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/teams/board"
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/teams/coordinator"
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/teams/flow"
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/teams/roles"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/agentbus"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/teams/board"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/teams/coordinator"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/teams/flow"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/teams/roles"
 )
 
 // ChangeRole makes the member, of any kind, the team's coordinator (want true) or a worker (want

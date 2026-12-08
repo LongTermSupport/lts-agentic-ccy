@@ -11,10 +11,10 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/LongTermSupport/fedora-desktop/src-go/qa/discovery"
-	"github.com/LongTermSupport/fedora-desktop/src-go/qa/internal/cmdmain"
-	"github.com/LongTermSupport/fedora-desktop/src-go/qa/internal/proc"
-	"github.com/LongTermSupport/fedora-desktop/src-go/qa/lxcattach"
+	"github.com/LongTermSupport/lts-agentic-ccy/qa/discovery"
+	"github.com/LongTermSupport/lts-agentic-ccy/qa/internal/cmdmain"
+	"github.com/LongTermSupport/lts-agentic-ccy/qa/internal/proc"
+	"github.com/LongTermSupport/lts-agentic-ccy/qa/lxcattach"
 )
 
 func main() {

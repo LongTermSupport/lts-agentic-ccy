@@ -14,7 +14,7 @@ import (
 
 	"golang.org/x/sys/unix"
 
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/keyrelay"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/keyrelay"
 	"github.com/LongTermSupport/lts-agentic-go-kit/execx"
 )
 

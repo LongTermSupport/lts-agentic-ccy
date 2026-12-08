@@ -3,8 +3,8 @@ package sessprobe_test
 import (
 	"testing"
 
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/sessprobe"
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/tmuxccy"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/sessprobe"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/tmuxccy"
 )
 
 // Plan 00265 R86: a ccy session with no container is either at ccy's startup prompts (its

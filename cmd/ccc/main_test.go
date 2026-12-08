@@ -10,7 +10,7 @@ import (
 
 	"golang.org/x/sys/unix"
 
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/ccylimits"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/ccylimits"
 	"github.com/LongTermSupport/lts-agentic-go-kit/term"
 )
 

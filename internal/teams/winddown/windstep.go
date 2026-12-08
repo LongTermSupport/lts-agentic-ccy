@@ -6,11 +6,11 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/compactfloor"
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/restore"
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/screen"
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/sessclose"
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/tmuxccy"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/compactfloor"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/restore"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/screen"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/sessclose"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/tmuxccy"
 )
 
 // goalClear is the clearing form of Claude Code's /goal: a bare /goal only prints its status.

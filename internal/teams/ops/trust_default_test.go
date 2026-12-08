@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/teams/config"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/teams/config"
 	"github.com/LongTermSupport/lts-agentic-go-kit/execx"
 )
 

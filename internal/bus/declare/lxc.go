@@ -5,7 +5,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/bus/pycompat"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/bus/pycompat"
 )
 
 // The keys of an agent_bus_lxc_members entry (members.py REQUIRED_KEYS, OPTIONAL_KEYS).

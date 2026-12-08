@@ -27,17 +27,17 @@ import (
 	"strings"
 	"time"
 
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/agentbus"
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/lxcfreeze"
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/sessclose"
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/teamchat/paths"
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/teamchat/seat"
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/teams/board"
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/teams/flow"
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/teams/host"
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/teams/lxcrecord"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/agentbus"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/lxcfreeze"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/sessclose"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/teams/board"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/teams/flow"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/teams/host"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/teams/lxcrecord"
 	"github.com/LongTermSupport/lts-agentic-go-kit/sudo"
 	"github.com/LongTermSupport/lts-agentic-go-kit/term"
+	"github.com/LongTermSupport/lts-agentic-teamchat/paths"
+	"github.com/LongTermSupport/lts-agentic-teamchat/seat"
 )
 
 // Waits are the shutdown's own pause and bound, the seats' (SPEC-shutdown.md SD14); closing a

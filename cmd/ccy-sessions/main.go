@@ -5,7 +5,7 @@ package main
 import (
 	"os"
 
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/sessions"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/sessions"
 	"github.com/LongTermSupport/lts-agentic-go-kit/term"
 )
 

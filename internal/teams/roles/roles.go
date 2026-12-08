@@ -29,11 +29,11 @@ import (
 	"strings"
 	"time"
 
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/declare"
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/lxcfreeze"
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/teams/flow"
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/teams/host"
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/teams/lxcrecord"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/declare"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/lxcfreeze"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/teams/flow"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/teams/host"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/teams/lxcrecord"
 )
 
 // Reach is how a role change reaches the member, the same for every kind: the team's record

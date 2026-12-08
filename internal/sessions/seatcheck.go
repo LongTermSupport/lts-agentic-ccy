@@ -1,8 +1,8 @@
 package sessions
 
 import (
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/registry"
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/teams/seatdecl"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/registry"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/teams/seatdecl"
 )
 
 // seatsRefusal is why a teamchat record's --teams seats are not ones a restore starts it on (Plan

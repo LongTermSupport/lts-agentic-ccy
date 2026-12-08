@@ -6,7 +6,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/pingbus/pyjson"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/pingbus/pyjson"
 )
 
 // A membership file is decoded as pingbus decodes it (helpers/pingbus/membership.py _read_json

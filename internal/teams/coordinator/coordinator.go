@@ -6,7 +6,7 @@
 // launch role question) and the picker's session view all take their words from here.
 package coordinator
 
-import "github.com/LongTermSupport/fedora-desktop/src-go/internal/agentbus"
+import "github.com/LongTermSupport/lts-agentic-ccy/internal/agentbus"
 
 // Running is what is known here of a coordinator's session.
 type Running int

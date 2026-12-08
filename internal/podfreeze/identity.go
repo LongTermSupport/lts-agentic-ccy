@@ -5,7 +5,7 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/freeze"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/freeze"
 )
 
 // identityAxis is one of the three things CCY stamps on a session: the GitHub account, the

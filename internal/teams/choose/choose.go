@@ -15,12 +15,12 @@ import (
 	"io"
 	"strings"
 
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/agentbus"
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/teams/coordinator"
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/teams/flow"
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/teams/host"
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/teams/seatcheckouts"
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/teams/seats"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/agentbus"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/teams/coordinator"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/teams/flow"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/teams/host"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/teams/seatcheckouts"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/teams/seats"
 	"github.com/LongTermSupport/lts-agentic-go-kit/term"
 	"github.com/LongTermSupport/lts-agentic-go-kit/ui"
 )

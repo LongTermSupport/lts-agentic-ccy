@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/registry"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/registry"
 )
 
 // Plan 00266 Task B.2: a record is restored only in a real checkout: a git work tree (its

@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/lightning/watch"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/lightning/watch"
 	"github.com/LongTermSupport/lts-agentic-go-kit/term"
 )
 

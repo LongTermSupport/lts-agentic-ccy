@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/teams/teamtest"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/teams/teamtest"
 )
 
 // The LXC member record play-agent-bus.yml writes (SPEC-lxc-stopped-members.md L8, L10): the

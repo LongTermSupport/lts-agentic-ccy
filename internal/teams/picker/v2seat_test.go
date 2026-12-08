@@ -5,8 +5,8 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/teams/board"
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/teams/teamtest"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/teams/board"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/teams/teamtest"
 )
 
 // Plan 00282 Task 2.4: a v2 host seat's row offers Attach, restore on or off, and Remove and Park

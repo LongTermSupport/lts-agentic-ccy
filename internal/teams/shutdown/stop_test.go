@@ -6,9 +6,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/screen"
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/sessclose"
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/tmuxccy"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/screen"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/sessclose"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/tmuxccy"
 	"github.com/LongTermSupport/lts-agentic-go-kit/term"
 )
 

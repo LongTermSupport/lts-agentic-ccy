@@ -5,9 +5,9 @@ import (
 	"io"
 	"os"
 
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/ccycheckout"
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/teams"
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/teams/config"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/ccycheckout"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/teams"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/teams/config"
 	"github.com/LongTermSupport/lts-agentic-go-kit/term"
 )
 

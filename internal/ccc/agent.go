@@ -4,7 +4,7 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/tokens"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/tokens"
 )
 
 // Agent is one program ccc can run in the folder. Claude is the only one today; another (an

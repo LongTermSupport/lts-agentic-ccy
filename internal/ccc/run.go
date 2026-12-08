@@ -4,7 +4,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/ccylimits"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/ccylimits"
 )
 
 const (

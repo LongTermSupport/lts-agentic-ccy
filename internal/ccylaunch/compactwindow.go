@@ -4,8 +4,8 @@ import (
 	"bytes"
 	"path/filepath"
 
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/checkoutpin"
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/compactwindow"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/checkoutpin"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/compactwindow"
 	"github.com/LongTermSupport/lts-agentic-go-kit/term"
 )
 

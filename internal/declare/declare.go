@@ -23,8 +23,8 @@ import (
 	"slices"
 	"strings"
 
-	busdeclare "github.com/LongTermSupport/fedora-desktop/src-go/internal/bus/declare"
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/marker"
+	busdeclare "github.com/LongTermSupport/lts-agentic-ccy/internal/bus/declare"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/marker"
 	"github.com/LongTermSupport/lts-agentic-go-kit/execx"
 )
 

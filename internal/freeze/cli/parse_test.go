@@ -9,7 +9,7 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/freeze"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/freeze"
 )
 
 var podSpec = Spec{

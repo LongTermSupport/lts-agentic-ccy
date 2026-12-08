@@ -231,9 +231,9 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/ccylimits"
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/engine"
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/sessclose"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/ccylimits"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/engine"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/sessclose"
 	"github.com/LongTermSupport/lts-agentic-go-kit/execx"
 	"github.com/LongTermSupport/lts-agentic-go-kit/stdinread"
 	"github.com/LongTermSupport/lts-agentic-go-kit/term"

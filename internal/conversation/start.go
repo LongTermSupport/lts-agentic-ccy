@@ -4,9 +4,9 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/registry"
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/teams/discover"
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/teams/membership"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/registry"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/teams/discover"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/teams/membership"
 )
 
 // Start is how a recorded session is started: resuming the conversation ID, or Fresh (ID

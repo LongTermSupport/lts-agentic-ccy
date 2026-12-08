@@ -8,7 +8,7 @@ import (
 	"os"
 	"strings"
 
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/bus/seat"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/bus/seat"
 	"github.com/LongTermSupport/lts-agentic-go-kit/execx"
 	"github.com/LongTermSupport/lts-agentic-go-kit/gitx"
 	"github.com/LongTermSupport/lts-agentic-go-kit/sudo"

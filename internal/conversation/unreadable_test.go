@@ -8,7 +8,7 @@ import (
 	"syscall"
 	"testing"
 
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/teams/membership"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/teams/membership"
 )
 
 // unreadTranscripts makes the ccy transcript folder of checkout a link to itself, so a stat of a

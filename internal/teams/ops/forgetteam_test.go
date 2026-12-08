@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/declare"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/declare"
 )
 
 // A team taken down forgets its seats' conversation records, so a team made again under its name

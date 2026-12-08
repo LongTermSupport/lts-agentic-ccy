@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/engine"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/engine"
 )
 
 var oldRange = Range{Start: 100000, Count: 65536}

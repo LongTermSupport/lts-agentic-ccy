@@ -11,7 +11,7 @@ import (
 	"strings"
 	"syscall"
 
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/matrixclients"
+	"github.com/LongTermSupport/lts-agentic-ccy/matrixclients"
 	"github.com/LongTermSupport/lts-agentic-go-kit/term"
 )
 

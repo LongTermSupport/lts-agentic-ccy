@@ -3,7 +3,7 @@ package restore
 import (
 	"strings"
 
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/screen"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/screen"
 )
 
 // State is a restored session's state, as verify-restore prints it.

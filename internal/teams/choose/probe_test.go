@@ -3,7 +3,7 @@ package choose
 import (
 	"testing"
 
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/teams/teamtest"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/teams/teamtest"
 )
 
 // The launch summary asks only whether a remembered seat is taken and what role it holds.

@@ -4,7 +4,7 @@ package main
 import (
 	"os"
 
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/lxcfreeze"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/lxcfreeze"
 	"github.com/LongTermSupport/lts-agentic-go-kit/term"
 )
 

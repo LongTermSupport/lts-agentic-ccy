@@ -10,7 +10,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/LongTermSupport/fedora-desktop/src-go/qa/internal/proc"
+	"github.com/LongTermSupport/lts-agentic-ccy/qa/internal/proc"
 )
 
 const defaultTrees = "# trees\nshell\t.git\nshell\tuntracked\nshell\t.semgrep\npython\t.venv\npython\tuntracked\n"

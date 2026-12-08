@@ -6,7 +6,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/engine"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/engine"
 )
 
 const (

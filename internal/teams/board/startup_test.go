@@ -4,7 +4,7 @@ import (
 	"maps"
 	"testing"
 
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/teams/teamtest"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/teams/teamtest"
 )
 
 // SPEC-view.md V41: an open's start-up (the first Refresh, the offers' Refresh and the first

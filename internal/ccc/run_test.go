@@ -4,7 +4,7 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/ccylimits"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/ccylimits"
 )
 
 // testLimits is the limit set of a 64 GiB machine with no override.

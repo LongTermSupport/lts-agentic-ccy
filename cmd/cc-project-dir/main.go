@@ -6,8 +6,8 @@ import (
 	"context"
 	"os"
 
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/ccproject"
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/ccycheckout"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/ccproject"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/ccycheckout"
 	"github.com/LongTermSupport/lts-agentic-go-kit/term"
 )
 
