@@ -4,12 +4,12 @@ import (
 	"context"
 	"os"
 	"path"
-	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
 
 	"github.com/LongTermSupport/lts-agentic-ccy/qa/internal/proc"
+	"github.com/LongTermSupport/lts-agentic-ccy/qa/internal/reporoot"
 )
 
 // shippedExemptions and shippedDaemonOwned are the tables the gate runs with, before the tests
@@ -41,10 +41,7 @@ func TestMain(m *testing.M) {
 // An entry that matches no tracked file exempts nothing today and silently exempts whatever is
 // added there later: the tables hold only paths this repository has.
 func TestEveryShippedExemptionMatchesATrackedFile(t *testing.T) {
-	root, err := filepath.Abs(filepath.Join("..", ".."))
-	if err != nil {
-		t.Fatal(err)
-	}
+	root := reporoot.Dir(t)
 	res, err := proc.OS{}.Run(context.Background(), proc.Cmd{Argv: []string{"git", "ls-files", "-z", "--cached"}, Dir: root})
 	if err != nil || res.Code != 0 {
 		t.Fatalf("git ls-files: %v %+v", err, res)
