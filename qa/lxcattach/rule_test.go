@@ -1,8 +1,6 @@
 package lxcattach
 
 import (
-	"os"
-	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
@@ -153,12 +151,9 @@ func TestAScriptThatDoesNotParseIsAnError(t *testing.T) {
 
 // The fixture shipped with the gate marks exactly the lines the rule reports.
 func TestTheFixtureMarksWhatTheRuleReports(t *testing.T) {
-	text, err := os.ReadFile(filepath.Join("..", "..", "..", FixturePath))
-	if err != nil {
-		t.Fatal(err)
-	}
-	marks := FixtureMarks(string(text))
-	got, err := FixtureFindings(string(text))
+	text := fixtureText(t)
+	marks := FixtureMarks(text)
+	got, err := FixtureFindings(text)
 	if err != nil {
 		t.Fatal(err)
 	}

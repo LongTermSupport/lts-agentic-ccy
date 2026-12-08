@@ -8,6 +8,8 @@ import (
 	"testing"
 
 	"github.com/LongTermSupport/lts-agentic-ccy/qa/internal/proc"
+	"github.com/LongTermSupport/lts-agentic-ccy/qa/internal/qatrees"
+	"github.com/LongTermSupport/lts-agentic-ccy/qa/internal/reporoot"
 	"github.com/LongTermSupport/lts-agentic-ccy/qa/lxcattach"
 )
 
@@ -45,19 +47,20 @@ func gitRepo(t *testing.T, files map[string]string) string {
 // The real tracked list over a real git tree: an untracked script is not judged, a tracked one
 // with a finding fails the run.
 func TestTheTrackedShellScriptsOfARealTreeAreJudged(t *testing.T) {
-	fixture, err := os.ReadFile(filepath.Join("..", "..", "..", "..", lxcattach.FixturePath))
+	repo := reporoot.Dir(t)
+	fixture, err := os.ReadFile(filepath.Join(repo, lxcattach.FixturePath))
 	if err != nil {
 		t.Fatal(err)
 	}
-	trees, err := os.ReadFile(filepath.Join("..", "..", "..", "..", "scripts", "qa-trees.tsv"))
+	trees, err := os.ReadFile(filepath.Join(repo, qatrees.File))
 	if err != nil {
 		t.Fatal(err)
 	}
 	root := gitRepo(t, map[string]string{
-		lxcattach.FixturePath:  string(fixture),
-		"scripts/qa-trees.tsv": string(trees),
-		"scripts/qa-x.bash":    "#!/usr/bin/env bash\ntrue\n",
-		"scripts/bad.bash":     "#!/usr/bin/env bash\nsudo lxc-attach -n c -- true 2>\"$e\"\n",
+		lxcattach.FixturePath: string(fixture),
+		qatrees.File:          string(trees),
+		"scripts/qa-x.bash":   "#!/usr/bin/env bash\ntrue\n",
+		"scripts/bad.bash":    "#!/usr/bin/env bash\nsudo lxc-attach -n c -- true 2>\"$e\"\n",
 	})
 	var stdout, stderr bytes.Buffer
 	code := lxcattach.Main([]string{"--root", root}, newEnv(&stdout, &stderr, root))

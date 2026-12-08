@@ -5,17 +5,19 @@
 package discovery
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
 	"io"
+	"os"
 	"path"
-	"path/filepath"
 	"regexp"
 	"slices"
 	"strings"
 
 	"github.com/LongTermSupport/lts-agentic-ccy/qa/internal/proc"
+	"github.com/LongTermSupport/lts-agentic-ccy/qa/internal/qatrees"
 	"github.com/LongTermSupport/lts-agentic-ccy/qa/internal/rootpath"
 )
 
@@ -28,19 +30,16 @@ const (
 	ExitCannotRun ExitCode = 2
 )
 
-// treesFile names the trees the gates must not gate on, relative to the scripts directory.
-const treesFile = "qa-trees.tsv"
-
 // Env is everything the command touches outside the repository tree.
 type Env struct {
 	Stdout, Stderr io.Writer
-	// Cwd is the default root when neither --root nor --scripts is given.
+	// Cwd is the default root when --root is not given.
 	Cwd string
 	// Runner starts git.
 	Runner proc.Runner
 }
 
-const usageText = `usage: qa-discovery [--root DIR] [--scripts DIR] LIST
+const usageText = `usage: qa-discovery [--root DIR] LIST
 
 Prints one list of files, each ended by NUL, sorted. LIST is one of:
 
@@ -59,8 +58,7 @@ Prints one list of files, each ended by NUL, sorted. LIST is one of:
   tracked-plan-tests  tracked CLAUDE/Plan/<NNNNN>-*/**/test_*.py (not Completed/); repository-
                       relative; may be empty
 
-  --root DIR      the repository root (default: the parent of --scripts, else the current directory)
-  --scripts DIR   the scripts directory, which holds qa-trees.tsv; the root is its parent
+  --root DIR      the repository root, which holds qa/trees.tsv (default: the current directory)
   -h, --help      this text
 
 Exit codes: 0 the list, 2 bad usage or the list could not be made (including an empty one, except
@@ -69,10 +67,9 @@ python-templates, markdown and tracked-plan-tests). stdout is the list; diagnost
 
 // options is the parsed command line.
 type options struct {
-	help    bool
-	root    string
-	scripts string
-	list    string
+	help bool
+	root string
+	list string
 }
 
 // parseArgs reads the command line; anything unknown is a usage error.
@@ -82,16 +79,12 @@ func parseArgs(args []string) (options, error) {
 		switch arg := args[i]; {
 		case arg == "-h" || arg == "--help":
 			opts.help = true
-		case arg == "--root" || arg == "--scripts":
+		case arg == "--root":
 			if i+1 >= len(args) {
 				return opts, fmt.Errorf("%s needs a value", arg)
 			}
 			i++
-			if arg == "--root" {
-				opts.root = args[i]
-			} else {
-				opts.scripts = args[i]
-			}
+			opts.root = args[i]
 		case strings.HasPrefix(arg, "-"):
 			return opts, fmt.Errorf("unknown argument '%s'", arg)
 		case opts.list != "":
@@ -112,14 +105,6 @@ func parseArgs(args []string) (options, error) {
 	return opts, nil
 }
 
-// scriptsDir resolves the scripts directory under a root.
-func (o options) scriptsDir(root string) string {
-	if o.scripts != "" {
-		return o.scripts
-	}
-	return filepath.Join(root, "scripts")
-}
-
 // listing is one list the command can print.
 type listing struct {
 	// what the list is, for the message when it is empty.
@@ -131,13 +116,13 @@ type listing struct {
 	// mayBeEmpty is that an empty list is a list.
 	mayBeEmpty bool
 	// dirs picks the excluded trees; nil excludes nothing.
-	dirs func(trees) []string
+	dirs func(qatrees.Table) []string
 	// keep decides one path.
 	keep func(f finder, rel string) (bool, error)
 }
 
-func shellDirs(t trees) []string  { return t.shell }
-func pythonDirs(t trees) []string { return t.python }
+func shellDirs(t qatrees.Table) []string  { return t.Shell }
+func pythonDirs(t qatrees.Table) []string { return t.Python }
 
 func ofKind(lang language) func(finder, string) (bool, error) {
 	return func(f finder, rel string) (bool, error) { return f.isOfKind(rel, lang) }
@@ -216,11 +201,11 @@ func Main(args []string, env Env) ExitCode {
 	if opts.help {
 		return write(env, usageText)
 	}
-	root, err := rootpath.Root(env.Cwd, opts.root, opts.scripts)
+	root, err := rootpath.Resolve(env.Cwd, cmp.Or(opts.root, env.Cwd))
 	if err != nil {
 		return fail(env, err, false)
 	}
-	paths, err := list(context.Background(), env, root, opts.scriptsDir(root), listings[opts.list])
+	paths, err := list(context.Background(), env, root, listings[opts.list])
 	if err != nil {
 		return fail(env, err, false)
 	}
@@ -235,8 +220,8 @@ func Main(args []string, env Env) ExitCode {
 }
 
 // list makes one list: the source, less the excluded trees, the kept paths; sorted.
-func list(ctx context.Context, env Env, root, scripts string, l listing) ([]string, error) {
-	t, err := loadTrees(filepath.Join(scripts, treesFile))
+func list(ctx context.Context, env Env, root string, l listing) ([]string, error) {
+	t, err := qatrees.Load(os.DirFS(root))
 	if err != nil {
 		return nil, err
 	}
@@ -247,10 +232,10 @@ func list(ctx context.Context, env Env, root, scripts string, l listing) ([]stri
 	}
 	if l.dirs != nil {
 		dirs := l.dirs(t)
-		files = slices.DeleteFunc(files, func(rel string) bool { return excluded(rel, dirs) })
+		files = slices.DeleteFunc(files, func(rel string) bool { return qatrees.Excluded(rel, dirs) })
 	}
 	if i := slices.IndexFunc(files, func(rel string) bool { return strings.HasSuffix(rel, "/") }); i >= 0 {
-		return nil, fmt.Errorf("%s is a nested repository git will not look into, so none of its files can be read: add it to %s if it is not ours, else remove or ignore it", files[i], treesFile)
+		return nil, fmt.Errorf("%s is a nested repository git will not look into, so none of its files can be read: add it to %s if it is not ours, else remove or ignore it", files[i], qatrees.File)
 	}
 	paths, err := pick(files, func(rel string) (bool, error) { return l.keep(f, rel) })
 	if err != nil {

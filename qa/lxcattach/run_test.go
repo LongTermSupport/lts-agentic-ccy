@@ -8,6 +8,8 @@ import (
 	"strings"
 	"testing"
 	"testing/fstest"
+
+	"github.com/LongTermSupport/lts-agentic-ccy/qa/internal/reporoot"
 )
 
 // world is a fake tree, its tracked list and the streams of one run.
@@ -20,7 +22,7 @@ type world struct {
 
 func fixtureText(t *testing.T) string {
 	t.Helper()
-	text, err := os.ReadFile(filepath.Join("..", "..", "..", FixturePath))
+	text, err := os.ReadFile(filepath.Join(reporoot.Dir(t), FixturePath))
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -10,27 +10,28 @@ import (
 	"testing"
 
 	"github.com/LongTermSupport/lts-agentic-ccy/qa/internal/proc"
+	"github.com/LongTermSupport/lts-agentic-ccy/qa/internal/qatrees"
+	"github.com/LongTermSupport/lts-agentic-ccy/qa/internal/reporoot"
 )
 
-// These tests run the real git and the repository's own scripts directory over a real work
-// tree: what the fake git of the other tests cannot show.
+// These tests run the real git and the repository's own trees table over a real work tree: what
+// the fake git of the other tests cannot show.
 
-// repoScripts is the repository's scripts directory (the tests run in src-go/qa/discovery).
-func repoScripts(t *testing.T) string {
+// repoTrees is the repository's own trees table.
+func repoTrees(t *testing.T) string {
 	t.Helper()
-	dir, err := filepath.Abs(filepath.Join("..", "..", "..", "scripts"))
+	text, err := os.ReadFile(filepath.Join(reporoot.Dir(t), qatrees.File))
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := os.Stat(filepath.Join(dir, treesFile)); err != nil {
-		t.Fatalf("the repository's scripts directory is not at %s: %v", dir, err)
-	}
-	return dir
+	return string(text)
 }
 
-// gitTree makes a real git work tree: tracked files, an ignored one, an untracked one.
+// gitTree makes a real git work tree holding the repository's trees table: tracked files, an
+// ignored one, an untracked one.
 func gitTree(t *testing.T) string {
 	t.Helper()
+	trees := repoTrees(t)
 	root := t.TempDir()
 	git := func(args ...string) {
 		t.Helper()
@@ -51,6 +52,7 @@ func gitTree(t *testing.T) string {
 		"untracked/vendored.bash":  "echo no\n",
 		"README.md":                "text\n",
 		"scripts/not-a-gate.bash2": "x\n",
+		qatrees.File:               trees,
 	} {
 		path := filepath.Join(root, rel)
 		if err := os.MkdirAll(filepath.Dir(path), 0o750); err != nil {
@@ -67,12 +69,11 @@ func gitTree(t *testing.T) string {
 	return root
 }
 
-// listOver runs the command over a root with the repository's own scripts directory (so its
-// real qa-trees.tsv) and returns the exit code, the paths and stderr.
+// listOver runs the command over a root and returns the exit code, the paths and stderr.
 func listOver(t *testing.T, root, list string) (ExitCode, []string, string) {
 	t.Helper()
 	var out, errOut bytes.Buffer
-	code := Main([]string{"--root", root, "--scripts", repoScripts(t), list}, Env{Stdout: &out, Stderr: &errOut, Cwd: root, Runner: proc.OS{}})
+	code := Main([]string{"--root", root, list}, Env{Stdout: &out, Stderr: &errOut, Cwd: root, Runner: proc.OS{}})
 	var paths []string
 	for p := range strings.SplitSeq(out.String(), "\x00") {
 		if p != "" {
@@ -122,7 +123,14 @@ func TestTheCommandKeepsSpacesAndLeavesAnEmptyListEmpty(t *testing.T) {
 }
 
 func TestTheCommandCannotRunWhenTheListCannotBeMade(t *testing.T) {
-	code, paths, stderr := listOver(t, t.TempDir(), "shell")
+	root := t.TempDir()
+	if err := os.MkdirAll(filepath.Join(root, filepath.Dir(qatrees.File)), 0o750); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(root, qatrees.File), []byte(repoTrees(t)), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	code, paths, stderr := listOver(t, root, "shell")
 	if code != ExitCannotRun || len(paths) != 0 || !strings.Contains(stderr, "ERROR: cannot list the files git would publish") {
 		t.Fatalf("exit %d %q %s", code, paths, stderr)
 	}
@@ -130,12 +138,11 @@ func TestTheCommandCannotRunWhenTheListCannotBeMade(t *testing.T) {
 
 // D4, D9: on this repository, the lists agree with git and with each other.
 func TestTheRealTreeListsAgreeWithGit(t *testing.T) {
-	scripts := repoScripts(t)
-	root := filepath.Dir(scripts)
+	root := reporoot.Dir(t)
 	run := func(list string) []string {
 		t.Helper()
 		var out, errOut bytes.Buffer
-		code := Main([]string{"--scripts", scripts, list}, Env{Stdout: &out, Stderr: &errOut, Cwd: root, Runner: proc.OS{}})
+		code := Main([]string{list}, Env{Stdout: &out, Stderr: &errOut, Cwd: root, Runner: proc.OS{}})
 		if code != ExitOK {
 			t.Fatalf("%s: exit %d: %s", list, code, errOut.String())
 		}
@@ -178,9 +185,6 @@ func TestAnUntrackedNestedRepositoryStopsTheRunNamingIt(t *testing.T) {
 		if err := os.WriteFile(filepath.Join(nested, name), []byte(text), 0o600); err != nil {
 			t.Fatal(err)
 		}
-	}
-	if err := os.WriteFile(filepath.Join(root, "scripts", "qa-trees.tsv"), []byte(defaultTrees), 0o600); err != nil {
-		t.Fatal(err)
 	}
 	for _, list := range []string{"shell", "python", "python-templates"} {
 		t.Run(list, func(t *testing.T) {
