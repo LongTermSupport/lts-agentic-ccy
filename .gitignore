@@ -1,6 +1,10 @@
 # Scratch space, run logs and private clones: never tracked.
 untracked/
 
+# Python bytecode, written beside any script a tool runs
+__pycache__/
+*.pyc
+
 # Go build and coverage output
 /bin/
 /dist/

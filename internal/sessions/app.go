@@ -20,6 +20,8 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/ccygit"
+
 	"github.com/LongTermSupport/lts-agentic-ccy/ccyenv"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/hostcheckout"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/registry"
@@ -336,7 +338,7 @@ func (a *App) wire() {
 		a.Tmux = &tmuxccy.Tmux{Runner: a.Runner, Term: a.Term, Stdin: a.Stdin, Stdout: a.Stdout, Stderr: a.Stderr}
 	}
 	if a.Git == nil {
-		a.Git = gitx.New(a.Runner)
+		a.Git = ccygit.New(a.Runner)
 	}
 	if a.Checkouts == nil {
 		a.Checkouts = &hostcheckout.Finder{Git: a.Git, ReadFile: os.ReadFile}
@@ -463,7 +465,17 @@ func (a *App) sayf(format string, args ...any) { a.Term.Printf(format, args...) 
 // fail prints an ERROR: line.
 func (a *App) fail(msg string) { a.Term.PrintError(msg) }
 
-func (a *App) failErr(err error) { a.Term.PrintError(err.Error()) }
+// failErr prints err, adding where fzf comes from when it is the missing one: the kit's error
+// names no play, because the kit does not know which one a host installs it with.
+func (a *App) failErr(err error) {
+	if errors.Is(err, ui.ErrFzfMissing) {
+		a.Term.PrintError("fzf is not installed; playbooks/imports/play-claude-yolo.yml installs it.")
+
+		return
+	}
+
+	a.Term.PrintError(err.Error())
+}
 
 // failed is a run's exit on err, printing err unless it was reported where it happened.
 func (a *App) failed(err error) term.ExitCode {

@@ -1,6 +1,7 @@
 package ccylaunch
 
 import (
+	"io/fs"
 	"path/filepath"
 	"regexp"
 	"strings"
@@ -115,5 +116,26 @@ func TestTheReleaseShipsNoV1KitAndTheAgentFilterBesideItsLibrary(t *testing.T) {
 
 	if _, err := rootfs.Stat(filepath.Join(launcherDir(t), "lib", "ssh_agent_filter.py")); err != nil {
 		t.Errorf("lib/ssh_agent_filter.py is not shipped beside lib/ssh-handling.bash: %v", err)
+	}
+}
+
+// A tool that runs a shipped script leaves bytecode beside it; the tarball packs files/ whole, so
+// a committed one ships (v0.1.2 did).
+func TestTheReleaseShipsNoBytecode(t *testing.T) {
+	root := filepath.Join(modroot.Dir(t), "files")
+
+	err := filepath.WalkDir(root, func(path string, entry fs.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+
+		if entry.IsDir() && entry.Name() == "__pycache__" || strings.HasSuffix(path, ".pyc") {
+			t.Errorf("%s ships in the tarball", path)
+		}
+
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
 	}
 }

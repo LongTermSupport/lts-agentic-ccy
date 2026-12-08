@@ -46,6 +46,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/ccygit"
+
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/ccylimits"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/checkoutpin"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/compactwindow"
@@ -152,7 +154,7 @@ func (a *App) run(ctx context.Context, args []string) (term.ExitCode, error) {
 		return term.ExitFailure, errors.New("ccc needs a terminal: run it in a terminal window, or open Claude from the app grid")
 	}
 	a.answers = &ui.Lines{In: a.Stdin, Out: a.Stderr, Err: a.Stderr, Prog: "ccc", Width: headingWidth, IsTerminal: a.IsTerminal, Tries: maxAnswers}
-	git := gitx.New(a.Runner)
+	git := ccygit.New(a.Runner)
 	folder := filepath.Join(a.Home, FolderName)
 	if err = prepareFolder(ctx, git, folder, o.Agent, a.User); err != nil {
 		return term.ExitFailure, err

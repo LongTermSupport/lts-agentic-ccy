@@ -15,6 +15,8 @@ import (
 	"path/filepath"
 	"strconv"
 
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/ccygit"
+
 	"github.com/LongTermSupport/lts-agentic-ccy/ccyenv"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/agentbus"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/declare"
@@ -231,7 +233,7 @@ func (h *Host) wireTools() {
 		h.Tmux = &tmuxccy.Tmux{Runner: h.Runner, Term: h.Term, Stdin: h.Stdin, Stdout: h.Stdout, Stderr: h.Stderr}
 	}
 	if h.Git == nil {
-		h.Git = gitx.New(h.Runner)
+		h.Git = ccygit.New(h.Runner)
 	}
 	if h.Checkouts == nil {
 		h.Checkouts = &hostcheckout.Finder{Git: h.Git, ReadFile: lxcConfReader(h.Getenv)}
