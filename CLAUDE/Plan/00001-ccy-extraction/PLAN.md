@@ -48,9 +48,10 @@ and plugins.
 ## Dependencies
 
 - **fedora-desktop Plan 00270 Phase 1**: the boundary rule and every cross-boundary edge cut
-  (provisioner hook in place of `main.RootDir`, `matrixclients`, `compactfloor` and
-  `hostcheckout` from config, checkout-reading tests moved to `testdata/`, ccy-teams' v1 edges
-  cut). Nothing is imported before the ratchet is empty.
+  (there is no provisioner hook: `main.RootDir` became `internal/ccycheckout`, and its v1 use went
+  with v1; `matrixclients`, `compactfloor` and `hostcheckout` from config, checkout-reading tests
+  moved to `testdata/`, ccy-teams' v1 edges cut). Nothing is imported before the ratchet is
+  empty. Done: the import is on `ci/import`, taken from fedora-desktop `d7c487b7011d`.
 - **lts-agentic-go-kit `v0.1.0`**: ccy imports kit's leaves (`execx`, `term`, `ui`, `fsx`,
   `gitx`, the clock seam and the rest). Its release comes first.
 - **lts-agentic-teamchat `v0.1.0`**: ccy-teams imports teamchat's public packages (`proto`,
@@ -59,10 +60,11 @@ and plugins.
 - **fedora-desktop Plan 00282** (v1 bus removal): independent of this import, which carries no
   v1 code either way. Where 00282 moves something v2 still borrows from v1's files (the Matrix
   client list among them), the import takes 00282's result, not the v1 original.
-- **go-qa-ci**: its arm64 tool pins are merged (pull request 24, `8fcbc37`), so the pin bump
-  (Task 1.2) is ready; its reusable workflows (issue 23) are not, and block Task 1.3.
-- **actions-qa-ci**: a release that reads `docsOnly.exempt` (its pull request 52) would turn the
-  two docsOnlyPush exceptions into exempt entries (Task 1.3); nothing waits on it.
+- **go-qa-ci**: v0.3.0 is pinned (`9261232`): every reusable workflow runs on `ubuntu-24.04` and
+  `ubuntu-24.04-arm`, so a required check of a called workflow carries a runner suffix.
+- **actions-qa-ci**: v0.4.0 is pinned (`a300cf2`). Its `arm64Runner` rule wants a job running
+  steps on arm64 in every workflow that runs on a push or pull request, and its `requiredChecks`
+  rule refuses a required check that names a matrix job, so a gate job carries the name.
 - **fedora-desktop Plan 00266 C.2** (`lxc@<name>.service`): contained mode's restore order (Task 5.4).
 
 ## Tasks
@@ -116,8 +118,7 @@ and plugins.
     `go-qa / go-qa (ubuntu-24.04)`, `go-qa / go-qa (ubuntu-24.04-arm)`, `cross-build / Scope`,
     `cross-build / Cross build`, `actions-qa-ci`, `public-safety / Secret scan (gitleaks)`,
     `public-safety / Denylist scan (tree and history)`), with signed commits required and force
-    pushes and deletions refused, read from the branch protection API; `actions-qa check
-    --online` itself needs a token and was not run.
+    pushes and deletions refused, read from the branch protection API; `actions-qa check --online` itself needs a token and was not run.
 - [ ] 🔄 **Task 1.4**: The project gates that travel with ccy: a nested `qa` module with a
   driver (`qa/driver`, go-qa-ci's `[analyzers]`) holding the ccy project rules (the 22 rows of
   fedora-desktop Plan 00270's `rule-scopes.tsv` with scope `ccy`, which need no imported
@@ -197,11 +198,11 @@ and plugins.
 
 ### Phase 4: fedora-desktop consumes the release (fedora-desktop Plan 00270 Task 4.3)
 
-- [ ] ⬜ **Task 4.1**: What fedora-desktop needs from here, delivered here: the provisioner hook
-  (ccy-teams runs a configured command to install a seat; fedora-desktop's play sets it to its
-  agent-bus play), the config values that replace fedora-desktop paths (`hostcheckout`,
-  `compactfloor`, the Matrix client list as embedded data), and the library packages two desktop
-  tools import (`ccyenv`, `matrixclients`) documented as stable.
+- [ ] ⬜ **Task 4.1**: What fedora-desktop needs from here, delivered here: the config values that
+  replace fedora-desktop paths (`hostcheckout`, `compactfloor`, the Matrix client list as embedded
+  data), and the library packages two desktop tools import (`ccyenv`, `matrixclients`) documented
+  as stable. There is no provisioner hook (fedora-desktop Plan 00270 Task 1.2): the checkout root
+  is `internal/ccycheckout`.
   - Acceptance: each value has a default here and a test of the override; no package reads a
     fedora-desktop path.
 - [ ] ⬜ **Task 4.2**: fedora-desktop's `play-claude-yolo.yml` and the freeze plays install the
