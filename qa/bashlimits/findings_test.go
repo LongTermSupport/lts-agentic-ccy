@@ -256,7 +256,7 @@ func TestOnlyTestSuitesPlansAndVendoredTreesAreExempt(t *testing.T) {
 		".claude/skills/other/scripts/x.sh",
 		".claude/hooks/handlers/pre_tool_use/x.sh",
 		"scripts/qa-all.bash",
-		"src-go/vendorish/x.sh",
+		"vendorish/x.sh",
 	}
 	for _, p := range exempt {
 		if _, ok, err := ExemptionFor(p); err != nil || !ok {
