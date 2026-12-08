@@ -2396,8 +2396,9 @@ colour off), whatever the locale; the package doc of `src-go/internal/ccylaunch`
 difference (D1 to D11).
 
 If the Go program misbehaves, run any `ccy` command with **`CCY_LEGACY=1`** (for example
-`CCY_LEGACY=1 ccy --version`, or `export CCY_LEGACY=1` in your shell) and every run goes
-straight to the bash launcher. If `claude-yolo.bash` is missing, `ccy` stops with an error
+`CCY_LEGACY=1 ccy --help`, or `export CCY_LEGACY=1` in your shell) and every run goes
+straight to the bash launcher. `--version` is the exception: the Go program answers it first
+with the release tag, whatever `CCY_LEGACY` says. If `claude-yolo.bash` is missing, `ccy` stops with an error
 naming its path rather than doing nothing. `CCY_LEGACY` is read by the Go program, and the
 bash launcher needs the Go program beside it for those questions, so there is no running
 `claude-yolo.bash` without it: if the Go program itself will not start, re-run

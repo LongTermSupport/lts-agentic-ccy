@@ -31,7 +31,9 @@ RUN target="$(uname -m)-unknown-linux-musl" \
 # rather than building from a source the commit does not hold. The commit must be on GitHub for
 # the fetch to find it. teamchat is not built here: the image takes the teamchat release
 # TEAMCHAT_VERSION, which must be the one go.mod pins (a test holds the two together), and
-# refuses a binary whose sha256 is not the pinned one for the build's architecture.
+# refuses a binary whose sha256 is not the pinned one for the build's architecture. The member
+# kit's plugin and settings.json come from the teamchat repository's plugin/ directory at
+# TEAMCHAT_COMMIT, the commit of that release, which a test checks is a full commit id.
 #
 # The image's tag is the Go toolchain go.mod pins on its toolchain line; the build fails when
 # they differ (GOTOOLCHAIN=local never downloads another). Go builds for the build's own
@@ -60,6 +62,7 @@ ENV GOTOOLCHAIN=local CGO_ENABLED=0
 ARG TEAMCHAT_VERSION="v0.1.7"
 ARG TEAMCHAT_SHA256_AMD64="e1121556593665b19173358570528e7278dd1f409b649e4915813968bbcf1cd4"
 ARG TEAMCHAT_SHA256_ARM64="feba725c2cf086e8315faab1959161a3d824bcd93110b55ea4fd100cc62600b9"
+ARG TEAMCHAT_COMMIT="a6350e3e6dd59ac37ffe58609c6e6d5edc151802"
 RUN set -eu; \
     pinned="$(awk '$1 == "toolchain" { print $2 }' go.mod)"; \
     have="$(go env GOVERSION)"; \
@@ -73,6 +76,13 @@ RUN set -eu; \
         *) echo "teamchat: no build pinned for ${arch}" >&2; exit 1 ;; \
     esac; \
     mkdir -p /out/optional/teamchat/bin; \
+    git init -q /teamchat-src; \
+    if ! git -C /teamchat-src fetch -q --depth 1 https://github.com/LongTermSupport/lts-agentic-teamchat.git "${TEAMCHAT_COMMIT}"; then \
+        echo "cannot fetch teamchat commit ${TEAMCHAT_COMMIT} from GitHub" >&2; exit 1; \
+    fi; \
+    test "$(git -C /teamchat-src rev-parse FETCH_HEAD)" = "${TEAMCHAT_COMMIT}"; \
+    git -C /teamchat-src archive FETCH_HEAD -- plugin | tar -x -C /teamchat-src; \
+    cp -a /teamchat-src/plugin/. /out/optional/teamchat/; \
     go build -trimpath -buildvcs=false -o /out/ccy-start-claude ./cmd/ccy-start-claude; \
     curl -fsSL --retry 5 -o /out/optional/teamchat/bin/teamchat \
         "https://github.com/LongTermSupport/lts-agentic-teamchat/releases/download/${TEAMCHAT_VERSION}/teamchat-linux-${arch}"; \

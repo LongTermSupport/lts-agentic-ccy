@@ -89,3 +89,31 @@ func TestTheLaunchersVersionIsAReleaseNumber(t *testing.T) {
 		t.Errorf("CCY_VERSION is %q, want MAJOR.MINOR.PATCH, the release without its v", line[1])
 	}
 }
+
+// The kit's plugin comes from the teamchat repository at one commit, which must be a full commit
+// id: a branch or a short id would move or fail to fetch.
+func TestTheImagesTeamchatKitIsTakenFromAFullCommit(t *testing.T) {
+	dockerfile := fileText(t, filepath.Join(launcherDir(t), "Dockerfile"))
+
+	if !regexp.MustCompile(`(?m)^ARG TEAMCHAT_COMMIT="[0-9a-f]{40}"`).MatchString(dockerfile) {
+		t.Error(`the Dockerfile has no ARG TEAMCHAT_COMMIT="<40 hex>"`)
+	}
+
+	if !strings.Contains(dockerfile, "cp -a /teamchat-src/plugin/. /out/optional/teamchat/") {
+		t.Error("the builder stage does not put the teamchat plugin and settings.json into the kit")
+	}
+}
+
+// What a release ships must be what its own Dockerfile and libraries expect (issue 157): no v1
+// kit, which the Dockerfile refuses, and the one-key agent beside the libraries that run it.
+func TestTheReleaseShipsNoV1KitAndTheAgentFilterBesideItsLibrary(t *testing.T) {
+	root := modroot.Dir(t)
+
+	if _, err := rootfs.Stat(filepath.Join(root, "files", "opt", "claude-yolo", "optional", "agent-bus")); err == nil {
+		t.Error("files/opt/claude-yolo/optional/agent-bus exists: the Dockerfile fails a build whose context holds the v1 kit")
+	}
+
+	if _, err := rootfs.Stat(filepath.Join(launcherDir(t), "lib", "ssh_agent_filter.py")); err != nil {
+		t.Errorf("lib/ssh_agent_filter.py is not shipped beside lib/ssh-handling.bash: %v", err)
+	}
+}

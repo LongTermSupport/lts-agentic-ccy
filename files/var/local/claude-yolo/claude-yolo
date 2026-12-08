@@ -13,7 +13,7 @@
 # the rebuild banner prints it verbatim to the user. Release notes go in
 # docs/ccy-changelog.md; per-change detail is in git.
 #
-CCY_VERSION="0.1.1"  # The release this launcher belongs to, without its v; see docs/ccy-changelog.md
+CCY_VERSION="0.1.2"  # The tarball ships what its Dockerfile and libraries expect: no v1 kit, the one-key agent, the teamchat plugin; see docs/ccy-changelog.md
 
 # Secrets are never exported for the whole script: every program it starts (getenforce, curl,
 # timedatectl, tmux, whose server would give them to every pane) would get them. A token the
