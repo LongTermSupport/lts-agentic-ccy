@@ -206,7 +206,7 @@ func TestAnUnattendedStopWithoutItsStopFileIsSaidFromThePane(t *testing.T) {
 	m.noLxc()
 	refused(m)
 	stop := registry.StopFile(filepath.Join(m.Root, "home/.local/state/ccy/sessions"), "ccy-proj")
-	if err := os.MkdirAll(stop, 0o755); err != nil {
+	if err := os.MkdirAll(stop, 0o750); err != nil {
 		t.Fatal(err)
 	}
 	if got := m.run("alpha", "--yes"); got != term.ExitFailure {

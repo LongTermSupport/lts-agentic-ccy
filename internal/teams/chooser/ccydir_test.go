@@ -42,7 +42,7 @@ func TestAHostLaunchMakesTheCheckoutsCcyDirectory(t *testing.T) {
 func TestAnExistingCcyDirectoryIsLeftAsItIs(t *testing.T) {
 	r := newRig(t, alphaCovers)
 	r.accept(t)
-	if err := os.MkdirAll(r.ccyDir(), 0o755); err != nil {
+	if err := os.MkdirAll(r.ccyDir(), 0o750); err != nil {
 		t.Fatal(err)
 	}
 	exit(t, r.run("--type=host", "1@alpha"), term.ExitOK, r)
@@ -55,7 +55,7 @@ func TestACcyDirectoryThatIsASymlinkIsRefusedAndNothingIsPrinted(t *testing.T) {
 	r := newRig(t, alphaCovers)
 	r.accept(t)
 	elsewhere := t.TempDir()
-	if err := os.MkdirAll(filepath.Dir(r.ccyDir()), 0o755); err != nil {
+	if err := os.MkdirAll(filepath.Dir(r.ccyDir()), 0o750); err != nil {
 		t.Fatal(err)
 	}
 	if err := os.Symlink(elsewhere, r.ccyDir()); err != nil {

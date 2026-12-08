@@ -38,20 +38,21 @@ linters:
   settings:
     gosec:
       excludes:
-        # Reading a path from a variable (G304, G703) and a file or directory mode (G301, G302,
-        # G306) are what these tools and their tests do all day, and an MD5 or SHA-1 here is a
-        # checksum or a protocol's MAC (G401, G501, G505), not a choice made for security.
         # A program started from an argument vector (G204) is how the process seams work, and
-        # project_seam_exec already confines process starts to them; gqaci_shell_exec forbids sh -c.
+        # project_seam_exec already confines process starts to them; gqaci_shell_exec forbids
+        # sh -c. An MD5 or SHA-1 here is a checksum or a protocol's MAC (G401, G501, G505), not
+        # a choice made for security. A file written or changed to a mode over 0600 (G302, G306)
+        # is a fixture that must be executable, or whose mode is what a test reads back, and the
+        # one directory the checkout pin makes searchable. Reading a path from a variable (G304, G703)
+        # is excluded until its fix lands (issue 151); directory modes (G301) are fixed.
         - G204
-        - G301
         - G302
         - G304
         - G306
+        - G703
         - G401
         - G501
         - G505
-        - G703
     gocognit:
       min-complexity: 20
     errcheck:

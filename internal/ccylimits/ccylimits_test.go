@@ -154,16 +154,16 @@ func TestSettle(t *testing.T) {
 	if _, err := Settle(env(base), []byte(meminfo64)); err == nil || !strings.Contains(err.Error(), Play) || !strings.Contains(err.Error(), unit) {
 		t.Fatalf("no slice unit: %v; want a refusal naming %s and %s", err, unit, Play)
 	}
-	if err := os.MkdirAll(filepath.Dir(unit), 0o755); err != nil {
+	if err := os.MkdirAll(filepath.Dir(unit), 0o750); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(unit, []byte("[Slice]\n"), 0o644); err != nil {
+	if err := os.WriteFile(unit, []byte("[Slice]\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := Settle(env(base), []byte(meminfo64)); err == nil || !strings.Contains(err.Error(), "MemoryMax") {
 		t.Fatalf("a slice unit with no MemoryMax: %v; want a refusal naming MemoryMax", err)
 	}
-	if err := os.WriteFile(unit, []byte(slice64), 0o644); err != nil {
+	if err := os.WriteFile(unit, []byte(slice64), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	got, err := Settle(env(base), []byte(meminfo64))

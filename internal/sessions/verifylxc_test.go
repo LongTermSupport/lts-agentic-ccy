@@ -155,7 +155,7 @@ func TestVerifyRestoreFailsWhenTheLXCSetCannotBeRead(t *testing.T) {
 
 	h = lxcHost(t)
 	file := h.env[lxcHostRootEnv] + paths.LXCSetStatusFile
-	if err := os.WriteFile(file, []byte(`{"v":1}`), 0o640); err != nil {
+	if err := os.WriteFile(file, []byte(`{"v":1}`), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	if report, code := verifyReport(h); code != term.ExitFailure || report != "" {

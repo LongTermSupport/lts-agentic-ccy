@@ -55,7 +55,7 @@ func (w *World) WriteV2StatusWithHumans(t *testing.T, team string, current bool,
 		Members:    members, Humans: humans, Backup: status.Backup{LastRun: status.RunNone},
 	}
 	path := w.Host.TeamchatRoot + paths.StatusFile(id)
-	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+	if err := os.MkdirAll(filepath.Dir(path), 0o750); err != nil {
 		t.Fatal(err)
 	}
 	if err := status.Write(path, rec, -1); err != nil {
@@ -84,7 +84,7 @@ func V2Seat(t *testing.T, container, user, checkout string, seat int, handle, st
 func (w *World) WriteV2Lxc(t *testing.T, team string, entries ...lxcstate.Entry) {
 	t.Helper()
 	id := mustTeam(t, team)
-	if err := os.MkdirAll(w.Host.TeamchatRoot+paths.StatusRoot, 0o755); err != nil {
+	if err := os.MkdirAll(w.Host.TeamchatRoot+paths.StatusRoot, 0o750); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := lxcstate.WriteRecord(w.Host.TeamchatRoot, lxcstate.Record{V: 1, Team: id, Members: entries}, -1); err != nil {

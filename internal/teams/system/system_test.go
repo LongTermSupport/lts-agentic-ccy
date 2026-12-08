@@ -294,7 +294,7 @@ func TestStatusUnderReadsUnderItsRoot(t *testing.T) {
 		Backup:     status.Backup{LastRun: status.RunNone},
 	}
 	path := root + paths.StatusFile(team)
-	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+	if err := os.MkdirAll(filepath.Dir(path), 0o750); err != nil {
 		t.Fatal(err)
 	}
 	if err := status.Write(path, rec, -1); err != nil {

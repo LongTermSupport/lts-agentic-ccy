@@ -3,6 +3,7 @@ package ccylaunch
 import (
 	"bytes"
 	"context"
+	"os"
 	"os/exec"
 	"path/filepath"
 	"strings"
@@ -28,7 +29,12 @@ source "$LIB"
 ccy_membership_args "$CANONICAL" "$NOBUS" container-A
 printf '%s\n' "${CCY_SEAT_RUN_ARGS[@]}"`
 
-	cmd := exec.CommandContext(ctx, "bash", "-c", script)
+	scriptFile := filepath.Join(t.TempDir(), "membership.bash")
+	if err := os.WriteFile(scriptFile, []byte(script), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	cmd := exec.CommandContext(ctx, "bash", scriptFile)
 	cmd.Env = []string{
 		"PATH=/usr/bin:/bin", "LIB=" + lib, "SESSION=" + session, "CANONICAL=" + canonical,
 		"NOBUS=" + noBus, "XDG_RUNTIME_DIR=" + t.TempDir(),

@@ -88,7 +88,7 @@ func TestFingerprintSeesEachKindOfChange(t *testing.T) {
 	}
 	before = snapshot()
 	other := filepath.Join(dir, "other")
-	if err := os.WriteFile(other, []byte("bbbb"), 0o644); err != nil {
+	if err := os.WriteFile(other, []byte("bbbb"), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	if err := os.Chtimes(other, old, old); err != nil {

@@ -398,7 +398,7 @@ func TestSupervisedOddCheckouts(t *testing.T) {
 		t.Errorf(".claude is a file: got %v, %v", got, err)
 	}
 	asDir := t.TempDir()
-	if err := os.MkdirAll(filepath.Join(asDir, SupervisorPath), 0o755); err != nil {
+	if err := os.MkdirAll(filepath.Join(asDir, SupervisorPath), 0o750); err != nil {
 		t.Fatal(err)
 	}
 	if got, err := Supervised("ccy", asDir, nil); err != nil || got {
@@ -410,10 +410,10 @@ func TestSupervisedOddCheckouts(t *testing.T) {
 func shipSupervisor(t *testing.T, dir string) {
 	t.Helper()
 	path := filepath.Join(dir, SupervisorPath)
-	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+	if err := os.MkdirAll(filepath.Dir(path), 0o750); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(path, []byte("#!/usr/bin/env python3\n"), 0o644); err != nil {
+	if err := os.WriteFile(path, []byte("#!/usr/bin/env python3\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
 }
