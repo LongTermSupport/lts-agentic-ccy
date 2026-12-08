@@ -11,6 +11,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/rootfs"
 	"github.com/LongTermSupport/lts-agentic-go-kit/execx"
 	"github.com/LongTermSupport/lts-agentic-go-kit/term"
 )
@@ -118,7 +119,7 @@ func (r *run) handedOver(t *testing.T, dir string) {
 
 func fixtureHash(t *testing.T, dir string) string {
 	t.Helper()
-	text, err := os.ReadFile(filepath.Join(dir, BashName))
+	text, err := rootfs.ReadFile(filepath.Join(dir, BashName))
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -7,6 +7,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/rootfs"
 	"github.com/LongTermSupport/lts-agentic-teamchat/declare/hostvars"
 )
 
@@ -60,7 +61,7 @@ func writer(path string) Writer {
 
 func read(t *testing.T, path string) string {
 	t.Helper()
-	b, err := os.ReadFile(path)
+	b, err := rootfs.ReadFile(path)
 	if err != nil {
 		t.Fatal(err)
 	}

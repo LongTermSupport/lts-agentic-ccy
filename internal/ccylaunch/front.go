@@ -233,6 +233,7 @@ import (
 
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/ccylimits"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/engine"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/rootfs"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/sessclose"
 	"github.com/LongTermSupport/lts-agentic-go-kit/execx"
 	"github.com/LongTermSupport/lts-agentic-go-kit/stdinread"
@@ -565,7 +566,7 @@ func (f Front) toolsMissing(flag flagKind) string {
 
 // readLauncher reads the bash launcher's version and hash, or why it cannot be modelled.
 func readLauncher(bash string) (launcher, string) {
-	text, err := os.ReadFile(bash)
+	text, err := rootfs.ReadFileFollowing(bash)
 	if err != nil {
 		return launcher{}, err.Error()
 	}
@@ -579,7 +580,7 @@ func readLauncher(bash string) (launcher, string) {
 	}
 	libDir := filepath.Join(filepath.Dir(bash), "lib")
 	for _, lib := range slices.Concat(strings.Fields(string(libs[1])), extraLibs) {
-		info, statErr := os.Stat(filepath.Join(libDir, lib+".bash"))
+		info, statErr := rootfs.Stat(filepath.Join(libDir, lib+".bash"))
 		if statErr != nil && !errors.Is(statErr, fs.ErrNotExist) {
 			return launcher{}, "library " + lib + " cannot be looked at: " + statErr.Error()
 		}

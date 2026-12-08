@@ -8,6 +8,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/rootfs"
 	"github.com/LongTermSupport/lts-agentic-go-kit/execx"
 	"github.com/LongTermSupport/lts-agentic-teamchat/member/state"
 	"github.com/LongTermSupport/lts-agentic-teamchat/paths"
@@ -131,7 +132,7 @@ func TestAWithdrawalReachesAHostSeatPastARefusedProject(t *testing.T) {
 
 func readSignal(t *testing.T, file string) state.OperatorSignal {
 	t.Helper()
-	data, err := os.ReadFile(file)
+	data, err := rootfs.ReadFile(file)
 	mustNot(t, err)
 	s, err := state.DecodeOperatorSignal(data)
 	mustNot(t, err)

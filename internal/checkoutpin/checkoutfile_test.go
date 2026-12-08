@@ -6,6 +6,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/rootfs"
 )
 
 // plantLink puts a link at name in dir, pointing at target.
@@ -34,7 +36,7 @@ func hostFile(t *testing.T) string {
 // keptHost fails the test unless the host file is as hostFile made it.
 func keptHost(t *testing.T, path string) {
 	t.Helper()
-	if raw, err := os.ReadFile(path); err != nil || string(raw) != hostText {
+	if raw, err := rootfs.ReadFile(path); err != nil || string(raw) != hostText {
 		t.Fatalf("the host file %s was changed: %q %v", path, raw, err)
 	}
 }
@@ -86,7 +88,7 @@ func TestWriteFileRefusesLinks(t *testing.T) {
 	if err := WriteFile(dir, Gitignore, []byte("*\n!mounts\n")); err != nil {
 		t.Fatalf("a replaced file: %v", err)
 	}
-	if raw, err := os.ReadFile(filepath.Join(dir, Gitignore)); err != nil || string(raw) != "*\n!mounts\n" {
+	if raw, err := rootfs.ReadFile(filepath.Join(dir, Gitignore)); err != nil || string(raw) != "*\n!mounts\n" {
 		t.Fatalf("the file holds %q %v", raw, err)
 	}
 	if entries, err := os.ReadDir(filepath.Join(dir, ".claude/ccy")); err != nil || len(entries) != 1 {
@@ -135,7 +137,7 @@ func TestCopyOutCopiesOnlyTheRegularFile(t *testing.T) {
 	if err != nil || !info.Mode().IsRegular() || info.Mode().Perm() != 0o600 {
 		t.Fatalf("the copy is not a private regular file: %v %v", info, err)
 	}
-	if raw, err := os.ReadFile(path); err != nil || string(raw) != "export ROLE=a\n" {
+	if raw, err := rootfs.ReadFile(path); err != nil || string(raw) != "export ROLE=a\n" {
 		t.Fatalf("the copy holds %q %v", raw, err)
 	}
 	if _, _, err := CopyOut(dir, EnvLocal, into); err == nil {

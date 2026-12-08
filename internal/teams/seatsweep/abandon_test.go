@@ -12,6 +12,7 @@ import (
 
 	"golang.org/x/sys/unix"
 
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/rootfs"
 	"github.com/LongTermSupport/lts-agentic-go-kit/term"
 	"github.com/LongTermSupport/lts-agentic-teamchat/paths"
 	"github.com/LongTermSupport/lts-agentic-teamchat/seat"
@@ -86,7 +87,7 @@ func (w *world) running(session, team string) {
 	w.t.Helper()
 	path := w.store.SessionSeat(mustSession(w.t, session), mustTeam(w.t, team)).Lock()
 	w.write(path, "")
-	f, err := os.OpenFile(path, os.O_RDWR, 0)
+	f, err := rootfs.OpenFile(path, os.O_RDWR, 0)
 	if err != nil {
 		w.t.Fatal(err)
 	}

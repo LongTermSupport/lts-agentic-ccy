@@ -19,6 +19,7 @@ import (
 
 	"golang.org/x/sys/unix"
 
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/rootfs"
 	"github.com/LongTermSupport/lts-agentic-go-kit/execx"
 	"github.com/LongTermSupport/lts-agentic-teamchat/tripwire"
 )
@@ -254,7 +255,7 @@ func makeFolder(folder string) (*os.File, error) {
 	if err := os.Mkdir(folder, captureMode); err != nil {
 		return nil, fmt.Errorf("making the capture folder: %w", err)
 	}
-	f, err := os.OpenFile(folder, os.O_RDONLY|syscall.O_DIRECTORY|syscall.O_NOFOLLOW, 0)
+	f, err := rootfs.OpenFile(folder, os.O_RDONLY|syscall.O_DIRECTORY|syscall.O_NOFOLLOW, 0)
 	if err != nil {
 		return nil, fmt.Errorf("opening the capture folder: %w", err)
 	}

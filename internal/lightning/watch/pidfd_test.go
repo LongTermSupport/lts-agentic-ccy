@@ -6,6 +6,8 @@ import (
 	"strings"
 	"syscall"
 	"testing"
+
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/rootfs"
 )
 
 // TestW18ThePidfdSignalReachesOnlyThatProcess holds the real signaller: a signal reaches the
@@ -13,7 +15,7 @@ import (
 // pid), and a pid with no process is gone. Signal 0 checks without signalling.
 func TestW18ThePidfdSignalReachesOnlyThatProcess(t *testing.T) {
 	self := strconv.Itoa(os.Getpid())
-	data, err := os.ReadFile("/proc/" + self + "/stat")
+	data, err := rootfs.ReadFile("/proc/" + self + "/stat")
 	if err != nil {
 		t.Fatal(err)
 	}

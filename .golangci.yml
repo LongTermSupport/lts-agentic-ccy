@@ -43,13 +43,12 @@ linters:
         # sh -c. An MD5 or SHA-1 here is a checksum or a protocol's MAC (G401, G501, G505), not
         # a choice made for security. A file written or changed to a mode over 0600 (G302, G306)
         # is a fixture that must be executable, or whose mode is what a test reads back, and the
-        # one directory the checkout pin makes searchable. Reading a path from a variable (G304, G703)
-        # is excluded until its fix lands (issue 151); directory modes (G301) are fixed.
+        # one directory the checkout pin makes searchable. Directory modes (G301) and a path read
+        # from a variable (G304, G703) are not excluded: they are fixed (issue 151), a path through
+        # os.Root (internal/rootfs).
         - G204
         - G302
-        - G304
         - G306
-        - G703
         - G401
         - G501
         - G505

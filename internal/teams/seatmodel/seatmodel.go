@@ -23,6 +23,7 @@ import (
 	"strings"
 	"unicode"
 
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/rootfs"
 	"github.com/LongTermSupport/lts-agentic-go-kit/fsx"
 	"github.com/LongTermSupport/lts-agentic-go-kit/term"
 	"github.com/LongTermSupport/lts-agentic-teamchat/paths"
@@ -67,7 +68,7 @@ func Check(model string) error {
 // Read is the store's models; no file is none.
 func Read(store paths.Store) (Settings, error) {
 	path := File(store)
-	data, err := os.ReadFile(path)
+	data, err := rootfs.ReadFile(path)
 	if errors.Is(err, os.ErrNotExist) {
 		return Settings{}, nil
 	}

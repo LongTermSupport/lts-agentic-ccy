@@ -12,6 +12,8 @@ import (
 	"syscall"
 	"testing"
 	"time"
+
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/rootfs"
 )
 
 // cacheWorld is a session on one team, alpha, with its record, bundle and team record, and no
@@ -358,11 +360,11 @@ func TestCacheShowsADownMarkAtOnce(t *testing.T) {
 
 func poison(t *testing.T, path string) {
 	t.Helper()
-	raw, err := os.ReadFile(path)
+	raw, err := rootfs.ReadFile(path)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(path, bytes.ReplaceAll(raw, []byte("alpha: myrepo"), []byte("alpha: POISON myrepo")), 0o600); err != nil {
+	if err := rootfs.WriteFile(path, bytes.ReplaceAll(raw, []byte("alpha: myrepo"), []byte("alpha: POISON myrepo")), 0o600); err != nil {
 		t.Fatal(err)
 	}
 }

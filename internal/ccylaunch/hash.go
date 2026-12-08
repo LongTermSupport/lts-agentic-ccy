@@ -9,6 +9,8 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/rootfs"
 )
 
 // hashLen is how many hex digits of the md5 the launcher keeps.
@@ -63,7 +65,7 @@ func IntegrityHash(bashText []byte, libDir string) (string, int, error) {
 }
 
 func appendFile(w io.Writer, path string) error {
-	f, err := os.Open(path)
+	f, err := rootfs.Open(path)
 	if err != nil {
 		return fmt.Errorf("read %s: %w", path, err)
 	}

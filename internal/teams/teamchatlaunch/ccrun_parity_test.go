@@ -7,6 +7,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/rootfs"
 	"github.com/LongTermSupport/lts-agentic-go-kit/execx"
 	"github.com/LongTermSupport/lts-agentic-go-kit/term"
 )
@@ -139,7 +140,7 @@ func checkSettingsFile(t *testing.T, name, want string) {
 
 func readTestFile(t *testing.T, name string) string {
 	t.Helper()
-	data, err := os.ReadFile(name)
+	data, err := rootfs.ReadFile(name)
 	if err != nil {
 		t.Fatal(err)
 	}

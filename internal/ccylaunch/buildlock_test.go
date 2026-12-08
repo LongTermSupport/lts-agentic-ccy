@@ -12,6 +12,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/rootfs"
 	"github.com/LongTermSupport/lts-agentic-go-kit/term"
 	"github.com/LongTermSupport/lts-agentic-go-kit/testkit/fifotest"
 )
@@ -81,7 +82,7 @@ func (r *lockRig) lock(t *testing.T, name, record string, held bool) {
 	if !held {
 		return
 	}
-	h, err := os.OpenFile(filepath.Join(dir, name), os.O_RDWR, 0)
+	h, err := rootfs.OpenFile(filepath.Join(dir, name), os.O_RDWR, 0)
 	if err != nil {
 		t.Fatal(err)
 	}

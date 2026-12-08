@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/checkoutpin"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/rootfs"
 	"github.com/LongTermSupport/lts-agentic-go-kit/execx"
 	"github.com/LongTermSupport/lts-agentic-go-kit/term"
 )
@@ -69,7 +70,7 @@ var checkoutOps = map[string]checkoutOp{
 		return term.ExitOK, err
 	}},
 	"put": {arg: 2, act: func(_ *term.Printer, _ Front, checkout, rel, src string) (term.ExitCode, error) {
-		content, err := os.ReadFile(src)
+		content, err := rootfs.ReadFileFollowing(src)
 		if err != nil {
 			return term.ExitFailure, err
 		}
@@ -179,7 +180,7 @@ func (f Front) editCheckoutFile(checkout, rel string) (err error) {
 	if exit.Code != 0 || exit.Signal != 0 {
 		return fmt.Errorf("%s did not exit 0, so %s/%s is left as it was", words[0], checkout, rel)
 	}
-	content, err := os.ReadFile(copied)
+	content, err := rootfs.ReadFile(copied)
 	if err != nil {
 		return err
 	}

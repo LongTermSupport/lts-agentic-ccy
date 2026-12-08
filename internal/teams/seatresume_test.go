@@ -11,6 +11,7 @@ import (
 	"testing"
 
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/conversation"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/rootfs"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/teams/membership"
 	"github.com/LongTermSupport/lts-agentic-go-kit/term"
 )
@@ -196,7 +197,7 @@ func TestSeatResumeAChosenNeverUsedSeatStartsFresh(t *testing.T) {
 	if got.out != "--session-id|"+freshConvID+"|" {
 		t.Fatalf("a chosen never-used seat: stdout %q", got.out)
 	}
-	data, err := os.ReadFile(filepath.Join(checkout, ".claude/ccy/seat-conversations/team-a/3.json"))
+	data, err := rootfs.ReadFile(filepath.Join(checkout, ".claude/ccy/seat-conversations/team-a/3.json"))
 	if !strings.Contains(got.err, "never used") || err != nil || !strings.Contains(string(data), freshConvID) {
 		t.Fatalf("not said or not recorded: %q, record %s, %v", got.err, data, err)
 	}
@@ -236,7 +237,7 @@ func TestSeatResumeFreshStartsANewConversationAndRecordsIt(t *testing.T) {
 	if got.out != "--session-id|"+freshConvID+"|" {
 		t.Fatalf("stdout %q", got.out)
 	}
-	data, err := os.ReadFile(filepath.Join(checkout, ".claude/ccy/seat-conversations/team-a/1.json"))
+	data, err := rootfs.ReadFile(filepath.Join(checkout, ".claude/ccy/seat-conversations/team-a/1.json"))
 	if err != nil || !strings.Contains(string(data), freshConvID) || !strings.Contains(string(data), `"source":"fresh"`) {
 		t.Fatalf("record %s, %v", data, err)
 	}
@@ -295,7 +296,7 @@ func TestSeatResumeARelaunchIntoAnUnrecordedSeatRecordsIt(t *testing.T) {
 	if got := run(t, checkout, term.ExitOK, "--relaunch=ccy-proj", "4@team-a", "--", "--resume", seatConvID); got.out != "" {
 		t.Fatalf("stdout %q: %s", got.out, got.err)
 	}
-	data, err := os.ReadFile(filepath.Join(checkout, ".claude/ccy/seat-conversations/team-a/4.json"))
+	data, err := rootfs.ReadFile(filepath.Join(checkout, ".claude/ccy/seat-conversations/team-a/4.json"))
 	if err != nil || !strings.Contains(string(data), seatConvID) || !strings.Contains(string(data), `"source":"relaunch"`) {
 		t.Fatalf("record %s, %v", data, err)
 	}

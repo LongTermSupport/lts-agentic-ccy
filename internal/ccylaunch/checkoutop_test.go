@@ -6,6 +6,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/rootfs"
 	"github.com/LongTermSupport/lts-agentic-go-kit/execx"
 	"github.com/LongTermSupport/lts-agentic-go-kit/term"
 )
@@ -43,7 +44,7 @@ func TestCheckoutFileCopyOutPutAppend(t *testing.T) {
 	r.write(t, ".claude/ccy/Dockerfile", "FROM x\n")
 	r.answered(t, term.ExitOK)
 	copied := strings.TrimSuffix(r.stdout.String(), "\n")
-	if raw, err := os.ReadFile(copied); err != nil || string(raw) != "FROM x\n" || filepath.Dir(copied) != into {
+	if raw, err := rootfs.ReadFile(copied); err != nil || string(raw) != "FROM x\n" || filepath.Dir(copied) != into {
 		t.Fatalf("copy %q: %q %v", copied, raw, err)
 	}
 	r = filesRun(t, checkoutFileFlag, "CHECKOUT", "put", ".claude/ccy/Dockerfile", copied)
@@ -131,11 +132,11 @@ type editor struct {
 func (e *editor) Foreground(c execx.Cmd) (execx.Exit, error) {
 	e.cmds = append(e.cmds, c)
 	path := c.Args[len(c.Args)-1]
-	raw, err := os.ReadFile(path)
+	raw, err := rootfs.ReadFile(path)
 	if err != nil {
 		return execx.Exit{}, err
 	}
-	return execx.Exit{Code: e.code}, os.WriteFile(path, append(raw, e.add...), 0o600)
+	return execx.Exit{Code: e.code}, rootfs.WriteFile(path, append(raw, e.add...), 0o600)
 }
 
 // F26: edit runs EDITOR (vi when unset, its words split) on a private copy outside the checkout,

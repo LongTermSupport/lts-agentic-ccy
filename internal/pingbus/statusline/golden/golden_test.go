@@ -35,6 +35,7 @@ import (
 
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/modroot"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/pingbus/statusline"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/rootfs"
 	"github.com/LongTermSupport/lts-agentic-go-kit/execx"
 	"github.com/LongTermSupport/lts-agentic-go-kit/testkit/procend"
 )
@@ -571,7 +572,7 @@ func readCache(t *testing.T, env map[string]string) []byte {
 	if !ok {
 		return nil
 	}
-	raw, err := os.ReadFile(filepath.Join(home, cacheFileRel))
+	raw, err := rootfs.ReadFile(filepath.Join(home, cacheFileRel))
 	if errors.Is(err, fs.ErrNotExist) {
 		return nil
 	}

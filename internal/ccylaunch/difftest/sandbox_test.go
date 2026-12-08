@@ -26,6 +26,7 @@ import (
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/ccylaunch"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/checkoutpin"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/modroot"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/rootfs"
 	"github.com/LongTermSupport/lts-agentic-go-kit/execx"
 	"github.com/LongTermSupport/lts-agentic-go-kit/shellword"
 )
@@ -249,11 +250,11 @@ func installBash(t *testing.T, edit func(string) string) string {
 	if err != nil {
 		t.Fatal(err)
 	}
-	front, err := os.ReadFile(self)
+	front, err := rootfs.ReadFile(self)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(dst, frontName), front, dirMode); err != nil {
+	if err := rootfs.WriteFile(filepath.Join(dst, frontName), front, dirMode); err != nil {
 		t.Fatal(err)
 	}
 	return filepath.Join(dst, ccylaunch.BashName)
@@ -640,7 +641,7 @@ func (p pidMarker) mark(s string) string {
 
 func readCalls(t *testing.T, root string) []call {
 	t.Helper()
-	raw, err := os.ReadFile(filepath.Join(root, callsFile))
+	raw, err := rootfs.ReadFile(filepath.Join(root, callsFile))
 	if errors.Is(err, fs.ErrNotExist) {
 		return nil
 	}
@@ -702,7 +703,7 @@ func describe(lines *[]string, path, rel string, d fs.DirEntry) error {
 	case d.IsDir():
 		*lines = append(*lines, fmt.Sprintf("dir  %s %04o", rel, info.Mode().Perm()))
 	case d.Type().IsRegular():
-		raw, err := os.ReadFile(path)
+		raw, err := rootfs.ReadFile(path)
 		if err != nil {
 			return err
 		}
@@ -812,7 +813,7 @@ func (o outcome) render() string {
 
 func readFile(t *testing.T, path string) string {
 	t.Helper()
-	raw, err := os.ReadFile(path)
+	raw, err := rootfs.ReadFile(path)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -821,7 +822,7 @@ func readFile(t *testing.T, path string) string {
 
 func writeFile(t *testing.T, path, text string, mode fs.FileMode) {
 	t.Helper()
-	if err := os.WriteFile(path, []byte(text), mode); err != nil {
+	if err := rootfs.WriteFile(path, []byte(text), mode); err != nil {
 		t.Fatal(err)
 	}
 	if err := os.Chmod(path, mode); err != nil {

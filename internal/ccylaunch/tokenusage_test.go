@@ -13,6 +13,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/rootfs"
 	"github.com/LongTermSupport/lts-agentic-go-kit/execx"
 	"github.com/LongTermSupport/lts-agentic-go-kit/term"
 )
@@ -182,7 +183,7 @@ func (r *run) checkEntry(t *testing.T) {
 		t.Fatalf("the cache directory: %v %v", info, err)
 	}
 	path := filepath.Join(r.cache(), "work.result")
-	raw, err := os.ReadFile(path)
+	raw, err := rootfs.ReadFile(path)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -666,7 +667,7 @@ func (r *run) temps(t *testing.T, name func(i int) string) func() int {
 		}
 		path := filepath.Join(dir, name(made))
 		made++
-		return os.OpenFile(path, os.O_RDWR|os.O_CREATE|os.O_EXCL, 0o600)
+		return rootfs.OpenFile(path, os.O_RDWR|os.O_CREATE|os.O_EXCL, 0o600)
 	}
 	return func() int {
 		mu.Lock()

@@ -6,12 +6,12 @@ import (
 	"fmt"
 	"io/fs"
 	"maps"
-	"os"
 	"slices"
 	"strings"
 
 	"go.yaml.in/yaml/v3"
 
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/rootfs"
 	"github.com/LongTermSupport/lts-agentic-go-kit/fsx"
 )
 
@@ -339,7 +339,7 @@ func (s Store) writeLines(file, what, header string, lines []string) error {
 
 // readLines reads a file of the store written by writeLines, without its header.
 func (s Store) readLines(file, header string) ([]string, bool, error) {
-	data, err := os.ReadFile(file)
+	data, err := rootfs.ReadFile(file)
 	if errors.Is(err, fs.ErrNotExist) {
 		return nil, false, nil
 	}

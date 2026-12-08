@@ -8,6 +8,7 @@ import (
 
 	"go.yaml.in/yaml/v3"
 
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/rootfs"
 	"github.com/LongTermSupport/lts-agentic-go-kit/term"
 )
 
@@ -20,7 +21,7 @@ func copyRun(t *testing.T, r *rig, engine, name string) (composeFilesResult, map
 	if res.code != term.ExitOK {
 		t.Fatalf("V4: %v %s", res.code, r.err.String())
 	}
-	raw, err := os.ReadFile(filepath.Join(copyTree(res.private, r.dir), name))
+	raw, err := rootfs.ReadFile(filepath.Join(copyTree(res.private, r.dir), name))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -147,7 +148,7 @@ include:
 	}
 	tree := copyTree(res.private, r.dir)
 	for name, want := range map[string]string{"envs/a.env": "A=1\n", "labels": "l=1\n", "sub/.env": "I=1\n", ".env": "A=1\n"} {
-		if got, err := os.ReadFile(filepath.Join(tree, name)); err != nil || string(got) != want {
+		if got, err := rootfs.ReadFile(filepath.Join(tree, name)); err != nil || string(got) != want {
 			t.Errorf("the copy of %s: %q %v", name, got, err)
 		}
 	}
@@ -155,7 +156,7 @@ include:
 	// engines (compose-go's loadExtendsBase and includer; podman-compose's resolve_extends and
 	// include sub_dir).
 	for name, want := range map[string]string{"more/base.yml": in("more/bdata") + ":/b", "sub/inc.yml": in("sub/idata") + ":/i"} {
-		raw, err := os.ReadFile(filepath.Join(tree, name))
+		raw, err := rootfs.ReadFile(filepath.Join(tree, name))
 		if err != nil || !strings.Contains(string(raw), want) {
 			t.Errorf("the copy of %s does not bind %s: %s %v", name, want, raw, err)
 		}

@@ -15,6 +15,7 @@ import (
 
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/conversation"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/registry"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/rootfs"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/teams/membership"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/teams/seatmodel"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/teams/system"
@@ -148,11 +149,11 @@ func (v *Verbs) ccRunV1(ctx context.Context, l ccLaunch) (term.ExitCode, error) 
 // v1Settings is jq's `.[0] * .[1]` of the kit's settings and cc's deny rules, with
 // crossSessionInbound refuse for --bus, as jq prints it.
 func v1Settings(kitFile, denyFile string, bus bool) ([]byte, error) {
-	kitData, err := os.ReadFile(kitFile)
+	kitData, err := rootfs.ReadFileFollowing(kitFile)
 	if err != nil {
 		return nil, fmt.Errorf("%w: read %s: %w", ErrHostKit, kitFile, err)
 	}
-	denyData, err := os.ReadFile(denyFile)
+	denyData, err := rootfs.ReadFileFollowing(denyFile)
 	if err != nil {
 		return nil, fmt.Errorf("%w: read %s: %w", ErrHostKit, denyFile, err)
 	}

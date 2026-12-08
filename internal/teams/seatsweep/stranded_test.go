@@ -11,6 +11,7 @@ import (
 
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/conversation"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/registry"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/rootfs"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/teams/membership"
 	"github.com/LongTermSupport/lts-agentic-go-kit/term"
 	"github.com/LongTermSupport/lts-agentic-teamchat/paths"
@@ -56,7 +57,7 @@ func (w *world) keeper(session, team string, running bool) {
 	if !running {
 		return
 	}
-	f, err := os.OpenFile(lock, os.O_RDWR, 0)
+	f, err := rootfs.OpenFile(lock, os.O_RDWR, 0)
 	if err != nil {
 		w.t.Fatal(err)
 	}

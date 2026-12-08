@@ -15,6 +15,8 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/rootfs"
 )
 
 // Module is this repository's module path, the one go.mod line that marks its root.
@@ -62,7 +64,7 @@ func dirFrom(tb testing.TB, getwd func() (string, error)) string {
 
 // modulePath is the module path a go.mod declares, or "" when there is no file.
 func modulePath(goMod string) (string, error) {
-	data, err := os.ReadFile(goMod)
+	data, err := rootfs.ReadFile(goMod)
 	if errors.Is(err, fs.ErrNotExist) {
 		return "", nil
 	}

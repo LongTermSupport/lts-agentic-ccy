@@ -13,6 +13,7 @@ import (
 
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/ccc"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/ccylimits"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/rootfs"
 	"github.com/LongTermSupport/lts-agentic-ccy/version"
 	"github.com/LongTermSupport/lts-agentic-go-kit/execx"
 	"github.com/LongTermSupport/lts-agentic-go-kit/term"
@@ -59,7 +60,7 @@ func run(ctx context.Context, args []string) term.ExitCode {
 // meminfo; a refusal is an error, and ccc runs no container without the caps. A meminfo that
 // cannot be read is one with no MemTotal: the caps are set and its warning says so (issue #524).
 func limits(getenv func(string) string, meminfo string) (ccylimits.Limits, error) {
-	data, err := os.ReadFile(meminfo)
+	data, err := rootfs.ReadFile(meminfo)
 	if err != nil {
 		data = nil
 	}

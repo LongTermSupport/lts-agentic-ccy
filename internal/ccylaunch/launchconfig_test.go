@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/checkoutpin"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/rootfs"
 	"github.com/LongTermSupport/lts-agentic-go-kit/execx"
 	"github.com/LongTermSupport/lts-agentic-go-kit/term"
 )
@@ -78,7 +79,7 @@ func pinned(t *testing.T, path string) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	text, err := os.ReadFile(path)
+	text, err := rootfs.ReadFile(path)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -152,7 +153,7 @@ func refused(t *testing.T, r *run, path, cause string, text *string) {
 	if text == nil {
 		return
 	}
-	got, err := os.ReadFile(path)
+	got, err := rootfs.ReadFile(path)
 	if err != nil || string(got) != *text {
 		t.Fatalf("the file was not kept as it was: %q, %v", got, err)
 	}
@@ -447,7 +448,7 @@ func TestTheWriteIsPinned(t *testing.T) {
 	if code := r.start(t); code != term.ExitOK {
 		t.Fatalf("exit %d, stderr %q", code, r.stderr)
 	}
-	if got, err := os.ReadFile(path); err != nil || string(got) != savedConfig {
+	if got, err := rootfs.ReadFile(path); err != nil || string(got) != savedConfig {
 		t.Fatalf("wrote %q, %v", got, err)
 	}
 	r = configRunAs(t, path, "unattended")
@@ -492,7 +493,7 @@ func TestTheSavedNetworkIsReadAndForgotten(t *testing.T) {
 	if code := r.start(t); code != term.ExitOK || !strings.Contains(r.stdout.String(), "Cleared proj_net") {
 		t.Fatalf("forget: exit %d, stdout %q, stderr %q", code, r.stdout, r.stderr)
 	}
-	if got, err := os.ReadFile(path); err != nil || string(got) != savedConfig {
+	if got, err := rootfs.ReadFile(path); err != nil || string(got) != savedConfig {
 		t.Fatalf("after the forget %q, %v", got, err)
 	}
 	if code := configRunAs(t, path, "unattended").start(t); code != term.ExitOK {

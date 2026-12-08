@@ -57,6 +57,7 @@ import (
 	"testing"
 
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/ccylaunch"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/rootfs"
 )
 
 var update = flag.Bool("update", false, "re-record testdata/golden/ from the launcher under test")
@@ -154,7 +155,7 @@ const shebangRead = 256
 // LAUNCHER naming one), not a Go front: its first line is a shebang naming bash.
 func isBash(t *testing.T, path string) bool {
 	t.Helper()
-	file, err := os.Open(path)
+	file, err := rootfs.Open(path)
 	if err != nil {
 		t.Fatal(err)
 	}

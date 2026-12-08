@@ -11,6 +11,7 @@ import (
 	"testing"
 
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/modroot"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/rootfs"
 	"github.com/LongTermSupport/lts-agentic-go-kit/execx"
 	"github.com/LongTermSupport/lts-agentic-go-kit/term"
 )
@@ -268,7 +269,7 @@ func copyFile(t *testing.T, src, dst string) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(dst, raw, 0o700); err != nil {
+	if err := rootfs.WriteFile(dst, raw, 0o700); err != nil {
 		t.Fatal(err)
 	}
 }
@@ -340,7 +341,7 @@ func TestTheSupervisorCompactsOnTheDaemonSignal(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	typed, err := os.ReadFile(log)
+	typed, err := rootfs.ReadFile(log)
 	if err != nil {
 		t.Fatal(err)
 	}

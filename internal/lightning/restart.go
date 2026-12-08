@@ -16,6 +16,7 @@ import (
 
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/desktopenv"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/lightning/watch"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/rootfs"
 	"github.com/LongTermSupport/lts-agentic-ccy/matrixclients"
 	"github.com/LongTermSupport/lts-agentic-go-kit/execx"
 	"github.com/LongTermSupport/lts-agentic-go-kit/fsx"
@@ -579,7 +580,7 @@ func readRecord(record string) ([][2]string, error) {
 	if !info.Mode().IsRegular() {
 		return nil, refuse("the record %s is not a regular file", record)
 	}
-	data, err := os.ReadFile(record)
+	data, err := rootfs.ReadFile(record)
 	if err != nil {
 		return nil, fmt.Errorf("the record %s: %w", record, err)
 	}

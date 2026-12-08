@@ -74,6 +74,7 @@ import (
 	"time"
 
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/registry"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/rootfs"
 	"github.com/LongTermSupport/lts-agentic-go-kit/fsx"
 	"github.com/LongTermSupport/lts-agentic-go-kit/shellword"
 	"github.com/LongTermSupport/lts-agentic-go-kit/term"
@@ -237,7 +238,7 @@ func (s Store) mkdirs(file string) error {
 // read is the digest recorded for kind in checkout and when (K2).
 func (s Store) read(checkout string, kind Kind) (digest, at string, found bool, err error) {
 	file := s.path(checkout, kind)
-	data, err := os.ReadFile(file)
+	data, err := rootfs.ReadFile(file)
 	if errors.Is(err, fs.ErrNotExist) {
 		return "", "", false, nil
 	}

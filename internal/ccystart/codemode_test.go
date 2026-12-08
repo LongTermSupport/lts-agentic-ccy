@@ -6,6 +6,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/rootfs"
 )
 
 // The two answers Claude Code 2.1.337 records in the global config when the owner picks
@@ -36,7 +38,7 @@ func newCodeModeTree(t *testing.T) codeModeTree {
 
 func readJSON(t *testing.T, path string) map[string]any {
 	t.Helper()
-	raw, err := os.ReadFile(path)
+	raw, err := rootfs.ReadFile(path)
 	if err != nil {
 		t.Fatal(err)
 	}

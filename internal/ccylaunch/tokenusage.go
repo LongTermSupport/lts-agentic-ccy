@@ -15,6 +15,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/rootfs"
 	"github.com/LongTermSupport/lts-agentic-go-kit/execx"
 	"github.com/LongTermSupport/lts-agentic-go-kit/fsx"
 	"github.com/LongTermSupport/lts-agentic-go-kit/term"
@@ -344,7 +345,7 @@ func (r *usageReport) entry(name string) ([]string, os.FileInfo, string) {
 	if !info.Mode().IsRegular() {
 		return nil, nil, "a usage cache entry is not a regular file: " + name
 	}
-	raw, err := os.ReadFile(path)
+	raw, err := rootfs.ReadFile(path)
 	if err != nil {
 		return nil, nil, "a usage cache entry cannot be read: " + name
 	}
@@ -484,7 +485,7 @@ func (r *usageReport) ask(ctx context.Context, n usageName, hdr, body string) er
 		// entry's fourth line, so a failed read says what failed.
 		cause = usageCause(err)
 	}
-	raw, readErr := os.ReadFile(hdr)
+	raw, readErr := rootfs.ReadFile(hdr)
 	if readErr != nil {
 		return readErr
 	}

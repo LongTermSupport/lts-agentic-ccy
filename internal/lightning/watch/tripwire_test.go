@@ -15,6 +15,7 @@ import (
 	"testing/synctest"
 	"time"
 
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/rootfs"
 	"github.com/LongTermSupport/lts-agentic-go-kit/execx"
 )
 
@@ -192,7 +193,7 @@ func (w *world) captured(name string) string {
 	if !info.Mode().IsRegular() {
 		w.t.Fatalf("%s is not a regular file", file)
 	}
-	data, err := os.ReadFile(file)
+	data, err := rootfs.ReadFile(file)
 	if err != nil {
 		w.t.Fatal(err)
 	}

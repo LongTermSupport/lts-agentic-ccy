@@ -7,6 +7,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/rootfs"
 	"github.com/LongTermSupport/lts-agentic-go-kit/term"
 )
 
@@ -25,7 +26,7 @@ func hostFile(t *testing.T) string {
 // keptHost fails the test unless the host file still holds what hostFile wrote.
 func keptHost(t *testing.T, path string) {
 	t.Helper()
-	if raw, err := os.ReadFile(path); err != nil || string(raw) != hostOnly {
+	if raw, err := rootfs.ReadFile(path); err != nil || string(raw) != hostOnly {
 		t.Fatalf("the host file was changed: %q %v", raw, err)
 	}
 }
@@ -82,7 +83,7 @@ func TestEnvLocalCopy(t *testing.T) {
 	if r.stdout.String() != copied+"\n" {
 		t.Fatalf("stdout %q, want %q", r.stdout, copied)
 	}
-	if raw, err := os.ReadFile(copied); err != nil || string(raw) != "export ROLE=a\n" {
+	if raw, err := rootfs.ReadFile(copied); err != nil || string(raw) != "export ROLE=a\n" {
 		t.Fatalf("the copy holds %q %v", raw, err)
 	}
 }

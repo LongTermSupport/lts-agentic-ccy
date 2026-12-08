@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/registry"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/rootfs"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/tmuxccy"
 	"github.com/LongTermSupport/lts-agentic-go-kit/execx"
 )
@@ -288,7 +289,7 @@ func TestStartDetachedWithRealTmuxHandsEveryWordOverVerbatim(t *testing.T) {
 	var got []byte
 	for range 200 {
 		var err error
-		if got, err = os.ReadFile(out); err == nil {
+		if got, err = rootfs.ReadFile(out); err == nil {
 			break
 		}
 		time.Sleep(50 * time.Millisecond)

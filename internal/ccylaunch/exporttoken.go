@@ -11,6 +11,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/rootfs"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/tokens"
 	"github.com/LongTermSupport/lts-agentic-go-kit/term"
 	"github.com/LongTermSupport/lts-agentic-go-kit/ui"
@@ -74,7 +75,7 @@ func (f Front) readExport(name string) (export, string) {
 	if !info.Mode().IsRegular() {
 		return e, "a token file is not a regular file: " + e.file
 	}
-	raw, err := os.ReadFile(path)
+	raw, err := rootfs.ReadFile(path)
 	if err != nil {
 		return e, "the token file cannot be read: " + e.file
 	}
