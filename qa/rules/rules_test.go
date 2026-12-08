@@ -16,7 +16,7 @@ func TestSubmitUnchecked(t *testing.T) {
 }
 
 func TestTmuxTargets(t *testing.T) {
-	analysistest.Run(t, analysistest.TestData(), TmuxTargets, "fix/internal/tmuxccy", "fix/internal/term")
+	analysistest.Run(t, analysistest.TestData(), TmuxTargets, "fix/internal/tmuxccy", "github.com/LongTermSupport/lts-agentic-go-kit/term")
 }
 
 func TestRefusalKind(t *testing.T) {

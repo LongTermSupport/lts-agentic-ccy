@@ -7,7 +7,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"fix/internal/fsx"
+	"github.com/LongTermSupport/lts-agentic-go-kit/fsx"
 )
 
 const (

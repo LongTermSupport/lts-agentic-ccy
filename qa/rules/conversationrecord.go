@@ -28,15 +28,15 @@ const conversationRecordFix = "a conversation record's path named outside conver
 var ConversationRecord = &analysis.Analyzer{
 	Name: "project_conversation_record",
 	Doc: `project_conversation_record flags, in the non-test files of every package but the record's
-owners (internal/teamchat/paths and internal/teamchat/member and below, the member's own writer and
-reader), a naming of a session's conversation record's path anywhere but the function Locate of
+owners (teamchat's paths, and its member and internal/member and below, the member's own writer
+and reader), a naming of a session's conversation record's path anywhere but the function Locate of
 internal/conversation:
 
 - a constant string expression, judged whole, whose value is "conversation.json" or a path ending
   in "/conversation.json" (so a name spelt in pieces is the name); a constant is reported where it is declared, and the one declaration
   allowed is internal/conversation's File;
 - a use of internal/conversation's File, through any import name;
-- a use of internal/teamchat/paths' Layout.ConversationFile: a call, a method value or a method
+- a use of teamchat's paths' Layout.ConversationFile: a call, a method value or a method
   expression.
 
 The host reads a session's conversation to stop, restart, restore and wind it down. v1's record
@@ -60,7 +60,7 @@ conversation.Transcript or conversation.StartPlan.`,
 
 func runConversationRecord(pass *analysis.Pass) {
 	path := pass.Pkg.Path()
-	if ownedByAny(path, conversationRecordOwners) || inTree(path, pkgs.teamchatMember) {
+	if ownedByAny(path, conversationRecordOwners) || inTree(path, pkgs.teamchatMember) || inTree(path, pkgs.teamchatMemberInternal) {
 		return
 	}
 	inConversation := ownedBy(path, pkgs.conversation)

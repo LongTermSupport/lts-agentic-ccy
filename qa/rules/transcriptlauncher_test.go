@@ -15,5 +15,5 @@ import (
 func TestTranscriptLauncher(t *testing.T) {
 	root := filepath.Join(analysistest.TestData(), "transcriptlauncher")
 	analysistest.Run(t, root, TranscriptLauncher,
-		"fix/internal/teamchat/transcript", "fix/internal/conversation", "fix/internal/sessions")
+		"github.com/LongTermSupport/lts-agentic-teamchat/transcript", "fix/internal/conversation", "fix/internal/sessions")
 }

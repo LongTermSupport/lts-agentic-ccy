@@ -5,8 +5,9 @@ import (
 	"path/filepath"
 
 	conv "fix/internal/conversation"
-	"fix/internal/teamchat/paths"
 	"fix/internal/teams/membership"
+
+	"github.com/LongTermSupport/lts-agentic-teamchat/paths"
 )
 
 const name = "conversation.json" // want `conversation record's path named outside conversation.Locate`

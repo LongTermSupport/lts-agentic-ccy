@@ -31,7 +31,7 @@ var TeamchatRootRead = &analysis.Analyzer{
 	Name: "project_teamchat_root_read",
 	Doc: `project_teamchat_root_read flags, in the non-test files of internal/teams and the
 packages under it, a call argument that names one of teamchat's fixed machine records
-(internal/teamchat/paths' StatusRoot, StatusInstalledFile, LXCRecordDir, StatusTeamDir,
+(teamchat's paths: StatusRoot, StatusInstalledFile, LXCRecordDir, StatusTeamDir,
 StatusFile, StampFile, ApprovedFile, LXCOnlineFile or SetRecord) without a root in front: the
 argument is not a + chain whose leftmost operand is a name or field called TeamchatRoot (any
 case, so a parameter teamchatRoot counts). Calls of fmt and errors are not judged: they word a
