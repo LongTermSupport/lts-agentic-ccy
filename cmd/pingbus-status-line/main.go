@@ -13,6 +13,7 @@ import (
 	"syscall"
 
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/pingbus/statusline"
+	"github.com/LongTermSupport/lts-agentic-ccy/version"
 	"github.com/LongTermSupport/lts-agentic-go-kit/stdinread"
 	"github.com/LongTermSupport/lts-agentic-go-kit/term"
 )
@@ -25,6 +26,9 @@ const usage = "usage: pingbus-status-line   (reads Claude Code's status-line pay
 	"the session's status line, with the agent-bus teams the session is on)\n"
 
 func main() {
+	if code, asked := version.Answer(os.Args[1:], os.Stdout, os.Stderr); asked {
+		os.Exit(code)
+	}
 	if code, asked := help(os.Args[1:], os.Stdout); asked {
 		os.Exit(int(code))
 	}

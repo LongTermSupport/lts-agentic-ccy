@@ -10,11 +10,15 @@ import (
 	"os/exec"
 
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/ccylaunch"
+	"github.com/LongTermSupport/lts-agentic-ccy/version"
 	"github.com/LongTermSupport/lts-agentic-go-kit/execx"
 	"github.com/LongTermSupport/lts-agentic-go-kit/term"
 )
 
 func main() {
+	if code, asked := version.Answer(os.Args[1:], os.Stdout, os.Stderr); asked {
+		os.Exit(code)
+	}
 	os.Exit(int(run(os.Args[1:])))
 }
 
