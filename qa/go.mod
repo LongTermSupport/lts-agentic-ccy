@@ -8,7 +8,7 @@ tool (
 )
 
 require (
-	github.com/LongTermSupport/go-qa-ci v0.5.0
+	github.com/LongTermSupport/go-qa-ci v0.6.0
 	golang.org/x/tools v0.53.0
 	mvdan.cc/sh/v3 v3.15.0
 )
