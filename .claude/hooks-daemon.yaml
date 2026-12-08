@@ -1236,6 +1236,11 @@ autonomy:
   environments: [docker, podman, lxc, generic]
   hosts: []
 
+# The ccy PTY supervisor (auto-compact, model): the daemon deploys and refreshes
+# .claude/ccy/claude-supervise* on every upgrade while this is true.
+ccy:
+  deploy_supervisor: true
+
 # Branch policy. main is the one protected line (GitHub branch protection); work goes to
 # ci/<topic>. While open work is over the cap no new branch is created: finish, park or delete first.
 branches:
