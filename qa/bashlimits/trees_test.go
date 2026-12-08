@@ -4,22 +4,19 @@ import (
 	"context"
 	"io/fs"
 	"os"
-	"path/filepath"
 	"strings"
 	"testing"
 
 	"github.com/LongTermSupport/lts-agentic-ccy/qa/internal/proc"
 	"github.com/LongTermSupport/lts-agentic-ccy/qa/internal/qatrees"
+	"github.com/LongTermSupport/lts-agentic-ccy/qa/internal/reporoot"
 )
 
 // excludedBash is every bash file git tracks in this repository that qa/trees.tsv keeps
 // out of every gate.
 func excludedBash(t *testing.T) []string {
 	t.Helper()
-	root, err := filepath.Abs(filepath.Join("..", ".."))
-	if err != nil {
-		t.Fatal(err)
-	}
+	root := reporoot.Dir(t)
 	repo := os.DirFS(root)
 	trees, err := qatrees.Load(repo)
 	if err != nil {

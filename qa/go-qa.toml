@@ -98,6 +98,21 @@ done
 exit "$status"
 ''']
 
+# The analyzers stage judges the root module alone, so the project rules run over the QA module
+# here too: its tests find the checkout the same ways, and the rules hold there as well.
+[[stage]]
+name = "project-rules-qa"
+phase = "detectors"
+says = "the project rules (qa/rules) over the QA module"
+fix = "Fix what the project rules report in the QA module (paths are under qa/)"
+command = ["bash", "-c", '''
+set -euo pipefail
+d=$(mktemp -d)
+trap 'rm -rf "$d"' EXIT
+go -C qa build -o "$d/driver" ./driver
+go -C qa vet -vettool="$d/driver" ./...
+''']
+
 # Tooling is Go: a bash file stays within the limits CLAUDE.md names, and the ratchet allowlist
 # (qa/bash-limits.allowlist) is empty, so no file is over them. The gate is compared with the
 # allowlist at the merge base, so an entry can never be added.

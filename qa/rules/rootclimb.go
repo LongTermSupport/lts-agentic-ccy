@@ -31,16 +31,19 @@ and os.Symlink's first argument, which is a link's target, not a path opened fro
 Not caught: a climb built at run time, or by repeated filepath.Dir of the working directory.
 
 How to fix: take the checkout root from internal/modroot (modroot.Dir(t) in a test, modroot.Find
-elsewhere), which walks up to the go.mod that declares this module, and join the path under it.`,
+elsewhere; qa/internal/reporoot in the QA module, which cannot import it), which walks up to the
+go.mod that declares the repository's root module, and join the path under it.`,
 	Run:        perPass(runCheckoutRootClimb),
 	ResultType: noResultType,
 }
 
 const checkoutRootClimbFix = "the checkout found by a hand-counted climb of \"..\" elements, which points outside the checkout once the " +
-	"package moves (project_checkout_root_climb): take the root from internal/modroot (modroot.Dir(t)) and join the path under it"
+	"package moves (project_checkout_root_climb): take the root from internal/modroot (modroot.Dir(t)), or in the QA module " +
+	"qa/internal/reporoot (reporoot.Dir(t)), and join the path under it"
 
-// climbUp is the climb the rule flags: two parent elements, as a slash path.
-const climbUp = "../.."
+// climbUp is the climb the rule flags: two parent elements, as a slash path. It is spelt in
+// pieces, so the rule does not flag itself where it runs over the QA module.
+const climbUp = ".." + "/" + ".."
 
 func runCheckoutRootClimb(pass *analysis.Pass) {
 	for _, f := range pass.Files {
