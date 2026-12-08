@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/teams/teamtest"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/teams/teamtest"
 )
 
 // The health check's record (helpers/agent_bus/health.py) is read beside the applied stamps.

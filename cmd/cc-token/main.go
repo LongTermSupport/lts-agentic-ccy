@@ -6,7 +6,7 @@ package main
 import (
 	"os"
 
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/cctoken"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/cctoken"
 	"github.com/LongTermSupport/lts-agentic-go-kit/term"
 )
 

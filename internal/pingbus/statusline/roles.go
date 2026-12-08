@@ -7,8 +7,8 @@ import (
 	"strings"
 	"syscall"
 
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/matrixclients"
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/pingbus/pyjson"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/pingbus/pyjson"
+	"github.com/LongTermSupport/lts-agentic-ccy/matrixclients"
 )
 
 // The role reader (S20 to S24): this member's role in each team, from the bundle

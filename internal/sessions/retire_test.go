@@ -7,9 +7,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/conversation"
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/registry"
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/teams/membership"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/conversation"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/registry"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/teams/membership"
 )
 
 // renamedHost is a registry holding one record, ccy-new, in a folder whose checkout records a

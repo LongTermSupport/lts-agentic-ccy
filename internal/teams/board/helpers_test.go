@@ -4,7 +4,7 @@ import (
 	"context"
 	"testing"
 
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/teams/teamtest"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/teams/teamtest"
 )
 
 // rig is the fake machine and a Collector reading it.

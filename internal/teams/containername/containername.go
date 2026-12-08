@@ -33,8 +33,8 @@ import (
 	"strings"
 	"syscall"
 
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/sessprobe"
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/teams/host"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/sessprobe"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/teams/host"
 	"github.com/LongTermSupport/lts-agentic-go-kit/fsx"
 	"github.com/LongTermSupport/lts-agentic-go-kit/term"
 )

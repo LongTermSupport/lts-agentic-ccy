@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/teams/membership"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/teams/membership"
 	"github.com/LongTermSupport/lts-agentic-go-kit/term"
 )
 

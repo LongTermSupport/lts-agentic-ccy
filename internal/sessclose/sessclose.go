@@ -90,13 +90,13 @@ import (
 	"strings"
 	"time"
 
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/conversation"
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/registry"
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/restore"
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/screen"
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/teamchat/transcript"
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/teams/discover"
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/tmuxccy"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/conversation"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/registry"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/restore"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/screen"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/teams/discover"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/tmuxccy"
+	"github.com/LongTermSupport/lts-agentic-teamchat/transcript"
 )
 
 // CompactText is what a session is compacted with before it exits: /compact's own argument, one

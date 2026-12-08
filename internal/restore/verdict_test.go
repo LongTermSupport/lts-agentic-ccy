@@ -5,7 +5,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/screen"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/screen"
 )
 
 func TestVerdictGoldenCases(t *testing.T) {

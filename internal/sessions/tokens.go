@@ -11,9 +11,9 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/ccylaunch"
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/registry"
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/tokens"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/ccylaunch"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/registry"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/tokens"
 )
 
 // TokenReader is how a ccy record's --token is judged (fedora-desktop#283): the file a launch

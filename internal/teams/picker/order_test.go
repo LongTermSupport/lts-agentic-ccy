@@ -5,11 +5,11 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/agentbus"
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/teams/board"
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/teams/coordinator"
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/teams/hot"
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/teams/teamtest"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/agentbus"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/teams/board"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/teams/coordinator"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/teams/hot"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/teams/teamtest"
 )
 
 // The members of every kind a team can have (Plan 00203 Task 3.8): a ccy seat of this checkout,

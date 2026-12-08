@@ -5,7 +5,7 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/bus/pycompat"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/bus/pycompat"
 )
 
 // baseURLCase is one base_url (raw JSON) and its refusal (check_base_url), "" for accepted.

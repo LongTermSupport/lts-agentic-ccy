@@ -7,7 +7,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/hostcheckout"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/hostcheckout"
 )
 
 // The production build reads root's LXC configuration where LXC keeps it, whatever the

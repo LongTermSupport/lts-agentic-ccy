@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/registry"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/registry"
 )
 
 // Plan 00266 Task A.4: a restore starts the fixed table's launcher for the record's prefix, never

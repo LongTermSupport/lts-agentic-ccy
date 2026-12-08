@@ -24,7 +24,7 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/pingbus/pyjson"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/pingbus/pyjson"
 	"github.com/LongTermSupport/lts-agentic-go-kit/execx"
 	"github.com/LongTermSupport/lts-agentic-go-kit/fsx"
 )

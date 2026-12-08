@@ -6,9 +6,9 @@ import (
 	"io"
 	"os"
 
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/freeze"
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/freeze/app"
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/freeze/cli"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/freeze"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/freeze/app"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/freeze/cli"
 	"github.com/LongTermSupport/lts-agentic-go-kit/sudo"
 	"github.com/LongTermSupport/lts-agentic-go-kit/term"
 )

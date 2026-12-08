@@ -9,7 +9,7 @@ package podfreeze
 import (
 	"testing"
 
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/freeze"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/freeze"
 )
 
 func TestInventoryIndexOfAFoundNameOrNotThere(t *testing.T) {

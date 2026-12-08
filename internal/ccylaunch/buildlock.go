@@ -14,8 +14,8 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/boottime"
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/playlock"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/boottime"
+	"github.com/LongTermSupport/lts-agentic-ccy/playlock"
 	"github.com/LongTermSupport/lts-agentic-go-kit/term"
 	"github.com/LongTermSupport/lts-agentic-go-kit/ui"
 )

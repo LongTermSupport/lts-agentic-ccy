@@ -3,8 +3,8 @@ package shutdown
 import (
 	"context"
 
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/sessclose"
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/teams/board"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/sessclose"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/teams/board"
 )
 
 // V2Note is a member of a v2 team that has no session to act on, and why.

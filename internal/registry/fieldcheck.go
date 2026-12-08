@@ -9,7 +9,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/tokens"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/tokens"
 )
 
 // CheckoutRefusal says what makes dir no checkout a session starts in, "" when it is one, and an

@@ -6,7 +6,7 @@ import (
 	"strings"
 	"unicode"
 
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/bus/pycompat"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/bus/pycompat"
 )
 
 // The grammars of helpers/pingbus/protocol.py and helpers/agent_bus/registry.py that the

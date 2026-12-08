@@ -3,7 +3,7 @@ package coordinator
 import (
 	"testing"
 
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/agentbus"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/agentbus"
 )
 
 const (

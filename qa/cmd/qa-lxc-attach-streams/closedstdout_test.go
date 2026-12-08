@@ -4,8 +4,8 @@ import (
 	"os"
 	"testing"
 
-	"github.com/LongTermSupport/fedora-desktop/src-go/qa/internal/cmdmaintest"
-	"github.com/LongTermSupport/fedora-desktop/src-go/qa/lxcattach"
+	"github.com/LongTermSupport/lts-agentic-ccy/qa/internal/cmdmaintest"
+	"github.com/LongTermSupport/lts-agentic-ccy/qa/lxcattach"
 )
 
 func TestMain(m *testing.M) { os.Exit(cmdmaintest.Main(m)) }

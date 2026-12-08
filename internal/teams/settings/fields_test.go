@@ -5,7 +5,7 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/declare"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/declare"
 )
 
 func TestShownValues(t *testing.T) {

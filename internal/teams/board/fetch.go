@@ -10,7 +10,7 @@ import (
 	"os"
 	"sync"
 
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/agentbus"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/agentbus"
 	"github.com/LongTermSupport/lts-agentic-go-kit/term"
 )
 

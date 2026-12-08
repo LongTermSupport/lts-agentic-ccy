@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"slices"
 
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/tmuxccy"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/tmuxccy"
 )
 
 // TmuxReattach is the production Teamchat.Reattach over ccy's tmux: the session holding a seat

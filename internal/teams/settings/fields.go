@@ -5,7 +5,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/declare"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/declare"
 )
 
 // field is one key of a team's entry as the settings screen shows it.

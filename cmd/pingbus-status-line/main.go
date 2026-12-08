@@ -12,7 +12,7 @@ import (
 	"sync"
 	"syscall"
 
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/pingbus/statusline"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/pingbus/statusline"
 	"github.com/LongTermSupport/lts-agentic-go-kit/stdinread"
 	"github.com/LongTermSupport/lts-agentic-go-kit/term"
 )

@@ -34,9 +34,9 @@ import (
 	"testing"
 	"unicode/utf8"
 
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/freeze"
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/lxcfreeze"
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/podfreeze"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/freeze"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/lxcfreeze"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/podfreeze"
 	"github.com/LongTermSupport/lts-agentic-go-kit/execx"
 	"github.com/LongTermSupport/lts-agentic-go-kit/term"
 )

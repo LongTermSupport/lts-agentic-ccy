@@ -5,7 +5,7 @@ import (
 	"math/big"
 	"strings"
 
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/bus/pycompat"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/bus/pycompat"
 )
 
 // value is declare.py's _value (SPEC-view.md V8): one value as the play reads it, in the

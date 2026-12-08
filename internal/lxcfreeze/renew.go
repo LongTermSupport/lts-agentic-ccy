@@ -5,7 +5,7 @@ import (
 	"errors"
 	"strings"
 
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/freeze"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/freeze"
 )
 
 // errNotRenewed marks a thaw that happened but whose DHCP lease was not renewed. The container

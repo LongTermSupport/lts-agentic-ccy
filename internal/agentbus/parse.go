@@ -10,7 +10,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/marker"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/marker"
 )
 
 // Seat is one seat of a checkout, as "agent-bus seat list" named it (SeatList reads it in-process).
