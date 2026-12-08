@@ -90,7 +90,7 @@ func (t Table) Without(dirs ...string) (Table, error) {
 // Python (a .py name or a python shebang) by the Python list, anything else by the shell list.
 // The file is read only when the two lists disagree about it.
 func (t Table) ExcludesFile(fsys fs.FS, rel string) (bool, error) {
-	shell, python := excluded(rel, t.Shell), excluded(rel, t.Python)
+	shell, python := Excluded(rel, t.Shell), Excluded(rel, t.Python)
 	if shell == python {
 		return shell, nil
 	}
@@ -104,9 +104,9 @@ func (t Table) ExcludesFile(fsys fs.FS, rel string) (bool, error) {
 	return shell, nil
 }
 
-// excluded is whether the path lies inside an excluded tree: /dir/ occurs as whole segments
-// anywhere in /path/.
-func excluded(rel string, dirs []string) bool {
+// Excluded is whether the path lies inside one of dirs (a list of the table): /dir/ occurs as
+// whole segments anywhere in /path/.
+func Excluded(rel string, dirs []string) bool {
 	within := "/" + rel + "/"
 	return slices.ContainsFunc(dirs, func(dir string) bool { return strings.Contains(within, "/"+dir+"/") })
 }

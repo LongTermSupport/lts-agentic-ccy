@@ -10,7 +10,7 @@ const table = "# a comment\n\nshell\t.claude/hooks\nshell\tCLAUDE/Plan/mkplan.ba
 
 func parsed(t *testing.T) Table {
 	t.Helper()
-	tab, err := Parse(strings.NewReader(table), "qa-trees.tsv")
+	tab, err := Parse(strings.NewReader(table), File)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -33,7 +33,7 @@ func TestABadTableIsAnError(t *testing.T) {
 		"no python row": "shell\tx\n",
 	} {
 		t.Run(name, func(t *testing.T) {
-			if _, err := Parse(strings.NewReader(text), "qa-trees.tsv"); err == nil || !strings.Contains(err.Error(), "qa-trees.tsv") {
+			if _, err := Parse(strings.NewReader(text), File); err == nil || !strings.Contains(err.Error(), File) {
 				t.Fatalf("got %v", err)
 			}
 		})
@@ -61,7 +61,7 @@ func TestAPathIsExcludedByWholeSegmentsAtAnyDepth(t *testing.T) {
 		"notboth/x.txt":                   false,
 		"CLAUDE/Plan/00001-x/mkplan.bash": false,
 	} {
-		if got := excluded(rel, tab.Shell); got != want {
+		if got := Excluded(rel, tab.Shell); got != want {
 			t.Errorf("%s: %v, want %v", rel, got, want)
 		}
 	}

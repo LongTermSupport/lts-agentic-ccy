@@ -5,6 +5,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/LongTermSupport/lts-agentic-ccy/qa/internal/qatrees"
 )
 
 const (
@@ -45,13 +47,18 @@ func TestHelpIsStdoutExitZero(t *testing.T) {
 	}
 }
 
-func TestRootFromScriptsDirOrFlagOrCwd(t *testing.T) {
+func TestRootFromFlagOrCwd(t *testing.T) {
 	w := newWorld(t)
 	w.track("scripts/a.bash", bashShebang)
 	want := w.root + "/scripts/a.bash"
 	wantPaths(t, w.main("shell"), want)
 	wantPaths(t, w.main("--root", w.root, "shell"), want)
-	wantPaths(t, w.main("--scripts", filepath.Join(w.root, "scripts"), "shell"), want)
+}
+
+func TestTheScriptsFlagIsGone(t *testing.T) {
+	got := newWorld(t).main("--scripts", "x", "shell")
+	wantExit(t, got, ExitCannotRun)
+	wantStderr(t, got, "ERROR: unknown argument '--scripts'")
 }
 
 // D2
@@ -137,10 +144,10 @@ func TestExcludedTreesApplyAsWholeSegmentsAnywhereOnTheRelativePath(t *testing.T
 func TestAnExcludedNameInAnAncestorOfTheRootDoesNotExclude(t *testing.T) {
 	w := newWorld(t)
 	nested := filepath.Join(w.root, "untracked", "checkout")
-	if err := os.MkdirAll(filepath.Join(nested, "scripts"), 0o750); err != nil {
+	if err := os.MkdirAll(filepath.Join(nested, filepath.Dir(qatrees.File)), 0o750); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(nested, "scripts", "qa-trees.tsv"), []byte(defaultTrees), 0o600); err != nil {
+	if err := os.WriteFile(filepath.Join(nested, qatrees.File), []byte(defaultTrees), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	if err := os.WriteFile(filepath.Join(nested, "a.bash"), nil, 0o600); err != nil {
@@ -181,28 +188,22 @@ func TestYamlListIsPublishedYamlOutsideTheExcludedTrees(t *testing.T) {
 	wantPaths(t, w.main("yaml"), w.root+"/a.yml", w.root+"/new.yml", w.root+"/sub/b.yaml")
 }
 
+// The table's own rules are qatrees'; discovery stops on whatever it refuses.
 func TestABrokenTreesTableIsExitTwo(t *testing.T) {
-	for name, table := range map[string]string{
-		"missing":      "",
-		"malformed":    "shell\n",
-		"unknown list": "ruby\tx\nshell\ta\npython\tb\n",
-		"no shell":     "python\tb\n",
-		"no python":    "shell\ta\n",
-		"empty dir":    "shell\t\npython\tb\n",
-	} {
+	for name, table := range map[string]string{"missing": "", "malformed": "shell\n"} {
 		t.Run(name, func(t *testing.T) {
 			w := newWorld(t)
 			w.track("a.bash", "")
 			if table == "" {
-				if err := os.Remove(filepath.Join(w.root, "scripts", "qa-trees.tsv")); err != nil {
+				if err := os.Remove(filepath.Join(w.root, qatrees.File)); err != nil {
 					t.Fatal(err)
 				}
 			} else {
-				w.write("scripts/qa-trees.tsv", table, false)
+				w.write(qatrees.File, table, false)
 			}
 			got := w.main("shell")
 			wantExit(t, got, ExitCannotRun)
-			wantStderr(t, got, "ERROR:", "qa-trees.tsv")
+			wantStderr(t, got, "ERROR:", qatrees.File)
 		})
 	}
 }
@@ -358,9 +359,9 @@ func TestSymlinksAreJudgedByTargetAndListedByOwnPath(t *testing.T) {
 	w.track("realtool", bashShebang)
 	w.link("alias.bash", "real.bash")
 	w.link("aliastool", "realtool")
-	w.link("dir", "scripts")
+	w.link("dir", filepath.Dir(qatrees.File))
 	w.link("dangling", "nowhere")
-	w.link("notscript", "scripts/qa-trees.tsv")
+	w.link("notscript", qatrees.File)
 	got := w.main("shell")
 	wantPaths(t, got, w.root+"/alias.bash", w.root+"/aliastool", w.root+"/real.bash", w.root+"/realtool")
 	wantPaths(t, w.main("tracked-shell"), "alias.bash", "aliastool", "real.bash", "realtool")

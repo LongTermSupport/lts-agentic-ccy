@@ -11,6 +11,7 @@ import (
 	"testing"
 
 	"github.com/LongTermSupport/lts-agentic-ccy/qa/internal/proc"
+	"github.com/LongTermSupport/lts-agentic-ccy/qa/internal/qatrees"
 )
 
 const defaultTrees = "# trees\nshell\t.git\nshell\tuntracked\nshell\t.semgrep\npython\t.venv\npython\tuntracked\n"
@@ -30,7 +31,7 @@ type world struct {
 func newWorld(t *testing.T) *world {
 	t.Helper()
 	w := &world{t: t, root: t.TempDir()}
-	w.write("scripts/qa-trees.tsv", defaultTrees, false)
+	w.write(qatrees.File, defaultTrees, false)
 	return w
 }
 
