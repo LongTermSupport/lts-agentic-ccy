@@ -115,6 +115,44 @@ func AtConversationPicker(pane string) bool {
 	return false
 }
 
+// CodeModeConfirmation is the name a pane at Claude Code's Code Mode confirmation ("No, start
+// without it" / "Yes, turn on Code Mode") is reported waiting at. ccy answers it before claude
+// starts (internal/ccystart), by recording the keys Claude Code 2.1.337 saves for a "Yes"; a pane
+// still at it means an update renamed them.
+const CodeModeConfirmation = "code-mode-confirmation"
+
+// codeModeYes is the confirmation's "Yes" option once indented space is removed: the cursor arrow
+// when focused, then its number. Claude Code's text, not ccy's.
+var codeModeYes = regexp.MustCompile(`^(❯\s*)?(?:\d+\.\s*)?Yes, turn on Code Mode$`)
+
+// AtCodeModeConfirmation says whether a pane shows Claude Code's Code Mode confirmation: a line
+// that is its "Yes, turn on Code Mode" option, and no framed input box (a conversation that
+// quotes the option still has its box drawn below).
+func AtCodeModeConfirmation(pane string) bool {
+	switch ClaudeState(pane) {
+	case Ready, Busy, Typed:
+		return false
+	case NotDrawn:
+	}
+	for line := range strings.SplitSeq(Plain(pane), "\n") {
+		if codeModeYes.MatchString(strings.TrimSpace(line)) {
+			return true
+		}
+	}
+	return false
+}
+
+// claudeBanner is the version line Claude Code draws at the top of a session.
+var claudeBanner = regexp.MustCompile(`Claude Code v(\d+\.\d+\.\d+)`)
+
+// ClaudeCodeVersion is the Claude Code version a pane's banner names, or "" when it names none.
+func ClaudeCodeVersion(pane string) string {
+	if m := claudeBanner.FindStringSubmatch(Plain(pane)); m != nil {
+		return m[1]
+	}
+	return ""
+}
+
 // The question Claude Code (2.1.311) asks when /exit finds background work running: its title,
 // and its first option, which ends the session and the work. The other options are "Move to
 // background and exit" (when offered) and "Stay"; Esc is Stay. Claude Code's text, not ccy's.

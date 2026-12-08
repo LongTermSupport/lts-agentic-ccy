@@ -339,3 +339,45 @@ func TestEndedTextIsTheRegistrysSentence(t *testing.T) {
 		t.Fatalf("session-registry.bash does not define %q", EndedText)
 	}
 }
+
+// Claude Code's Code Mode confirmation, as its own text puts the two options (the official Code
+// Mode page, and the 2.1.337 binary): drawn before any input box, under the version banner.
+var codeModeConfirmation = lines(
+	" ▐▛███▜▌   Claude Code v2.1.337",
+	"",
+	"  Code Mode (experimental)",
+	"",
+	"  ❯ 1. No, start without it",
+	"    2. Yes, turn on Code Mode",
+)
+
+func TestCodeModeConfirmationIsSeenWithTheVersionThatAsksIt(t *testing.T) {
+	if !AtCodeModeConfirmation(codeModeConfirmation) {
+		t.Fatal("the Code Mode confirmation was not seen")
+	}
+
+	if got := ClaudeCodeVersion(codeModeConfirmation); got != "2.1.337" {
+		t.Errorf("ClaudeCodeVersion = %q, want 2.1.337", got)
+	}
+}
+
+func TestCodeModeConfirmationIsNotSeenElsewhere(t *testing.T) {
+	cases := map[string]string{
+		"Claude at its prompt":        lines(" ▐▛███▜▌   Claude Code v2.1.337", "", rule, "❯ ", rule),
+		"a conversation quoting it":   lines("● The option reads:", "  Yes, turn on Code Mode", "", rule, "❯ ", rule),
+		"the conversation picker":     lines("  Resume session", "  1. a conversation"),
+		"empty":                       "",
+		"text that only names a mode": "Code Mode is on · this session can be resumed only with Code Mode on",
+	}
+	for name, pane := range cases {
+		if AtCodeModeConfirmation(pane) {
+			t.Errorf("%s: seen as the Code Mode confirmation", name)
+		}
+	}
+}
+
+func TestClaudeCodeVersionIsEmptyWhenThePaneNamesNone(t *testing.T) {
+	if got := ClaudeCodeVersion("no banner here"); got != "" {
+		t.Errorf("ClaudeCodeVersion = %q, want none", got)
+	}
+}

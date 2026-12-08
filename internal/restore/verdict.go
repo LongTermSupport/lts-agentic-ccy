@@ -143,6 +143,15 @@ func Judge(prefix string, live bool, pane string, container ContainerState, goin
 	if screen.AtConversationPicker(pane) {
 		return Verdict{StateWaitingAtPrompt, screen.ConversationPicker}
 	}
+	if screen.AtCodeModeConfirmation(pane) {
+		// ccy recorded the answer before claude started, so this is a fault: name the version
+		// whose keys it no longer reads.
+		detail := screen.CodeModeConfirmation
+		if v := screen.ClaudeCodeVersion(pane); v != "" {
+			detail += "@" + v
+		}
+		return Verdict{StateWaitingAtPrompt, detail}
+	}
 	switch prefix {
 	case prefixCC:
 	case prefixCCY:

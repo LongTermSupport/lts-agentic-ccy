@@ -170,3 +170,18 @@ func TestGoingOutcomeStringIsTheBashWord(t *testing.T) {
 		}
 	}
 }
+
+// Claude Code still asking whether to turn on Code Mode, after ccy recorded the answer, means the
+// keys it records were renamed by an update: the session is waiting, the verdict names the version.
+func TestASessionAtTheCodeModeConfirmationIsWaitingAndNamesTheVersion(t *testing.T) {
+	pane := " ▐▛███▜▌   Claude Code v2.1.337\n\n  Code Mode (experimental)\n\n  ❯ 1. No, start without it\n    2. Yes, turn on Code Mode\n"
+
+	if got := Judge("ccy", true, pane, ContainerUp, GoingOutcome{}); got.String() != "WAITING-AT-PROMPT code-mode-confirmation@2.1.337" {
+		t.Errorf("Judge = %q, want it waiting at the Code Mode confirmation, naming the version", got)
+	}
+
+	noVersion := "  Code Mode (experimental)\n\n  ❯ 1. No, start without it\n    2. Yes, turn on Code Mode\n"
+	if got := Judge("ccy", true, noVersion, ContainerUp, GoingOutcome{}); got.String() != "WAITING-AT-PROMPT code-mode-confirmation" {
+		t.Errorf("Judge with no banner = %q", got)
+	}
+}

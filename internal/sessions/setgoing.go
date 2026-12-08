@@ -51,6 +51,12 @@ const (
 	whyBusy            = "it has taken input since this boot began and is working on it, so there is nothing to set going"
 )
 
+// atCodeModeConfirmation is a look at Claude Code's Code Mode confirmation, which ccy answers
+// before claude starts and nobody else will.
+func (l look) atCodeModeConfirmation() bool {
+	return l.kind == lookWaiting && strings.HasPrefix(l.detail, screen.CodeModeConfirmation)
+}
+
 // expectedWhy is why leaving a session that looks like this alone is expected: it is a person's
 // (at a prompt, attached, text typed). Empty for every other look, which is a fault when the
 // session is left alone. Busy is not here: a spinner is no evidence of work (a launch still
@@ -58,6 +64,9 @@ const (
 func (l look) expectedWhy() string {
 	switch l.kind {
 	case lookWaiting:
+		if l.atCodeModeConfirmation() {
+			return "" // ccy answers it itself: a session still at it is a fault
+		}
 		return whyWaitingAtPrompt
 	case lookAttached:
 		return whyAttached
@@ -481,7 +490,8 @@ func (g *goingRun) notReady(l look) (string, bool, bool) {
 	case lookDead:
 		return l.detail, false, false
 	case lookWaiting:
-		return "waiting-at-prompt-" + l.detail, true, false
+		// Nobody answers the Code Mode confirmation, so it is not worth waiting for.
+		return "waiting-at-prompt-" + l.detail, !l.atCodeModeConfirmation(), false
 	case lookNotDrawn:
 		return "prompt-not-drawn", true, false
 	case lookAttached:

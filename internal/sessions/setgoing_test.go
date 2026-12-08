@@ -776,3 +776,27 @@ func TestSetGoingTakesAnUnknownLauncherAsDead(t *testing.T) {
 	exitCodeIs(t, h.run("set-going"), 1, h)
 	contains(t, "unknown launcher", h.stderr(), "left zz-a untouched: unknown-launcher-zz\n")
 }
+
+// A pane at a launch prompt is a person's to answer, so leaving it is expected. Claude Code's Code
+// Mode confirmation is not: ccy answers it itself, so a session still at it is a fault, and the
+// reason names the screen and the Claude Code version that drew it.
+func TestASessionAtTheCodeModeConfirmationIsAFaultNotAPersonsPrompt(t *testing.T) {
+	prompt := look{kind: lookWaiting, detail: "ssh-key"}
+	if prompt.expectedWhy() == "" {
+		t.Error("a launch prompt a person answers is not expected to be left alone")
+	}
+
+	confirmation := look{kind: lookWaiting, detail: screen.CodeModeConfirmation + "@2.1.337"}
+	if why := confirmation.expectedWhy(); why != "" {
+		t.Errorf("the Code Mode confirmation was left alone as expected (%q), but ccy answers it", why)
+	}
+
+	reason, wait, done := (&goingRun{}).notReady(confirmation)
+	if !strings.Contains(reason, "code-mode-confirmation@2.1.337") {
+		t.Errorf("the reason %q does not name the screen and the Claude Code version", reason)
+	}
+
+	if wait || done {
+		t.Errorf("waiting for the confirmation (wait %v, done %v): nobody will answer it", wait, done)
+	}
+}
