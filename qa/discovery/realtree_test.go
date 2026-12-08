@@ -86,11 +86,11 @@ func listOver(t *testing.T, root, list string) (ExitCode, []string, string) {
 func TestTheCommandListsARealTree(t *testing.T) {
 	root := gitTree(t)
 	for list, want := range map[string]string{
-		"shell":                root + "/a.bash\n" + root + "/tool",
-		"python":               root + "/py/b.py\n" + root + "/tests/helpers/test_h.py",
-		"python-templates":     root + "/files/t.j2",
-		"tracked-shell":        "a.bash\ntool",
-		"tracked-python":       "py/b.py\ntests/helpers/test_h.py",
+		"shell":            root + "/a.bash\n" + root + "/tool",
+		"python":           root + "/py/b.py\n" + root + "/tests/helpers/test_h.py",
+		"python-templates": root + "/files/t.j2",
+		"tracked-shell":    "a.bash\ntool",
+		"tracked-python":   "py/b.py\ntests/helpers/test_h.py",
 	} {
 		t.Run(list, func(t *testing.T) {
 			code, paths, stderr := listOver(t, root, list)

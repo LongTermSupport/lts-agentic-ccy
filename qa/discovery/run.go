@@ -142,15 +142,15 @@ func scriptFile(f finder, rel string) (bool, error) {
 }
 
 var listings = map[string]listing{
-	"shell":                {what: "shell scripts", published: true, absolute: true, dirs: shellDirs, keep: ofKind(shellLang)},
-	"python":               {what: "Python files", published: true, absolute: true, dirs: pythonDirs, keep: ofKind(pythonLang)},
-	"python-templates":     {what: "Python templates", published: true, absolute: true, mayBeEmpty: true, dirs: pythonDirs, keep: ofKind(templateLang)},
-	"yaml":                 {what: "YAML files", published: true, absolute: true, dirs: shellDirs, keep: fileUnder("", func(b string) bool { return path.Ext(b) == ".yml" || path.Ext(b) == ".yaml" })},
-	"markdown":             {what: "Markdown files", published: true, absolute: true, mayBeEmpty: true, dirs: shellDirs, keep: fileUnder("", func(b string) bool { return path.Ext(b) == ".md" })},
-	"js":                   {what: "JavaScript files", published: true, absolute: true, dirs: shellDirs, keep: scriptFile},
-	"tracked-files":        {what: "tracked files", keep: func(finder, string) (bool, error) { return true, nil }},
-	"tracked-shell":        {what: "tracked shell scripts", dirs: shellDirs, keep: ofKind(shellLang)},
-	"tracked-python":       {what: "tracked Python files", dirs: pythonDirs, keep: ofKind(pythonLang)},
+	"shell":            {what: "shell scripts", published: true, absolute: true, dirs: shellDirs, keep: ofKind(shellLang)},
+	"python":           {what: "Python files", published: true, absolute: true, dirs: pythonDirs, keep: ofKind(pythonLang)},
+	"python-templates": {what: "Python templates", published: true, absolute: true, mayBeEmpty: true, dirs: pythonDirs, keep: ofKind(templateLang)},
+	"yaml":             {what: "YAML files", published: true, absolute: true, dirs: shellDirs, keep: fileUnder("", func(b string) bool { return path.Ext(b) == ".yml" || path.Ext(b) == ".yaml" })},
+	"markdown":         {what: "Markdown files", published: true, absolute: true, mayBeEmpty: true, dirs: shellDirs, keep: fileUnder("", func(b string) bool { return path.Ext(b) == ".md" })},
+	"js":               {what: "JavaScript files", published: true, absolute: true, dirs: shellDirs, keep: scriptFile},
+	"tracked-files":    {what: "tracked files", keep: func(finder, string) (bool, error) { return true, nil }},
+	"tracked-shell":    {what: "tracked shell scripts", dirs: shellDirs, keep: ofKind(shellLang)},
+	"tracked-python":   {what: "tracked Python files", dirs: pythonDirs, keep: ofKind(pythonLang)},
 }
 
 // Main runs the command and returns the exit status.

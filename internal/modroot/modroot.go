@@ -40,21 +40,21 @@ func Find(dir string) (string, error) {
 }
 
 // Dir is the module root above the working directory; the test fails when there is none.
-func Dir(t testing.TB) string {
-	t.Helper()
-	return dirFrom(t, os.Getwd)
+func Dir(tb testing.TB) string {
+	tb.Helper()
+	return dirFrom(tb, os.Getwd)
 }
 
-func dirFrom(t testing.TB, getwd func() (string, error)) string {
-	t.Helper()
+func dirFrom(tb testing.TB, getwd func() (string, error)) string {
+	tb.Helper()
 	wd, err := getwd()
 	if err != nil {
-		t.Fatalf("modroot: %v", err)
+		tb.Fatalf("modroot: %v", err)
 		return ""
 	}
 	root, err := Find(wd)
 	if err != nil {
-		t.Fatalf("%v", err)
+		tb.Fatalf("%v", err)
 		return ""
 	}
 	return root
