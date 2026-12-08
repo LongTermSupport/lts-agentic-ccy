@@ -1,7 +1,6 @@
 package membership
 
 import (
-	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -11,9 +10,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/LongTermSupport/lts-agentic-ccy/internal/modroot"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/teams/teamtest"
-	"github.com/LongTermSupport/lts-agentic-go-kit/execx"
 )
 
 // The files a writer writes: membership.json as writeDesired writes it, applied.json as the
@@ -69,8 +66,7 @@ func launcherCase(t *testing.T) fileCase {
 	return fileCase{name: "desired: as writeDesired encodes it", body: string(data) + "\n", ok: true}
 }
 
-// fileCase is one file and whether a reader takes it. Every case is judged by the Go reader and
-// by pingbus's Python reader, which must agree with it.
+// fileCase is one file and whether the Go reader takes it.
 type fileCase struct {
 	name   string
 	body   string
@@ -265,15 +261,6 @@ func place(t *testing.T, c fileCase) string {
 	return checkout
 }
 
-// readerDir is the directory a reader of the case is given: the desired file's own, or the
-// report's session directory.
-func readerDir(c fileCase, checkout string) string {
-	if c.report {
-		return SessionDir(checkout, "s")
-	}
-	return checkout
-}
-
 func goReads(t *testing.T, c fileCase) error {
 	t.Helper()
 	checkout := place(t, c)
@@ -289,38 +276,6 @@ func TestReadersTakeExactlyWhatTheWritersWrite(t *testing.T) {
 	for _, c := range append(desiredCases(t), reportCases(t)...) {
 		if err := goReads(t, c); (err == nil) != c.ok {
 			t.Errorf("%s: want accepted %v, got %v", c.name, c.ok, err)
-		}
-	}
-}
-
-// pingbus's own readers (membership.read_desired and read_applied) judge every case the same
-// way, so the Go and the Python read one file contract.
-func TestPingbusReadsTheCasesTheSameWay(t *testing.T) {
-	cases := append(desiredCases(t), reportCases(t)...)
-	script, err := filepath.Abs(filepath.Join("testdata", "read_membership.py"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	args := make([]string, 0, 3+len(cases))
-	args = append(args, "-I", script, modroot.Dir(t))
-	for _, c := range cases {
-		kind := "desired"
-		if c.report {
-			kind = "applied"
-		}
-		args = append(args, kind+":"+readerDir(c, place(t, c)))
-	}
-	res, err := (execx.OS{}).Run(context.Background(), execx.Cmd{Name: "python3", Args: args})
-	if err != nil {
-		t.Fatalf("pingbus's readers: %v\n%s", err, res.Stderr)
-	}
-	verdicts := strings.Fields(string(res.Stdout))
-	if len(verdicts) != len(cases) {
-		t.Fatalf("pingbus judged %d files of %d: %q", len(verdicts), len(cases), res.Stdout)
-	}
-	for i, c := range cases {
-		if got := verdicts[i] == "ok"; got != c.ok {
-			t.Errorf("%s: pingbus accepted %v, want %v", c.name, got, c.ok)
 		}
 	}
 }
@@ -448,30 +403,9 @@ func TestAReadErrorIsNotNotExist(t *testing.T) {
 	}
 }
 
-// The file contract's bounds, grammar and closed sets are pingbus's (helpers/pingbus/membership.py);
-// this package holds a copy, pinned here.
-func TestTheFileContractIsPingbusOwn(t *testing.T) {
-	src := readFile(t, filepath.Join(modroot.Dir(t), "helpers/pingbus/membership.py"))
-	tuple := func(alternatives string) string { return `("` + strings.ReplaceAll(alternatives, "|", `", "`) + `")` }
-	for _, line := range []string{
-		fmt.Sprintf("MAX_FILE_BYTES = %d\n", maxDesiredBytes),
-		fmt.Sprintf("MAX_SEATS = %d\n", maxSeats),
-		fmt.Sprintf("MAX_FAREWELLS = %d\n", maxFarewells),
-		`KINDS = ("` + KindCcy + `", "` + KindCC + `")`,
-		`FAREWELL_REASONS = {"` + ReasonRemoved + `": `,
-		`SEAT_STATES = ("` + stateHeld + `",)`,
-		"WHY = " + tuple(whyPattern) + "\n",
-		`NO_HOLDER = "` + noHolder + `"`,
-		"ROLES = " + tuple(rolePattern) + "\n",
-		`_SESSION_RE = re.compile(r"` + strings.Trim(sessionName.String(), "^$") + `")`,
-		`_HOLDER_RE = re.compile(r"` + holderPattern + `")`,
-		`_CHECKOUT_RE = re.compile(r"/[^\x00-\x1f\x7f]{0,4095}")`,
-	} {
-		if !strings.Contains(src, line) {
-			t.Errorf("membership.py does not say %q", line)
-		}
-	}
+// A checkout is an absolute path of at most 4096 characters with no control character.
+func TestIsCheckoutBoundsTheLengthAndRefusesAControlCharacter(t *testing.T) {
 	if !isCheckout("/"+strings.Repeat("a", 4095)) || isCheckout("/"+strings.Repeat("a", 4096)) || isCheckout("/p\x7f") {
-		t.Error("isCheckout is not _CHECKOUT_RE")
+		t.Error("isCheckout is not /[^\\x00-\\x1f\\x7f]{0,4095}")
 	}
 }

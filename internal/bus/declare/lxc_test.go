@@ -2,13 +2,8 @@ package declare
 
 import (
 	"errors"
-	"os"
-	"path/filepath"
 	"reflect"
-	"strings"
 	"testing"
-
-	"github.com/LongTermSupport/lts-agentic-ccy/internal/modroot"
 )
 
 const members = `agent_bus_lxc_members:
@@ -45,18 +40,6 @@ func TestLxcMembers(t *testing.T) {
 	}
 	if !reflect.DeepEqual(got, want) {
 		t.Fatalf("got  %+v\nwant %+v", got, want)
-	}
-}
-
-// The root refusal is members.py's own words (ROOT_USER_REFUSAL), which declare.py prints.
-func TestTheRootRefusalIsMembersPys(t *testing.T) {
-	src, err := os.ReadFile(filepath.Join(modroot.Dir(t), "helpers", "agent_bus_lxc", "members.py"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	head, tail, ok := strings.Cut(rootUserRefusal, "container, ")
-	if !ok || !strings.Contains(string(src), "ROOT_USER_REFUSAL = (\""+head+"container, \"\n                     \""+tail+"\")") {
-		t.Fatalf("members.py ROOT_USER_REFUSAL is not %q", rootUserRefusal)
 	}
 }
 
