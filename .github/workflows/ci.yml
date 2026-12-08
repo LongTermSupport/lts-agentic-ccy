@@ -15,8 +15,9 @@ name: CI
 # - cross-build / Scope, cross-build / Cross build (ubuntu-24.04), cross-build / Cross build
 #   (ubuntu-24.04-arm): every package static (CGO_ENABLED=0) for linux/amd64 and linux/arm64, on
 #   a runner of each architecture.
-# - actions-qa-ci: the workflows themselves, judged when something that judges them changed (the
-#   scope job decides; a skipped job counts as passed for the required check).
+# - actions-qa-ci (ubuntu-24.04), actions-qa-ci (ubuntu-24.04-arm): the workflows themselves,
+#   judged when something that judges them changed (the scope job decides; a skipped job counts
+#   as passed for the required check).
 #
 # CI proves the change safe and tests nothing the change did not touch. Every push starts a run,
 # because a commit `main` moves to must carry the required checks (the actionsqaci.docsOnlyPush
@@ -114,7 +115,13 @@ jobs:
     # a release, a manual or scheduled run), not for documentation or code that leaves them alone.
     # A failed gate leaves the scope empty, which is neither, so the job runs.
     if: ${{ !cancelled() && needs.scope.outputs.scope != 'docs' && needs.scope.outputs.scope != 'changed' }}
-    runs-on: ubuntu-24.04
+    # On both architectures (the actionsqaci.arm64Runner rule): the check is reported once per
+    # runner, as `actions-qa-ci (<runner>)`.
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-24.04, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

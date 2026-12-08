@@ -17,7 +17,9 @@ requiredChecks:
     branch: default
   - context: cross-build / Cross build (ubuntu-24.04-arm)
     branch: default
-  - context: actions-qa-ci
+  - context: actions-qa-ci (ubuntu-24.04)
+    branch: default
+  - context: actions-qa-ci (ubuntu-24.04-arm)
     branch: default
   - context: public-safety / Secret scan (gitleaks) (ubuntu-24.04)
     branch: default
