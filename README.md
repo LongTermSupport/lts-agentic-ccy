@@ -8,15 +8,50 @@ image sources, the supervisor plugins and ccy's documentation.
 
 ## Status
 
-**Being extracted, no code yet.** ccy is being moved here from
-[fedora-desktop](https://github.com/LongTermSupport/fedora-desktop), where it grew up inside a
-Fedora workstation's Ansible repository. The extraction carries no history: the code arrives as one
-clean initial import that names the fedora-desktop commit it was taken from, and its first plan
-carries a `HANDOVER.md` that says how to read each file's earlier history there.
+ccy now lives here. The code was imported from
+[fedora-desktop](https://github.com/LongTermSupport/fedora-desktop) as one clean commit that names
+the fedora-desktop commit it was taken from; the work since is planned in
+[CLAUDE/Plan/00001-ccy-extraction/PLAN.md](CLAUDE/Plan/00001-ccy-extraction/PLAN.md). Releases are
+tagged `vX.Y.Z` and published with checksums and a signature (see Install and upgrade).
 
-Until then this repository holds the scaffolding the code lands into: the Go module, the QA and CI
-gates, and the agent tooling. The work is planned in
-[CLAUDE/Plan/00001-ccy-extraction/PLAN.md](CLAUDE/Plan/00001-ccy-extraction/PLAN.md).
+## Install and upgrade
+
+A host installs ccy from a release, never from a checkout. Each release
+(`https://github.com/LongTermSupport/lts-agentic-ccy/releases/tag/vX.Y.Z`) carries:
+
+- one static binary per command, named `<command>-linux-<arch>` with `<arch>` `amd64` or `arm64`
+  (`claude-yolo`, `ccy-start-claude`, `ccy-sessions`, `ccy-teams`, `ccc`, `cc-claude`, `cc-token`
+  and the others under `cmd/`); each answers `--version` with the release tag;
+- `ccy-<version>.tar.gz`: `files/` and `docs/` of the tagged commit (the image sources, the bash
+  launcher, the plugins), `<version>` being the tag without its `v`;
+- `sha256sums.txt` over every other file, and `sha256sums.txt.sig`, its SSH signature in the
+  namespace `file`, made with the release key.
+
+Verify a download before installing it. The release key's public half is the file
+[release-signers](release-signers) of this repository; take it from a checkout of the tag you
+trust, or from a copy you pinned earlier, not from the download itself:
+
+```bash
+version=v0.1.0
+gh release download "$version" -R LongTermSupport/lts-agentic-ccy -D ccy-release
+cd ccy-release
+sha256sum --check sha256sums.txt
+ssh-keygen -Y verify -f /path/to/release-signers -I release -n file \
+  -s sha256sums.txt.sig < sha256sums.txt
+```
+
+`sha256sum --check` must report every file `OK`, and `ssh-keygen` must print `Good "file"
+signature for release`. Install the binaries for the host's architecture and the tarball's
+`files/` where the launcher expects them; an upgrade is the same with a newer tag, and the
+`--version` of each command says which release is installed.
+
+An installer that runs unattended (fedora-desktop's plays are one) does not trust a download: it
+pins the version and the sha256 of each asset it installs, in a commit that is reviewed, downloads
+the asset for the target's architecture, and refuses it unless its sha256 is the pinned one. The
+signature is checked when the pins are chosen, as above, so the pins are the integrity proof at
+install time. Moving to a new release is a new pin in a new commit. The image is rebuilt from the
+tarball's `files/var/local/claude-yolo` (`ccy --rebuild`), and sessions started after the rebuild
+use it.
 
 ## Related repositories
 
