@@ -20,6 +20,7 @@ func TestDriverRegistersEveryRule(t *testing.T) {
 		"project_teamchat_root_read": true, "project_checkout_config_pin": true, "project_record_launcher_exec": true,
 		"project_pin_record_unconfirmed": true, "project_checkout_path_seam": true, "project_transcript_launcher": true,
 		"project_record_removed_off_end": true, "project_checkout_root_climb": true,
+		"project_old_source_dir": true,
 	}
 	for _, a := range as {
 		delete(want, a.Name)

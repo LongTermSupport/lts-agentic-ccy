@@ -156,11 +156,14 @@ func frontForm(line string, i int) (form, flag string) {
 	return "", ""
 }
 
+// frontRel is the front's source, under the checkout root.
+const frontRel = "internal/ccylaunch/front.go"
+
 // frontAnswered is every flag the front answers before or instead of the bash, read from
 // front.go's ownFlag.
 func frontAnswered(t *testing.T) []string {
 	t.Helper()
-	return answeredBy(t, checkoutFile(t, "src-go/internal/ccylaunch/front.go"), packageConsts(t))
+	return answeredBy(t, checkoutFile(t, frontRel), packageConsts(t))
 }
 
 // unrefused are the flags of answered the bash does not refuse.
@@ -220,7 +223,7 @@ func TestTheBashRefusesEveryFlagTheFrontAnswers(t *testing.T) {
 }
 
 func TestAFlagTheFrontAddsGoesRed(t *testing.T) {
-	src := checkoutFile(t, "src-go/internal/ccylaunch/front.go")
+	src := checkoutFile(t, frontRel)
 	added := strings.Replace(src, "\tcase stopFlag:\n", "\tcase stopFlag, addedFlag:\n", 1)
 	if added == src {
 		t.Fatal("front.go's ownFlag has no `case stopFlag:` to add a flag beside")

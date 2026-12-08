@@ -21,7 +21,7 @@ elements (Join("..", "..", ...), Join(up, up), Join("../..", ...)), and a string
 starts with "../../" or is "../..".
 
 A climb counts the package's depth below the checkout by hand, so it silently points outside
-the checkout when the package moves: when ccy's Go code moved up out of src-go/, every test that
+the checkout when the package moves: when ccy's Go code moved up to the checkout root, every test that
 found the checkout as filepath.Join("..", "..", "..") opened a path beside the checkout instead
 (the launcher at /files/var/local/claude-yolo/claude-yolo) and failed, or worse, could read a
 same-named file that happened to be there.

@@ -94,7 +94,7 @@ func TestDriftIsReportedOnlyWhenTheInstalledVersionIsNewer(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, words := range []string{"2.1.400", "2.1.331", "tmux capture-pane -p -e", "mid-turn", "idle", "redact", "escape", "mid-turn-cc-2.1.400.txt", "idle-cc-2.1.400.txt", "src-go/internal/screen/testdata"} {
+	for _, words := range []string{"2.1.400", "2.1.331", "tmux capture-pane -p -e", "mid-turn", "idle", "redact", "escape", "mid-turn-cc-2.1.400.txt", "idle-cc-2.1.400.txt", "lts-agentic-ccy as internal/screen/testdata"} {
 		if !strings.Contains(notice, words) {
 			t.Errorf("notice %q does not say %q", notice, words)
 		}

@@ -127,6 +127,6 @@ func layoutDrift(fsys fs.FS, installed string) (string, error) {
 		"so a change in its screen layout would go unseen (fedora-desktop#391).\n"+
 		"  To cover it: take two captures of a Claude Code pane with tmux capture-pane -p -e, one mid-turn (a turn running) "+
 		"and one idle (an empty input box); redact them to placeholders, keeping the layout and every escape; and add them "+
-		"to fedora-desktop as src-go/internal/screen/testdata/mid-turn-cc-%[1]s.txt and idle-cc-%[1]s.txt, with tests "+
+		"to lts-agentic-ccy as internal/screen/testdata/mid-turn-cc-%[1]s.txt and idle-cc-%[1]s.txt, with tests "+
 		"that read them.\n", have, newest), nil
 }
