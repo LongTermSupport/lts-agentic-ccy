@@ -12,8 +12,9 @@ name: CI
 #   go-qa, configured by qa/go-qa.toml, on amd64 and arm64 (formatters, detectors, golangci-lint,
 #   analyzers, govulncheck, go mod, build, race tests, the coverage floor, the cross-build stage).
 #   The tool directive is in qa/go.mod, so go-qa runs from qa/ with the root as --root.
-# - cross-build / Scope, cross-build / Cross build: every package static (CGO_ENABLED=0) for
-#   linux/amd64 and linux/arm64.
+# - cross-build / Scope, cross-build / Cross build (ubuntu-24.04), cross-build / Cross build
+#   (ubuntu-24.04-arm): every package static (CGO_ENABLED=0) for linux/amd64 and linux/arm64, on
+#   a runner of each architecture.
 # - actions-qa-ci: the workflows themselves, judged when something that judges them changed (the
 #   scope job decides; a skipped job counts as passed for the required check).
 #
@@ -44,7 +45,7 @@ concurrency:
 
 jobs:
   go-qa:
-    uses: LongTermSupport/go-qa-ci/.github/workflows/reusable-go-qa.yml@10c4a84bb37822c1cf9d1db633c269d8ca5c20ca
+    uses: LongTermSupport/go-qa-ci/.github/workflows/reusable-go-qa.yml@9261232f81948510e64da4ff4080ae34ea58c5eb
     with:
       module-dir: qa
       command: go tool go-qa --root .. run
@@ -53,7 +54,7 @@ jobs:
       cache-dependency-path: qa/go.sum
 
   cross-build:
-    uses: LongTermSupport/go-qa-ci/.github/workflows/reusable-cross-build.yml@10c4a84bb37822c1cf9d1db633c269d8ca5c20ca
+    uses: LongTermSupport/go-qa-ci/.github/workflows/reusable-cross-build.yml@9261232f81948510e64da4ff4080ae34ea58c5eb
     with:
       commands: ./...
       tool-dir: qa
@@ -73,7 +74,7 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      - uses: LongTermSupport/actions-qa-ci@cedb67d172c093bdc27fcd36ea15de262910b244 # v0.3.0
+      - uses: LongTermSupport/actions-qa-ci@a300cf22b89fb2cb6ec7e34a936df80c89c3d6b5 # v0.4.0
         with:
           args: version
       - name: Decide the scope of the change
@@ -120,4 +121,4 @@ jobs:
         with:
           persist-credentials: false
       - name: Judge the workflows
-        uses: LongTermSupport/actions-qa-ci@cedb67d172c093bdc27fcd36ea15de262910b244 # v0.3.0
+        uses: LongTermSupport/actions-qa-ci@a300cf22b89fb2cb6ec7e34a936df80c89c3d6b5 # v0.4.0

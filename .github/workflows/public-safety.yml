@@ -1,14 +1,15 @@
 name: Public safety
 
 # Keeps this public repository free of secrets and install-specific names, with go-qa-ci's
-# reusable public-safety workflow. Both of its jobs are required checks of `main`
-# (.github/actions-qa-ci.yml):
+# reusable public-safety workflow, which runs each job on amd64 and arm64 (the runner label
+# follows the job name). Its jobs are required checks of `main` (.github/actions-qa-ci.yml):
 #
-# - public-safety / Secret scan (gitleaks): the secret scan over the tree and every commit.
-# - public-safety / Denylist scan (tree and history): go-qa-ci's denylist scan over the tree, every
-#   ref and commit, and a pull request's title and body, the terms coming from the PRIVATE_TERMS
-#   repository secret at run time. No secret (a fork's pull request has none) is a failure, never a
-#   pass with nothing checked.
+# - public-safety / Secret scan (gitleaks) (<runner>): the secret scan over the tree and every
+#   commit.
+# - public-safety / Denylist scan (tree and history) (<runner>): go-qa-ci's denylist scan over the
+#   tree, every ref and commit, and a pull request's title and body, the terms coming from the
+#   PRIVATE_TERMS repository secret at run time. No secret (a fork's pull request has none) is a
+#   failure, never a pass with nothing checked.
 #
 # The go-qa-ci commit here is the one ci.yml and qa/go.mod pin, so one version of the toolchain
 # judges every job. Bump them together.
@@ -34,8 +35,8 @@ concurrency:
 
 jobs:
   public-safety:
-    uses: LongTermSupport/go-qa-ci/.github/workflows/reusable-public-safety.yml@10c4a84bb37822c1cf9d1db633c269d8ca5c20ca
+    uses: LongTermSupport/go-qa-ci/.github/workflows/reusable-public-safety.yml@9261232f81948510e64da4ff4080ae34ea58c5eb
     with:
-      go-qa-ci-ref: 10c4a84bb37822c1cf9d1db633c269d8ca5c20ca
+      go-qa-ci-ref: 9261232f81948510e64da4ff4080ae34ea58c5eb
     secrets:
       PRIVATE_TERMS: ${{ secrets.PRIVATE_TERMS }}

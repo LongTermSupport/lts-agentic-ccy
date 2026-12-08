@@ -12,6 +12,8 @@ cover/
 # Claude Code local settings
 .claude/settings.local.json
 .claude.json
+.claude/worktrees/
+.claude/scheduled_tasks.lock
 
 # Claude Code hooks daemon: backups and temporary files
 .claude/*.backup
@@ -20,8 +22,12 @@ cover/
 *.pre-inject
 
 # Secrets and key material never enter this public repository
-*.secret
-*.secret.*
+*.secret*
+.vault-pass*
+*.vault-password
+*vault_pass*
+id_rsa
+id_ed25519
 *.key
 *.pem
 *.crt
