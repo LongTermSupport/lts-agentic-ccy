@@ -8,9 +8,6 @@ import (
 	"golang.org/x/tools/go/analysis"
 )
 
-// declarePkg owns declare.py's refusal type, Error, and its kinds, the Err* variables.
-const declarePkg = "internal/declare"
-
 // RefusalKind forbids recovering a declare.py refusal by its type without reading its kind.
 var RefusalKind = &analysis.Analyzer{
 	Name: "project_refusal_kind",
@@ -275,7 +272,7 @@ func isRefusalType(t types.Type) bool {
 		return false
 	}
 	obj := named.Obj()
-	return obj.Name() == "Error" && obj.Pkg() != nil && ownedBy(obj.Pkg().Path(), declarePkg)
+	return obj.Name() == "Error" && obj.Pkg() != nil && ownedBy(obj.Pkg().Path(), pkgs.declare)
 }
 
 // handsCodeOn is a returned value that is a declare.Error's Code whole, so the caller gets the
@@ -329,7 +326,7 @@ func isCodeField(pass *analysis.Pass, sel *ast.SelectorExpr) bool {
 // value just given is at fault.
 func isUsageKind(obj types.Object) bool {
 	v, ok := obj.(*types.Var)
-	if !ok || v.Pkg() == nil || !ownedBy(v.Pkg().Path(), declarePkg) || v.Parent() != v.Pkg().Scope() {
+	if !ok || v.Pkg() == nil || !ownedBy(v.Pkg().Path(), pkgs.declare) || v.Parent() != v.Pkg().Scope() {
 		return false
 	}
 	return v.Name() == "ErrUsage"

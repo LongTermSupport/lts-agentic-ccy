@@ -50,7 +50,7 @@ and add any new selector there, so every reader takes the same words.`,
 
 func runSelectorParse(pass *analysis.Pass) {
 	path := pass.Pkg.Path()
-	if !ownedBy(path, registryPkg) && !importsRegistry(pass.Pkg) {
+	if !ownedBy(path, pkgs.registry) && !importsRegistry(pass.Pkg) {
 		return
 	}
 	for _, f := range pass.Files {
@@ -58,7 +58,7 @@ func runSelectorParse(pass *analysis.Pass) {
 			continue
 		}
 		for _, d := range f.Decls {
-			if ownedBy(path, registryPkg) && funcName(d) == selectorParser {
+			if ownedBy(path, pkgs.registry) && funcName(d) == selectorParser {
 				continue
 			}
 			ast.Inspect(d, func(n ast.Node) bool {
@@ -81,7 +81,7 @@ func reportSelectorReads(pass *analysis.Pass, n ast.Node) {
 // importsRegistry is whether the package imports internal/registry.
 func importsRegistry(pkg *types.Package) bool {
 	for _, imp := range pkg.Imports() {
-		if ownedBy(imp.Path(), registryPkg) {
+		if ownedBy(imp.Path(), pkgs.registry) {
 			return true
 		}
 	}

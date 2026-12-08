@@ -7,9 +7,6 @@ import (
 	"golang.org/x/tools/go/analysis"
 )
 
-// boardPkg owns the teams board's Row and the reading of a handle's kind, KindOf.
-const boardPkg = "internal/teams/board"
-
 // RowKind forbids a board row that has a member's handle and states its KIND some other way.
 var RowKind = &analysis.Analyzer{
 	Name: "project_row_kind",
@@ -94,5 +91,5 @@ func isBoardRow(t types.Type) bool {
 		return false
 	}
 	obj := named.Obj()
-	return obj.Name() == "Row" && obj.Pkg() != nil && ownedBy(obj.Pkg().Path(), boardPkg)
+	return obj.Name() == "Row" && obj.Pkg() != nil && ownedBy(obj.Pkg().Path(), pkgs.teamsBoard)
 }

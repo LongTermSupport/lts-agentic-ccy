@@ -49,7 +49,7 @@ func runTmuxGoneText(pass *analysis.Pass) {
 	if !holdsTmuxAnswers(pass) {
 		return
 	}
-	owner := ownedBy(pass.Pkg.Path(), tmuxOwner)
+	owner := ownedBy(pass.Pkg.Path(), pkgs.tmuxccy)
 	for _, f := range pass.Files {
 		if isTestFile(pass, f) {
 			continue
@@ -81,11 +81,11 @@ func runTmuxGoneText(pass *analysis.Pass) {
 
 // holdsTmuxAnswers is whether the package is tmuxccy or imports it.
 func holdsTmuxAnswers(pass *analysis.Pass) bool {
-	if ownedBy(pass.Pkg.Path(), tmuxOwner) {
+	if ownedBy(pass.Pkg.Path(), pkgs.tmuxccy) {
 		return true
 	}
 	return slices.ContainsFunc(pass.Pkg.Imports(), func(p *types.Package) bool {
-		return ownedBy(p.Path(), tmuxOwner)
+		return ownedBy(p.Path(), pkgs.tmuxccy)
 	})
 }
 

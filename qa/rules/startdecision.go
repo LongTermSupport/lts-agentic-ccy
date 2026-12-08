@@ -8,12 +8,8 @@ import (
 	"golang.org/x/tools/go/analysis"
 )
 
-const (
-	conversationPkg = "internal/conversation"
-	registryPkg     = "internal/registry"
-	// startPlanner is the one function that decides how a recorded session is started.
-	startPlanner = "StartPlan"
-)
+// startPlanner is the one function that decides how a recorded session is started.
+const startPlanner = "StartPlan"
 
 // StartDecision keeps the decision how a recorded session is started (resume its recorded
 // conversation, or start fresh) in conversation.StartPlan.
@@ -57,7 +53,7 @@ func runStartDecision(pass *analysis.Pass) {
 			continue
 		}
 		for _, d := range f.Decls {
-			if ownedBy(path, conversationPkg) && funcName(d) == startPlanner {
+			if ownedBy(path, pkgs.conversation) && funcName(d) == startPlanner {
 				reportUnguardedFresh(pass, d)
 				continue
 			}
@@ -90,7 +86,7 @@ func reportUnguardedFresh(pass *analysis.Pass, d ast.Decl) {
 				guarded = true
 			}
 		case *ast.Ident:
-			if fn, ok := pass.TypesInfo.Uses[n].(*types.Func); ok && fn.Name() == "FreshArgs" && fn.Pkg() != nil && ownedBy(fn.Pkg().Path(), registryPkg) {
+			if fn, ok := pass.TypesInfo.Uses[n].(*types.Func); ok && fn.Name() == "FreshArgs" && fn.Pkg() != nil && ownedBy(fn.Pkg().Path(), pkgs.registry) {
 				fresh = append(fresh, n)
 			}
 		}
@@ -136,10 +132,10 @@ func decidesStart(pass *analysis.Pass, path string, id *ast.Ident) bool {
 	switch obj := pass.TypesInfo.Uses[id].(type) {
 	case *types.Func:
 		return (obj.Name() == "ResumeArgs" || obj.Name() == "FreshArgs") && obj.Pkg() != nil &&
-			ownedBy(obj.Pkg().Path(), registryPkg) && !ownedBy(path, registryPkg)
+			ownedBy(obj.Pkg().Path(), pkgs.registry) && !ownedBy(path, pkgs.registry)
 	case *types.Var:
 		return strings.HasPrefix(obj.Name(), "Err") && obj.Exported() && obj.Pkg() != nil && !obj.IsField() &&
-			ownedBy(obj.Pkg().Path(), conversationPkg) && !ownedBy(path, conversationPkg)
+			ownedBy(obj.Pkg().Path(), pkgs.conversation) && !ownedBy(path, pkgs.conversation)
 	}
 	return false
 }

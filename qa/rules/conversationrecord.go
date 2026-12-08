@@ -16,12 +16,11 @@ const (
 	conversationLocator = "Locate"
 	// conversationFileConst is the v1 record's name, declared in package conversation.
 	conversationFileConst = "File"
-	teamchatMemberTree    = "internal/teamchat/member"
 )
 
 // conversationRecordOwners write and read a member's own record (the member side of teamchat):
 // they are the record, not a host reader of it.
-var conversationRecordOwners = []string{teamchatPathsPkg, rulesPkg}
+var conversationRecordOwners = []string{pkgs.teamchatPaths, pkgs.rules}
 
 const conversationRecordFix = "a conversation record's path named outside conversation.Locate (project_conversation_record): ask conversation.Locate, which knows both systems' records, or read through conversation.For, Transcript or StartPlan"
 
@@ -61,10 +60,10 @@ conversation.Transcript or conversation.StartPlan.`,
 
 func runConversationRecord(pass *analysis.Pass) {
 	path := pass.Pkg.Path()
-	if ownedByAny(path, conversationRecordOwners) || inTree(path, teamchatMemberTree) {
+	if ownedByAny(path, conversationRecordOwners) || inTree(path, pkgs.teamchatMember) {
 		return
 	}
-	inConversation := ownedBy(path, conversationPkg)
+	inConversation := ownedBy(path, pkgs.conversation)
 	for _, f := range pass.Files {
 		if isTestFile(pass, f) {
 			continue
@@ -99,11 +98,11 @@ func namesConversationRecord(pass *analysis.Pass, n ast.Node) bool {
 	if id, ok := n.(*ast.Ident); ok {
 		switch obj := pass.TypesInfo.Uses[id].(type) {
 		case *types.Const:
-			return obj.Name() == conversationFileConst && obj.Pkg() != nil && ownedBy(obj.Pkg().Path(), conversationPkg)
+			return obj.Name() == conversationFileConst && obj.Pkg() != nil && ownedBy(obj.Pkg().Path(), pkgs.conversation)
 		case *types.Func:
 			named := receiverNamed(obj)
 			return obj.Name() == "ConversationFile" && named != nil && named.Obj().Name() == "Layout" &&
-				obj.Pkg() != nil && ownedBy(obj.Pkg().Path(), teamchatPathsPkg)
+				obj.Pkg() != nil && ownedBy(obj.Pkg().Path(), pkgs.teamchatPaths)
 		}
 		return false
 	}

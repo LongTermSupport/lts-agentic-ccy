@@ -34,7 +34,7 @@ type passed in by its caller.`,
 }
 
 func runSeatMemberType(pass *analysis.Pass) {
-	if ownedBy(pass.Pkg.Path(), agentbusPkg) {
+	if ownedBy(pass.Pkg.Path(), pkgs.agentbus) {
 		return
 	}
 	for _, f := range pass.Files {
@@ -56,7 +56,7 @@ func runSeatMemberType(pass *analysis.Pass) {
 // compile-time constant, or nil.
 func constantMemberType(pass *analysis.Pass, call *ast.CallExpr) ast.Expr {
 	fn := calledFunc(pass, call)
-	if fn == nil || fn.Pkg() == nil || !ownedBy(fn.Pkg().Path(), agentbusPkg) {
+	if fn == nil || fn.Pkg() == nil || !ownedBy(fn.Pkg().Path(), pkgs.agentbus) {
 		return nil
 	}
 	sig, ok := fn.Type().(*types.Signature)
