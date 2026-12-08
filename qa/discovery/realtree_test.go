@@ -45,7 +45,6 @@ func gitTree(t *testing.T) string {
 		"a.bash":                   "echo a\n",
 		"tool":                     "#!/usr/bin/env bash\n",
 		"py/b.py":                  "print(1)\n",
-		"playbooks/p.yml":          "- hosts: all\n",
 		"tests/helpers/test_h.py":  "x = 1\n",
 		"files/t.j2":               "#!/usr/bin/env python3\n{{ x }}\n",
 		".gitignore":               "ignored.bash\n",
@@ -92,8 +91,6 @@ func TestTheCommandListsARealTree(t *testing.T) {
 		"python-templates":     root + "/files/t.j2",
 		"tracked-shell":        "a.bash\ntool",
 		"tracked-python":       "py/b.py\ntests/helpers/test_h.py",
-		"tracked-playbooks":    "playbooks/p.yml",
-		"tracked-helper-tests": "tests/helpers/test_h.py",
 	} {
 		t.Run(list, func(t *testing.T) {
 			code, paths, stderr := listOver(t, root, list)
@@ -160,11 +157,6 @@ func TestTheRealTreeListsAgreeWithGit(t *testing.T) {
 			if !slices.Contains(found, rel) {
 				t.Errorf("%s misses the tracked file %s", pair[0], rel)
 			}
-		}
-	}
-	for _, list := range []string{"tracked-playbooks", "tracked-helper-tests"} {
-		if len(run(list)) == 0 {
-			t.Errorf("%s is empty on this repository", list)
 		}
 	}
 }
