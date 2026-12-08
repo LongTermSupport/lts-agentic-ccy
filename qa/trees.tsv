@@ -16,6 +16,8 @@
 # .claude/hooks-daemon-backups: the upgrade keeps the previous copy of any daemon-deployed tree it
 #   replaces; recreated by every upgrade.
 # .claude/worktrees: checkouts of other branches, gated on their own branch.
+# .semgrep: annotated rule FIXTURES, deliberately full of the broken patterns the rules must
+#   catch; the rule's own test (qa/lxcattach) is the check that belongs to them.
 shell	.git
 shell	.claude/hooks-daemon
 shell	.claude/hooks-daemon-backups
@@ -27,6 +29,7 @@ shell	.claude/provision.sh
 shell	CLAUDE/Plan/mkplan.bash
 shell	CLAUDE/core
 shell	.claude/worktrees
+shell	.semgrep
 shell	node_modules
 shell	untracked
 python	.git
