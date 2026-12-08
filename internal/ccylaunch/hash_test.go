@@ -7,6 +7,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/modroot"
 	"github.com/LongTermSupport/lts-agentic-go-kit/execx"
 )
 
@@ -89,7 +90,7 @@ func TestIntegrityHashIsTheLaunchersRule(t *testing.T) {
 
 // The checkout's own launcher and libraries hash as the launcher does.
 func TestIntegrityHashOfTheCheckout(t *testing.T) {
-	bash := filepath.Join(repoRoot(t), filepath.FromSlash(launcherRel))
+	bash := filepath.Join(modroot.Dir(t), filepath.FromSlash(launcherRel))
 	text, err := os.ReadFile(bash)
 	if err != nil {
 		t.Fatal(err)

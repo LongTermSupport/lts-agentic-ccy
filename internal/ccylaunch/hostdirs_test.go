@@ -9,22 +9,13 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/modroot"
 	"github.com/LongTermSupport/lts-agentic-go-kit/execx"
 )
 
-// repoRoot is the checkout this package is in.
-func repoRoot(t *testing.T) string {
-	t.Helper()
-	root, err := filepath.Abs(filepath.Join("..", "..", ".."))
-	if err != nil {
-		t.Fatal(err)
-	}
-	return root
-}
-
 func checkoutFile(t *testing.T, rel string) string {
 	t.Helper()
-	raw, err := os.ReadFile(filepath.Join(repoRoot(t), filepath.FromSlash(rel)))
+	raw, err := os.ReadFile(filepath.Join(modroot.Dir(t), filepath.FromSlash(rel)))
 	if err != nil {
 		t.Fatal(err)
 	}

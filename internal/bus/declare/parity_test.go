@@ -7,7 +7,6 @@ import (
 	"fmt"
 	"io/fs"
 	"os"
-	"path/filepath"
 	"slices"
 	"strconv"
 	"strings"
@@ -16,6 +15,7 @@ import (
 	"unicode"
 
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/bus/pycompat"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/modroot"
 	"github.com/LongTermSupport/lts-agentic-go-kit/execx"
 )
 
@@ -41,25 +41,6 @@ var (
 		"\xe2\x80\x83https://github.com/example-org/proj\xc2\x85", "", "https://github.com/a-/b", "git@github.com:a/b.git/",
 	}
 )
-
-// repoRoot walks up from the test's directory to the checkout holding the real declare.py.
-func repoRoot(t *testing.T) string {
-	t.Helper()
-	dir, err := os.Getwd()
-	if err != nil {
-		t.Fatal(err)
-	}
-	for {
-		if _, err := os.Stat(filepath.Join(dir, "helpers", "agent_bus", "declare.py")); err == nil {
-			return dir
-		}
-		parent := filepath.Dir(dir)
-		if parent == dir {
-			t.Fatal("no helpers/agent_bus/declare.py above the test directory")
-		}
-		dir = parent
-	}
-}
 
 type pyAnswer struct {
 	code           int
@@ -265,7 +246,7 @@ func parityCases(t *testing.T) []parityCase {
 }
 
 func TestParityWithDeclarePy(t *testing.T) {
-	root := repoRoot(t)
+	root := modroot.Dir(t)
 	cases := parityCases(t)
 	var ok, refused, crashed atomic.Int64
 	t.Run("cases", func(t *testing.T) {
