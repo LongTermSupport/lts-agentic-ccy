@@ -17,6 +17,17 @@ Two version numbers move independently — see
 
 ---
 
+## 0.1.18 — container 2.84.721
+
+- **The image carries teamchat v0.1.14.** Sessions inside a ccy container get its fixes: the
+  owner's @mention moves to the last line of a message, so thread titles stop showing the owner's
+  name, and remote LXC seats (v0.1.13). `go.mod` requires the same version.
+- **The image records what its base ships** (issue 162). The first step of the build writes
+  `/opt/claude-yolo/base-path.manifest` (mode 444): one line per file or link on `PATH` in the
+  base image, tab-separated as path, kind (`file` or `link`), then the sha256 or the link target.
+  The command triage in fedora-desktop (Plan 00286) subtracts it. An empty manifest fails the build.
+- The container moves to 2.84.721: rebuild once.
+
 ## 0.1.17 — container 2.84.720
 
 - **The image builds again** (issue 161). The builder stage archived only `internal/ccystart`

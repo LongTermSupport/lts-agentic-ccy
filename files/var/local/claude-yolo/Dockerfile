@@ -59,10 +59,10 @@ RUN set -eu; \
     git -C /repo archive FETCH_HEAD -- go.mod go.sum cmd/ccy-start-claude internal/ccystart internal/launchpolicy internal/rootfs version | tar -x -C /src
 WORKDIR /src
 ENV GOTOOLCHAIN=local CGO_ENABLED=0
-ARG TEAMCHAT_VERSION="v0.1.9"
-ARG TEAMCHAT_SHA256_AMD64="3d20c1ab52b8820846cf047362c174fe4bd778d7578ba1bc99ff4e473e382f71"
-ARG TEAMCHAT_SHA256_ARM64="7b6abc8865efe6fe623d9639564784e742cac89d54262f1230c0978e61edb5bb"
-ARG TEAMCHAT_COMMIT="be2e580b6c11f40998ad0efe7cc35ce6945a1c8b"
+ARG TEAMCHAT_VERSION="v0.1.14"
+ARG TEAMCHAT_SHA256_AMD64="c4d259e302172d10207f2883740ef3594846cbf41574a3e6cf26f7ef6894b369"
+ARG TEAMCHAT_SHA256_ARM64="1239f7d497ce83e090060b294c1b82192eaf6d46ca24842e4db25d5e967f4447"
+ARG TEAMCHAT_COMMIT="c471f536a67a6611d18299c842c0c40e14c962a6"
 RUN set -eu; \
     pinned="$(awk '$1 == "toolchain" { print $2 }' go.mod)"; \
     have="$(go env GOVERSION)"; \
@@ -107,11 +107,27 @@ ARG DOCKERFILE_HASH="unknown"
 # ⚠️  THIS VALUE MUST MATCH REQUIRED_CONTAINER_VERSION in claude-yolo script!
 #     If they don't match, users get infinite rebuild loops.
 #     Update BOTH files together: this label AND the script variable.
-LABEL claude-yolo-version="2.84.720"
+LABEL claude-yolo-version="2.84.721"
 LABEL description="Claude Code YOLO Mode - Isolated container for dangerously-skip-permissions"
 # NOTE: the claude-yolo-dockerfile-hash LABEL is set at the END of the final `full` stage
 # (PERF-02) so a Dockerfile edit — which changes DOCKERFILE_HASH — only invalidates that
 # last label layer instead of cascading a full rebuild of every apt/npm layer below.
+
+# What the base image ships, written before anything is installed on it, so the command triage in
+# fedora-desktop (Plan 00286) can tell the base's commands from the ones this image adds (issue 162).
+# One line per file or link on PATH: path, kind (file or link), then the sha256 or the link target.
+# No pipelines, so set -e sees every failure; an empty manifest fails the build.
+RUN set -eu; \
+    mkdir -p /opt/claude-yolo; \
+    find /usr/local/bin/ /usr/bin/ /bin/ -mindepth 1 -maxdepth 1 \( -type f -o -type l \) > /tmp/base-paths; \
+    sort -u -o /tmp/base-paths /tmp/base-paths; \
+    while IFS= read -r p; do \
+      if [ -L "$p" ]; then t="$(readlink "$p")"; printf '%s\tlink\t%s\n' "$p" "$t"; \
+      else h="$(sha256sum < "$p")"; printf '%s\tfile\t%s\n' "$p" "${h%% *}"; fi; \
+    done < /tmp/base-paths > /opt/claude-yolo/base-path.manifest; \
+    rm /tmp/base-paths; \
+    test -s /opt/claude-yolo/base-path.manifest; \
+    chmod 444 /opt/claude-yolo/base-path.manifest
 
 # Disable apt's _apt sandbox download user. In rootless podman the chown of
 # cache dirs to _apt fails with EPERM, and the downloaded .deb files are then
