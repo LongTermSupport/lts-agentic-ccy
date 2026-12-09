@@ -4,6 +4,7 @@ import (
 	"errors"
 	"io"
 	"path/filepath"
+	"slices"
 	"strings"
 
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/registry"
@@ -92,6 +93,32 @@ func teamchatSeats(getenv func(string) string, stderr io.Writer) func(checkout, 
 	}
 }
 
+// title is what a card is headed with (issue 147). A team seat's container name joins its team,
+// project and seat, repeats them for a second team and runs past a terminal, so its card is
+// headed by its record's fields instead: each team once, then the project it runs in. The name,
+// whole, is in the Enter menu's heading. A session with no team, or whose teams cannot be read,
+// is headed by its name: short for such a session, and all that tells two of them apart.
+func (r tableRow) title() string {
+	if r.TeamsErr != "" || len(r.Teams) == 0 {
+		return r.Name
+	}
+
+	var teams []string
+
+	for _, t := range r.Teams {
+		if !slices.Contains(teams, t.Team) {
+			teams = append(teams, t.Team)
+		}
+	}
+
+	title := strings.Join(teams, ", ")
+	if project := filepath.Base(strings.TrimRight(r.Dir, "/")); r.Dir != "" && project != "." && project != "/" {
+		title += " · " + project
+	}
+
+	return title
+}
+
 // noRole is a seat whose record gives no duty.
 const noRole = "role not recorded"
 
@@ -108,7 +135,7 @@ func (r tableRow) card(home string) string {
 		state = "open elsewhere"
 	}
 	lines := []string{
-		r.Name,
+		r.title(),
 		cardIndent + state + " · " + labelled("CPU", r.CPU) + " · " + term.AbbrevHome(r.Dir, home),
 	}
 	switch {

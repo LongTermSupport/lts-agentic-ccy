@@ -140,7 +140,7 @@ func (a *App) newPickState(ctx context.Context) *pickState {
 	if st.unavailable != "" {
 		st.newAction.Label = "Start a new ccy session here: unavailable, " + st.unavailable
 	}
-	st.header = ui.Header("Enter lists what can be done to the session   Ctrl-T take it over   Ctrl-X end it   Ctrl-N start a new one   Esc or q quit",
+	st.header = ui.Header("Enter opens the session's menu, attach first   Ctrl-T attach here, taking it from another terminal   Ctrl-X end it   Ctrl-N start a new one   Esc or q quit",
 		`"open elsewhere" is attached in another terminal: taking it over detaches that terminal and attaches this one; the session keeps running`,
 		`CPU: since the list last redrew ("-" until it has), 100% is one core`,
 		`"team-x: coordinator": a team the session is in, and its role there: coordinator, worker or host, or "role not recorded" where its membership names none`,
@@ -191,15 +191,18 @@ func sessionHeading(name, question, context string) ui.Heading {
 // sessionMenu is what Enter on a session offers: attaching it here when no other terminal has
 // it, taking it over, and ending it.
 func sessionMenu(r tableRow) ui.Menu {
-	var acts []ui.Action
+	// Attaching is the first entry, the default, whoever has the session (issue 148). Where a
+	// terminal has it, attaching is the take-over, so that is the one entry, worded as attaching
+	// and first; otherwise attaching comes before the take-over, which stays for a client the
+	// row missed (it asks tmux, not the row).
 	state := "detached"
-	if !r.elsewhere() {
-		acts = append(acts, ui.Action{ID: actAttach, Label: "Attach it here"})
-	} else {
+	acts := []ui.Action{{ID: actAttach, Label: "Attach it here"},
+		{ID: actTakeOver, Label: "Take it over here (any other terminal on it is detached; the session keeps running)", Key: "ctrl-t"}}
+	if r.elsewhere() {
 		state = "open elsewhere"
+		acts = []ui.Action{{ID: actTakeOver, Label: "Attach it here (the other terminal on it is detached; the session keeps running)", Key: "ctrl-t"}}
 	}
 	acts = append(acts,
-		ui.Action{ID: actTakeOver, Label: "Take it over here (any other terminal on it is detached; the session keeps running)", Key: "ctrl-t"},
 		ui.Action{ID: actClose, Label: "Close it: /compact, then /exit (it ends cleanly, and its next resume starts small)"},
 		ui.Action{ID: actCloseOnly, Label: "Close it without compacting: /exit only"},
 		ui.Action{ID: actEnd, Label: "End it, and everything running in it", Key: "ctrl-x"})

@@ -156,7 +156,7 @@ func wholeAt(t *testing.T, cols int, got string, cards []string) {
 	}
 	long := strings.Join(strings.Fields(cards[0]), "")
 	for _, field := range []string{
-		longSession, "open elsewhere", "CPU", "~/src/project-a", "net-a", "token-a", "key-a",
+		"team-x, team-y · project-a", "open elsewhere", "CPU", "~/src/project-a", "net-a", "token-a", "key-a",
 		"team-x: coordinator", "team-y: worker",
 	} {
 		if !strings.Contains(long, strings.Join(strings.Fields(field), "")) {
@@ -180,7 +180,7 @@ func TestALongSessionsMenuIsWholeOnANarrowTerminal(t *testing.T) {
 	h.tmuxOut("list-panes", "")
 	h.app.Teams = twoTeams()
 	notInProject(h)
-	rig := newPickerRig(h, "|"+longSession, "|ABORT", "|ABORT")
+	rig := newPickerRig(h, "|team-x, team-y · a", "|ABORT", "|ABORT")
 	exitCodeIs(t, h.run(), 0, h)
 	if len(rig.args) != 3 || !strings.Contains(rig.argv[1], "--read0") {
 		t.Fatalf("the list, the menu as cards, the list again: %v", rig.argv)

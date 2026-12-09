@@ -202,7 +202,7 @@ func TestThePickerListsEveryActionAndTakesOnlyTheirKeys(t *testing.T) {
 		"--header=Sessions\n1 running · ~/proj is not a project folder\n───")
 	// The header is wrapped to the window, so it is read with its line breaks as spaces.
 	contains(t, "header", flat(rig.argv[0]),
-		"Enter lists what can be done to the session Ctrl-T take it over Ctrl-X end it Ctrl-N start a new one Esc or q quit",
+		"Enter opens the session's menu, attach first Ctrl-T attach here, taking it from another terminal Ctrl-X end it Ctrl-N start a new one Esc or q quit",
 		`"open elsewhere" is attached in another terminal: taking it over detaches that terminal and attaches this one; the session keeps running`,
 		`CPU: since the list last redrew ("-" until it has), 100% is one core`,
 		`"team-x: coordinator": a team the session is in, and its role there: coordinator, worker or host, or "role not recorded" where its membership names none`,
@@ -272,8 +272,8 @@ func TestAnOpenElsewhereRowsMenuOffersTakingItOverNotAttaching(t *testing.T) {
 	notInProject(h)
 	rig := newPickerRig(h, "|ccy-a", "|Back", "|ABORT")
 	exitCodeIs(t, h.run(), 0, h)
-	contains(t, "menu", rig.shown[1], "Take it over here", "End it", "Back to the list")
-	lacks(t, "menu", rig.shown[1], "Attach it here")
+	contains(t, "menu", rig.shown[1], "Attach it here (the other terminal on it is detached", "(Ctrl-T)", "End it", "Back to the list")
+	lacks(t, "menu", rig.shown[1], "Take it over here")
 	if len(s.attached) != 0 || rig.n != 3 {
 		t.Fatalf("attached %v after %d picks", s.attached, rig.n)
 	}

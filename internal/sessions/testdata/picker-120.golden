@@ -2,8 +2,8 @@ header:
 Sessions
 2 running · ~/proj is not a project folder
 ──────────────────────────────────────────
-↑↓ choose   Enter lists what can be done to the session   Ctrl-T take it over   Ctrl-X end it   Ctrl-N
-start a new one   Esc or q quit
+↑↓ choose   Enter opens the session's menu, attach first   Ctrl-T attach here, taking it from another
+terminal   Ctrl-X end it   Ctrl-N start a new one   Esc or q quit
 "open elsewhere" is attached in another terminal: taking it over detaches that terminal and attaches this
 one; the session keeps running
 CPU: since the list last redrew ("-" until it has), 100% is one core
@@ -12,7 +12,7 @@ CPU: since the list last redrew ("-" until it has), 100% is one core
 network, token, SSH key: what its container is on and was started with — "no container" and "-" mean
 nothing to ask
 cards:
-session-a-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx-seat-one
+team-x, team-y · project-a
   open elsewhere · CPU - · ~/src/project-a
   team-x: coordinator
   team-y: worker
