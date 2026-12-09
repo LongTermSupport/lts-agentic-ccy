@@ -12,6 +12,8 @@ folder (e.g. `00001-feature-name/`) with a `PLAN.md` file.
 
 - [00001: ccy extraction](00001-ccy-extraction/PLAN.md) - In Progress: scaffolding done, waits on fedora-desktop Plan 00270 Phase 1 and the kit and teamchat releases
 
+- [00009: ci runner path](00009-ci-runner-path/PLAN.md) - In Progress: the non-interactive ccy path for CI jobs, in the Go front (issue 138)
+
 ## Completed Plans
 
 - [00002: seat floors and models](Completed/00002-seat-floors-and-models/PLAN.md) - Complete: the launcher's half of teamchat's team policy, delivered in v0.1.5 (fba2575)
