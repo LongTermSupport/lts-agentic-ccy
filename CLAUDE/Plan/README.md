@@ -19,10 +19,11 @@ folder (e.g. `00001-feature-name/`) with a `PLAN.md` file.
 - [00005: gosec file modes](Completed/00005-gosec-file-modes/PLAN.md) - Complete: G302 and G306 leave the gosec exclusions through `rootfs.Chmod`, the end of issue 151, delivered in d16b4db
 - [00006: Code Mode on every restore](Completed/00006-code-mode-restore/PLAN.md) - Complete: `--code-mode` is replayed by a restore and handed to the container, delivered in v0.1.8 (5dc010e)
 - [00007: rootless engine assert](Completed/00007-rootless-engine-assert/PLAN.md) - Complete: no engine verb runs before the engine reports rootless, in the bash launcher and the Go engine, the end of issue 135, delivered in v0.1.9 (fb77d1e)
+- [00008: sessions picker titles](Completed/00008-sessions-picker-titles/PLAN.md) - Complete: a team seat's card is titled by its record's fields and the Enter menu opens on attach, issues 147 and 148, delivered in 1906e19 and 5b27961
 - [00004: port Plan 286's ccy changes](Completed/00004-port-plan-286-ccy-changes/PLAN.md) - Complete: machine-only commands take a `_ccy-` prefix and `ccy --network-policy-file`, delivered in v0.1.6 (a74a9b7)
 
 ## Statistics
 
-- **Total**: 7
+- **Total**: 8
 - **Active**: 1
-- **Completed**: 6
+- **Completed**: 7

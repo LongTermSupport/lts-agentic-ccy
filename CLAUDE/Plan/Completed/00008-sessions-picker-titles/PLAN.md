@@ -1,6 +1,6 @@
 # Plan 00008: sessions picker titles
 
-**Status**: In Progress
+**Status**: Complete
 **Created**: 2026-12-09
 **Owner**: dev
 **Priority**: Medium
@@ -40,17 +40,21 @@ key attaches.
 
 ### Phase 1: titles and menu
 
-- [ ] 🔄 **Task 1.1**: Tests first (title over the record fields: two teams, one team, no team,
+- [x] ✅ **Task 1.1**: Tests first (title over the record fields: two teams, one team, no team,
   unreadable teams, a new naming shape; the menu's first entry in both states; the header), red on
   main, then the change and the goldens.
-- [ ] ⬜ **Task 1.2**: Gate, CI green, main fast-forward; the issues closed saying the change
+- [x] ✅ **Task 1.2**: Gate, CI green, main fast-forward; the issues closed saying the change
   ships in the next release.
 
 ## Success Criteria
 
-- [ ] The long seat's card title is short and readable at 60, 80 and 120 columns.
-- [ ] The menu's first entry attaches.
+- [x] The long seat's card title is short and readable at 60, 80 and 120 columns.
+- [x] The menu's first entry attaches.
 
 ## Delivery & Milestones
 
-- Not delivered yet.
+- Delivered in 1906e19 (titles, menu, header, tests, goldens) and 5b27961 (formatting). It
+  ships in the next release, which the coordinator cuts.
+- Decision kept: the detached session's menu keeps its separate "Take it over here" entry after
+  attach, because that entry is the Ctrl-T path that asks tmux, not the row, who holds the
+  session; a plain attach refuses a session someone got to first.
