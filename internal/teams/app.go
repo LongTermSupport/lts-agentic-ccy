@@ -40,6 +40,7 @@ import (
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/checkoutpin"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/conversation"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/declare"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/launchpolicy"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/lxcfreeze"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/registry"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/teams/board"
@@ -65,6 +66,7 @@ import (
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/teams/restart"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/teams/seatadd"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/teams/seatmodel"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/teams/seatpolicy"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/teams/seats"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/teams/seatsweep"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/teams/settings"
@@ -650,6 +652,28 @@ func lifeOf(h *host.Host) system.Life {
 	return system.Life{Status: system.StatusUnder(h.TeamchatRoot), Declared: seatadd.HostVarsTeams(h.HostVars), HostVars: h.HostVars}
 }
 
+// launchPolicy is every launch's seat policy (issue 158): the effective floors and roles from
+// teamchat-admin, and the models the host_vars declare.
+func launchPolicy(h *host.Host) func(context.Context, []teamchatlaunch.Chosen) (launchpolicy.Policy, error) {
+	src := seatpolicy.Source{
+		Admin: seatpolicy.Admin{Runner: h.Runner, Binary: paths.AdminBinaryPath},
+		Declaration: func() (teamdeclare.Declaration, error) {
+			d, err := v2decl.Load(h.HostVars)
+			if errors.Is(err, os.ErrNotExist) {
+				return teamdeclare.Declaration{}, nil // a machine with no host_vars declares no team
+			}
+			return d, err
+		},
+	}
+	return func(ctx context.Context, chosen []teamchatlaunch.Chosen) (launchpolicy.Policy, error) {
+		seats := make([]seatpolicy.Seat, 0, len(chosen))
+		for _, c := range chosen {
+			seats = append(seats, seatpolicy.Seat{Team: c.Team.String(), Handle: c.Name.String()})
+		}
+		return src.Resolve(ctx, seats)
+	}
+}
+
 // newLaunch is the launcher's verbs over h: membership-init for agent-bus, and for teamchat the
 // owner's seat store on the real machine (placeissued.OS's clock, credential and reach), ccy's
 // session registry as its session records and area B's disconnected verb run in process.
@@ -661,7 +685,7 @@ func newLaunch(h *host.Host, membershipInit *membership.Init, sys *system.Cmd) *
 			in.Getwd = func() (string, error) { return checkout, nil }
 			return in.Lines(ctx, teams)
 		},
-		Membership: membershipInit.Prepare, Status: system.StatusUnder(h.TeamchatRoot), Life: teamLife(h), Exec: h.Echo.Execer(h.Execer),
+		Membership: membershipInit.Prepare, Status: system.StatusUnder(h.TeamchatRoot), Life: teamLife(h), Policy: launchPolicy(h), Exec: h.Echo.Execer(h.Execer),
 		NowMS:  nowMS,
 		BootMS: func() (int64, error) { return boottime.ReadMS(boottime.Kernel) },
 		Parts:  storeParts(h),

@@ -59,10 +59,10 @@ RUN set -eu; \
     git -C /repo archive FETCH_HEAD -- go.mod go.sum cmd/ccy-start-claude internal/ccystart version | tar -x -C /src
 WORKDIR /src
 ENV GOTOOLCHAIN=local CGO_ENABLED=0
-ARG TEAMCHAT_VERSION="v0.1.8"
-ARG TEAMCHAT_SHA256_AMD64="957d850e6a13fb0c28c6abdbce770721c36fc80a04e8b1a369206f00f84b3687"
-ARG TEAMCHAT_SHA256_ARM64="cade24ee2d2d332607e47c86f7ec6f7907ee92e9f1051de6d15a467373c46e48"
-ARG TEAMCHAT_COMMIT="1bdee5236d68eb3cc0af2edfcdee1451ab7f2b91"
+ARG TEAMCHAT_VERSION="v0.1.9"
+ARG TEAMCHAT_SHA256_AMD64="3d20c1ab52b8820846cf047362c174fe4bd778d7578ba1bc99ff4e473e382f71"
+ARG TEAMCHAT_SHA256_ARM64="7b6abc8865efe6fe623d9639564784e742cac89d54262f1230c0978e61edb5bb"
+ARG TEAMCHAT_COMMIT="be2e580b6c11f40998ad0efe7cc35ce6945a1c8b"
 RUN set -eu; \
     pinned="$(awk '$1 == "toolchain" { print $2 }' go.mod)"; \
     have="$(go env GOVERSION)"; \

@@ -770,6 +770,30 @@ seats on its machine.
 
 ---
 
+## Seat Floors and Models
+
+A team can declare, in its host_vars `teamchat_teams` entry, a model floor per role
+(`policy.floors`) and, per seat, the model and effort the seat runs (`models`, a seat's handle to
+`{model, effort}`); teamchat's `docs/team-policy.md` has the declaration. ccy holds each launch to
+it:
+
+- The launcher reads the team's effective floors and each seat's role with
+  `teamchat-admin team policy --team <team>`, and the seat's declared model and effort from the
+  declaration. A launch of a `ccy` container seat or a host `cc` seat passes teamchat's
+  `run --role <role> --floor <model> --floor-effort <effort>`, and claude's own
+  `--model <model> --effort <effort>` when the seat declares them. A `--model` or `--effort` you
+  type yourself is kept, and teamchat refuses it before anything starts if it is below the floor.
+- For a container seat the host writes `launch-policy.json` beside `desired.json` in the session's
+  membership directory, and `ccy-start-claude` inside the container reads it; `desired.json` stays
+  teamchat's own format.
+- A team that declares no policy and no models launches exactly as before.
+- A session whose seats have different roles or floors is refused before any seat is taken, naming
+  each seat with its role and floor: start them in separate sessions.
+- A refusal by teamchat (exit 78, the cause on its stderr) is shown as it is, and the start is
+  never retried without the flags.
+- A declared team whose policy cannot be read (`teamchat-admin` missing or failing) refuses the
+  launch; a team this machine does not declare has no policy to read.
+
 ## The Security Model
 
 CCY disables Claude Code's permission prompts. That is a deliberate trade: instead of

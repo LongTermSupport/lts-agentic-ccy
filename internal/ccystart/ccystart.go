@@ -37,6 +37,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/launchpolicy"
 	"github.com/LongTermSupport/lts-agentic-go-kit/execx"
 	"github.com/LongTermSupport/lts-agentic-go-kit/fsx"
 	"github.com/LongTermSupport/lts-agentic-go-kit/term"
@@ -212,7 +213,13 @@ func (s *start) teamchat() error {
 		s.sayf("✗ CCY: could not link teamchat onto PATH: %v\n", err)
 		return errRefused
 	}
-	s.prefix = []string{s.Paths.TeamchatLink, "run", "--claude", "--kind", "ccy", "--desired", desired, "--"}
+	pol, err := launchpolicy.Read(desired)
+	if err != nil {
+		s.sayf("✗ CCY: %v\n  The launch wrote a policy this image cannot read; update ccy and rebuild the image, then launch again.\n", err)
+		return errRefused
+	}
+	s.prefix = slices.Concat([]string{s.Paths.TeamchatLink, "run", "--claude", "--kind", "ccy", "--desired", desired}, pol.RunFlags(), []string{"--"})
+	s.cmd.Args = pol.ClaudeFlags(s.cmd.Args)
 	s.cmd.Unset = append(s.cmd.Unset, envTeamchat)
 	s.onBus = true
 	return nil

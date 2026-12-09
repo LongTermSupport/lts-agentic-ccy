@@ -13,7 +13,7 @@
 # the rebuild banner prints it verbatim to the user. Release notes go in
 # docs/ccy-changelog.md; per-change detail is in git.
 #
-CCY_VERSION="0.1.4"  # The image kit has no group- or other-writable file, which teamchat refuses at seat start; see docs/ccy-changelog.md
+CCY_VERSION="0.1.5"  # A launch passes the team's seat floors and declared models to teamchat run and claude; see docs/ccy.md
 
 # Secrets are never exported for the whole script: every program it starts (getenforce, curl,
 # timedatectl, tmux, whose server would give them to every pane) would get them. A token the

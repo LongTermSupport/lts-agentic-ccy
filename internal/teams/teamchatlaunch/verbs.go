@@ -11,6 +11,7 @@ import (
 	"strings"
 
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/conversation"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/launchpolicy"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/teams/membership"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/teams/seatways"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/teams/system"
@@ -59,8 +60,10 @@ type Verbs struct {
 	Membership func(ctx context.Context, args []string) (string, term.ExitCode)
 	Status     func(paths.TeamID) (status.Record, bool, error)
 	// Life is every v2 launch's and join's judgement of a team's lifecycle (Launch.Life).
-	Life  func(paths.TeamID) error
-	NowMS func() int64
+	Life func(paths.TeamID) error
+	// Policy is every ccy and cc launch's seat policy (Launch.Policy); nil is no policy.
+	Policy func(ctx context.Context, chosen []Chosen) (launchpolicy.Policy, error)
+	NowMS  func() int64
 	// BootMS is when this boot began, Unix milliseconds (boottime.ReadMS): the ways on tell a
 	// session starting up from one held since before a reboot (seatchoice S11).
 	BootMS func() (int64, error)
@@ -288,7 +291,7 @@ func (v *Verbs) launchArgs(ctx context.Context, args []string) (term.ExitCode, e
 	if err != nil {
 		return 0, err
 	}
-	launch := &Launch{Store: store, Checkout: key, Kind: seatchoice.KindPodman, Taker: v.Taker(v.config(state, key)), Status: v.Status, Life: v.Life, NowMS: v.NowMS}
+	launch := &Launch{Store: store, Checkout: key, Kind: seatchoice.KindPodman, Taker: v.Taker(v.config(state, key)), Status: v.Status, Life: v.Life, NowMS: v.NowMS, Policy: v.Policy}
 	taken, err := launch.Take(ctx, name, list, mounts, relabel)
 	if err != nil {
 		return 0, v.withWays(err, checkout, list, seatchoice.KindPodman)

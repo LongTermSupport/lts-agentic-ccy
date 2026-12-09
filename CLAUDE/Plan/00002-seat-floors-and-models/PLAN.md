@@ -49,17 +49,17 @@ as before.
 
 ### Phase 2: read the policy on the host
 
-- [ ] ⬜ **Task 2.1**: A package that runs `teamchat-admin team policy` through the runner seam,
+- [x] ✅ **Task 2.1**: A package that runs `teamchat-admin team policy` through the runner seam,
   parses its lines, and answers the role, effective floor and declared model and effort of a seat.
   - Acceptance: table tests over the documented output, including a team with no policy.
 
 ### Phase 3: pass it on
 
-- [ ] ⬜ **Task 3.1**: The host writes `launch-policy.json`; `ccy-start-claude` reads it and adds
+- [x] ✅ **Task 3.1**: The host writes `launch-policy.json`; `ccy-start-claude` reads it and adds
   the three flags after `--kind` and `--model` and `--effort` to claude's arguments.
   - Acceptance: with no policy the argv equals today's, proven by the existing parity tests.
-- [ ] ⬜ **Task 3.2**: The host seats (`teamchatlaunch`) build the same flags.
-- [ ] ⬜ **Task 3.3**: A refused start is a start that did not happen: its exit and stderr reach
+- [x] ✅ **Task 3.2**: The host seats (`teamchatlaunch`) build the same flags.
+- [x] ✅ **Task 3.3**: A refused start is a start that did not happen: its exit and stderr reach
   the person, and nothing retries without the flags.
 
 ### Phase 4: ship

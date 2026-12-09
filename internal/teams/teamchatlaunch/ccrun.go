@@ -288,7 +288,7 @@ func (v *Verbs) ccRunTeamchat(ctx context.Context, l ccLaunch) (term.ExitCode, e
 		return 0, err
 	}
 	l.claude = claude
-	launch := &Launch{Store: store, Checkout: key, Kind: seatchoice.KindHost, Taker: v.Taker(v.config(state, key)), Status: v.Status, Life: v.Life, NowMS: v.NowMS}
+	launch := &Launch{Store: store, Checkout: key, Kind: seatchoice.KindHost, Taker: v.Taker(v.config(state, key)), Status: v.Status, Life: v.Life, NowMS: v.NowMS, Policy: v.Policy}
 	taken, err := launch.Take(ctx, name, l.seats, nil, false)
 	if err != nil {
 		return 0, err
@@ -307,10 +307,9 @@ func (v *Verbs) ccRunTeamchat(ctx context.Context, l ccLaunch) (term.ExitCode, e
 	if err := fsx.WriteAtomic(extra, "cc's deny rules", deny, 0o600); err != nil {
 		return 0, errors.Join(err, v.ccEnd(ctx, state, key, name, "1"))
 	}
-	run := append([]string{
-		"run", "--claude", "--kind", "host", "--state", store.Session(name), "--desired", store.Control(name),
-		"--extra-settings", extra, "--", v.CC.CCClaude, "--", "claude", "--append-system-prompt", TeamchatPrompt,
-	}, l.claude...)
+	run := slices.Concat([]string{"run", "--claude", "--kind", "host", "--state", store.Session(name), "--desired", store.Control(name)},
+		taken.Policy.RunFlags(), []string{"--extra-settings", extra, "--", v.CC.CCClaude, "--"},
+		taken.Policy.ClaudeFlags(slices.Concat([]string{"claude", "--append-system-prompt", TeamchatPrompt}, l.claude)))
 	exit, err := v.Foreground.Foreground(execx.Cmd{Name: teamchatProgram, Args: run, Env: append(env, daemonHost...)})
 	if err != nil {
 		return 0, errors.Join(err, v.ccEnd(ctx, state, key, name, "1"))

@@ -17,6 +17,7 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/launchpolicy"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/teams/membership"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/teams/seatmodel"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/teams/system"
@@ -244,13 +245,18 @@ type Launch struct {
 	// register R59): a removed team's seat is never chosen or taken. Nil refuses every seat.
 	Life  func(paths.TeamID) error
 	NowMS func() int64
+	// Policy is the launch's seat policy (issue 158), judged before any seat is taken; nil is a
+	// launch with none, and leaves launch-policy.json as it was.
+	Policy func(ctx context.Context, chosen []Chosen) (launchpolicy.Policy, error)
 }
 
-// Taken is a launch's take: podman run's arguments for it, and the model its seats start on
-// (register R39; no Model is the account's default).
+// Taken is a launch's take: podman run's arguments for it, the model its seats start on
+// (register R39; no Model is the account's default), and the seat policy its teamchat run is
+// held to (the zero value for none).
 type Taken struct {
-	Args  []string
-	Model seatmodel.Pick
+	Args   []string
+	Model  seatmodel.Pick
+	Policy launchpolicy.Policy
 }
 
 // Run is Take's run arguments.
@@ -283,6 +289,12 @@ func (l *Launch) Take(ctx context.Context, session paths.SessionName, list strin
 		seats = append(seats, seatmodel.Seat{Team: c.Team, Name: c.Name})
 	}
 	pick := models.For(seats)
+	var pol launchpolicy.Policy
+	if l.Policy != nil {
+		if pol, err = l.Policy(ctx, chosen); err != nil {
+			return Taken{}, err
+		}
+	}
 	for i := range takes {
 		takes[i].Session = session
 	}
@@ -295,11 +307,16 @@ func (l *Launch) Take(ctx context.Context, session paths.SessionName, list strin
 	if err = WriteDesired(l.Store, firstGeneration(session, chosen, l.NowMS())); err != nil {
 		return Taken{}, err
 	}
+	if l.Policy != nil {
+		if err = launchpolicy.Write(l.Store.Control(session), pol); err != nil {
+			return Taken{}, err
+		}
+	}
 	args := RunArgs(l.Store, session, relabel)
 	if pick.Model != "" {
 		args = append(args, "-e", seatmodel.EnvVar+"="+pick.Model)
 	}
-	return Taken{Args: args, Model: pick}, nil
+	return Taken{Args: args, Model: pick, Policy: pol}, nil
 }
 
 // checkKind refuses a Launch whose Kind is not a launcher's kind of seat, naming the kind given.
