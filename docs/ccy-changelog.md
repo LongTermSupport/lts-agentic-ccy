@@ -17,6 +17,18 @@ Two version numbers move independently — see
 
 ---
 
+## 0.1.15 — container 2.84.712
+
+- **Git in the container verifies the session's own signed commits** (issue 109). Commits were
+  SSH-signed, but `git log --show-signature` and `%G?` reported no signature, with
+  "gpg.ssh.allowedSignersFile needs to be configured". `ccy-start-claude` now writes
+  `~/.config/ccy/allowed_signers` from the key the launcher named in `user.signingkey` (the
+  public half the agent offers, or derived from a mounted key file) and sets
+  `gpg.ssh.allowedSignersFile` in `~/.gitconfig`; the step is safe to run again. A session with
+  no signing key is left alone, and a key whose public half the container cannot read says so on
+  stderr and starts. The image changes, so `REQUIRED_CONTAINER_VERSION` and the Dockerfile label
+  move to 2.84.712 together: rebuild the image with `ccy --rebuild`.
+
 ## 0.1.14 — container 2.84.711
 
 - **The image has a C compiler, so `go test -race` runs in a session** (issue 160). cgo needs

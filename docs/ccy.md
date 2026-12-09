@@ -862,7 +862,9 @@ The residual risks worth naming honestly:
   the same key must also sign a release tag, which the release command makes. Every launch prints the key it signs with
   (`✓ Commit signing: …`). A session with no SSH identity cannot sign, so with signing on
   it refuses to start. Whether signing is on is the project's own `commit.gpgsign` and
-  `tag.gpgsign` where its `.git/config` sets them, else your `~/.gitconfig`'s.
+  `tag.gpgsign` where its `.git/config` sets them, else your `~/.gitconfig`'s. The start also
+  writes `~/.config/ccy/allowed_signers` from that key and sets `gpg.ssh.allowedSignersFile`, so
+  `git log --show-signature` and `%G?` in the container report the session's own commits as good.
 - **With only a forwarded agent, the key follows the project's remotes.** The session
   signs with the key git on the host picks for the project, if the agent holds it. The
   project is writable from inside, so an agent that adds a `github.com-<alias>` remote gets

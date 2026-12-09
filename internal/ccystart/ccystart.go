@@ -135,6 +135,9 @@ func Start(ctx context.Context, sess Session) term.ExitCode {
 		err = s.codeMode()
 	}
 	if err == nil {
+		err = s.allowedSigners(ctx)
+	}
+	if err == nil {
 		err = s.wrap(ctx)
 	}
 	if err == nil {
