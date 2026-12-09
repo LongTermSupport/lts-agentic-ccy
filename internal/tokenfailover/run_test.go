@@ -1,6 +1,7 @@
 package tokenfailover
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
 	"slices"
@@ -15,10 +16,33 @@ import (
 
 func itoa(n int64) string { return strconv.FormatInt(n, 10) }
 
-const (
-	dirA = "/srv/work/proj-a"
-	dirB = "/srv/work/proj-b"
-)
+// The project directories are real, since the hooks daemon's evidence is read from them; TestMain
+// makes them under a temporary directory and newRig empties them for each test.
+var dirA, dirB string
+
+func TestMain(m *testing.M) {
+	os.Exit(runTests(m))
+}
+
+func runTests(m *testing.M) int {
+	root, err := os.MkdirTemp("", "tokenfailover-work")
+	if err != nil {
+		fmt.Fprintln(os.Stderr, err)
+
+		return 1
+	}
+
+	dirA, dirB = filepath.Join(root, "proj-a"), filepath.Join(root, "proj-b")
+	code := m.Run()
+
+	if err := os.RemoveAll(root); err != nil {
+		fmt.Fprintln(os.Stderr, err)
+
+		return 1
+	}
+
+	return code
+}
 
 // restoreOnto is what the restore service does after a move: the session is back, new born, on a token.
 func (r *rig) restoreOnto(token string) {

@@ -58,6 +58,12 @@ type rig struct {
 func newRig(t *testing.T) *rig {
 	t.Helper()
 
+	for _, dir := range []string{dirA, dirB} {
+		if err := os.RemoveAll(dir); err != nil {
+			t.Fatal(err)
+		}
+	}
+
 	home := t.TempDir()
 	r := &rig{
 		t: t, home: home, base: filepath.Join(home, ".local", "state", "ccy"), clock: now,
