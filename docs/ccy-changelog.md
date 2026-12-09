@@ -17,6 +17,70 @@ Two version numbers move independently — see
 
 ---
 
+## 3.125.3 — container 2.84.714
+
+- **teamchat v0.1.14** (Plan 00270). The image's member kit (`teamchat-release.pin`) and the
+  `lts-agentic-teamchat` module src-go builds on both move from the older release to v0.1.14.
+  The release's `sha256sums.txt` signature, its signed tag and its binaries' sums were checked;
+  the pin's source digest is the tagged commit's tree. src-go's `golang.org/x/sys` moves to
+  v0.50.0 with it, as the module requires.
+
+## 3.125.2 — container 2.84.713
+
+- **A Lightning team's diagnostics default on again** (#604). src-go moves to
+  `lts-agentic-teamchat` v0.1.11, whose declaration reader reads a Lightning team with no
+  `lightning_diagnostics` key as on; a test through the vendored reader holds that. The image's
+  member-kit pin (`teamchat-release.pin`) is unchanged.
+- **src-go no longer holds the teamchat tree** (Plan 00270 Task 3.1). `internal/teamchat` and
+  the `teamchat`, `teamchat-admin` and `teamchat-loadgen` commands are deleted; the ccy image
+  builds `teamchat` from the pinned teamchat release, and src-go builds on the teamchat module's
+  published packages. The install play's tests live in `internal/installplay`.
+
+## 3.125.1 — container 2.84.712
+
+- **src-go builds on lts-agentic-go-kit v0.4.0** (Plan 00270 Phase 5): the kit's `systemd.StateUp`
+  replaces `HomeserverUp`; every `gitx.New` is `hostgit.New`, which hands gitx the host's
+  trusted-remotes list and this repository as its own (the kit no longer carries either); the
+  sessions picker names the play that installs a missing fzf, which the kit's error no longer does.
+
+## 3.125.0 — container 2.84.711
+
+- **`ccy --network-policy-file` prints this checkout's network policy file** on the host
+  (Plan 00286 Task 2.5). It replaces `ccy-network-policy where`, the one thing a person ran
+  that command for. The command itself, which only the launcher runs, is installed as
+  `~/.local/bin/_ccy-network-policy` with its `launch` and `refresh` verbs, and the play
+  removes the old name in the same run. A session already running under the old name keeps
+  running, and `ccy-sessions` still finds it.
+- **Machine-only ccy commands take the `_ccy-` prefix** (Plan 00286). `ccy-token-usable`,
+  which only the launcher runs, is installed as `~/.local/bin/_ccy-token-usable`, and the play
+  removes the old name in the same run; the image's `ccy-start-claude`, which only
+  `entrypoint.sh` runs, is `/usr/local/bin/_ccy-start-claude`. Tab completion of `ccy-` now
+  offers only the commands a person types. The Go source directories keep their names.
+
+## 3.124.713 — container 2.84.710
+
+- **New and restarted teamchat seats start again.** The image's teamchat kit came out of
+  `git archive` group-writable (0664), and teamchat refuses a group-writable `settings.json` at
+  seat start (exit 78). The builder stage now sets the kit to 0644 files and 0755 directories,
+  and the build fails if anything under `/opt/claude-yolo/optional/` or
+  `/opt/claude-yolo/supervisor-plugins/` is group- or other-writable.
+
+## 3.124.712 — container 2.84.709
+
+- **src-go builds on the lts-agentic-teamchat module** (Plan 00270 Task 3.1): ccy-teams,
+  ccy-sessions, conversation, lightning and the other packages outside teamchat's own trees
+  import teamchat's published API from `github.com/LongTermSupport/lts-agentic-teamchat` at
+  `v0.1.4`, required and vendored, instead of from `src-go/internal/teamchat`.
+- **The image's teamchat member kit is the pinned teamchat release**, no longer built from this
+  repository: the builder stage downloads `teamchat` v0.1.4 for its architecture and refuses it
+  unless its sha256 is the one `teamchat-release.pin` names, takes the kit's plugin and settings
+  from the release's tagged commit only when that commit's tree is the pinned digest, and checks
+  the binary prints the pinned version and digest. The image's teamchat and coordinator skill
+  text is therefore v0.1.4's (newer wording, and `teamchat media` listed). The pin moves to
+  v0.1.4 for the host too. The
+  play copies the pin into the build context and drops the kit files and the
+  `image-source-digest` script it used to stage there.
+
 ## 3.124.711 — container 2.84.708
 
 - **ccy-teams reads the desktop session's environment with `printenv -0`** run in a user

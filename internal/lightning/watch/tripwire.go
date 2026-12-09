@@ -19,8 +19,8 @@ import (
 
 	"golang.org/x/sys/unix"
 
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/teamchat/tripwire"
 	"github.com/LongTermSupport/lts-agentic-go-kit/execx"
+	"github.com/LongTermSupport/lts-agentic-teamchat/tripwire"
 )
 
 const (
@@ -227,6 +227,7 @@ func (w *Watcher) tripwire(ctx context.Context, p process, in *instance, logPath
 	if err := w.keepLimits(ctx, unit, dir, tw); err != nil {
 		return err
 	}
+	in.armed = &armedScope{logPath: logPath, tw: tw}
 	r, over, err := w.tripped(dir, tw)
 	if err != nil || !over {
 		return err

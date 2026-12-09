@@ -9,6 +9,7 @@
 // `flatpak run --command=env` (RESEARCH-integration.md section 1). The launcher also sets
 // SSL_CERT_FILE to the runtime's public bundle and SSL_CERT_DIR to the folder of team CAs
 // tasks/lightning-team-ca.yml fills, for every team, http ones too: the two can only add trust.
+// It sets the team's notification group and settings preset as well (L8).
 //
 // Expectations (each has a test whose name starts with its number):
 //
@@ -42,9 +43,14 @@
 //	   source's own values win for its look keys (L18), and closeToTray is not one. It is written only when absent, mode 0600: Lightning
 //	   rewrites and owns it afterwards. Anything there that is not a regular file is refused.
 //	L8 The launcher ~/.local/share/applications/agent-bus-<team>-lightning.desktop is rewritten
-//	   when its content or mode (0644) differs; a non-regular file there is refused.
+//	   when its content or mode (0644) differs; a non-regular file there is refused. Its Exec
+//	   line also sets LIGHTNING_NOTIFICATION_DESKTOP_ENTRY to the launcher's own id and
+//	   LIGHTNING_NOTIFICATION_APP_NAME to the team, so each team's notifications group apart, and
+//	   LIGHTNING_SETTINGS_PRESET to lightning-team-preset.ini in the app's data, the defaults the
+//	   play places there (lightning-lts docs/team-preset.md; a build without them ignores them).
 //	L9 A launcher of that name for a valid team not declared for Lightning is removed only when
-//	   it is a regular file holding the Exec line this command writes for that team; anything
+//	   it is a regular file holding the Exec line this command writes for that team (or wrote
+//	   before L8's notification group and preset); anything
 //	   else, a link or a pipe included, is left alone and never opened.
 //	L10 No team's instance is ever removed (only this command's tripwire file in it, L20): a team declared for Element keeps its instance, and
 //	   one the list does not declare keeps it and is named on a "KEPT<TAB><path>" line each run.
@@ -67,8 +73,10 @@
 //	   this command never does.
 //	L17 watch is the diagnostics watchdog (internal/lightning/watch, Plan 00268 Task 1.7) over
 //	   the instances under this user's teams folder: it reads no stdin and writes nothing to
-//	   stdout, names the folder on stderr, looks once every watch.Interval until stopped (exit 0),
-//	   and ends with 1 on a look that fails, for systemd to restart it. It watches only this
+//	   stdout, names the folder on stderr, looks fully once every watch.Interval until stopped
+//	   (exit 0), guards the armed instances' memory at each watch.GuardInterval between two full
+//	   looks (watch W23, issue 541), and ends with 1 on a look that fails, for systemd to restart
+//	   it. It watches only this
 //	   user's processes, and reads only /proc and the diagnostic logs' modification times, but
 //	   for a team with a tripwire (L20), whose instance's scope it limits, captures and stops
 //	   (watch W14-W21) through /sys/fs/cgroup, systemctl --user and a pidfd. It acts only on the
@@ -139,6 +147,19 @@
 //	   and fails, keeping the record. A launched team that is back running with an agent's
 //	   variable (CLAUDE_CODE_*, BASH_FUNC_*) fails the run (1), naming the team and the
 //	   variable, never its value, and stays in the record.
+//	L29 skew --commit <repository commit> (v2 only, issue #542) reads every running team instance
+//	   (a Lightning that is not a team's is no team's) and prints "CURRENT<TAB><team>" for one whose
+//	   sandbox's .flatpak-info [Instance] app-commit is that commit, and "SKEW<TAB><team><TAB><why>"
+//	   for one that is not (the commit it runs, or why it could not be read), teams in name order.
+//	   It signals, records and launches nothing, and needs no desktop session. With every instance
+//	   current, or none running, it passes; with any skewed it fails (1) saying how many, and the
+//	   restart command that fixes it. Any other arguments are a usage error (64).
+//	L30 restart --record <file> --commit <repository commit> (v2 only, issue #542) is close and
+//	   reopen over the instances L29 finds skewed: it prints "CURRENT<TAB><team>" for each one
+//	   already on the commit and leaves it alone, then closes the others (L21-L23, the draft
+//	   warning included), and opens each team again on the commit (L24, L26, L28). With none
+//	   skewed it changes nothing, needs no desktop session and passes. --commit is required; the
+//	   record is a close's record, kept for the teams that did not come back.
 package lightning
 
 import (
@@ -188,6 +209,8 @@ const (
 	clientName = "Lightning" // the list's name for the client
 	teamsDir   = "teams"
 	caDir      = "teamchat-ca" // where tasks/lightning-team-ca.yml puts each https team's CA
+	// The file in the app's data tasks/lightning-team-preset.yml puts the preset in.
+	presetFile = "lightning-team-preset.ini"
 	runtimeCA  = "/etc/ssl/certs/ca-certificates.crt"
 	command    = "lightning-matrix"
 	appsDir    = ".local/share/applications"
@@ -263,7 +286,7 @@ type WatchEnv struct {
 	Proc fs.FS           // /proc
 	Run  execx.Runner    // the backtrace tools, systemctl and the tripwire's commands
 	Now  func() time.Time
-	Wait func() <-chan time.Time // one watch.Interval: IntervalWait on the real clock
+	Wait func() <-chan time.Time // one watch.GuardInterval: GuardWait on the real clock
 	// The tripwire's world (watch W14-W21): /sys/fs/cgroup, the signaller (watch.Pidfd) and one
 	// watch.PauseStep (watch.PauseWait on the real clock).
 	Cgroup fs.FS
@@ -271,9 +294,10 @@ type WatchEnv struct {
 	Pause  func() <-chan time.Time
 }
 
-// IntervalWait is WatchEnv.Wait on the real clock. The bound is the constant watch.Interval, so
-// no caller can shorten it into a race.
-func IntervalWait() <-chan time.Time { return time.After(watch.Interval) }
+// GuardWait is WatchEnv.Wait on the real clock. The bound is the constant watch.GuardInterval, so
+// no caller can shorten it into a race. The loop looks fully every watch.Interval of the clock's
+// time, and guards the armed instances at each wait between (watch W23).
+func GuardWait() <-chan time.Time { return time.After(watch.GuardInterval) }
 
 // refusal is a refused run (78), element.py's ElementError.
 type refusal struct{ msg string }
@@ -381,8 +405,14 @@ func (a App) watch(list matrixclients.List, home string) term.ExitCode {
 		Cgroup: env.Cgroup, AppID: client.AppID, Units: &systemd.Systemd{Runner: env.Run},
 		Signal: env.Signal, Pause: env.Pause,
 	}
+	var lastLook time.Time
 	for {
-		if err := w.Tick(env.Ctx, env.Now()); err != nil {
+		now := env.Now()
+		look := w.Guard
+		if lastLook.IsZero() || now.Sub(lastLook) >= watch.Interval {
+			look, lastLook = w.Tick, now
+		}
+		if err := look(env.Ctx, now); err != nil {
 			if env.Ctx.Err() != nil {
 				return term.ExitOK
 			}
@@ -588,13 +618,37 @@ func HoldsAccount(home, team, userID string) (bool, error) {
 // execLine is the launcher's Exec line for a team, every path absolute (flatpak expands none);
 // with diagnostics, the traces and the log file of L16.
 func (t tree) execLine(team string, diagnostics bool) string {
+	return t.execLineOf(team, diagnostics, true)
+}
+
+// isOurs is whether a launcher's text holds an Exec line this command writes, or wrote before
+// the notification group and the preset (L9), for team.
+func (t tree) isOurs(text, team string) bool {
+	for _, diagnostics := range []bool{false, true} {
+		for _, preset := range []bool{false, true} {
+			if strings.Contains(text, t.execLineOf(team, diagnostics, preset)) {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+// execLineOf is execLine, with the notification group and preset of L8 only when preset is set.
+func (t tree) execLineOf(team string, diagnostics, preset bool) string {
 	dir := t.team(team)
-	words := make([]string, 0, 4+len(instanceDirs)+2+len(diagnosticEnv)+3)
+	words := make([]string, 0, 4+len(instanceDirs)+5+len(diagnosticEnv)+3)
 	words = append(words, "Exec=flatpak", "run", "--command=env", t.appID)
 	for _, name := range instanceDirs {
 		words = append(words, "XDG_"+strings.ToUpper(name)+"_HOME="+filepath.Join(dir, name))
 	}
 	words = append(words, "SSL_CERT_FILE="+runtimeCA, "SSL_CERT_DIR="+filepath.Join(t.root, caDir))
+	if preset {
+		words = append(words,
+			"LIGHTNING_NOTIFICATION_DESKTOP_ENTRY="+strings.TrimSuffix(filepath.Base(t.launcher(team)), ".desktop"),
+			"LIGHTNING_NOTIFICATION_APP_NAME="+team,
+			"LIGHTNING_SETTINGS_PRESET="+filepath.Join(t.root, presetFile))
+	}
 	if diagnostics {
 		words = append(words, diagnosticEnv...)
 	}
@@ -753,9 +807,7 @@ func (t tree) prune(w *writer, mine []string) error {
 		if err != nil {
 			return fmt.Errorf("reading %s: %w", path, err)
 		}
-		ours := strings.Contains(string(data), t.execLine(m[1], false)) ||
-			strings.Contains(string(data), t.execLine(m[1], true))
-		if !ours {
+		if !t.isOurs(string(data), m[1]) {
 			continue
 		}
 		if err := os.Remove(path); err != nil {
