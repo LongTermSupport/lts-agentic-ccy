@@ -17,6 +17,24 @@ Two version numbers move independently — see
 
 ---
 
+## 0.1.26 — container 2.84.724
+
+- **`ccy-session-token-failover` moves a session off a token the provider rejects** (issue 164).
+  A token the usage report answers with HTTP 401 is judged `rejected`, a verdict of its own in the
+  `--usage-verdicts` lines (before this, every unavailable token read as `unread`). A running
+  session on it is moved like one at its limit, a stopped session's record is retargeted, and a
+  rejected token is never where a session is moved to, not even as the last resort an unread token
+  can be. Its detail says to replace the token. It never reads a token's value. Any other
+  unavailable token, a 403 or no answer, stays `unread`.
+- **The token-owner lookup tells a rate limit from a refusal** (review of 0.1.24). A 403 or 429 that
+  names a rate limit says it passes by itself and to wait and try again; a 403 otherwise still says
+  GitHub refused the lookup (an organisation's SSO, a scope the token lacks) and that retrying will
+  not help. An answer the launcher does not recognise no longer says "retrying may not help".
+- **The image says every cause the way the launcher does.** The entrypoint's copy of the sentences
+  carried only the 401 sentence right; a 403 there was still called an outage. All five causes are
+  now the launcher's own words, and a test compares the two for each. The image changes, so the
+  container is 2.84.724.
+
 ## 0.1.25 — container 2.84.723
 
 - go-kit moves from v0.4.0 to v0.4.1 (tests and tooling only, no exported API changed), so every

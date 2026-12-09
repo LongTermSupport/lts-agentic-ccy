@@ -1328,14 +1328,17 @@ token_lookup_cause() {
         *"Bad credentials"* | *"HTTP 401"*)
             printf '%s\n' "GitHub rejected this token (HTTP 401): it is expired, revoked or was never valid. Retrying will not help; replace the token."
             ;;
+        *"rate limit"* | *"Rate limit"* | *"HTTP 429"*)
+            printf '%s\n' "GitHub is rate limiting this lookup (HTTP 403 or 429): it passes by itself. Wait a few minutes and try again."
+            ;;
         *"HTTP 403"*)
             printf '%s\n' "GitHub refused the lookup (HTTP 403): an organisation's SSO enforcement or a scope the token lacks, as what it said above names. Retrying will not help."
             ;;
         "" | *"HTTP 5"* | *timeout* | *"timed out"* | *"no such host"* | *"connection"*)
-            printf '%s\n' "This is almost always GitHub being briefly unavailable, NOT a problem with your keys or your configuration. Check https://www.githubstatus.com/ and try again shortly."
+            printf '%s\n' "This is almost always GitHub being briefly unavailable, NOT a problem with your token or your configuration. Check https://www.githubstatus.com/ and try again shortly."
             ;;
         *)
-            printf '%s\n' "GitHub answered the lookup in a way this launcher does not recognise: what it said above is the cause. Retrying may not help."
+            printf '%s\n' "GitHub answered the lookup in a way this launcher does not recognise: what it said above is the cause."
             ;;
     esac
 }

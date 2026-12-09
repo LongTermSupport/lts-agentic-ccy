@@ -133,6 +133,10 @@ func (r *runner) nextToken(l listed, current string, allowLast bool) (string, in
 		}
 
 		verdict, known := r.report.Token(token)
+		if known && verdict.Verdict == VerdictRejected {
+			continue
+		}
+
 		if known && verdict.Verdict == VerdictOK && !r.busyElsewhere(token, l.name) {
 			return token, nextFound, nil
 		}
@@ -572,7 +576,7 @@ func (r *runner) retargetRecord(v *view, out outcome) outcome {
 		return failure("%v", err)
 	}
 
-	usedUp := (known && verdict.UsedUp) || held
+	usedUp := (known && verdict.Stuck()) || held
 	if !usedUp && (!known || verdict.Verdict != VerdictOver) {
 		return out
 	}

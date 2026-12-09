@@ -419,7 +419,7 @@ func (r *runner) limits(v *view) {
 	v.usage = "usage " + v.ev.Pct + "%"
 
 	if verdict, ok := r.report.Token(v.token); ok && r.report.Usable() {
-		if verdict.UsedUp {
+		if verdict.Stuck() {
 			v.hard = true
 			v.reset = max(v.reset, verdict.Reset)
 		}

@@ -20,7 +20,29 @@ const (
 	VerdictOK     = "ok"
 	VerdictOver   = "over"
 	VerdictUnread = "unread"
+	// VerdictRejected is a token the provider refused outright (HTTP 401): waiting never fixes it,
+	// so a session on it is moved and it is never chosen to move another onto.
+	VerdictRejected = "rejected"
 )
+
+// Stuck is whether a session on the token cannot go on: its window is used up, or the provider
+// rejects it. Both are hard, and only another token (or a replaced one) fixes them.
+func (v TokenVerdict) Stuck() bool { return v.UsedUp || v.Verdict == VerdictRejected }
+
+// httpUnauthorized is the status of a token the provider rejects.
+const httpUnauthorized = 401
+
+// rejectedByProvider is whether the report read this token's usage and was answered 401.
+func rejectedByProvider(entry map[string]any) bool {
+	n, ok := entry["http_status"].(json.Number)
+	if !ok {
+		return false
+	}
+
+	code, err := n.Int64()
+
+	return err == nil && code == httpUnauthorized
+}
 
 var tokenName = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9_.]*$`)
 
@@ -300,6 +322,10 @@ func judge(name string, entry map[string]any, ceiling float64, now int64) TokenV
 		if verdict.UsedUp {
 			row += " used up"
 		}
+	case status == "unavailable" && rejectedByProvider(entry):
+		verdict.Verdict = VerdictRejected
+		verdict.Detail = "the provider rejected this token (HTTP 401): it is expired, revoked or was never valid, replace it"
+		parenthesi = verdict.Detail
 	case status == "unavailable":
 		verdict.Verdict = VerdictUnread
 		verdict.Detail = "usage unavailable, " + asString(entry["reason"])

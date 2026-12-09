@@ -56,13 +56,40 @@ func TestAForbiddenAnswerIsNotSaidToBeAnOutage(t *testing.T) {
 	}
 }
 
-// The image's entrypoint cannot source the host library, so it holds its own copy of the sentence
-// for a rejected token; the two must not drift apart.
-func TestTheEntrypointSaysARejectedTokenTheSameWayTheLauncherDoes(t *testing.T) {
-	rejected := causeOf(t, "gh: Bad credentials (HTTP 401)")
+// GitHub answers a rate limit with a 403 or a 429. It passes by itself, so the person is told to
+// wait and try again, not that retrying will not help (review of 0.1.24).
+func TestARateLimitIsSaidToPassNotToBeARefusal(t *testing.T) {
+	for _, answer := range []string{
+		"gh: API rate limit exceeded for user ID 1 (HTTP 403)",
+		"You have exceeded a secondary rate limit (HTTP 403)",
+		"gh: HTTP 429",
+	} {
+		said := causeOf(t, answer)
+
+		if !strings.Contains(said, "rate limit") || !strings.Contains(said, "try again") ||
+			strings.Contains(said, "will not help") || strings.Contains(said, "briefly unavailable") {
+			t.Errorf("for %q the launcher says %q: a rate limit passes, wait and try again", answer, said)
+		}
+	}
+}
+
+// The image's entrypoint cannot source the host library, so it holds its own copy of each sentence;
+// for every kind of answer the two must say the same, or the launcher and the image disagree and
+// nothing notices.
+func TestTheEntrypointSaysEveryCauseTheSameWayTheLauncherDoes(t *testing.T) {
 	entrypoint := fileText(t, filepath.Join(launcherDir(t), "entrypoint.sh"))
 
-	if !strings.Contains(entrypoint, strings.TrimSpace(rejected)) {
-		t.Errorf("entrypoint.sh does not carry the launcher's sentence for a rejected token: %q", rejected)
+	for name, answer := range map[string]string{
+		"rejected":     "gh: Bad credentials (HTTP 401)",
+		"forbidden":    "gh: Resource protected by organization SAML enforcement (HTTP 403)",
+		"rate limit":   "gh: API rate limit exceeded for user ID 1 (HTTP 403)",
+		"outage":       "gh: HTTP 503 Service Unavailable",
+		"unrecognised": "gh: HTTP 404 Not Found",
+	} {
+		said := strings.TrimSpace(causeOf(t, answer))
+
+		if !strings.Contains(entrypoint, said) {
+			t.Errorf("entrypoint.sh does not carry the launcher's sentence for %s: %q", name, said)
+		}
 	}
 }
