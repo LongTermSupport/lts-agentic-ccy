@@ -1,0 +1,43 @@
+package sessprobe_test
+
+import (
+	"context"
+	"slices"
+	"testing"
+
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/sessprobe"
+	"github.com/LongTermSupport/lts-agentic-go-kit/execx"
+)
+
+// LabelValues is one value per running container carrying the filter label, an empty value kept
+// as a line of its own.
+func TestLabelValuesKeepsEachContainerIncludingAnEmptyLabel(t *testing.T) {
+	f := &execx.Fake{}
+	argv := []string{"podman", "ps", "--filter", "label=ccy-session=ccy-a", "--format", `c={{.Label "ccy-token"}}`}
+	f.On(argv, execx.Result{Stdout: []byte("c=alpha\nc=\n")})
+
+	got, err := sessprobe.LabelValues(context.Background(), f, "ccy-session=ccy-a", "ccy-token")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if !slices.Equal(got, []string{"alpha", ""}) {
+		t.Fatalf("got %q", got)
+	}
+}
+
+func TestLabelValuesNoneAndFailure(t *testing.T) {
+	f := &execx.Fake{}
+	f.On([]string{"podman"}, execx.Result{})
+
+	if got, err := sessprobe.LabelValues(context.Background(), f, "ccy-project=p", "ccy-token"); err != nil || len(got) != 0 {
+		t.Fatalf("none: %q %v", got, err)
+	}
+
+	f = &execx.Fake{}
+	f.On([]string{"podman"}, execx.Result{ExitCode: 125, Stderr: []byte("boom")})
+
+	if _, err := sessprobe.LabelValues(context.Background(), f, "ccy-project=p", "ccy-token"); err == nil {
+		t.Fatal("a failed podman read as no container")
+	}
+}
