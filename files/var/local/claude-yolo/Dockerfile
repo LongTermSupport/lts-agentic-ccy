@@ -107,7 +107,7 @@ ARG DOCKERFILE_HASH="unknown"
 # ⚠️  THIS VALUE MUST MATCH REQUIRED_CONTAINER_VERSION in claude-yolo script!
 #     If they don't match, users get infinite rebuild loops.
 #     Update BOTH files together: this label AND the script variable.
-LABEL claude-yolo-version="2.84.710"
+LABEL claude-yolo-version="2.84.711"
 LABEL description="Claude Code YOLO Mode - Isolated container for dangerously-skip-permissions"
 # NOTE: the claude-yolo-dockerfile-hash LABEL is set at the END of the final `full` stage
 # (PERF-02) so a Dockerfile edit — which changes DOCKERFILE_HASH — only invalidates that
@@ -275,6 +275,21 @@ RUN arch="$(dpkg --print-architecture)" \
     && ln -s /usr/local/go/bin/gofmt /usr/local/bin/gofmt \
     && test "$(go env GOVERSION)" = "go${GO_VERSION}"
 ENV GOTOOLCHAIN=local
+
+# cgo, and so `go test -race` (go-qa-ci's test stage), needs a C compiler and the libc headers
+# (issue 160). The same layer builds and runs one -race test, so an image whose -race cannot
+# build is never produced; the build cache of that run is thrown away with its directory.
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    gcc \
+    libc6-dev \
+    && apt-get clean \
+    && rm -rf /var/lib/apt/lists/* \
+    && work="$(mktemp -d)" \
+    && printf 'module racecheck\n\ngo 1.21\n' > "${work}/go.mod" \
+    && printf 'package racecheck\n' > "${work}/race.go" \
+    && printf 'package racecheck\n\nimport "testing"\n\nfunc TestRace(t *testing.T) {}\n' > "${work}/race_test.go" \
+    && (cd "${work}" && GOCACHE="${work}/cache" go test -race ./...) \
+    && rm -rf "${work}"
 
 # pipx (installed via apt above, python3-venv is its venv backend) is the sanctioned
 # route for a project to add Python CLI tools in its own .claude/ccy/Dockerfile.

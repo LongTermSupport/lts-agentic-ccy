@@ -17,6 +17,15 @@ Two version numbers move independently — see
 
 ---
 
+## 0.1.14 — container 2.84.711
+
+- **The image has a C compiler, so `go test -race` runs in a session** (issue 160). cgo needs
+  `gcc` and the libc headers; the image had neither, so go-qa-ci's test stage failed at once with
+  "-race requires cgo". The Dockerfile installs `gcc` and `libc6-dev` (both architectures), and
+  the same layer builds and runs one `-race` test, so an image that cannot run `-race` is never
+  produced. The image changes, so `REQUIRED_CONTAINER_VERSION` and the Dockerfile label move to
+  2.84.711 together: rebuild the image with `ccy --rebuild`.
+
 ## 0.1.13 — container 2.84.710
 
 - **A team seat in a project with no supervisor refuses to start** (issue 124). It used to start
