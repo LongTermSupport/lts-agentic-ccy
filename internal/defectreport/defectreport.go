@@ -124,8 +124,11 @@ func judge(field, text string) error {
 // fields are the free-text fields in the order they are judged and shown.
 func fields(r Report) []struct{ name, text string } {
 	return []struct{ name, text string }{
-		{"version", r.Version}, {"summary", r.Summary}, {"happened", r.Happened},
-		{"expected", r.Expected}, {"steps", r.Steps},
+		{"version", r.Version},
+		{"summary", r.Summary},
+		{"happened", r.Happened},
+		{"expected", r.Expected},
+		{"steps", r.Steps},
 	}
 }
 
