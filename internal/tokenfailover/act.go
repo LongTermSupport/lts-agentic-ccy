@@ -104,13 +104,7 @@ const (
 // nextToken is E14: the first listed token other than the current one that is usable, not busy
 // under another judged session, and reads ok; failing that, when allowed, the first not over.
 func (r *runner) nextToken(l listed, current string, allowLast bool) (string, int, error) {
-	var others []string
-
-	for _, token := range l.tokens {
-		if token != current {
-			others = append(others, token)
-		}
-	}
+	others := without(l.tokens, current)
 
 	if len(others) == 0 {
 		return "", nextNoOther, nil
@@ -151,6 +145,11 @@ func (r *runner) nextToken(l listed, current string, allowLast bool) (string, in
 	}
 
 	return "", nextNone, nil
+}
+
+// without is the tokens other than current, in order, leaving tokens as it was.
+func without(tokens []string, current string) []string {
+	return slices.DeleteFunc(slices.Clone(tokens), func(token string) bool { return token == current })
 }
 
 func (r *runner) busyElsewhere(token, session string) bool {
