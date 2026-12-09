@@ -59,7 +59,9 @@ no existing exit is renumbered. The container's exit status is ccy's exit status
 ### Phase 3: acceptance
 
 - [ ] 🔄 **Task 3.1**: the exact host command and pass criterion on issue 138 (owed: the live
-  run needs an engine and a CI runner).
+  run needs an engine and a CI runner). Blocked, and nothing in this repository clears it: the run
+  needs a host with a rootless engine and a CI runner, which a colleague holds, and its main run
+  needs the token supplied without this seat reading it. Every other task is done and released.
 
 ## Success Criteria
 
