@@ -77,7 +77,7 @@ func TestStoppedContainersAreTickedAndExitZero(t *testing.T) {
 		r.runner.On([]string{"podman", "stop"}, execx.Result{})
 	}, "a_yolo", "b_yolo")
 	said(t, r, term.ExitOK, "Stopping a_yolo... ✓", "Stopping b_yolo... ✓")
-	if n := len(r.runner.Calls()); n != 2 {
+	if n := len(beyondPosture(r.runner)); n != 2 {
 		t.Fatalf("ran %v, want only the two stops", r.runner.Calls())
 	}
 }

@@ -132,6 +132,8 @@ var colourAllowance = []struct{ scenario, reason string }{
 	{"list-tokens-one", "the Go front colours the expiry only on a terminal (ccylaunch D2)"},
 	{"list-tokens-states", "the Go front colours the expiry only on a terminal (ccylaunch D2)"},
 	{"export-token-missing", "the Go front colours the listing and the error's ERROR: only on a terminal (ccylaunch D2, D10)"},
+	{"engine-rootful-help", "the Go front colours the refusal's ERROR: only on a terminal (ccylaunch D2, D10)"},
+	{"engine-info-fails-help", "the Go front colours the refusal's ERROR: only on a terminal (ccylaunch D2, D10)"},
 }
 
 // sgr is a colour escape sequence.

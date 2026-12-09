@@ -41,7 +41,7 @@ func newUserWorld(t *testing.T) *userWorld {
 	t.Helper()
 	dir := t.TempDir()
 	home := filepath.Join(dir, "home", "user")
-	w := &userWorld{t: t, fake: &execx.Fake{}, dir: dir, home: home, store: filepath.Join(home, storeRel), euid: 1000}
+	w := &userWorld{t: t, fake: rootlessFake(), dir: dir, home: home, store: filepath.Join(home, storeRel), euid: 1000}
 	writeFile(t, filepath.Join(w.store, "overlay-layers", "layers.json"), `[{"id":"L1"},{"id":"L2"},{"id":"CL","parent":"L2"}]`)
 	writeFile(t, filepath.Join(w.store, "overlay-images", "images.json"),
 		`[{"id":"I1","names":["docker.io/library/x:1"],"layer":"L1"},{"id":"I2","layer":"L2"}]`)

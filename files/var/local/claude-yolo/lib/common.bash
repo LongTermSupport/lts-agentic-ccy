@@ -300,7 +300,9 @@ engine_assert_rootless() {
     # 2>&1 INTO A CAPTURE is collecting the error, not hiding it: a failed `info`
     # puts its message in $report, which fails to parse and becomes `unknown` —
     # which stops us. That is the intended path, not an oversight.
-    report=$(container_cmd info --format "$fmt" 2>&1) || rc=$?
+    # The question is asked from inside a call that may carry a token in its environment (the
+    # token check and token update do): the engine is not given it, only the container by name.
+    report=$(unset CLAUDE_CODE_OAUTH_TOKEN GH_TOKEN; container_cmd info --format "$fmt" 2>&1) || rc=$?
 
     verdict=$(engine_rootless_verdict "$CONTAINER_ENGINE" "$report")
 

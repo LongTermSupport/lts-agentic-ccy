@@ -49,6 +49,11 @@
 //   - E13. A container stop (Stop) and a network removal (RemoveNetwork) that fail are the
 //     engine's exit with its words; whether the object is still there is asked of the store
 //     (StoreHas), never read from those words.
+//   - E15. A call that runs or changes anything (every run, rm, stop, build, network and image
+//     change, unshare: any verb outside the inspection list) reaches the engine only after its
+//     own report has said rootless (issue 135). A rootful, unreadable or unknown report is a
+//     *NotRootlessError carrying the report, and nothing is run. The answer is kept once for
+//     every copy of the Engine; the posture question and the inspection verbs are not gated.
 //   - E14. Every container run here (ClaudeHelp, RunWithSecret, RunOnNetwork, ClaudeVersion)
 //     is started with the limit set the caller settled (ccylimits.Limits.Run: the agents
 //     slice, the pids limit and the memory caps), never the engine's defaults (the ccy
@@ -61,6 +66,7 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+	"sync"
 
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/ccylimits"
 	"github.com/LongTermSupport/lts-agentic-go-kit/execx"
@@ -84,6 +90,96 @@ var ErrNoRunner = errors.New("a container engine needs a runner")
 type Engine struct {
 	kind   Kind
 	runner execx.Runner
+	gate   *gate
+}
+
+// gate remembers that the engine reported itself rootless, for every copy of one Engine.
+type gate struct {
+	mu       sync.Mutex
+	verified bool
+}
+
+// NotRootlessError is a verb that runs or changes something, refused because the engine did not
+// report itself rootless: the report is what it said, rootful or unreadable.
+type NotRootlessError struct {
+	Kind   Kind
+	Report Report
+}
+
+// Error is the diagnosis the bash launcher prints for the same refusal (engine_assert_rootless),
+// word for word, so the two launchers refuse alike.
+func (e *NotRootlessError) Error() string {
+	output := strings.TrimRight(e.Report.Output, "\n")
+	if e.Report.Posture != PostureRootful {
+		if output == "" {
+			output = "(nothing)"
+		}
+
+		return fmt.Sprintf("ERROR: Could not determine whether %s is rootless — refusing to start\n\n"+
+			"An engine whose posture cannot be read is not an engine known to be\n"+
+			"safe. ccy fails here rather than assuming, because the assumption is\n"+
+			"exactly the one that would matter.\n\n"+
+			"Command: %s\nExit code: %d\nOutput: %s\n\n"+
+			"Usually this means the engine is not running, or is unreachable.",
+			e.Kind, e.Report.Command, e.Report.ExitCode, output)
+	}
+
+	fix := "To fix — run podman as your normal user, and check that\n" +
+		"CONTAINER_HOST / CONTAINER_CONNECTION are not pointing at the\n" +
+		"rootful system socket (/run/podman/podman.sock)."
+	if e.Kind == Docker {
+		fix = "To fix — use rootless Docker:\n" +
+			"  1. Install: dockerd-rootless-setuptool.sh install\n" +
+			"  2. Switch context: docker context use rootless\n" +
+			"  3. Check DOCKER_HOST is not pointing at the system socket\n" +
+			"Or switch engine: export CCY_CONTAINER_ENGINE=podman"
+	}
+
+	return fmt.Sprintf("ERROR: %s is running ROOTFUL — refusing to start\n\n"+
+		"ccy runs 'claude --dangerously-skip-permissions' and bind-mounts this\n"+
+		"project at /workspace. Under a rootful engine, container uid 0 is REAL\n"+
+		"host root, so that combination can write anywhere on the host.\n\n"+
+		"Engine reported: %s\n\n%s", e.Kind, output, fix)
+}
+
+// readOnly is whether a call cannot run or change anything: the posture question itself and the
+// inspection verbs. It is the exception: a verb it does not name is gated.
+func readOnly(args []string) bool {
+	if len(args) == 0 {
+		return false
+	}
+	switch args[0] {
+	case "info", "version", "ps", "images", "inspect", "stats":
+		return true
+	case "image", "container", "network", "volume":
+		return len(args) > 1 && (args[1] == "inspect" || args[1] == "ls")
+	}
+	return false
+}
+
+// requireRootless refuses a call that runs or changes something until the engine's own report
+// has said rootless (E15). The answer is kept for every copy of the Engine.
+func (e Engine) requireRootless(ctx context.Context, args []string) error {
+	if err := e.known(); err != nil {
+		return err
+	}
+	if readOnly(args) {
+		return nil
+	}
+	e.gate.mu.Lock()
+	defer e.gate.mu.Unlock()
+	if e.gate.verified {
+		return nil
+	}
+	report, err := e.Rootless(ctx)
+	if err != nil {
+		return err
+	}
+	if report.Posture != PostureRootless {
+		return &NotRootlessError{Kind: e.kind, Report: report}
+	}
+	e.gate.verified = true
+	return nil
 }
 
 // New is the engine of the given kind, run through r; any kind but Podman or Docker is
@@ -95,7 +191,7 @@ func New(kind Kind, r execx.Runner) (Engine, error) {
 	if r == nil {
 		return Engine{}, ErrNoRunner
 	}
-	return Engine{kind: kind, runner: r}, nil
+	return Engine{kind: kind, runner: r, gate: &gate{}}, nil
 }
 
 // Kind is the engine's program.
@@ -159,10 +255,11 @@ func (e Engine) Inspect(ctx context.Context, image string) error {
 // as one stream: on a failure the text is returned with the error, so the person sees why it
 // would not run (E10).
 func (e Engine) ClaudeHelp(ctx context.Context, image string, lim ccylimits.Limits) (string, error) {
-	if err := e.known(); err != nil {
+	argv := lim.Run("--entrypoint", "claude", image, "--help")
+	if err := e.requireRootless(ctx, argv); err != nil {
 		return "", err
 	}
-	out, err := execx.Combined(ctx, e.runner, e.cmd(lim.Run("--entrypoint", "claude", image, "--help")...))
+	out, err := execx.Combined(ctx, e.runner, e.cmd(argv...))
 	if err != nil {
 		return out, fmt.Errorf("claude --help in %s: %w", image, err)
 	}
@@ -179,10 +276,11 @@ const engineFailed = 125
 // ErrNoImage. Any other failure is returned as it is: the engine's own (exit 125, or no engine
 // started) or the container's.
 func (e Engine) RunWithSecret(ctx context.Context, image string, lim ccylimits.Limits, secret execx.Secret, entrypoint string, args ...string) (execx.Result, error) {
-	if err := e.known(); err != nil {
+	argv := append(lim.Run("--pull=never", "-e", secret.Name(), "--entrypoint", entrypoint, image), args...)
+	if err := e.requireRootless(ctx, argv); err != nil {
 		return execx.Result{}, err
 	}
-	c := e.cmd(append(lim.Run("--pull=never", "-e", secret.Name(), "--entrypoint", entrypoint, image), args...)...)
+	c := e.cmd(argv...)
 	c.Secrets = []execx.Secret{secret}
 	res, err := e.runner.Run(ctx, c)
 	if exit, ok := errors.AsType[*execx.ExitError](err); ok && exit != nil && exit.Code == engineFailed && missingImage(res.Stderr) {
@@ -201,10 +299,11 @@ func (e Engine) RunOnNetwork(ctx context.Context, network, image string, lim ccy
 // ClaudeVersion is `claude --version` run in the image under the limit set given, stdout and
 // stderr as one stream; on a failure the error carries that text (E12, E14).
 func (e Engine) ClaudeVersion(ctx context.Context, image string, lim ccylimits.Limits) (string, error) {
-	if err := e.known(); err != nil {
+	argv := lim.Run("--entrypoint", "claude", image, "--version")
+	if err := e.requireRootless(ctx, argv); err != nil {
 		return "", err
 	}
-	out, err := execx.Combined(ctx, e.runner, e.cmd(lim.Run("--entrypoint", "claude", image, "--version")...))
+	out, err := execx.Combined(ctx, e.runner, e.cmd(argv...))
 	if err != nil {
 		return out, fmt.Errorf("claude --version in %s: %w", image, err)
 	}
@@ -354,7 +453,7 @@ func (e Engine) known() error {
 
 // run is one run of the engine's program, with its output captured.
 func (e Engine) run(ctx context.Context, args ...string) (execx.Result, error) {
-	if err := e.known(); err != nil {
+	if err := e.requireRootless(ctx, args); err != nil {
 		return execx.Result{}, err
 	}
 	return e.runner.Run(ctx, e.cmd(args...))
@@ -372,7 +471,11 @@ func (e Engine) info(ctx context.Context, format string) (string, int, error) {
 	if err := e.known(); err != nil {
 		return "", 0, err
 	}
-	out, code, err := merged(ctx, e.runner, e.cmd("info", "--format", format))
+	ask := e.cmd("info", "--format", format)
+	// The question may come from a process that holds a token for a container it is about to
+	// run: the engine is asked without it.
+	ask.Unset = []string{"CLAUDE_CODE_OAUTH_TOKEN", "GH_TOKEN"}
+	out, code, err := merged(ctx, e.runner, ask)
 	if err != nil {
 		return "", 0, fmt.Errorf("ask %s for its info: %w", e.kind, err)
 	}

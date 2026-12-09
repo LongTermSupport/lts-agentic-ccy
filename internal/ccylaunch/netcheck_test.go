@@ -41,7 +41,7 @@ func TestANetworkThatReachesTheInternetIsExitZeroAndSilent(t *testing.T) {
 		t.Fatalf("stderr %q", r.stderr)
 	}
 	want := withLimits(defaultLimits, "--network", "appnet", "alpine", "wget", "-q", "-O-", "--timeout=10", "http://google.com")
-	if c := r.runner.Calls()[0]; !slices.Equal(c.Args, want) {
+	if c := beyondPosture(r.runner)[0]; !slices.Equal(c.Args, want) {
 		t.Fatalf("ran %q, want %q", c.Args, want)
 	}
 }
@@ -121,7 +121,7 @@ func TestBothVersionsKnownArePrintedInstalledThenLatest(t *testing.T) {
 	if code := r.start(t); code != term.ExitOK || r.stdout.String() != "2.0.0 2.1.3\n" || r.stderr.Len() != 0 {
 		t.Fatalf("exit %d, stdout %q, stderr %q", code, r.stdout, r.stderr)
 	}
-	calls := r.runner.Calls()
+	calls := beyondPosture(r.runner)
 	if want := withLimits(defaultLimits, "--entrypoint", "claude", "claude-yolo:latest", "--version"); !slices.Equal(calls[0].Args, want) {
 		t.Fatalf("ran %q, want %q", calls[0].Args, want)
 	}

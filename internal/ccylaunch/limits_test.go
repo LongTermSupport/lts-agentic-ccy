@@ -62,7 +62,7 @@ func TestTheWarnedLimits(t *testing.T) {
 		if code := r.start(t); code != term.ExitOK {
 			t.Fatalf("the token check with %s: exit %d, stderr %q", kv, code, r.stderr)
 		}
-		if args := r.runner.Calls()[0].Args; len(args) < len(want) || !slices.Equal(args[:len(want)], want) {
+		if args := beyondPosture(r.runner)[0].Args; len(args) < len(want) || !slices.Equal(args[:len(want)], want) {
 			t.Fatalf("the token check with %s ran %q, want the limit set %q", kv, args, want)
 		}
 	}
@@ -93,7 +93,7 @@ func TestTheLimits(t *testing.T) {
 			t.Fatalf("--help with %s: exit %d, stderr %q", kv, code, r.stderr)
 		}
 		run := withLimits(want, "--entrypoint", "claude", "claude-yolo:latest", "--help")
-		if got := r.runner.Calls()[1].Args; !slices.Equal(got, run) {
+		if got := beyondPosture(r.runner)[1].Args; !slices.Equal(got, run) {
 			t.Fatalf("--help with %s ran %q, want %q", kv, got, run)
 		}
 	}
@@ -152,7 +152,7 @@ func TestTheLauncherChecksRunUnderTheLimits(t *testing.T) {
 			if code := r.start(t); code != term.ExitOK {
 				t.Fatalf("%s with %s: exit %d, stderr %q", flag, kv, code, r.stderr)
 			}
-			args := r.runner.Calls()[0].Args
+			args := beyondPosture(r.runner)[0].Args
 			if len(args) < len(want) || !slices.Equal(args[:len(want)], want) {
 				t.Fatalf("%s with %s ran %q, want the limit set %q", flag, kv, args, want)
 			}

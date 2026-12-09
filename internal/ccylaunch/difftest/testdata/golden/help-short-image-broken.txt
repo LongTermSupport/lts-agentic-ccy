@@ -232,5 +232,6 @@ Note: the image exists, but 'claude --help' would not run inside it.
 === stderr
 === calls
 podman image inspect claude-yolo:latest
+podman info --format '{{.Host.Security.Rootless}}'
 podman run --rm --cgroup-parent agents.slice --pids-limit 16384 --memory 8192m --memory-reservation 6144m --entrypoint claude claude-yolo:latest --help
 === files
