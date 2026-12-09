@@ -11,17 +11,17 @@ folder (e.g. `00001-feature-name/`) with a `PLAN.md` file.
 ## Active Plans
 
 - [00001: ccy extraction](00001-ccy-extraction/PLAN.md) - In Progress: scaffolding done, waits on fedora-desktop Plan 00270 Phase 1 and the kit and teamchat releases
-- [00006: Code Mode on every restore](00006-code-mode-restore/PLAN.md) - In Progress: `--code-mode` is replayed by a restore and handed to the container (issue 152)
 
 ## Completed Plans
 
 - [00002: seat floors and models](Completed/00002-seat-floors-and-models/PLAN.md) - Complete: the launcher's half of teamchat's team policy, delivered in v0.1.5 (fba2575)
 - [00003: session token failover](Completed/00003-session-token-failover/PLAN.md) - Complete: the Go port of the session token failover tool, delivered in v0.1.7 (f310211)
 - [00005: gosec file modes](Completed/00005-gosec-file-modes/PLAN.md) - Complete: G302 and G306 leave the gosec exclusions through `rootfs.Chmod`, the end of issue 151, delivered in d16b4db
+- [00006: Code Mode on every restore](Completed/00006-code-mode-restore/PLAN.md) - Complete: `--code-mode` is replayed by a restore and handed to the container, delivered in v0.1.8 (5dc010e)
 - [00004: port Plan 286's ccy changes](Completed/00004-port-plan-286-ccy-changes/PLAN.md) - Complete: machine-only commands take a `_ccy-` prefix and `ccy --network-policy-file`, delivered in v0.1.6 (a74a9b7)
 
 ## Statistics
 
 - **Total**: 6
-- **Active**: 2
-- **Completed**: 4
+- **Active**: 1
+- **Completed**: 5

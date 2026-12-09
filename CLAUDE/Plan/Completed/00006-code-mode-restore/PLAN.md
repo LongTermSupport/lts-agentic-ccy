@@ -1,6 +1,6 @@
 # Plan 00006: Code Mode on every restore
 
-**Status**: In Progress
+**Status**: Complete
 **Created**: 2026-12-09
 **Owner**: dev
 **Priority**: High
@@ -50,14 +50,15 @@ launcher never handed it to the container anyway.
 
 ### Phase 2: ship
 
-- [ ] ⬜ **Task 2.1**: Gate, CI green, main fast-forward, signed tag, release verified.
+- [x] ✅ **Task 2.1**: Gate, CI green, main fast-forward, signed tag, release verified.
 
 ## Success Criteria
 
-- [ ] A Code Mode session's record replays `--code-mode`, and the container gets the variable.
-- [ ] No launch without Code Mode changes its container command.
-- [ ] The acceptance run on a real Code Mode seat is still owed and named as such.
+- [x] A Code Mode session's record replays `--code-mode`, and the container gets the variable.
+- [x] No launch without Code Mode changes its container command.
+- [x] The acceptance run on a real Code Mode seat is still owed and named as such (issue 152
+  stays open for it).
 
 ## Delivery & Milestones
 
-- Not delivered yet.
+- Delivered in v0.1.8 (5dc010e), whose checksums and signature verify.
