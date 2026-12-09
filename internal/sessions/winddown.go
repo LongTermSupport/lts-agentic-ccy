@@ -111,13 +111,7 @@ func (a *App) windDownSessions(ctx context.Context, args []string) term.ExitCode
 	}
 	lines := make(map[string]string, len(live))
 	var names, listed []string
-	own := ""
-	if given.team != "" {
-		var ownErr error
-		if own, ownErr = a.ownSession(ctx); ownErr != nil {
-			a.sayf("Warning: could not tell which session runs this command (%s); every session of the team is wound down.\n", ownErr)
-		}
-	}
+	own := a.ownToLeaveOut(ctx, given.team)
 	for _, s := range live {
 		rec, getErr := store.Get(s.Name)
 		switch {
@@ -161,6 +155,31 @@ func (a *App) windDownSessions(ctx context.Context, args []string) term.ExitCode
 	return a.reportWindDown(listed, lines)
 }
 
+// ownToLeaveOut is the session a team's wind-down leaves out because it runs the command: "" for
+// no team, or when tmux does not name it, which it says, leaving every session of the team in.
+func (a *App) ownToLeaveOut(ctx context.Context, team string) string {
+	if team == "" {
+		return ""
+	}
+	own, err := a.ownSession(ctx)
+	if err != nil {
+		a.sayf("Warning: could not tell which session runs this command (%s); every session of the team is wound down.\n", err)
+	}
+	return own
+}
+
+// inTurn is whether a screen shows a turn running. Every state is named, so a state added later
+// is a decision here and not a silent "no".
+func inTurn(state screen.State) bool {
+	switch state {
+	case screen.Busy:
+		return true
+	case screen.Ready, screen.Typed, screen.NotDrawn:
+		return false
+	}
+	return false
+}
+
 // skippedBusy is why --idle-only leaves a session in a turn out.
 const skippedBusy = "busy: its turn is running, and --idle-only leaves it out"
 
@@ -175,7 +194,7 @@ func (a *App) lookBefore(ctx context.Context, given windDownArgs, names []string
 			lines[g.Name] = "FAILED could not look at its screen: " + g.Err.Error()
 		case given.dryRun:
 			lines[g.Name] = dryRunLine(g.State, given.idleOnly)
-		case given.idleOnly && g.State == screen.Busy:
+		case given.idleOnly && inTurn(g.State):
 			lines[g.Name] = "SKIPPED " + skippedBusy
 		default:
 			remaining = append(remaining, g.Name)
