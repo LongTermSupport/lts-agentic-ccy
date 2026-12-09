@@ -17,6 +17,18 @@ Two version numbers move independently — see
 
 ---
 
+## 0.1.11 — container 2.84.709
+
+- **A non-interactive path a CI job can call** (issue 138), in the Go front:
+  `CCY_NON_INTERACTIVE=1` runs `claude-yolo` with `--prompt` and `--container-name`, asks
+  nothing, and exits 64 or 78 naming a wrong or missing input; the container's exit status is
+  ccy's. A job class declares the tools the agent may use, four startup assertions check the
+  observed set against it, and a project's compose services and network are started before the
+  job and torn down after it. The bash launcher and the image do not change, and a launch
+  without `CCY_NON_INTERACTIVE` is the same as before. See `docs/ci-runner.md`: the tool surface
+  is not a security boundary, only the token's scope stops a push. The live run from a CI job is
+  still owed.
+
 ## 0.1.10 — container 2.84.709
 
 - **The `ccy-sessions` picker names a seat by its teams and project** (issue 147). A card's title
