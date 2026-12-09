@@ -11,6 +11,7 @@ folder (e.g. `00001-feature-name/`) with a `PLAN.md` file.
 ## Active Plans
 
 - [00001: ccy extraction](00001-ccy-extraction/PLAN.md) - In Progress: scaffolding done, waits on fedora-desktop Plan 00270 Phase 1 and the kit and teamchat releases
+- [00003: session token failover](00003-session-token-failover/PLAN.md) - In Progress: the Go port of the session token failover tool (issue 149)
 
 ## Completed Plans
 
@@ -18,6 +19,6 @@ folder (e.g. `00001-feature-name/`) with a `PLAN.md` file.
 
 ## Statistics
 
-- **Total**: 2
-- **Active**: 1
+- **Total**: 3
+- **Active**: 2
 - **Completed**: 1
