@@ -17,6 +17,22 @@ Two version numbers move independently — see
 
 ---
 
+## 0.1.12 — container 2.84.709
+
+- **A CI job is the interactive launch's own container run** (issue 138, the owner's direction).
+  It runs only in a rootless engine, in the checkout's project image when the checkout has a
+  `.claude/ccy/Dockerfile` (`CCY_CI_IMAGE` still names another), with the image's own entrypoint,
+  the same `/workspace` mount, limits and `ccy-project` label, and the same skip-permissions
+  environment. What it leaves out is named, with its reason, in `docs/ci-runner.md`, and a test
+  reads the launcher's run so a flag added there has to be in the job or in that list.
+- **Breaking: ccy mounts no Go cache any more.** The `~/.cache/ccy/<project>/go` bind at
+  `/var/cache/ccy-go`, its four `GOCACHE`-style variables, the 8 GiB bound and
+  `ccy-teams internal go-cache` are gone. A Go project that wants its caches kept out of the
+  container's writable layer (where `--rm` deletes them file by file at exit) sets them in its
+  `.claude/ccy/ccy.env`, inside the checkout: the recipe is in `docs/ccy.md`. Until it does, its
+  Go caches are in the writable layer again and a long Go session's exit is slow again. A fresh
+  clone or worktree starts with a cold cache, and nothing bounds the size.
+
 ## 0.1.11 — container 2.84.709
 
 - **A non-interactive path a CI job can call** (issue 138), in the Go front:
