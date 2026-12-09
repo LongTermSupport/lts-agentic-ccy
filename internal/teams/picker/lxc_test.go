@@ -10,6 +10,7 @@ import (
 
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/declare"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/teams/board"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/teams/flow"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/teams/lxcsession"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/teams/teamtest"
 	"github.com/LongTermSupport/lts-agentic-go-kit/execx"
@@ -46,18 +47,27 @@ func TestEveryRowsMenuOffersAddingAnLxcContainer(t *testing.T) {
 	}
 }
 
-func TestChoosingTheLxcActionRunsLxcAddForTheRowsTeam(t *testing.T) {
-	h := newRig(t)
-	h.p.Lxc.Lister = noLxc{}
-	h.p.Lxc.SudoReady = func(context.Context, string) bool { return true }
-	r := h.run1(t)
-	if _, err := r.do(context.Background(), actLxc, h.row(t, r.snap, board.NoDescription)); err != nil {
-		t.Fatal(err)
-	}
-	said := h.ErrOut.String()
-	for _, want := range []string{"LXC is not installed on this host", "(ccy-teams lxc-add alpha failed, exit 1: see above.)"} {
-		if !strings.Contains(said, want) {
-			t.Fatalf("stderr lacks %q:\n%s", want, said)
+// Plan 00282, the v1 deactivation: on an agent-bus (v1) team's row, every action that would start
+// a session, add an agent, apply or change the team is refused by name, and runs nothing; the
+// v1 flow (lxc-add's, here) is never reached.
+func TestAV1RowsStartJoinAndApplyActionsAreRefused(t *testing.T) {
+	for _, id := range []string{actLxc, actNew, actUpdate, actRestart, actStartLxc} {
+		h := newRig(t)
+		h.p.Lxc.Lister = noLxc{}
+		h.p.Lxc.SudoReady = func(context.Context, string) bool { return true }
+		r := h.run1(t)
+		res, err := r.do(context.Background(), id, h.row(t, r.snap, board.NoDescription))
+		if err != nil || res != flow.Refused {
+			t.Fatalf("%s: %v, %v", id, res, err)
+		}
+		said := h.ErrOut.String()
+		for _, want := range []string{"agent-bus (v1) teams are deactivated", "which ccy-teams create makes"} {
+			if !strings.Contains(said, want) {
+				t.Errorf("%s: stderr lacks %q:\n%s", id, want, said)
+			}
+		}
+		if strings.Contains(said, "LXC is not installed") || len(h.Execs) != 0 {
+			t.Errorf("%s: a v1 flow ran: %+v\n%s", id, h.Execs, said)
 		}
 	}
 }
@@ -119,7 +129,8 @@ func TestOnlyAServiceLxcMemberOfThisHostOffersStartingItsSession(t *testing.T) {
 	}
 }
 
-// Choosing it starts the member's unit inside its container, read from the play's record.
+// The v1 start (dormant: a v1 row's menu line is refused) starts the member's unit inside its
+// container, read from the play's record.
 func TestChoosingStartItsSessionStartsTheUnitInItsContainer(t *testing.T) {
 	h := newRig(t)
 	teamtest.MustWrite(t, filepath.Join(h.Host.AppliedDir, "lxc", "alpha.json"),
@@ -133,7 +144,7 @@ func TestChoosingStartItsSessionStartsTheUnitInItsContainer(t *testing.T) {
 	h.Host.LookPath = func(name string) (string, error) { return "/usr/bin/" + name, nil }
 	h.p.LxcSession = lxcsession.New(h.Host, h.p.Kit)
 	r := h.run1(t)
-	if _, err := r.do(context.Background(), actStartLxc, h.row(t, r.snap, "proj.box+role.lxc")); err != nil {
+	if _, err := r.p.LxcSession.Start(context.Background(), h.row(t, r.snap, "proj.box+role.lxc")); err != nil {
 		t.Fatal(err)
 	}
 	if !h.Fake.Called("sudo -n lxc-attach -P /var/lib/lxc -n box --clear-env -- env -i") ||
@@ -181,5 +192,70 @@ func TestAV2TeamsStartLinesAreAskedOnceARefresh(t *testing.T) {
 	}
 	if a, ls, path := count("sudo -n lxc-attach"), count("sudo -n lxc-ls"), count("sudo -n lxc-config"); a != 1 || ls != 4 || path != 1 {
 		t.Fatalf("lxc-attach %d, lxc-ls %d, lxc-config %d times; want 1, 4, 1 (two lxc-ls for the board's live container read, two for the start lines): %v", a, ls, path, h.Fake.Calls())
+	}
+}
+
+// Plan 00282, the v1 deactivation, as a class: no action a v1 row offers may start the agent-bus
+// play, whatever the action. Each action the row's menu lists is run on its own machine; any
+// that starts the play is a v1 path missing from v1Refused.
+// safeOnAV1Row are the actions a v1 row may still offer because none of them can reach the
+// agent-bus play (they read, attach, park, restore or take down). Every other action is refused.
+var safeOnAV1Row = map[string]bool{
+	actHelp: true, actAttach: true, actRestore: true, actRemove: true, actPark: true,
+	actElement: true, actPassword: true, actCoordinator: true, actDemote: true,
+	actShutdown: true, actWindDown: true, actDevices: true, actSessions: true,
+	actAskDescription: true, actAskLimit: true, actElementAll: true,
+	actAddRunning: true, actAddThis: true, actAddToSeat: true,
+}
+
+// agentBusPlays counts the commands run that name any agent-bus play (play-agent-bus.yml or
+// play-agent-bus-element.yml), whatever program started them.
+func agentBusPlays(h rig) int {
+	n := 0
+	for _, c := range h.Fake.Calls() {
+		if strings.Contains(strings.Join(append([]string{c.Name}, c.Args...), " "), "play-agent-bus") {
+			n++
+		}
+	}
+	return n
+}
+
+// TestEveryActionOfAV1RowIsRefusedOrNamedSafeAndStartsNoPlayWhenCancelled walks each action with
+// every question it asks answered by leaving: a refused action must return to the list at once,
+// an action left out of both maps fails, and no agent-bus play may start. It does not claim what a
+// "yes" would do: take-down (actRemove) is deliberately kept and runs the play after one.
+func TestEveryActionOfAV1RowIsRefusedOrNamedSafeAndStartsNoPlayWhenCancelled(t *testing.T) {
+	probe := newRig(t)
+	pr := probe.run1(t)
+	var ids []string
+	for _, row := range pr.snap.Rows {
+		if row.V2 {
+			continue
+		}
+		for _, a := range pr.actionsFor(row) {
+			ids = append(ids, row.Member+"\x00"+a.id)
+		}
+	}
+	if len(ids) == 0 {
+		t.Fatal("no v1 row offers any action")
+	}
+	for _, key := range ids {
+		member, id, _ := strings.Cut(key, "\x00")
+		h := newRig(t)
+		h.p.Lxc.Lister = noLxc{}
+		h.p.Lxc.SudoReady = func(context.Context, string) bool { return true }
+		// Anything an action asks is answered by leaving, so only what it runs is judged.
+		h.Script.Gum = slices.Repeat([]string{"CANCEL"}, 20)
+		h.Script.Fzf = slices.Repeat([]string{"|ABORT"}, 20)
+		r := h.run1(t)
+		if _, err := r.do(context.Background(), id, h.row(t, r.snap, member)); err != nil && !errors.As(err, new(*flow.LeaveError)) {
+			t.Errorf("%s on %q failed instead of being refused or cancelled: %v", id, member, err)
+		}
+		if h.plays() != 0 || agentBusPlays(h) != 0 {
+			t.Errorf("%s on the v1 row %q started the agent-bus play", id, member)
+		}
+		if _, refused := v1Refused[id]; !refused && !safeOnAV1Row[id] {
+			t.Errorf("%s on the v1 row %q is neither refused (v1Refused) nor named safe (safeOnAV1Row): classify it", id, member)
+		}
 	}
 }

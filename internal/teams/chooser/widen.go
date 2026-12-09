@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/declare"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/teams/deactivated"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/teams/flow"
 	"github.com/LongTermSupport/lts-agentic-ccy/playlock"
 	"github.com/LongTermSupport/lts-agentic-go-kit/term"
@@ -31,6 +32,10 @@ func scopeOptions(repo, team string) scopeChoice {
 func (c *Chooser) settle(ctx context.Context, repo string, taken []entry) ([]entry, term.ExitCode, bool) {
 	if !hasWidening(taken) {
 		return taken, term.ExitOK, false
+	}
+	if c.V1Deactivated {
+		c.say("ccy-teams: " + deactivated.Refusal("adding "+repo+" to an agent-bus team's scope would run play-agent-bus.yml").Error() + ".")
+		return nil, exitConfig, false
 	}
 	haveGum, err := c.hasTool("gum")
 	if err != nil {

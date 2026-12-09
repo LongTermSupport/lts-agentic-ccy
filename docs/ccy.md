@@ -1649,10 +1649,12 @@ ccy --teams dev-team,other-team              # several teams; quote a list writt
 
 Bare `--teams` takes the one team this checkout has seats in, when there is exactly one;
 otherwise it opens the shared chooser (`ccy-teams choose-teams`), which `cc --teams` uses
-too, on agent-bus and on teamchat teams alike ([A cc session](agent-bus.md#a-cc-session)). It lists every team on the machine with a description of what it is for, covering teams
-first, and a row to create a team; Tab marks several, and each marked team gets its own seat
+too, and never offers an agent-bus (v1) team (v1 is deactivated; with no teamchat team it says so and exits 78) ([A cc session](agent-bus.md#a-cc-session)). It lists every teamchat team on the machine with a description of what it is for, covering teams
+first, and a row to create a team (the teamchat wizard of `ccy-teams create`: it declares the
+team and names the next step, and the list comes back, as a new team runs only once its play
+has applied it); Tab marks several, and each marked team gets its own seat
 question, so one session can be on several teams. Choosing a team that does not cover this
-checkout widens its scope to the repository only when you answer yes. The launch ends with a
+checkout is refused (the widening would run the v1 play: v1 deactivated, exit 78). The launch ends with a
 block naming each team with its seat, role and description, and the status line shows
 `👥 A,B` in any checkout: the member kit makes `pingbus-status-line` (Go, no Python per refresh) the session's status
 line, which prints the checkout's own status line first (see
@@ -1660,9 +1662,10 @@ line, which prints the checkout's own status line first (see
 [Getting started in agent-bus.md](agent-bus.md#getting-started).
 
 On a terminal, a team named alone that this machine does not have is asked about first, in
-the chooser: create it now (the create wizard, with the name you typed), choose one of this
-machine's teams instead, start the rest of the list without it, or start nothing. The
-launcher then checks the resolved list on the host (`agent-bus seat check`, exit 64 for a
+the chooser: create it now (the teamchat create wizard, with the name you typed as its id;
+nothing is started for it, and the question comes back), choose one of this machine's teams
+instead, start the rest of the list without it, or start nothing. The
+launcher then checks the resolved list on the host (v1 teams only, now refused with exit 78: v1 deactivated; `agent-bus seat check`, exit 64 for a
 malformed list, 78 for a team whose homeserver is not running on this machine) before
 anything else runs; with no terminal that check refuses the list at once. For a team named
 alone it then takes this checkout's seat in the team, and asks only for a genuine choice
@@ -1688,38 +1691,23 @@ keeps its team and a session launched without one restores without one. A seat t
 restore, a restart) must name the seat, and is refused (64) otherwise. On a teamchat (v2) team
 a headless or terminal-less launch is refused (78) unless the session was declared with
 `ccy-sessions declare` and started with `ccy-sessions restore`: the seat sweep releases the seat
-of a session with no record, and only a launch at a terminal writes one. Just before the container starts, `agent-bus seat take` creates any seat that does
+of a session with no record, and only a launch at a terminal writes one. For a v1 team, which is now refused (exit 78: v1 deactivated), just before the container starts `agent-bus seat take` creates any seat that does
 not exist yet (one `sudo agent-bus add-member`; a headless launch, a restore or a restart
 uses only sudo's cached credential) and refuses a seat another session holds (75). The
 seats go into the session's desired membership (below); its entrypoint claims every seat,
 puts `pingbus` on `PATH` and starts `claude` with the bus plugin. A restart or a restore
 comes back in the same seats.
 
-**The bus kit in every session, and `--no-bus`** (Plan 00203). A session started in ccy's
-tmux (one `ccy-sessions` lists) carries the agent team bus kit even with no `--teams`, so it
-can be put in a team later without a relaunch. The launch writes the session's desired
-membership (its seats, or none) through `ccy-teams internal membership-init` into
-`$XDG_RUNTIME_DIR/ccy/membership/<session>/`, a directory only your own tools write, and
-mounts it read-only at `/run/ccy/membership` (relabelled per session on SELinux), with
-`PINGBUS_MEMBERSHIP=/run/ccy/membership`. On no team the kit is idle: every hook and the status
-line stay in the shell, no Python runs, and the session shows its own status line. Claude
-Code reads `crossSessionInbound` only at start, so it is decided at launch: a session launched
-with a seat accepts it (its inbox socket, `$XDG_RUNTIME_DIR/cc-socks/<pid>.sock` on the
-container's own filesystem, lets the watcher wake it; anything running in that container could
-use it too); a session launched on no team refuses it. Claude Code binds that socket in every
-session, so refusing is what keeps anything in the container from writing a turn into it, and a
-`--settings` value outranks the user's settings, which the session could change. Putting such a session in a team relaunches it once,
-resumed in the same tmux session (Plan 00203 M3); later changes need no relaunch. A settings
-file ccy cannot read the status line from is named at launch, and the session then shows
-Claude Code's own status line with no bus segment. `ccy --no-bus` leaves the kit out entirely
-(no plugin, no settings, no mount; `PINGBUS_MEMBERSHIP=off`) and cannot be combined with a
-team. A plain session and a `--no-bus` one both accept no inbound; they differ by the mount,
-the plugin (its hooks end in the shell), the status line wrapper and, later, the seat keeper
-process. A `ccy`
-run in a plain terminal has no session name: without `--teams` it carries no kit, and with
-`--teams` its membership is named after its container and cannot be changed while it runs (on
-a teamchat team it is refused, 78, having no session record). `agent-bus` comes from `play-agent-bus.yml`. Seats, their
-names and their reuse are in [agent-bus.md](agent-bus.md); the protocol is in
+**No bus kit on a no-team session, and `--no-bus`** (Plan 00203, narrowed by Plan 00282). Since
+the agent-bus (v1) bus is deactivated, a ccy launch on no team carries no kit, in ccy's tmux too:
+no plugin, no settings, no mount, `PINGBUS_MEMBERSHIP=off`, and any membership an earlier session
+left under its name is removed. It accepts no inbound, because Claude Code reads
+`crossSessionInbound` only at start and a session launched on no team refuses it. Putting a
+running no-team session in a team later was an agent-bus ability and is gone; start it again with
+`--teams` (a teamchat team) instead. `ccy --no-bus` asks for the same and so changes nothing for a
+no-team launch; it cannot be combined with a team (64). A `ccy` run in a plain terminal has no
+session name and carries no kit. The dormant v1 code is `play-agent-bus.yml`'s; seats and their
+reuse are in [agent-bus.md](agent-bus.md), the protocol in
 [agent-bus-protocol.md](agent-bus-protocol.md).
 
 #### `CCY_CHILD_CLAUDE` — let a session spawn child `claude` processes

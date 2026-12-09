@@ -13,7 +13,7 @@
 # the rebuild banner prints it verbatim to the user. Release notes go in
 # docs/ccy-changelog.md; per-change detail is in git.
 #
-CCY_VERSION="0.1.21"  # Container 2.84.722: the image carries ccy-defect-report, which builds a redacted issue body; see docs/ccy-changelog.md
+CCY_VERSION="0.1.22"  # Container 2.84.722: the v1 (agent-bus) teams surface is switched off (Plan 00282), the image is the one 0.1.21 built; see docs/ccy-changelog.md
 
 # Secrets are never exported for the whole script: every program it starts (getenforce, curl,
 # timedatectl, tmux, whose server would give them to every pane) would get them. A token the
@@ -253,8 +253,8 @@ Options:
                          and is refused when there are none; a key that needs a
                          passphrase is refused unless your ssh-agent holds it (ssh-add it)
   --teams [TEAM[,TEAM...]]
-                         Join agent team bus teams, one seat each. Bare --teams takes the one
-                         team this checkout has seats in, else lists the teams (Tab marks
+                         Join teamchat teams, one seat each (an agent-bus v1 team is refused, exit 78).
+                         Bare --teams takes the one team this checkout has seats in, else lists the teams (Tab marks
                          several). A team alone on teamchat takes this checkout's seat in it,
                          adds one if none, and asks, in words, only when two seats have a
                          conversation or a seat is held. A seat is held by one session. The
@@ -262,10 +262,10 @@ Options:
                          repair (ccy-teams seats conversation TEAM --set ID) and --fresh.
                          --resume ID other than the record needs --rebind; --continue is refused.
                          Exit 64 list or record unusable, 75 seat held elsewhere, 78 team or
-                         seat not set up here. Needs play-agent-bus.yml; Quick Launch keeps both.
-  --no-bus               Leave the agent team bus kit out. Without --teams a session started
-                         in ccy's tmux is on no team but carries the kit idle (no hooks run,
-                         its own status line, no inbox socket; joining a team relaunches it).
+                         seat not set up here. Quick Launch of a teamchat team keeps both.
+  --no-bus               Leave the agent team bus kit out. A launch on no team carries none
+                         anyway (no plugin, no settings, no mount), so this only refuses a team
+                         given beside it (exit 64).
   --supervise            Force the PTY supervisor on and ARMED — it injects a
                          real /compact when context goes red while idle. The
                          supervisor already runs UNARMED by default whenever the
