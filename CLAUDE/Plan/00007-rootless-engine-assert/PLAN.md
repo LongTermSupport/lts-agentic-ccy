@@ -1,0 +1,66 @@
+# Plan 00007: rootless engine assert
+
+**Status**: In Progress
+**Created**: 2026-12-09
+**Owner**: dev
+**Priority**: High
+
+## Overview
+
+ccy runs Claude Code with permissions skipped and the project mounted read-write, so its safety case
+rests on the container engine being rootless (issue 135). The launcher already asks the engine for its
+own report (`engine_assert_rootless`, `engine_rootless_verdict`; the Go twin is `internal/engine`
+`RootlessVerdict`), and a rootful or unreadable answer stops the launch. The parity scenarios
+`engine-podman-rootful`, `engine-docker-rootful` and `engine-info-fails` hold that.
+
+The assertion sits at one place in the launcher, after the uid-0 guard, and the launcher runs engine
+verbs before it: the recorded call list of `engine-podman-rootful` shows `podman run` (the token
+validation, with the OAuth token in the container's environment) before `podman info` reads the
+posture. `ccy --help`, flag validation and the token create and update flows run a container the same
+way. The class is a security-relevant fact the engine owns, read after the work that depends on it.
+
+## Goals
+
+- No engine verb that runs, builds or changes anything reaches an engine whose posture has not been
+  read as rootless, on any launcher path.
+- A rootful or unreadable report refuses at the first such verb, with the existing diagnosis.
+- The detector is part of the gate and was red before the fix.
+
+## Non-Goals
+
+- The uid-0 guard, which stays as it is.
+- Changing `engine_rootless_verdict` or the Go `RootlessVerdict`: both already treat unknown as a
+  refusal.
+
+## Decisions
+
+- The gate is in `container_cmd`, the one wrapper every launcher engine call goes through: a verb
+  outside a short read-only list asks `engine_assert_rootless` first, once per process, fail closed.
+  An unknown verb is gated, never allowed.
+- The verified state is a plain shell variable, never exported: an environment that carries it into
+  a launch would be a way round the check. A child process re-asks.
+- The existing call after the uid-0 guard stays, so its refusal output and position for a normal
+  launch do not move.
+
+## Tasks
+
+### Phase 1: the detector
+
+- [ ] ⬜ **Task 1.1**: A difftest check that no recorded launcher call list of a refused-posture
+  scenario holds a verb that runs or changes anything; scenarios for `--help`, flag validation and the
+  token create flow with a rootful engine.
+  - Acceptance: red on the current launcher.
+
+### Phase 2: the fix
+
+- [ ] ⬜ **Task 2.1**: The gate in `container_cmd`; goldens re-recorded with `-update`.
+  - Acceptance: the detector green, every other golden changes only by the added `info` call.
+- [ ] ⬜ **Task 2.2**: Docs and the launcher version, release.
+
+## Success Criteria
+
+- [ ] CI green on the commit the release names, the release verified.
+
+## Delivery & Milestones
+
+- Not delivered yet.

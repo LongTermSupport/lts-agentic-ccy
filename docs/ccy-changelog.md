@@ -17,6 +17,20 @@ Two version numbers move independently — see
 
 ---
 
+## 0.1.9 — container 2.84.709
+
+- **No engine verb that runs or changes anything reaches an engine that has not reported itself
+  rootless** (issue 135). The launcher asked the engine for its posture at one place, after the
+  uid-0 guard, and ran containers before it: the token validation, the container run for
+  `ccy --help` and for the check of an unknown flag, and the token create and update flows. The
+  gate is now in `container_cmd`, the one wrapper every launcher engine call goes through: a verb
+  outside the read-only list (`info`, `version`, `ps`, `inspect`, `stats`, `image`, `container`
+  and `network` inspect and ls) asks the engine first, once per process, and a rootful, unreadable
+  or unknown engine is refused with the same diagnosis as before. The answer is kept in a shell
+  variable that is not exported, so an environment cannot carry it into a launch. A launch on a
+  rootless engine does the same as before apart from the `info` call, which now comes first when a
+  launch step needs a container earlier than it used to.
+
 ## 0.1.8 — container 2.84.709
 
 - **`ccy --code-mode`, and a restore that keeps Code Mode on** (issue 152). A session started in

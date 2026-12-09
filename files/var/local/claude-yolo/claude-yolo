@@ -13,7 +13,7 @@
 # the rebuild banner prints it verbatim to the user. Release notes go in
 # docs/ccy-changelog.md; per-change detail is in git.
 #
-CCY_VERSION="0.1.8"  # Container 2.84.709: --code-mode; a restore keeps Code Mode on; see docs/ccy-changelog.md
+CCY_VERSION="0.1.9"  # Container 2.84.709: no engine verb runs before the engine reports rootless; see docs/ccy-changelog.md
 
 # Secrets are never exported for the whole script: every program it starts (getenforce, curl,
 # timedatectl, tmux, whose server would give them to every pane) would get them. A token the
