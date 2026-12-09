@@ -26,6 +26,6 @@ folder (e.g. `00001-feature-name/`) with a `PLAN.md` file.
 
 ## Statistics
 
-- **Total**: 8
-- **Active**: 1
+- **Total**: 9
+- **Active**: 2
 - **Completed**: 7
