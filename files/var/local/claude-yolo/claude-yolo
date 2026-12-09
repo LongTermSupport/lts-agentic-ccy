@@ -13,7 +13,7 @@
 # the rebuild banner prints it verbatim to the user. Release notes go in
 # docs/ccy-changelog.md; per-change detail is in git.
 #
-CCY_VERSION="0.1.24"  # Container 2.84.723: a 403 is no outage; three bash tests of the launcher run in CI; see docs/ccy-changelog.md
+CCY_VERSION="0.1.25"  # Container 2.84.723: go-kit v0.4.1; tests only otherwise; see docs/ccy-changelog.md
 
 # Secrets are never exported for the whole script: every program it starts (getenforce, curl,
 # timedatectl, tmux, whose server would give them to every pane) would get them. A token the

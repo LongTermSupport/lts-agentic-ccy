@@ -6,6 +6,8 @@ import (
 	"regexp"
 	"strings"
 	"testing"
+
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/rootfs"
 )
 
 // This is test-ccy-host-time-zone.bash ported to Go (Plan 00165's tests of ccy_host_time_zone, from
@@ -78,7 +80,7 @@ func TestAnUnresolvableZoneIsRefusedNeverASilentUTC(t *testing.T) {
 		"neither source gives anything":       {"", ""},
 		"a link outside zoneinfo":             {"", "/etc/some-file"},
 		"a zone that does not exist anywhere": {"Mars/Olympus_Mons", "/usr/share/zoneinfo/Mars/Olympus_Mons"},
-		"a path-climbing name":                {"../../etc/passwd", ""},
+		"a path-climbing name":                {"../passwd", ""},
 		"a leading slash":                     {"/Europe/London", ""},
 		"a space":                             {"Europe/London x", ""},
 		"a shell metacharacter":               {"Europe/London;id", ""},
@@ -154,7 +156,7 @@ func TestAnExplicitTZInTheProjectEnvWins(t *testing.T) {
 			t.Fatalf("the PROJECT-ENV block failed: %q", got.stderr)
 		}
 
-		raw, err := os.ReadFile(out)
+		raw, err := rootfs.ReadFile(out)
 		if err != nil {
 			t.Fatal(err)
 		}

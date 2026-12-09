@@ -17,6 +17,16 @@ Two version numbers move independently — see
 
 ---
 
+## 0.1.25 — container 2.84.723
+
+- go-kit moves from v0.4.0 to v0.4.1 (tests and tooling only, no exported API changed), so every
+  command is built against it. No behaviour changes.
+- Tests only otherwise, ported from fedora-desktop's launcher tests: the host time zone derivation
+  (never a silent UTC, every refusal, TZ in the run argv, ccy.env overriding it), the chat clients'
+  deny rules (three rules each, every way into a client refused, `chat-client-info` never
+  refused), and the SSH helpers' pure parts (which owner/repo a GitHub URL names, which remote URL
+  a project has). The SSH key probe script itself stays a host diagnostic in fedora-desktop.
+
 ## 0.1.24 — container 2.84.723
 
 - **A 403 on the token-owner lookup is not called an outage.** It is an organisation's SSO
