@@ -55,24 +55,24 @@ requirements source.
 
 ### Phase 3: command line and state
 
-- [ ] ⬜ **Task 3.1**: Command line, help, environment (E1 to E6) and the verdict and screen-state modes (E3, E4).
-- [ ] ⬜ **Task 3.2**: The state directory and its lock (C1).
+- [x] ✅ **Task 3.1**: Command line, help, environment (E1 to E6) and the verdict and screen-state modes (E3, E4).
+- [x] ✅ **Task 3.2**: The state directory and its lock (C1).
 
 ### Phase 4: judging and acting
 
-- [ ] ⬜ **Task 4.1**: A running session: evidence, token, next token (E10 to E14).
-- [ ] ⬜ **Task 4.2**: Refusals, cooldown and the move (E15 to E19).
-- [ ] ⬜ **Task 4.3**: A record, a lost record and the exit status (E20 to E24).
+- [x] ✅ **Task 4.1**: A running session: evidence, token, next token (E10 to E14).
+- [x] ✅ **Task 4.2**: Refusals, cooldown and the move (E15 to E19).
+- [x] ✅ **Task 4.3**: A record, a lost record and the exit status (E20 to E24).
 
 ### Phase 5: the command
 
-- [ ] ⬜ **Task 5.1**: `cmd/ccy-session-token-failover`, its documentation and the release check.
+- [x] ✅ **Task 5.1**: `cmd/ccy-session-token-failover`, its documentation and the release check.
 
 ## Success Criteria
 
-- [ ] E1 to E24 each have a named, passing test.
+- [x] E1 to E24 each have a named, passing test.
 - [ ] The gate passes and CI is green on the delivery commit.
 
 ## Delivery & Milestones
 
-- Not delivered yet.
+- Implementation: 1984a49 on `ci/token-failover`; lint and analyzer fixes follow in the next commit. CI result pending.

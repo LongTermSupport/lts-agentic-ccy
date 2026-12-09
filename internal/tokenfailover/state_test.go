@@ -23,10 +23,10 @@ type hold struct {
 	held  bool
 }
 
-func holdOf(t *testing.T, st state, token string, at int64) hold {
+func holdOf(t *testing.T, st state, at int64) hold {
 	t.Helper()
 
-	until, held, err := st.exhaustedUntil(token, at)
+	until, held, err := st.exhaustedUntil("alpha", at)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -39,7 +39,7 @@ func holdOf(t *testing.T, st state, token string, at int64) hold {
 func TestExhaustedNotes(t *testing.T) {
 	st := newState(t)
 
-	if got := holdOf(t, st, "alpha", now); got.held {
+	if got := holdOf(t, st, now); got.held {
 		t.Fatal("nothing was noted, yet it is held")
 	}
 
@@ -47,7 +47,7 @@ func TestExhaustedNotes(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if got := holdOf(t, st, "alpha", now); !got.held || got.until != now+5*3600 {
+	if got := holdOf(t, st, now); !got.held || got.until != now+5*3600 {
 		t.Fatalf("default hold: %+v", got)
 	}
 
@@ -60,7 +60,7 @@ func TestExhaustedNotes(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if got := holdOf(t, st, "alpha", now); got.until != later {
+	if got := holdOf(t, st, now); got.until != later {
 		t.Fatalf("a default hold shortened %d to %d", later, got.until)
 	}
 
@@ -70,7 +70,7 @@ func TestExhaustedNotes(t *testing.T) {
 		t.Fatalf("file %q %v", raw, err)
 	}
 
-	if got := holdOf(t, st, "alpha", later+1); got.held {
+	if got := holdOf(t, st, later+1); got.held {
 		t.Fatal("a note past its time still holds")
 	}
 }

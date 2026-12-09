@@ -7,8 +7,10 @@ package main
 
 import (
 	"context"
+	"crypto/rand"
+	"fmt"
 	"io"
-	"math/rand/v2"
+	"math/big"
 	"os"
 	"os/signal"
 	"syscall"
@@ -62,4 +64,11 @@ func sleep(ctx context.Context, d time.Duration) error {
 }
 
 // chance is a number from 0 up to, not including, limit.
-func chance(limit int64) int64 { return rand.Int64N(limit) }
+func chance(limit int64) (int64, error) {
+	n, err := rand.Int(rand.Reader, big.NewInt(limit))
+	if err != nil {
+		return 0, fmt.Errorf("no random number: %w", err)
+	}
+
+	return n.Int64(), nil
+}

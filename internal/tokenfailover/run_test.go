@@ -21,10 +21,10 @@ const (
 )
 
 // restoreOnto is what the restore service does after a move: the session is back, new born, on a token.
-func (r *rig) restoreOnto(name, dir, token string) {
-	r.tmux[name] = "1796731300 " + dir
-	r.containers["ccy-session="+name] = []string{token}
-	r.containers["ccy-project="+registry.ProjectName(dir)] = []string{token}
+func (r *rig) restoreOnto(token string) {
+	r.tmux["ccy-a"] = "1796731300 " + dirA
+	r.containers["ccy-session=ccy-a"] = []string{token}
+	r.containers["ccy-project="+registry.ProjectName(dirA)] = []string{token}
 }
 
 func (r *rig) stateDir() state { return state{dir: filepath.Join(r.base, "token-failover")} }
@@ -120,7 +120,7 @@ func TestMoveHappyPath(t *testing.T) {
 	r := newRig(t)
 	r.seat("ccy-a", dirA, "alpha", "beta")
 	r.snapshot(dirA, 100)
-	r.onRestore = func() { r.restoreOnto("ccy-a", dirA, "beta") }
+	r.onRestore = func() { r.restoreOnto("beta") }
 
 	res := r.run()
 	if res.code != 0 || !strings.HasPrefix(res.line("ccy-a"), "ccy-a MOVED ") {
@@ -138,7 +138,7 @@ func TestMoveHappyPath(t *testing.T) {
 	}
 
 	st := r.stateDir()
-	if got := holdOf(t, st, "alpha", now); !got.held {
+	if got := holdOf(t, st, now); !got.held {
 		t.Fatal("a hard limit did not note the old token")
 	}
 
@@ -152,7 +152,7 @@ func TestMoveAtMovesWithoutNotingTheToken(t *testing.T) {
 	r := newRig(t)
 	r.seat("ccy-a", dirA, "alpha", "beta")
 	r.setUsage(map[string]float64{"alpha": 60})
-	r.onRestore = func() { r.restoreOnto("ccy-a", dirA, "beta") }
+	r.onRestore = func() { r.restoreOnto("beta") }
 
 	if res := r.run("--max-usage", "90"); !strings.HasPrefix(res.line("ccy-a"), "ccy-a OK ") {
 		t.Fatalf("below --move-at: %+v", res)
@@ -163,7 +163,7 @@ func TestMoveAtMovesWithoutNotingTheToken(t *testing.T) {
 		t.Fatalf("at --move-at: %+v", res)
 	}
 
-	if got := holdOf(t, r.stateDir(), "alpha", now); got.held {
+	if got := holdOf(t, r.stateDir(), now); got.held {
 		t.Fatal("a soft move noted the token out of usage")
 	}
 }
@@ -173,7 +173,7 @@ func TestUsedUpReadingLimitsTheSession(t *testing.T) {
 	r := newRig(t)
 	r.seat("ccy-a", dirA, "alpha", "beta")
 	r.setUsage(map[string]float64{"alpha": 100})
-	r.onRestore = func() { r.restoreOnto("ccy-a", dirA, "beta") }
+	r.onRestore = func() { r.restoreOnto("beta") }
 
 	if res := r.run(); !strings.HasPrefix(res.line("ccy-a"), "ccy-a MOVED ") {
 		t.Fatalf("got %+v", res)
@@ -208,7 +208,7 @@ func TestNextTokenSkipsNotedBusyAndOver(t *testing.T) {
 	r.setUsage(map[string]float64{"delta": 80})
 	r.must(r.stateDir().ensure())
 	r.must(r.stateDir().noteExhausted("beta", now+3600, now))
-	r.onRestore = func() { r.restoreOnto("ccy-a", dirA, "epsilon") }
+	r.onRestore = func() { r.restoreOnto("epsilon") }
 
 	res := r.run()
 	if !strings.HasPrefix(res.line("ccy-a"), "ccy-a MOVED ") || r.tokenOf("ccy-a") != "epsilon" {
@@ -221,7 +221,7 @@ func TestNextTokenSkipsNotedBusyAndOver(t *testing.T) {
 	r2.snapshot(dirA, 100)
 	r2.put(filepath.Join(r2.tokenPool(), "beta.2026-12-08.token"), "")
 	r2.must(os.Remove(filepath.Join(r2.tokenPool(), "beta.2027-06-01.token")))
-	r2.onRestore = func() { r2.restoreOnto("ccy-a", dirA, "gamma") }
+	r2.onRestore = func() { r2.restoreOnto("gamma") }
 
 	if res := r2.run(); !strings.HasPrefix(res.line("ccy-a"), "ccy-a MOVED ") || r2.tokenOf("ccy-a") != "gamma" {
 		t.Fatalf("an expired token file: %+v", res)
@@ -236,7 +236,7 @@ func TestLastResortAndNoHeadroom(t *testing.T) {
 	r.snapshot(dirA, 100)
 	r.usage = `{"schema": 1, "tokens": [{"name": "alpha", "status": "ok", "five_hour_pct": 10, "seven_day_pct": 5},
 	 {"name": "beta", "status": "unavailable", "reason": "no login", "five_hour_pct": null, "seven_day_pct": null}]}`
-	r.onRestore = func() { r.restoreOnto("ccy-a", dirA, "beta") }
+	r.onRestore = func() { r.restoreOnto("beta") }
 
 	res := r.run()
 	if res.code != 4 || !strings.HasPrefix(res.line("ccy-a"), "ccy-a MOVED ") || !strings.Contains(res.line("ccy-a"), "LAST RESORT") {
@@ -312,7 +312,7 @@ func TestRefusals(t *testing.T) {
 	r.must(r.store.Write(registry.Record{
 		Name: "ccy-y", Dir: dirB, Launcher: "claude-yolo", Prefix: "ccy", Restore: true, Args: []string{"--token", "alpha"},
 	}))
-	r.onRestore = func() { r.restoreOnto("ccy-a", dirA, "beta") }
+	r.onRestore = func() { r.restoreOnto("beta") }
 
 	if res := r.run(); !strings.HasPrefix(res.line("ccy-a"), "ccy-a MOVED ") {
 		t.Errorf("a refused record blocked the move: %+v", res)
@@ -327,7 +327,7 @@ func TestCooldown(t *testing.T) {
 	r.snapshot(dirA, 100)
 	r.env["CCY_TOKEN_FAILOVER_COOLDOWN"] = "480"
 	r.env["CCY_TOKEN_FAILOVER_JITTER"] = "300"
-	r.onRestore = func() { r.restoreOnto("ccy-a", dirA, "beta") }
+	r.onRestore = func() { r.restoreOnto("beta") }
 
 	if res := r.run("--dry-run"); !strings.HasPrefix(res.line("ccy-a"), "ccy-a COOLDOWN 780s left: ") {
 		t.Fatalf("dry run: %+v", res)
@@ -422,7 +422,7 @@ func TestMovePutsBackADeletedRecord(t *testing.T) {
 	r.seat("ccy-a", dirA, "alpha", "beta")
 	r.snapshot(dirA, 100)
 	r.onKill = func(string) { r.must(os.Remove(filepath.Join(r.base, "sessions", "ccy-a"))) }
-	r.onRestore = func() { r.restoreOnto("ccy-a", dirA, "beta") }
+	r.onRestore = func() { r.restoreOnto("beta") }
 
 	if res := r.run(); !strings.HasPrefix(res.line("ccy-a"), "ccy-a MOVED ") {
 		t.Fatalf("got %+v", res)
@@ -607,7 +607,7 @@ func TestLostRecordIsRedeclared(t *testing.T) {
 			Name: "ccy-a", Dir: dirA, Launcher: "claude-yolo", Prefix: "ccy", Restore: true, Args: []string{"--token", "alpha", "--no-ssh"},
 		}))
 	}
-	r.onRestore = func() { r.restoreOnto("ccy-a", dirA, "alpha") }
+	r.onRestore = func() { r.restoreOnto("alpha") }
 
 	res := r.run("--dry-run")
 	if !strings.HasPrefix(res.line("ccy-a"), "ccy-a WOULD-RECREATE ") || len(r.declares) != 0 {
