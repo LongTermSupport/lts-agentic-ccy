@@ -217,6 +217,8 @@ Options:
   --no-ssh               Skip SSH key selection (git push will not work)
   --github-443           Route GitHub SSH over ssh.github.com:443 (use when port 22 is firewall-blocked)
                          Equivalent: export GITHUB_SSH_443=1 before launch (host-level enable)
+  --code-mode            Start claude in Code Mode, and keep it on in every restore of this session
+                         Equivalent: export CLAUDE_CODE_EXPERIMENTAL_CODE_MODE=1 before ccy starts a session
   --token NAME           Use specific named token
   --create-token         Create a new named token
   --update-token=NAME    Replace an existing named token (e.g. invalidated before expiry)
@@ -626,6 +628,7 @@ NEXT_IS_DISCONNECT=false
 DISCONNECT_NETWORK=""
 NO_SSH_MODE=false
 GITHUB_443_MODE=false
+CODE_MODE=false
 SPECIFIED_NETWORK=""
 NETWORK_FROM_CONFIG=false
 NO_NETWORK_MODE=false
@@ -778,6 +781,8 @@ for arg in "$@"; do
         SSH_KEYS+=("$SSH_AGENT_SENTINEL")
     elif [ "$arg" = "--github-443" ]; then
         GITHUB_443_MODE=true
+    elif [ "$arg" = "--code-mode" ]; then
+        CODE_MODE=true
     elif [ "$arg" = "--no-network" ]; then
         NO_NETWORK_MODE=true
     elif [ "$arg" = "--headless" ]; then
@@ -990,7 +995,7 @@ if [ ${#suspect_flags[@]} -gt 0 ]; then
 
         if [ ${#unknown[@]} -gt 0 ]; then
             ccy_flags=(
-                --rebuild --disable-custom-docker --no-ssh --github-443 --no-network
+                --rebuild --disable-custom-docker --no-ssh --github-443 --code-mode --no-network
                 --headless --supervise --no-supervise --no-bus --no-restore --ssh-agent --prompt --debug --engine --ssh-key --token --create-token
                 --max-age --run-for --until
                 --teams
@@ -3771,6 +3776,12 @@ ccy_lifecycle_finalize || exit 1
 # ccy-session label and, unless --no-bus, the read-only membership mount and PINGBUS_MEMBERSHIP.
 # Unattended: a headless launch (HEADLESS_MODE true), else whatever CCY_UNATTENDED_LAUNCH says.
 ccy_window=$("$SCRIPT_DIR/claude-yolo" --compact-window "$PWD") || exit 1
+# Code Mode (issue 152): handed to the container only when this session enables it, by --code-mode
+# or by the variable in the launcher's environment, so a launch without it has the same command.
+ccy_code_mode=""
+if [ "$CODE_MODE" = true ] || [ "${CLAUDE_CODE_EXPERIMENTAL_CODE_MODE:-}" = "1" ]; then
+    ccy_code_mode="CLAUDE_CODE_EXPERIMENTAL_CODE_MODE=1"
+fi
 ccy_seats_take "$CCY_SEATS" "${HEADLESS_MODE/false/$CCY_UNATTENDED_LAUNCH}" "$NO_BUS_MODE" "$CONTAINER_NAME" || exit $?
 container_rc=0
 # BSH-09: the secrets go by env NAME (-e VAR, no '=value'), never in the `podman run` argv
@@ -3808,7 +3819,7 @@ CLAUDE_CODE_OAUTH_TOKEN="$CLAUDE_OAUTH_TOKEN" GH_TOKEN="$GH_TOKEN" ccy_agent_con
     -e "CCY_LIFECYCLE_MAX_AGE_SECONDS=${CCY_LIFECYCLE_MAX_AGE_SECONDS:-}" \
     -e "CCY_LIFECYCLE_DEADLINE_EPOCH=${CCY_LIFECYCLE_DEADLINE_EPOCH:-}" \
     -e "CCY_LIFECYCLE_WARN_MINUTES=${CCY_LIFECYCLE_WARN_MINUTES:-}" \
-    -e "CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS=${CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS:-1}" -e "CLAUDE_CODE_DISABLE_MOUSE_CLICKS=${CLAUDE_CODE_DISABLE_MOUSE_CLICKS:-1}" ${ccy_window:+-e "$ccy_window"} -e "CLAUDE_CODE_EVEN_MORE_DANGEROUSLY_SKIP_PERMISSIONS=1" \
+    -e "CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS=${CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS:-1}" -e "CLAUDE_CODE_DISABLE_MOUSE_CLICKS=${CLAUDE_CODE_DISABLE_MOUSE_CLICKS:-1}" ${ccy_window:+-e "$ccy_window"} ${ccy_code_mode:+-e "$ccy_code_mode"} -e "CLAUDE_CODE_EVEN_MORE_DANGEROUSLY_SKIP_PERMISSIONS=1" \
     -e "MAX_THINKING_TOKENS=${MAX_THINKING_TOKENS:-}" \
     -e "TERM=${TERM:-xterm}" \
     -e "COLORTERM=${COLORTERM:-truecolor}" \

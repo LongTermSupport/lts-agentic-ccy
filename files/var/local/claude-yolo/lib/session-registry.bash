@@ -133,7 +133,7 @@ CCY_REGISTRY_DROP_FLAGS=(--rebuild --create-token --list-tokens --token-usage --
     --help --version -h -v --build-lock --read-launch-config --write-launch-config --launch-network --check-token --check-network --claude-versions --remove-network --stop --secret-screen --checkout-file --checkout-files --env-local-copy --compact-window --network-policy-file --fresh --rebind)
 CCY_REGISTRY_DROP_VALUE_FLAGS=(--update-token --export-token --connect --disconnect --prompt --run-for --until --compose)
 CCY_REGISTRY_KEEP_VALUE_FLAGS=(--token --ssh-key --network --engine --max-age --teams)
-CCY_REGISTRY_KEEP_FLAGS=(--no-ssh --github-443 --no-network --supervise --no-supervise --no-bus --opencode -oc)
+CCY_REGISTRY_KEEP_FLAGS=(--no-ssh --github-443 --no-network --supervise --no-supervise --no-bus --opencode -oc --code-mode)
 
 # ccy_registry_flag_class <word> — drop, drop-value, keep-value, keep, or unknown.
 ccy_registry_flag_class() {
@@ -169,6 +169,22 @@ _ccy_registry_listed() {
         [[ "$member" == "$word" ]] && return 0
     done
     return 1
+}
+
+# ccy_registry_code_mode_launch <array-name> — put --code-mode first in the launch arguments of
+# the named array when the environment enables Code Mode and the arguments before any `--` do not
+# already ask for it. A session started in Code Mode resumes only with it on (issue 152), and a
+# restore starts the launcher in an environment of its own, so the choice travels as an argument:
+# the pane's command takes its arguments from this array, and so does the record.
+ccy_registry_code_mode_launch() {
+    local -n launch_args="${1:?ccy_registry_code_mode_launch requires an array name}"
+    local word
+    [[ "${CLAUDE_CODE_EXPERIMENTAL_CODE_MODE:-}" == 1 ]] || return 0
+    for word in ${launch_args[@]+"${launch_args[@]}"}; do
+        [[ "$word" != -- ]] || break
+        [[ "$word" != --code-mode ]] || return 0
+    done
+    launch_args=(--code-mode ${launch_args[@]+"${launch_args[@]}"})
 }
 
 ccy_registry_replay_args() {

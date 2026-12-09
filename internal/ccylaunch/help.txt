@@ -16,6 +16,8 @@ Options:
   --no-ssh               Skip SSH key selection (git push will not work)
   --github-443           Route GitHub SSH over ssh.github.com:443 (use when port 22 is firewall-blocked)
                          Equivalent: export GITHUB_SSH_443=1 before launch (host-level enable)
+  --code-mode            Start claude in Code Mode, and keep it on in every restore of this session
+                         Equivalent: export CLAUDE_CODE_EXPERIMENTAL_CODE_MODE=1 before ccy starts a session
   --token NAME           Use specific named token
   --create-token         Create a new named token
   --update-token=NAME    Replace an existing named token (e.g. invalidated before expiry)

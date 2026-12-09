@@ -19,6 +19,7 @@ func TestReplayArgsAgreesWithTheLaunchersOwnFilter(t *testing.T) {
 		{"--token", "--prompt", "--network", "net", "--rebuild=1", "--update-token=x", "--stop", "--list-containers"},
 		{"--github-443", "--engine", "podman", "--max-age", "3", "--connect", "n", "--run-for", "2h"},
 		{"--token", "--no-restore", "work", "--unknown", "--no-restore", "value"},
+		{"--code-mode", "--token", "work", "--", "--prompt", "kept"},
 	}
 	for _, args := range cases {
 		got := ReplayArgs(args)

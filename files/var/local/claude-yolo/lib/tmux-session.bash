@@ -421,6 +421,8 @@ ccy_tmux_insulate() {
     # (no arguments) it is skipped (-s).
     args_text=$(ccy_registry_launch_args "$@" .) || { echo "Could not build the launch arguments for session '$name'." >&2; return 1; }
     mapfile -s $((${#args_text} == 1)) -t launch <<<"${args_text%$'\n.'}"
+    # The pane's launcher and the record both take Code Mode from the arguments (issue 152).
+    ccy_registry_code_mode_launch launch
     args_text=$(ccy_registry_replay_args "$CCY_TMUX_SESSION_PREFIX" "${launch[@]}" -- .) || { echo "Could not build the replay arguments for session '$name'." >&2; return 1; }
     mapfile -s $((${#args_text} == 4 ? 2 : 0)) -t replay <<<"${args_text%$'\n--\n.'}"
     ccy_registry_write --fresh "$fresh" "$name" "$PWD" "$launcher" "$CCY_TMUX_SESSION_PREFIX" "$restore" "${replay[@]}" || return 1
