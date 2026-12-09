@@ -157,7 +157,7 @@ and plugins.
   Task 2.5). kit and teamchat are required at their pinned `v0.1.0`.
   - Acceptance: `go build ./...` and `go vet ./...` pass; `go list -deps ./...` names no
     fedora-desktop package; the tool's tests prove a mapped and an unmapped import.
-- [ ] ⬜ **Task 2.3**: `HANDOVER.md` in this plan's folder: the fedora-desktop commit sha the
+- [x] ✅ **Task 2.3**: `HANDOVER.md` in this plan's folder: the fedora-desktop commit sha the
   code was taken from, each source path and where it landed, and the commands that read a file's
   earlier history in a fedora-desktop clone (`git log --follow <sha> -- <path>`,
   `git blame <sha> -- <path>`).
