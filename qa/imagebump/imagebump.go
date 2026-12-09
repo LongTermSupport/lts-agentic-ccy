@@ -121,13 +121,30 @@ func Run(ctx context.Context, git bashlimits.Git, dir string, out, errOut io.Wri
 		return ExitCannotRun
 	}
 
+	container, err := CheckContainer(ctx, git, dir)
+	if err != nil {
+		fmt.Fprintf(errOut, "✗ image-version-bump: %v\n", err)
+
+		return ExitCannotRun
+	}
+
+	code := ExitOK
+
 	if !verdict.OK() {
 		fmt.Fprintf(errOut, "✗ image-version-bump: %s\n", verdict.Message())
 
-		return ExitFailure
+		code = ExitFailure
 	}
 
-	fmt.Fprintf(out, "✓ image-version-bump: image sources agree with %s\n", verdict.Tag)
+	if !container.OK() {
+		fmt.Fprintf(errOut, "✗ image-version-bump: %s\n", container.Message())
 
-	return ExitOK
+		code = ExitFailure
+	}
+
+	if code == ExitOK {
+		fmt.Fprintf(out, "✓ image-version-bump: image sources agree with %s, and the container version is %s\n", verdict.Tag, container.Label)
+	}
+
+	return code
 }

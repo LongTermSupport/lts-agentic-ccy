@@ -36,7 +36,7 @@ func (f fakeGit) Run(_ context.Context, _ string, args ...string) (string, error
 }
 
 func launcher(version string) string {
-	return "#!/bin/bash\nCCY_VERSION=\"" + version + "\"  # a note\n"
+	return "#!/bin/bash\nCCY_VERSION=\"" + version + "\"  # a note\nREQUIRED_CONTAINER_VERSION=\"1\"\n"
 }
 
 func TestAnImageSourceChangeWithoutABumpIsRefused(t *testing.T) {
@@ -136,8 +136,10 @@ func TestRunReportsEachOutcomeWithItsExitCode(t *testing.T) {
 	t.Parallel()
 
 	same := map[string]string{
-		"v0.1.1:" + imagebump.LauncherPath: launcher("0.1.1"),
-		"HEAD:" + imagebump.LauncherPath:   launcher("0.1.1"),
+		"v0.1.1:" + imagebump.LauncherPath:   launcher("0.1.1"),
+		"HEAD:" + imagebump.LauncherPath:     launcher("0.1.1"),
+		"v0.1.1:" + imagebump.DockerfilePath: dockerfile("1"),
+		"HEAD:" + imagebump.DockerfilePath:   dockerfile("1"),
 	}
 	cases := map[string]struct {
 		git  fakeGit

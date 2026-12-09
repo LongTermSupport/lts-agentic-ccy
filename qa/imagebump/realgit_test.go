@@ -43,7 +43,7 @@ func TestARealRepositoryRefusesAChangedDockerfileUntilTheVersionMoves(t *testing
 	}
 
 	write(imagebump.LauncherPath, launcher("1.0.0"))
-	write("files/var/local/claude-yolo/Dockerfile", "FROM scratch\n")
+	write(imagebump.DockerfilePath, dockerfile("1"))
 	run("add", ".")
 	run("commit", "-q", "-m", "release")
 	run("tag", "v1.0.0")
@@ -58,7 +58,7 @@ func TestARealRepositoryRefusesAChangedDockerfileUntilTheVersionMoves(t *testing
 		t.Fatalf("the tagged commit itself: exit %d, want %d", got, imagebump.ExitOK)
 	}
 
-	write("files/var/local/claude-yolo/Dockerfile", "FROM scratch\nRUN true\n")
+	write(imagebump.DockerfilePath, dockerfile("1")+"RUN true\n")
 	run("commit", "-q", "-a", "-m", "change the image")
 
 	if got := exit(); got != imagebump.ExitFailure {
@@ -66,9 +66,17 @@ func TestARealRepositoryRefusesAChangedDockerfileUntilTheVersionMoves(t *testing
 	}
 
 	write(imagebump.LauncherPath, launcher("1.0.1"))
-	run("commit", "-q", "-a", "-m", "bump")
+	run("commit", "-q", "-a", "-m", "bump the release")
+
+	if got := exit(); got != imagebump.ExitFailure {
+		t.Fatalf("a bumped release under the tag's container version: exit %d, want %d", got, imagebump.ExitFailure)
+	}
+
+	write(imagebump.DockerfilePath, dockerfile("2")+"RUN true\n")
+	write(imagebump.LauncherPath, strings.Replace(launcher("1.0.1"), `REQUIRED_CONTAINER_VERSION="1"`, `REQUIRED_CONTAINER_VERSION="2"`, 1))
+	run("commit", "-q", "-a", "-m", "bump the container")
 
 	if got := exit(); got != imagebump.ExitOK {
-		t.Fatalf("the same change with a bumped version: exit %d, want %d", got, imagebump.ExitOK)
+		t.Fatalf("the same change with both versions bumped: exit %d, want %d", got, imagebump.ExitOK)
 	}
 }

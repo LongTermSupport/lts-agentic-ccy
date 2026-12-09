@@ -136,11 +136,14 @@ go -C qa vet -vettool="$d/driver" ./...
 
 # CCY_VERSION is the release number, so a change to what the image is built from needs a new one:
 # the last release already is the image those sources built (Plan 00001 Task 3.2). The rule needs
-# the tags, which a checkout without history does not have; it then refuses to judge.
+# the tags, which a checkout without history does not have; it then refuses to judge. The image's
+# own version, LABEL claude-yolo-version in the Dockerfile and the launcher's
+# REQUIRED_CONTAINER_VERSION, is one number in two homes: they must agree, and move when the
+# Dockerfile or the Go built into ccy-start-claude changes (issue 97).
 [[stage]]
 name = "image-version-bump"
 phase = "detectors"
 when = "full"
-says = "CCY_VERSION is bumped whenever the image's sources changed since the last release tag"
-fix = "Raise CCY_VERSION in files/var/local/claude-yolo/claude-yolo to the next release number"
+says = "CCY_VERSION is bumped whenever the image's sources changed since the last release tag, and the container version (LABEL claude-yolo-version and REQUIRED_CONTAINER_VERSION) agrees and moves with the image's content"
+fix = "Raise CCY_VERSION in files/var/local/claude-yolo/claude-yolo to the next release number; when the Dockerfile or ccy-start-claude changed, raise LABEL claude-yolo-version and REQUIRED_CONTAINER_VERSION together"
 command = ["bash", "-c", 'set -euo pipefail; go -C qa run ./cmd/qa-image-version-bump']
