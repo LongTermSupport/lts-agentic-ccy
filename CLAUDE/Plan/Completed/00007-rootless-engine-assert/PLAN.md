@@ -1,6 +1,6 @@
 # Plan 00007: rootless engine assert
 
-**Status**: In Progress
+**Status**: Complete, delivered in v0.1.9 (fb77d1e)
 **Created**: 2026-12-09
 **Owner**: dev
 **Priority**: High
@@ -52,21 +52,23 @@ way. The class is a security-relevant fact the engine owns, read after the work 
 
 ### Phase 1: the detector
 
-- [ ] ⬜ **Task 1.1**: A difftest check that no recorded launcher call list of a refused-posture
+- [x] ✅ **Task 1.1**: A difftest check that no recorded launcher call list of a refused-posture
   scenario holds a verb that runs or changes anything; scenarios for `--help`, flag validation and the
   token create flow with a rootful engine.
   - Acceptance: red on the current launcher.
 
 ### Phase 2: the fix
 
-- [ ] ⬜ **Task 2.1**: The gate in `container_cmd`; goldens re-recorded with `-update`.
+- [x] ✅ **Task 2.1**: The gate in `container_cmd` and in `Engine.requireRootless`; goldens re-recorded with `-update`.
   - Acceptance: the detector green, every other golden changes only by the added `info` call.
-- [ ] ⬜ **Task 2.2**: Docs and the launcher version, release.
+- [x] ✅ **Task 2.2**: Docs and the launcher version, release.
 
 ## Success Criteria
 
-- [ ] CI green on the commit the release names, the release verified.
+- [x] CI green on the commit the release names, the release verified.
 
 ## Delivery & Milestones
 
-- Not delivered yet.
+- Delivered in d387eaa (the bash gate, detectors, launcher 0.1.9) and fb77d1e (the Go engine gate),
+  released as v0.1.9. No container engine ran in the build environment: the engine's reports are
+  fakes in the parity harness and the unit tests.
