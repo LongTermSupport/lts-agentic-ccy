@@ -17,6 +17,20 @@ Two version numbers move independently — see
 
 ---
 
+## 0.1.6 — container 2.84.709
+
+- **`ccy --network-policy-file`** prints the checkout's network policy file (the
+  `CCY_NETWORK_ALLOW` lines the owner edits). It replaces `ccy-network-policy where`, which is
+  gone: the command's remaining subcommands, `launch` and `refresh`, are for programs only.
+- **A command only programs call is installed under a `_ccy-` name.** The launcher and its libs
+  call `_ccy-network-policy` and `_ccy-token-usable` (the release's `ccy-network-policy` and
+  `ccy-token-usable` binaries, installed under those names), and the image's entrypoint execs
+  `/usr/local/bin/_ccy-start-claude`. A command a person types (`ccy-sessions`, `ccy-teams`)
+  keeps its name. The image changes, so `REQUIRED_CONTAINER_VERSION` and the Dockerfile label
+  move to 2.84.709 together.
+- Ported from fedora-desktop's Plan 00286; its fedora-desktop-only parts (the command class
+  table and its gate, the speech-to-text and git helpers) are not part of ccy.
+
 ## 3.124.711 — container 2.84.708
 
 - **ccy-teams reads the desktop session's environment with `printenv -0`** run in a user
