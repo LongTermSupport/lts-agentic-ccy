@@ -1,6 +1,6 @@
 # Plan 00002: seat floors and models
 
-**Status**: In Progress
+**Status**: Complete (fba2575, v0.1.5)
 **Created**: 2026-12-09
 **Owner**: dev
 **Priority**: High
@@ -64,14 +64,16 @@ as before.
 
 ### Phase 4: ship
 
-- [ ] ⬜ **Task 4.1**: Docs, the version bump the image-version-bump rule asks for, release.
+- [x] ✅ **Task 4.1**: Docs, the version bump the image-version-bump rule asks for, release.
 
 ## Success Criteria
 
-- [ ] A team with a floor and models launches its seats with the flags, and one below the floor is
+- [x] A team with a floor and models launches its seats with the flags, and one below the floor is
   refused by teamchat with its reason shown.
-- [ ] A team with neither launches unchanged.
+- [x] A team with neither launches unchanged.
 
 ## Delivery & Milestones
 
-- Not delivered yet.
+- Delivered in v0.1.5, main at fba2575: the teamchat v0.1.9 pins (e77118b, fba2575) and the
+  launcher's seat floors and models (fd07794). The release's checksums and signature verify; no
+  container image was built, as the delivery host has no container engine.
