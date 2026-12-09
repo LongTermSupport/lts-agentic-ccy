@@ -56,7 +56,7 @@ RUN set -eu; \
     fi; \
     test "$(git -C /repo rev-parse FETCH_HEAD)" = "${CCY_SOURCE_COMMIT}"; \
     mkdir /src; \
-    git -C /repo archive FETCH_HEAD -- go.mod go.sum cmd/ccy-start-claude internal/ccystart version | tar -x -C /src
+    git -C /repo archive FETCH_HEAD -- go.mod go.sum cmd/ccy-start-claude internal/ccystart internal/launchpolicy internal/rootfs version | tar -x -C /src
 WORKDIR /src
 ENV GOTOOLCHAIN=local CGO_ENABLED=0
 ARG TEAMCHAT_VERSION="v0.1.9"
@@ -107,7 +107,7 @@ ARG DOCKERFILE_HASH="unknown"
 # ⚠️  THIS VALUE MUST MATCH REQUIRED_CONTAINER_VERSION in claude-yolo script!
 #     If they don't match, users get infinite rebuild loops.
 #     Update BOTH files together: this label AND the script variable.
-LABEL claude-yolo-version="2.84.712"
+LABEL claude-yolo-version="2.84.713"
 LABEL description="Claude Code YOLO Mode - Isolated container for dangerously-skip-permissions"
 # NOTE: the claude-yolo-dockerfile-hash LABEL is set at the END of the final `full` stage
 # (PERF-02) so a Dockerfile edit — which changes DOCKERFILE_HASH — only invalidates that

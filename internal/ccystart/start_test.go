@@ -64,18 +64,21 @@ func TestV2WithoutSupervisor(t *testing.T) {
 // hooks daemon) is refused before anything runs, naming the missing file, where it comes from
 // and the other way on, instead of python3's "No such file" from inside the session.
 func TestASuperviseWrapperWithNoSupervisorIsRefusedNamingTheFix(t *testing.T) {
-	cases := []struct{ name, wrapper string }{
-		{"the armed default", "python3 {d}/nowhere/claude-supervise.py --arm --"},
-		{"the daemon's launcher", "{d}/nowhere/claude-supervise --arm --"},
+	// The first wrapper is the one the launcher's --supervise sets; the second is the operator's own,
+	// from CCY_CLAUDE_WRAPPER, whose refusal names that variable rather than the flag.
+	cases := []struct{ name, wrapper, source string }{
+		{"the armed default", "python3 {d}/nowhere/claude-supervise.py --arm --", "without --supervise"},
+		{"the daemon's launcher", "{d}/nowhere/claude-supervise --arm --", "CCY_CLAUDE_WRAPPER"},
 	}
 	for _, c := range cases {
 		for _, env := range []map[string]string{with(envWrapper, c.wrapper), v2(envWrapper, c.wrapper)} {
 			f := newFixture(t)
+			f.paths.DefaultSupervisor = f.expand("{d}/nowhere/claude-supervise.py")
 			got := f.goRun(t, env, []string{"claude"})
 			if got.code != int(term.ExitFailure) || got.argv != nil {
 				t.Fatalf("%s: not refused: %+v", c.name, got)
 			}
-			for _, says := range []string{"--supervise", f.expand("{d}/nowhere/claude-supervise"), "is not there", "hooks daemon", "without --supervise"} {
+			for _, says := range []string{f.expand("{d}/nowhere/claude-supervise"), "is not there", "hooks daemon", c.source} {
 				if !strings.Contains(got.stderr, says) {
 					t.Errorf("%s: stderr %q does not say %q", c.name, got.stderr, says)
 				}

@@ -147,3 +147,15 @@ when = "full"
 says = "CCY_VERSION is bumped whenever the image's sources changed since the last release tag, and the container version (LABEL claude-yolo-version and REQUIRED_CONTAINER_VERSION) agrees and moves with the image's content"
 fix = "Raise CCY_VERSION in files/var/local/claude-yolo/claude-yolo to the next release number; when the Dockerfile or ccy-start-claude changed, raise LABEL claude-yolo-version and REQUIRED_CONTAINER_VERSION together"
 command = ["bash", "-c", 'set -euo pipefail; go -C qa run ./cmd/qa-image-version-bump']
+
+# The image's builder stage archives a list of paths from the pinned commit and builds
+# ccy-start-claude from only those. The list is a hand copy of the Go the command imports, so an
+# import added outside it broke every image build from v0.1.5 on while no other check failed
+# (issue 161). This builds the command from exactly the archived paths.
+[[stage]]
+name = "builder-context"
+phase = "detectors"
+when = "full"
+says = "ccy-start-claude builds from only the paths the Dockerfile's builder stage archives from the pinned commit"
+fix = "Add the directory of each package the build names as missing to the `git archive FETCH_HEAD --` line in files/var/local/claude-yolo/Dockerfile, and to ImagePaths and ContainerPaths in qa/imagebump"
+command = ["bash", "-c", 'set -euo pipefail; go -C qa run ./cmd/qa-builder-context']

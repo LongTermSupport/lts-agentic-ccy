@@ -334,10 +334,7 @@ func (s *start) plugins(wrapper string) error {
 		return s.cannotLook(err)
 	}
 	if missing != "" && !lifecycle {
-		s.sayf("✗ CCY: --supervise runs the project's supervisor, and this checkout has none: %s is not there.\n"+
-			"  (the wrapper is: %s)\n  The supervisor comes with the hooks daemon: install the hooks daemon in this project, or launch without --supervise.\n",
-			missing, wrapper)
-		return errRefused
+		return s.missingSupervisorRefusal(missing, wrapper)
 	}
 	switch {
 	case lifecycle:
@@ -363,6 +360,28 @@ func (s *start) plugins(wrapper string) error {
 	}
 	s.prefix = slices.Concat(s.prefix, words)
 	return nil
+}
+
+// missingSupervisorRefusal says the wrapper's supervisor is not there, and how to put it right
+// from where the wrapper came: the launcher's own --supervise wrapper (the default supervisor,
+// armed) is put right by dropping the flag; any other came from CCY_CLAUDE_WRAPPER, exported or
+// set in .claude/ccy/ccy.env, where no --supervise need have been given. Issue
+// lts-agentic-ccy#63.
+func (s *start) missingSupervisorRefusal(missing, wrapper string) error {
+	if wrapper == "python3 "+s.Paths.DefaultSupervisor+" --arm --" {
+		s.sayf("✗ CCY: --supervise runs the project's supervisor, and this checkout has none: %s is not there.\n"+
+			"  (the wrapper is: %s)\n  The supervisor comes with the hooks daemon: install the hooks daemon in this project, or launch without --supervise.\n",
+			missing, wrapper)
+
+		return errRefused
+	}
+
+	s.sayf("✗ CCY: %s runs a supervisor that is not there: %s.\n"+
+		"  (the wrapper is: %s)\n  It was set in the environment or in .claude/ccy/ccy.env: point it at a supervisor that exists, unset it,\n"+
+		"  or install the hooks daemon in this project, which deploys one.\n",
+		envWrapperVar, missing, wrapper)
+
+	return errRefused
 }
 
 // missingSupervisor is the supervisor the wrapper's words run (claude-supervise.py, or the

@@ -49,6 +49,44 @@ func TestATeamSeatThatAsksToRunUnsupervisedRunsAndSaysItWasAskedFor(t *testing.T
 	}
 }
 
+// Issue lts-agentic-ccy#63: the refusal of a wrapper whose supervisor is not there names where
+// the wrapper came from. The launcher's own --supervise wrapper is fixed by dropping the flag; a
+// wrapper the operator set in CCY_CLAUDE_WRAPPER (or ccy.env) is fixed there, and dropping
+// --supervise, which was never given, would send them the wrong way.
+func TestAWrapperFromTheEnvironmentWithNoSupervisorIsRefusedNamingItsSource(t *testing.T) {
+	f := noSupervisor(t)
+	own := filepath.Join(f.dir, "elsewhere", "claude-supervise.py")
+	got := f.goRun(t, v2(envWrapperVar, "python3 "+own+" --"), []string{"claude"})
+
+	if got.code != int(term.ExitFailure) || got.argv != nil {
+		t.Fatalf("not refused: %+v", got)
+	}
+
+	for _, says := range []string{envWrapperVar, own, "ccy.env"} {
+		if !strings.Contains(got.stderr, says) {
+			t.Errorf("stderr %q does not say %q", got.stderr, says)
+		}
+	}
+
+	if strings.Contains(got.stderr, "launch without --supervise") {
+		t.Errorf("stderr %q sends the person to a flag they did not give", got.stderr)
+	}
+}
+
+func TestTheSuperviseWrapperWithNoSupervisorIsRefusedAdvisingDroppingTheFlag(t *testing.T) {
+	f := noSupervisor(t)
+	own := "python3 " + f.paths.DefaultSupervisor + " --arm --"
+	got := f.goRun(t, v2(envWrapperVar, own), []string{"claude"})
+
+	if got.code != int(term.ExitFailure) || got.argv != nil {
+		t.Fatalf("not refused: %+v", got)
+	}
+
+	if !strings.Contains(got.stderr, "launch without --supervise") {
+		t.Errorf("stderr %q does not advise dropping --supervise", got.stderr)
+	}
+}
+
 func TestAPlainLaunchWithNoSupervisorKeepsItsNotice(t *testing.T) {
 	f := noSupervisor(t)
 	got := f.goRun(t, with(), []string{"claude"})

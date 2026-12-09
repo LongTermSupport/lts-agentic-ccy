@@ -24,6 +24,8 @@ var ImagePaths = []string{
 	"files/var/local/claude-yolo",
 	"cmd/ccy-start-claude",
 	"internal/ccystart",
+	"internal/launchpolicy",
+	"internal/rootfs",
 	"version",
 	"go.mod",
 	"go.sum",

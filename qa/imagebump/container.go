@@ -19,6 +19,8 @@ var ContainerPaths = []string{
 	DockerfilePath,
 	"cmd/ccy-start-claude",
 	"internal/ccystart",
+	"internal/launchpolicy",
+	"internal/rootfs",
 }
 
 var (
