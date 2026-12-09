@@ -39,7 +39,8 @@ func TestSleepStopsWhenTheContextEnds(t *testing.T) {
 
 func TestChanceStaysBelowItsLimit(t *testing.T) {
 	for range 100 {
-		if got := chance(5); got < 0 || got >= 5 {
+		got, err := chance(5)
+		if err != nil || got < 0 || got >= 5 {
 			t.Fatalf("chance(5) = %d", got)
 		}
 	}

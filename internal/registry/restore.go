@@ -637,6 +637,30 @@ func (s *Store) Find(name string) (Record, string, error) {
 	return Record{}, "", fmt.Errorf("session %s has no record in %s: %w", name, s.dir, ErrNoRecord)
 }
 
+// Raw is the bytes of the session's record file, for a caller that keeps them to put back whole
+// (PutRaw). A session with no record is ErrNoRecord.
+func (s *Store) Raw(name string) ([]byte, error) {
+	if err := validName(name); err != nil {
+		return nil, err
+	}
+	raw, err := os.ReadFile(filepath.Clean(filepath.Join(s.dir, name)))
+	if errors.Is(err, os.ErrNotExist) {
+		return nil, fmt.Errorf("session %s has no record in %s: %w", name, s.dir, ErrNoRecord)
+	}
+	if err != nil {
+		return nil, fmt.Errorf("session record %s cannot be read: %w", name, err)
+	}
+	return raw, nil
+}
+
+// PutRaw writes the session's record file from bytes Raw gave, whole then renamed into place.
+func (s *Store) PutRaw(name string, raw []byte) error {
+	if err := validName(name); err != nil {
+		return err
+	}
+	return fsx.WriteAtomic(filepath.Join(s.dir, name), "session record", raw, 0o600)
+}
+
 // RemoveSession removes every record of the ended session name, each by the file it was read
 // from: a session that has ended has no record to keep, and one left behind is a stale record the
 // next restore fails on. A session with no record is not an error.

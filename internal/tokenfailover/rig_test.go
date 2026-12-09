@@ -192,23 +192,28 @@ func (r *rig) declare(entries map[string]string) {
 	r.put(filepath.Join(r.base, "session-declarations.json"), `{"schema": 1, "sessions": {`+strings.Join(parts, ",")+`}}`)
 }
 
+// sessionList is the fake tmux's list-sessions output, in name order.
+func (r *rig) sessionList() string {
+	names := make([]string, 0, len(r.tmux))
+	for name := range r.tmux {
+		names = append(names, name)
+	}
+
+	slices.Sort(names)
+
+	var out strings.Builder
+
+	for _, name := range names {
+		fmt.Fprintf(&out, "%s %s\n", name, r.tmux[name])
+	}
+
+	return out.String()
+}
+
 // script wires every program the command runs to the rig's state.
 func (r *rig) script() {
 	r.fake.OnFunc([]string{"tmux", "-L", "ccy", "list-sessions"}, func(execx.Cmd) (execx.Result, error) {
-		var names []string
-		for name := range r.tmux {
-			names = append(names, name)
-		}
-
-		slices.Sort(names)
-
-		var out strings.Builder
-
-		for _, name := range names {
-			fmt.Fprintf(&out, "%s %s\n", name, r.tmux[name])
-		}
-
-		return execx.Result{Stdout: []byte(out.String())}, nil
+		return execx.Result{Stdout: []byte(r.sessionList())}, nil
 	})
 	r.fake.OnFunc([]string{"tmux", "-L", "ccy", "capture-pane"}, func(c execx.Cmd) (execx.Result, error) {
 		name := strings.TrimSuffix(strings.TrimPrefix(c.Args[len(c.Args)-1], "="), ":")
@@ -307,7 +312,7 @@ func (r *rig) run(args ...string) result {
 
 			return nil
 		},
-		Rand:       func(limit int64) int64 { return limit - 1 },
+		Rand:       func(limit int64) (int64, error) { return limit - 1, nil },
 		Stdin:      strings.NewReader(""),
 		Stdout:     &out,
 		Stderr:     &errOut,

@@ -14,7 +14,6 @@ import (
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/sessprobe"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/tmuxccy"
 	"github.com/LongTermSupport/lts-agentic-go-kit/execx"
-	"github.com/LongTermSupport/lts-agentic-go-kit/fsx"
 )
 
 func unknown(why string) outcome { return outcome{state: stateUnknown, detail: why} }
@@ -73,7 +72,7 @@ func (r *runner) notRunning(v *view) outcome {
 
 // putBack writes a kept copy of a session's record back whole.
 func (r *runner) putBack(name string, raw []byte) error {
-	if err := fsx.WriteAtomic(filepath.Join(r.store.Dir(), name), "session record", raw, 0o600); err != nil {
+	if err := r.store.PutRaw(name, raw); err != nil {
 		return fmt.Errorf("put back the record of %s: %w", name, err)
 	}
 
@@ -210,11 +209,16 @@ func (r *runner) refusal(v *view) string {
 		return fmt.Sprintf("its screen could not be read: %v", err)
 	}
 
-	if state := screen.ClaudeState(pane); state != screen.Ready {
+	state := screen.ClaudeState(pane)
+
+	switch state {
+	case screen.Ready:
+		return ""
+	case screen.Busy, screen.Typed, screen.NotDrawn:
 		return fmt.Sprintf("its screen is %s, not ready", state)
 	}
 
-	return ""
+	return fmt.Sprintf("its screen is %s, which is not known", state)
 }
 
 // restoreWouldStart are the other recorded sessions the restore would start: restore=yes, not
@@ -223,7 +227,7 @@ func (r *runner) restoreWouldStart(name string) []string {
 	var starts []string
 
 	for _, rec := range r.records.Records {
-		if rec.Name == name || !rec.Restore || slices.ContainsFunc(r.bornNames(), func(n string) bool { return n == rec.Name }) {
+		if _, running := r.born[rec.Name]; running || rec.Name == name || !rec.Restore {
 			continue
 		}
 
@@ -248,15 +252,6 @@ func (r *runner) restoreWouldStart(name string) []string {
 	return starts
 }
 
-func (r *runner) bornNames() []string {
-	names := make([]string, 0, len(r.born))
-	for name := range r.born {
-		names = append(names, name)
-	}
-
-	return names
-}
-
 // cooldown is E16: whether the session still waits, and the line saying so.
 func (r *runner) cooldown(v *view) (bool, string, error) {
 	created := v.born.Created
@@ -273,7 +268,12 @@ func (r *runner) cooldown(v *view) (bool, string, error) {
 	if !found {
 		jitter := int64(0)
 		if limit := int64(r.cfg.Jitter / time.Second); limit > 0 {
-			jitter = r.deps.Rand(limit + 1)
+			drawn, err := r.deps.Rand(limit + 1)
+			if err != nil {
+				return false, "", fmt.Errorf("drawing the wait's jitter: %w", err)
+			}
+
+			jitter = drawn
 		}
 
 		record = cooldown{created: created, first: r.epoch(), jitter: jitter}
@@ -437,7 +437,7 @@ func (m *mover) prepare() (outcome, bool) {
 		return failure("%v", err), true
 	}
 
-	raw, err := mustRead(filepath.Join(m.r.store.Dir(), m.v.l.name))
+	raw, err := m.r.store.Raw(m.v.l.name)
 	if err != nil {
 		return failure("%v", err), true
 	}
@@ -573,7 +573,7 @@ func (r *runner) retargetRecord(v *view, out outcome) outcome {
 	}
 
 	usedUp := (known && verdict.UsedUp) || held
-	if !usedUp && !(known && verdict.Verdict == VerdictOver) {
+	if !usedUp && (!known || verdict.Verdict != VerdictOver) {
 		return out
 	}
 
@@ -723,7 +723,7 @@ func (r *runner) redeclare(name string, d declaration, token, held string) outco
 		return failure("ccy-sessions declare: %v", err)
 	}
 
-	raw, err := mustRead(filepath.Join(r.store.Dir(), name))
+	raw, err := r.store.Raw(name)
 	if err != nil {
 		return failure("declared again, but its record is not there: %v", err)
 	}

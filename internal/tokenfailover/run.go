@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -92,6 +93,8 @@ type runner struct {
 	stopped bool
 	codes   map[int]bool
 	out     []string
+	outw    *sink
+	errs    *sink
 }
 
 func (r *runner) now() time.Time { return r.deps.Now() }
@@ -107,15 +110,16 @@ func (r *runner) getenv(key string) string {
 	return value
 }
 
-func (r *runner) fail(code int, format string, args ...any) int {
-	fmt.Fprintf(r.deps.Stderr, "_ccy-session-token-failover: "+format+"\n", args...)
+// fail says why a run cannot go on; its status is the environment's (exit 5).
+func (r *runner) fail(format string, args ...any) int {
+	r.errs.printf("_ccy-session-token-failover: "+format+"\n", args...)
 
-	return code
+	return exitEnvironment
 }
 
 // runSessions is the command's run: lock, read, judge, act, print.
-func runSessions(ctx context.Context, deps Deps, cfg Config) int {
-	r := &runner{deps: deps, cfg: cfg, ctx: ctx, born: map[string]tmuxccy.Born{}, codes: map[int]bool{}, busy: map[string]map[string]bool{}}
+func runSessions(ctx context.Context, deps Deps, cfg Config, out, errs *sink) int {
+	r := &runner{deps: deps, cfg: cfg, ctx: ctx, outw: out, errs: errs, born: map[string]tmuxccy.Born{}, codes: map[int]bool{}, busy: map[string]map[string]bool{}}
 	r.tmux = &tmuxccy.Tmux{Runner: deps.Runner}
 	r.sd = &systemd.Systemd{Runner: deps.Runner}
 
@@ -125,15 +129,13 @@ func runSessions(ctx context.Context, deps Deps, cfg Config) int {
 
 	lock, err := r.st.lock()
 	if err != nil {
-		return r.fail(exitEnvironment, "%v", err)
+		return r.fail("%v", err)
 	}
 
 	code := r.work()
 
 	if err := lock.release(); err != nil {
-		fmt.Fprintf(deps.Stderr, "_ccy-session-token-failover: releasing the lock: %v\n", err)
-
-		return max(code, exitEnvironment)
+		return r.fail("releasing the lock: %v", err)
 	}
 
 	return code
@@ -143,7 +145,7 @@ func runSessions(ctx context.Context, deps Deps, cfg Config) int {
 func (r *runner) open() int {
 	sessions, err := registry.Dir(r.getenv)
 	if err != nil {
-		return r.fail(exitEnvironment, "%v", err)
+		return r.fail("%v", err)
 	}
 
 	r.base = filepath.Dir(sessions)
@@ -154,15 +156,15 @@ func (r *runner) open() int {
 
 	data, err := mustRead(filepath.Join(r.base, listsFile))
 	if err != nil {
-		return r.fail(exitEnvironment, "token lists: %v", err)
+		return r.fail("token lists: %v", err)
 	}
 
 	if r.lists, err = parseLists(data); err != nil {
-		return r.fail(exitEnvironment, "%v", err)
+		return r.fail("%v", err)
 	}
 
 	if err := r.st.ensure(); err != nil {
-		return r.fail(exitEnvironment, "%v", err)
+		return r.fail("%v", err)
 	}
 
 	return exitOK
@@ -185,7 +187,7 @@ func mustRead(path string) ([]byte, error) {
 func (r *runner) work() int {
 	born, err := r.tmux.Born(r.ctx)
 	if err != nil {
-		return r.fail(exitEnvironment, "%v", err)
+		return r.fail("%v", err)
 	}
 
 	for _, b := range born {
@@ -193,7 +195,7 @@ func (r *runner) work() int {
 	}
 
 	if r.records, err = r.store.List(); err != nil {
-		return r.fail(exitEnvironment, "reading the session records: %v", err)
+		return r.fail("reading the session records: %v", err)
 	}
 
 	if len(r.lists) > 0 {
@@ -225,7 +227,7 @@ func (r *runner) work() int {
 	}
 
 	if len(r.out) > 0 {
-		fmt.Fprintln(r.deps.Stdout, strings.Join(r.out, "\n"))
+		r.outw.printf("%s\n", strings.Join(r.out, "\n"))
 	}
 
 	return r.exitCode()
@@ -337,6 +339,8 @@ func (r *runner) usedByOthers(name, dir string) []string {
 			others = append(others, other)
 		}
 	}
+
+	slices.Sort(others)
 
 	return others
 }

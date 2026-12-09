@@ -203,24 +203,13 @@ func readOptions(cfg Config, args []string) (Config, error) {
 		case arg == "--usage-verdicts":
 			cfg.Mode = ModeUsageVerdicts
 		case name == "--max-usage" || name == "--move-at":
-			if !hasValue {
-				if i+1 >= len(args) {
-					return Config{}, &UsageError{Msg: name + " needs a percentage"}
-				}
-
+			if !hasValue && i+1 < len(args) {
 				i++
-				value = args[i]
+				value, hasValue = args[i], true
 			}
 
-			parsed, err := parsePercent(value, name)
-			if err != nil {
+			if err := cfg.setPercent(name, value, hasValue); err != nil {
 				return Config{}, err
-			}
-
-			if name == "--max-usage" {
-				cfg.MaxUsage = parsed
-			} else {
-				cfg.MoveAt = parsed
 			}
 		default:
 			return Config{}, &UsageError{Msg: "unknown argument " + arg}
@@ -230,6 +219,26 @@ func readOptions(cfg Config, args []string) (Config, error) {
 	return cfg, nil
 }
 
+// setPercent reads the value of --max-usage or --move-at.
+func (c *Config) setPercent(name, value string, given bool) error {
+	if !given {
+		return &UsageError{Msg: name + " needs a percentage"}
+	}
+
+	parsed, err := parsePercent(value, name)
+	if err != nil {
+		return err
+	}
+
+	if name == "--max-usage" {
+		c.MaxUsage = parsed
+	} else {
+		c.MoveAt = parsed
+	}
+
+	return nil
+}
+
 // Deps is everything outside the process the command touches, each behind a seam so a test
 // fakes it: the environment, every program it runs, the clock, sleeping, chance and signals.
 type Deps struct {
@@ -237,20 +246,50 @@ type Deps struct {
 	Runner     execx.Runner
 	Now        func() time.Time
 	Sleep      func(context.Context, time.Duration) error
-	Rand       func(limit int64) int64
+	Rand       func(limit int64) (int64, error)
 	Stdin      io.Reader
 	Stdout     io.Writer
 	Stderr     io.Writer
 	Interrupts <-chan os.Signal
 }
 
+// sink is a writer that keeps the first error it met, so a command that could not say what it did
+// does not exit 0.
+type sink struct {
+	w   io.Writer
+	err error
+}
+
+func (s *sink) printf(format string, args ...any) {
+	if s.err != nil {
+		return
+	}
+
+	written, err := fmt.Fprintf(s.w, format, args...)
+	if err != nil {
+		s.err = fmt.Errorf("after %d bytes: %w", written, err)
+	}
+}
+
 // Main is the command: its exit status.
 func Main(ctx context.Context, deps Deps, args []string) int {
+	out, errs := &sink{w: deps.Stdout}, &sink{w: deps.Stderr}
+	code := dispatch(ctx, deps, args, out, errs)
+
+	if code == exitOK && (out.err != nil || errs.err != nil) {
+		return exitEnvironment
+	}
+
+	return code
+}
+
+func dispatch(ctx context.Context, deps Deps, args []string, out, errs *sink) int {
 	cfg, err := ParseArgs(args, deps.Lookup)
 	if err != nil {
-		fmt.Fprintf(deps.Stderr, "_ccy-session-token-failover: %v\n", err)
+		errs.printf("_ccy-session-token-failover: %v\n", err)
 
-		if _, isSetting := errors.AsType[*SettingError](err); isSetting {
+		var setting *SettingError
+		if errors.As(err, &setting) {
 			return exitEnvironment
 		}
 
@@ -259,19 +298,19 @@ func Main(ctx context.Context, deps Deps, args []string) int {
 
 	switch cfg.Mode {
 	case ModeHelp:
-		fmt.Fprint(deps.Stdout, help)
+		out.printf("%s", help)
 
 		return exitOK
 	case ModeScreenState:
-		return readStdin(deps, func(text string) int {
-			fmt.Fprintln(deps.Stdout, screen.ClaudeState(text))
+		return readStdin(deps, errs, func(text string) int {
+			out.printf("%s\n", screen.ClaudeState(text))
 
 			return exitOK
 		})
 	case ModeUsageVerdicts:
-		return readStdin(deps, func(text string) int {
+		return readStdin(deps, errs, func(text string) int {
 			report := ParseReport([]byte(text), cfg.MaxUsage, deps.Now().Unix())
-			fmt.Fprintln(deps.Stdout, strings.Join(report.Lines(), "\n"))
+			out.printf("%s\n", strings.Join(report.Lines(), "\n"))
 
 			if !report.Usable() {
 				return exitUnreadable
@@ -280,16 +319,16 @@ func Main(ctx context.Context, deps Deps, args []string) int {
 			return exitOK
 		})
 	case ModeRun:
-		return runSessions(ctx, deps, cfg)
+		return runSessions(ctx, deps, cfg, out, errs)
 	}
 
 	return exitUsage
 }
 
-func readStdin(deps Deps, then func(string) int) int {
+func readStdin(deps Deps, errs *sink, then func(string) int) int {
 	data, err := io.ReadAll(deps.Stdin)
 	if err != nil {
-		fmt.Fprintf(deps.Stderr, "_ccy-session-token-failover: reading standard input: %v\n", err)
+		errs.printf("_ccy-session-token-failover: reading standard input: %v\n", err)
 
 		return exitEnvironment
 	}
