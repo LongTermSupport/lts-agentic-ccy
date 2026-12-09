@@ -23,7 +23,9 @@ const LauncherPath = "files/var/local/claude-yolo/claude-yolo"
 var ImagePaths = []string{
 	"files/var/local/claude-yolo",
 	"cmd/ccy-start-claude",
+	"cmd/ccy-defect-report",
 	"internal/ccystart",
+	"internal/defectreport",
 	"internal/launchpolicy",
 	"internal/rootfs",
 	"version",

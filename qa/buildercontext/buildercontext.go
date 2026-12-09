@@ -20,9 +20,6 @@ import (
 // DockerfilePath is the Dockerfile whose builder stage is checked.
 const DockerfilePath = "files/var/local/claude-yolo/Dockerfile"
 
-// buildTarget is the command the builder stage compiles, from the staged root.
-const buildTarget = "./cmd/ccy-start-claude"
-
 // The exit codes of the gate.
 const (
 	ExitOK        = 0
@@ -38,6 +35,25 @@ const (
 
 // archiveLine is the builder stage's `git archive` of the pinned commit, up to the pipe into tar.
 var archiveLine = regexp.MustCompile(`git -C /repo archive FETCH_HEAD -- ([^|]+?)\s*\|`)
+
+// buildLine is a `go build` of a command in the builder stage, on one line: its flags, then the
+// ./cmd/<name> package.
+var buildLine = regexp.MustCompile(`(?m)^[^#\n]*\bgo build\b[^;\n]*?\s(\./cmd/[A-Za-z0-9_-]+)`)
+
+// BuildTargets are the commands the Dockerfile's builder stage compiles, in order, as the
+// ./cmd/<name> packages its `go build` lines name.
+func BuildTargets(dockerfile string) ([]string, error) {
+	var targets []string
+	for _, match := range buildLine.FindAllStringSubmatch(dockerfile, -1) {
+		targets = append(targets, match[1])
+	}
+
+	if len(targets) == 0 {
+		return nil, errors.New("no `go build ... ./cmd/<name>` line in the Dockerfile's builder stage")
+	}
+
+	return targets, nil
+}
 
 // FindRoot is the repository root at or above start: the nearest directory holding the Dockerfile.
 func FindRoot(start string) (string, error) {
@@ -79,6 +95,11 @@ func Run(ctx context.Context, runner proc.Runner, root string, out, errOut io.Wr
 		return cannotRun(errOut, err)
 	}
 
+	targets, err := BuildTargets(string(dockerfile))
+	if err != nil {
+		return cannotRun(errOut, err)
+	}
+
 	staged, err := os.MkdirTemp("", "builder-context-")
 	if err != nil {
 		return cannotRun(errOut, err)
@@ -98,24 +119,26 @@ func Run(ctx context.Context, runner proc.Runner, root string, out, errOut io.Wr
 		}
 	}
 
-	res, err := runner.Run(ctx, proc.Cmd{
-		Argv: []string{"go", "build", "-o", os.DevNull, buildTarget},
-		Dir:  staged,
-		Env:  []string{"GOTOOLCHAIN=local", "CGO_ENABLED=0", "GOFLAGS=-mod=readonly"},
-	})
-	if err != nil {
-		return cannotRun(errOut, err)
+	for _, target := range targets {
+		res, err := runner.Run(ctx, proc.Cmd{
+			Argv: []string{"go", "build", "-o", os.DevNull, target},
+			Dir:  staged,
+			Env:  []string{"GOTOOLCHAIN=local", "CGO_ENABLED=0", "GOFLAGS=-mod=readonly"},
+		})
+		if err != nil {
+			return cannotRun(errOut, err)
+		}
+
+		if res.Code != 0 {
+			fmt.Fprintf(errOut, "✗ builder-context: %s does not build from the paths the Dockerfile's builder stage archives (%s):\n%s%s\n"+
+				"  Add the directory of each package it names to the `git archive FETCH_HEAD --` line in %s, and to the image's source lists in qa/imagebump.\n",
+				target, strings.Join(paths, " "), res.Stderr, res.Stdout, DockerfilePath)
+
+			return ExitFailure
+		}
 	}
 
-	if res.Code != 0 {
-		fmt.Fprintf(errOut, "✗ builder-context: ccy-start-claude does not build from the paths the Dockerfile's builder stage archives (%s):\n%s%s\n"+
-			"  Add the directory of each package it names to the `git archive FETCH_HEAD --` line in %s, and to the image's source lists in qa/imagebump.\n",
-			strings.Join(paths, " "), res.Stderr, res.Stdout, DockerfilePath)
-
-		return ExitFailure
-	}
-
-	fmt.Fprintf(out, "✓ builder-context: ccy-start-claude builds from the %d paths the builder stage archives\n", len(paths))
+	fmt.Fprintf(out, "✓ builder-context: %s build from the %d paths the builder stage archives\n", strings.Join(targets, " and "), len(paths))
 
 	return ExitOK
 }

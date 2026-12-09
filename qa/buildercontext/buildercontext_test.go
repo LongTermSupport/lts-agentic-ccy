@@ -22,19 +22,26 @@ const archiveDockerfile = `FROM golang AS ccy-builder
 RUN set -eu; \
     git -C /repo fetch -q --depth 1 origin "${CCY_SOURCE_COMMIT}"; \
     mkdir /src; \
-    git -C /repo archive FETCH_HEAD -- go.mod go.sum cmd/ccy-start-claude internal/ccystart version | tar -x -C /src
+    git -C /repo archive FETCH_HEAD -- go.mod go.sum cmd/ccy-start-claude cmd/ccy-defect-report internal/ccystart internal/defectreport version | tar -x -C /src
 WORKDIR /src
+RUN set -eu; \
+    go build -trimpath -buildvcs=false -o /out/ccy-start-claude ./cmd/ccy-start-claude; \
+    go build -trimpath -buildvcs=false -o /out/ccy-defect-report ./cmd/ccy-defect-report
 `
 
-// builder is a proc.Runner that records the one command it is given and answers it.
+// builder is a proc.Runner that records every command it is given and answers each with result;
+// staged is what the directory of the last one held.
 type builder struct {
 	cmd    proc.Cmd
+	argvs  [][]string
 	result proc.Result
 	staged []string
 }
 
 func (b *builder) Run(_ context.Context, cmd proc.Cmd) (proc.Result, error) {
 	b.cmd = cmd
+	b.argvs = append(b.argvs, cmd.Argv)
+	b.staged = nil
 
 	err := filepath.WalkDir(cmd.Dir, func(path string, entry os.DirEntry, err error) error {
 		if err != nil || entry.IsDir() {
@@ -55,13 +62,15 @@ func repo(t *testing.T, dockerfile string) string {
 
 	root := t.TempDir()
 	files := map[string]string{
-		buildercontext.DockerfilePath:  dockerfile,
-		"go.mod":                       "module m\n",
-		"go.sum":                       "",
-		"version":                      "1\n",
-		"cmd/ccy-start-claude/main.go": "package main\n",
-		"internal/ccystart/a.go":       "package ccystart\n",
-		"internal/launchpolicy/p.go":   "package launchpolicy\n",
+		buildercontext.DockerfilePath:             dockerfile,
+		"go.mod":                                  "module m\n",
+		"go.sum":                                  "",
+		"version":                                 "1\n",
+		"cmd/ccy-start-claude/main.go":            "package main\n",
+		"cmd/ccy-defect-report/main.go":           "package main\n",
+		"internal/ccystart/a.go":                  "package ccystart\n",
+		"internal/defectreport/d.go":              "package defectreport\n",
+		"internal/launchpolicy/p.go":              "package launchpolicy\n",
 		"files/var/local/claude-yolo/claude-yolo": "#!/bin/bash\n",
 	}
 
@@ -104,9 +113,27 @@ func TestArchivePathsAreWhatTheDockerfileArchives(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	want := []string{"go.mod", "go.sum", "cmd/ccy-start-claude", "internal/ccystart", "version"}
+	want := []string{"go.mod", "go.sum", "cmd/ccy-start-claude", "cmd/ccy-defect-report", "internal/ccystart", "internal/defectreport", "version"}
 	if !slices.Equal(got, want) {
 		t.Fatalf("got %q, want %q", got, want)
+	}
+}
+
+// The commands that are checked are the ones the Dockerfile builds, read from its own go build
+// lines, so a command added to the build is checked without a second list to keep.
+func TestBuildTargetsAreTheCommandsTheDockerfileBuilds(t *testing.T) {
+	got, err := buildercontext.BuildTargets(archiveDockerfile)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	want := []string{"./cmd/ccy-start-claude", "./cmd/ccy-defect-report"}
+	if !slices.Equal(got, want) {
+		t.Fatalf("got %q, want %q", got, want)
+	}
+
+	if _, err := buildercontext.BuildTargets("FROM scratch\n# go build is mentioned in a comment\n"); err == nil {
+		t.Fatal("a Dockerfile that builds nothing was accepted")
 	}
 }
 
@@ -125,15 +152,22 @@ func TestTheCommandIsBuiltFromOnlyTheArchivedPaths(t *testing.T) {
 		t.Fatalf("exit %d: %s", code, errOut.String())
 	}
 
-	want := []string{"cmd/ccy-start-claude/main.go", "go.mod", "go.sum", "internal/ccystart/a.go", "version"}
+	want := []string{
+		"cmd/ccy-defect-report/main.go", "cmd/ccy-start-claude/main.go", "go.mod", "go.sum",
+		"internal/ccystart/a.go", "internal/defectreport/d.go", "version",
+	}
 	slices.Sort(run.staged)
 
 	if !slices.Equal(run.staged, want) {
 		t.Fatalf("staged %q, want %q: a path the Dockerfile does not archive must not be there", run.staged, want)
 	}
 
-	if !slices.Equal(run.cmd.Argv, []string{"go", "build", "-o", os.DevNull, "./cmd/ccy-start-claude"}) {
-		t.Fatalf("argv %q", run.cmd.Argv)
+	wantArgvs := [][]string{
+		{"go", "build", "-o", os.DevNull, "./cmd/ccy-start-claude"},
+		{"go", "build", "-o", os.DevNull, "./cmd/ccy-defect-report"},
+	}
+	if !slices.EqualFunc(run.argvs, wantArgvs, slices.Equal[[]string]) {
+		t.Fatalf("argvs %q, want one build for each command the Dockerfile builds: %q", run.argvs, wantArgvs)
 	}
 
 	for _, env := range []string{"GOTOOLCHAIN=local", "CGO_ENABLED=0", "GOFLAGS=-mod=readonly"} {
@@ -156,7 +190,7 @@ func TestABuildThatFailsIsRefusedWithTheCompilersWordsAndTheFix(t *testing.T) {
 		t.Fatalf("exit %d, want the failure code", code)
 	}
 
-	for _, says := range []string{"launchpolicy", "git archive", buildercontext.DockerfilePath} {
+	for _, says := range []string{"launchpolicy", "git archive", buildercontext.DockerfilePath, "cmd/ccy-start-claude"} {
 		if !strings.Contains(errOut.String(), says) {
 			t.Errorf("stderr %q does not say %q", errOut.String(), says)
 		}

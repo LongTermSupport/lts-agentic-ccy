@@ -18,7 +18,9 @@ const DockerfilePath = "files/var/local/claude-yolo/Dockerfile"
 var ContainerPaths = []string{
 	DockerfilePath,
 	"cmd/ccy-start-claude",
+	"cmd/ccy-defect-report",
 	"internal/ccystart",
+	"internal/defectreport",
 	"internal/launchpolicy",
 	"internal/rootfs",
 }

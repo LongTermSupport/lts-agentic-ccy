@@ -17,6 +17,24 @@ Two version numbers move independently — see
 
 ---
 
+## 0.1.21 — container 2.84.722
+
+- **`ccy-defect-report` is in the image** (issue 145, Plan 00011). A session that meets a defect in
+  ccy, ccy-sessions, ccy-teams, claude-yolo, teamchat, teamchat-admin or go-kit while working on
+  something else can build the body of an issue for the repository that owns the tool, from a
+  closed set of fields: `--tool`, `--version`, `--summary`, `--happened`, `--expected`, `--steps`,
+  `--exit`. `--title` prints the issue's title and `--repository --tool NAME` the repository, for
+  `gh issue create -R`. The three repositories are public and an issue cannot be retracted, so a
+  field that looks like a path in a home or checkout directory, an IP address, an e-mail address,
+  an internal host name, a team or seat handle, a session or container name, or a token or key is
+  refused (exit 65), naming the field and the kind and never the text. The command prints and
+  files nothing. The image changes (a new command built in the builder stage), so the container
+  moves to 2.84.722: rebuild once. The skill that tells a session when and how to use it is not
+  in this release.
+- The `builder-context` gate reads every `go build ./cmd/<name>` line of the builder stage and
+  builds each command from the archived paths only, so a command added to the build is checked
+  without a second list.
+
 ## 0.1.20 — container 2.84.721
 
 - **`ccy-sessions wind-down --dry-run` and `--idle-only`** (issue 163). The wind-down compacts

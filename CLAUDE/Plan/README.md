@@ -14,6 +14,8 @@ folder (e.g. `00001-feature-name/`) with a `PLAN.md` file.
 
 - [00009: ci runner path](00009-ci-runner-path/PLAN.md) - In Progress: the non-interactive ccy path for CI jobs, in the Go front (issue 138)
 
+- [00011: session tooling defect reports](00011-session-tooling-defect-reports/PLAN.md) - In Progress: `ccy-defect-report` builds a redacted issue body for a defect in the ccy or team tooling (issue 145); the command ships in 0.1.21, the skill waits on the owner
+
 ## Completed Plans
 
 - [00002: seat floors and models](Completed/00002-seat-floors-and-models/PLAN.md) - Complete: the launcher's half of teamchat's team policy, delivered in v0.1.5 (fba2575)
