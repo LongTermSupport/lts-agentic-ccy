@@ -435,8 +435,9 @@ ccy_tmux_insulate() {
     # of the launch inside the session (the launch block) read: a server already running would
     # not give it to the pane. The settled pids and memory limits (lib/container-limits.bash) go
     # the same way, and ccy_tmux_start_detached starts tmux without them, so a host export
-    # reaches this session and no later one.
-    if ! ccy_tmux_start_detached "$name" "$PWD" ${CCY_GH_TOKEN_HANDOFF:+env "CCY_GH_TOKEN_HANDOFF=$CCY_GH_TOKEN_HANDOFF"} ${CCY_TEAMS_HOST_VARS:+env "CCY_TEAMS_HOST_VARS=$CCY_TEAMS_HOST_VARS"} ${CCY_PIDS_LIMIT:+env "CCY_PIDS_LIMIT=$CCY_PIDS_LIMIT"} ${CCY_MEMORY_MAX:+env "CCY_MEMORY_MAX=$CCY_MEMORY_MAX"} "$launcher" "${launch[@]}"; then
+    # reaches this session and no later one. CCY_SKIP_TOKEN_OWNER_CHECK, the escape hatch the
+    # token-owner message names, is read inside the session, so it goes the same way.
+    if ! ccy_tmux_start_detached "$name" "$PWD" ${CCY_GH_TOKEN_HANDOFF:+env "CCY_GH_TOKEN_HANDOFF=$CCY_GH_TOKEN_HANDOFF"} ${CCY_TEAMS_HOST_VARS:+env "CCY_TEAMS_HOST_VARS=$CCY_TEAMS_HOST_VARS"} ${CCY_PIDS_LIMIT:+env "CCY_PIDS_LIMIT=$CCY_PIDS_LIMIT"} ${CCY_MEMORY_MAX:+env "CCY_MEMORY_MAX=$CCY_MEMORY_MAX"} ${CCY_SKIP_TOKEN_OWNER_CHECK:+env "CCY_SKIP_TOKEN_OWNER_CHECK=$CCY_SKIP_TOKEN_OWNER_CHECK"} "$launcher" "${launch[@]}"; then
         ccy_registry_remove "$name"
         return 1
     fi

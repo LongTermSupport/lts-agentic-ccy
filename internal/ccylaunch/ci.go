@@ -195,6 +195,10 @@ func (f Front) ciImage() string {
 func (f Front) ciArgs(job *ciJob) term.ExitCode {
 	args := f.Args
 	for len(args) > 0 {
+		if args[0] != promptFlag && args[0] != nameFlag {
+			return f.failWith(term.ExitUsage, "ccy: "+args[0]+" is not an argument of the non-interactive path (nothing is asked here)\n"+ciPromptHelp)
+		}
+
 		if len(args) < 2 || args[1] == "" {
 			return f.failWith(term.ExitUsage, "ccy: "+args[0]+" needs a value\n"+ciPromptHelp)
 		}
@@ -204,8 +208,6 @@ func (f Front) ciArgs(job *ciJob) term.ExitCode {
 			job.prompt = args[1]
 		case nameFlag:
 			job.name = args[1]
-		default:
-			return f.failWith(term.ExitUsage, "ccy: "+args[0]+" is not an argument of the non-interactive path (nothing is asked here)\n"+ciPromptHelp)
 		}
 
 		args = args[2:]

@@ -178,6 +178,20 @@ func TestEveryMissingInputIsNamedAndNothingRuns(t *testing.T) {
 	}
 }
 
+// A flag the path does not have is said to be unknown, wherever it stands: said to "need a value" it
+// reads as a real flag that was left incomplete (found on a host run of `ccy --bogus`).
+func TestAnUnknownFlagIsNeverSaidToNeedAValue(t *testing.T) {
+	for _, args := range [][]string{{"--bogus"}, {"--prompt", "p", "--bogus"}} {
+		r := ciRun(t, "--prompt", "p")
+		r.front.Args = args
+		ciFails(t, r, term.ExitUsage, "--bogus", "is not an argument of the non-interactive path")
+
+		if strings.Contains(r.stderr.String(), "needs a value") {
+			t.Errorf("for %q the refusal says the flag needs a value: %s", args, r.stderr.String())
+		}
+	}
+}
+
 func TestAMissingImageIsAConfigFailureNamingHowToBuildIt(t *testing.T) {
 	r := ciRun(t, "--prompt", "p")
 	r.runner.On([]string{"podman", "image", "inspect"}, execx.Result{ExitCode: 125, Stderr: []byte("Error: no such image\n")})

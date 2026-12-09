@@ -104,8 +104,10 @@ if [ -n "$GITHUB_USERNAME" ]; then
         printf '%s\n' "ERROR: Could not verify which account this token belongs to" "" \
             "GitHub's API did not return a usable answer after 3 attempts." "What it said:" \
             "  ${GH_LOOKUP_ERROR:-(no output)}" "" \
-            "This is almost always GitHub being briefly unavailable, NOT a problem" \
-            "with your token or configuration. Check https://www.githubstatus.com/" "and retry." >&2
+            "$(case "$GH_LOOKUP_ERROR" in
+                *"Bad credentials"* | *"HTTP 401"*) echo "GitHub rejected this token (HTTP 401): it is expired, revoked or was never valid. Retrying will not help; replace the token." ;;
+                *) echo "This is almost always GitHub being briefly unavailable, NOT a problem with your token or configuration. Check https://www.githubstatus.com/ and retry." ;;
+            esac)" >&2
         exit 1
     fi
 

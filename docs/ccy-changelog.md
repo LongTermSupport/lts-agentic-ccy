@@ -17,6 +17,24 @@ Two version numbers move independently — see
 
 ---
 
+## 0.1.23 — container 2.84.723
+
+Three defects found on a host run of 0.1.17:
+
+- **A rejected token is said to be rejected.** When GitHub answers a token-owner lookup with 401
+  (Bad credentials), the launcher, and the image's entrypoint, now say the token was rejected and
+  must be replaced, not that GitHub is "briefly unavailable", which sent the person to a status
+  page for a problem waiting never fixes. Any other answer keeps the old advice.
+- **`CCY_SKIP_TOKEN_OWNER_CHECK=1` reaches the session.** The launch re-runs itself inside a
+  session on ccy's own tmux server, which gives the pane only its own environment; the skip the
+  message advertises was lost on the way, so it had no effect from a terminal. The tmux start now
+  carries it onto the pane's command, as it does the other launch variables.
+- **An unknown flag on the non-interactive path is said to be unknown.** `ccy --bogus` said
+  `--bogus needs a value`, which reads as a real flag left incomplete; it now says it is not an
+  argument of that path, wherever it stands.
+
+The image changes (its entrypoint), so the container moves to 2.84.723: rebuild once.
+
 ## 0.1.22 — container 2.84.722
 
 - The agent-bus (v1) teams surface is deactivated (the owner's decision, fedora-desktop Plan 00282):

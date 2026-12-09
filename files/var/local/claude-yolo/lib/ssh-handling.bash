@@ -1319,6 +1319,20 @@ _probe_unlock_keys() {
 # of the message. Globals match how the rest of this file returns values
 # (SSH_KEYS, GITHUB_USERNAME, GH_TOKEN).
 #
+# token_lookup_cause <what GitHub said> — one sentence saying why a token-owner lookup failed.
+# A 401 means GitHub rejected the token, which waiting never fixes; anything else is taken to be
+# GitHub being briefly unavailable.
+token_lookup_cause() {
+    case "$1" in
+        *"Bad credentials"* | *"HTTP 401"*)
+            printf '%s\n' "GitHub rejected this token (HTTP 401): it is expired, revoked or was never valid. Retrying will not help; replace the token."
+            ;;
+        *)
+            printf '%s\n' "This is almost always GitHub being briefly unavailable, NOT a problem with your keys or your configuration. Check https://www.githubstatus.com/ and try again shortly."
+            ;;
+    esac
+}
+
 # Args: $1 = token
 # Sets: TOKEN_OWNER_LOGIN on success, TOKEN_OWNER_LOOKUP_ERROR on failure
 # Returns: 0 on success, 1 on failure
@@ -1675,8 +1689,7 @@ build_ssh_mounts_and_validate() {
                 echo "  What it said:"
                 echo ""
                 printf '    %s\n' "${TOKEN_OWNER_LOOKUP_ERROR:-"(no output)"}"
-                printf '%s\n' "" "This is almost always GitHub being briefly unavailable, NOT a" \
-                    "problem with your keys or your configuration. Check" "https://www.githubstatus.com/ and try again shortly." "" \
+                printf '%s\n' "" "$(token_lookup_cause "${TOKEN_OWNER_LOOKUP_ERROR:-}")" "" \
                     "The cross-check being skipped here only confirms that the token" \
                     "from ${token_func} belongs to the same account as the SSH key." "To launch anyway without it:" "" \
                     "  CCY_SKIP_TOKEN_OWNER_CHECK=1 ccy" ""
@@ -1730,7 +1743,8 @@ build_ssh_mounts_and_validate() {
                 echo ""
                 printf '    %s\n' "${TOKEN_OWNER_LOOKUP_ERROR:-"(no output)"}"
                 echo ""
-                echo "This is almost always GitHub being briefly unavailable. To launch anyway:"
+                token_lookup_cause "${TOKEN_OWNER_LOOKUP_ERROR:-}"
+                echo "To launch anyway:"
                 echo ""
                 echo "  CCY_SKIP_TOKEN_OWNER_CHECK=1 ccy"
                 echo ""
