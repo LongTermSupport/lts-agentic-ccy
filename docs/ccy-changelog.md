@@ -17,6 +17,16 @@ Two version numbers move independently — see
 
 ---
 
+## 0.1.10 — container 2.84.709
+
+- **The `ccy-sessions` picker names a seat by its teams and project** (issue 147). A card's title
+  is each of its teams once, then the project, built from the session record; the full container
+  name is only in the Enter menu's heading. A session with no team, or teams that cannot be read,
+  keeps its container name as its title.
+- **Enter in the picker starts with "Attach it here"** (issue 148), and the header says in one
+  phrase what Enter and Ctrl-T each do. A test pins the first entry of the menu. The launcher and
+  the image do not change.
+
 ## 0.1.9 — container 2.84.709
 
 - **No engine verb that runs or changes anything reaches an engine that has not reported itself
