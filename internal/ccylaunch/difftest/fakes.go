@@ -22,9 +22,8 @@ import (
 	"github.com/LongTermSupport/lts-agentic-go-kit/execx"
 )
 
-// The fakes are this test binary itself, linked into the sandbox's bin directory under each
-// program's name: TestMain sees the name it was started as and answers as that program, before
-// any test runs. A fake finds its sandbox through sandboxEnv, which the runner puts in the
+// The fakes are the helper binary (fakecmd), linked into the sandbox's bin directory under each
+// program's name: it sees the name it was started as and answers as that program. A fake finds its sandbox through sandboxEnv, which the runner puts in the
 // launcher's environment and the launcher passes on to whatever it starts.
 const (
 	sandboxEnv  = pinclock.SandboxEnv

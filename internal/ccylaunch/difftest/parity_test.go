@@ -1,5 +1,6 @@
 // Package difftest is the ccy launcher's differential harness (Plan 00191 Task 4.4,
-// ASSESS-ccy-launcher.md sections 7 and 8, item 0.2). It is test only.
+// ASSESS-ccy-launcher.md sections 7 and 8, item 0.2). It is test only, but for the fakes and the
+// front it links into each sandbox, which a helper binary (fakecmd) carries.
 //
 // It is a recorded oracle on purpose, an exception to "do not record the bash's output" in
 // src-go/CLAUDE.md: the launcher's main path has no black-box test, and a port at the same
@@ -14,7 +15,7 @@
 // CCY_DOCKERFILE_DIR, CCY_GPU_DEVICE_DIR and CCY_ZONEINFO_DIR), TZ=UTC, and a PATH that is only
 // the sandbox's bin directory. In it the observed programs (podman, docker, tmux, gh, curl,
 // ssh-add, ...) are fakes that record their argv and the names, never the values, of the
-// environment variables that program reads (readsEnv in fake_test.go says which and why: the
+// environment variables that program reads (readsEnv in fakes.go says which and why: the
 // names an engine call passes by name, the whole environment for tmux, a token for gh and
 // claude; never bash's leftovers), and answer from the scenario's rules; the quiet fakes
 // (hostname, id) answer without being recorded; date is the real date with "now" pinned to the
@@ -45,6 +46,7 @@ package difftest
 
 import (
 	"errors"
+	"fmt"
 	"flag"
 	"io"
 	"os"
@@ -63,27 +65,31 @@ import (
 var update = flag.Bool("update", false, "re-record testdata/golden/ from the launcher under test")
 
 func TestMain(m *testing.M) {
-	if isFront() {
-		code := runFront()
-		if err := silenceStderr(); err != nil {
-			os.Exit(fakeBroken)
-		}
-		os.Exit(code)
-	}
-	if tool, ok := fakeTool(); ok {
-		code := runFake(tool)
-		// A coverage build's runtime may write a warning to stderr at exit, which the launcher
-		// may be reading: the fake's answer is complete, so nothing more may reach it.
-		if err := silenceStderr(); err != nil {
-			os.Exit(fakeBroken)
-		}
-		os.Exit(code)
-	}
 	// The goldens record the modes of what the launcher creates, which its umask decides: the
 	// scenarios run under the one they were recorded under (sandboxUmask), as they run under
 	// their own HOME, whatever umask started the test (suite-env-isolated in CLAUDE/QA.md).
 	syscall.Umask(sandboxUmask)
-	os.Exit(m.Run())
+	os.Exit(runWithHelper(m))
+}
+
+// runWithHelper builds the fakes' and the front's helper once, runs the tests, and removes it.
+func runWithHelper(m *testing.M) int {
+	dir, err := os.MkdirTemp("", "ccy-difftest-helper-")
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "difftest: %v\n", err)
+		return 1
+	}
+	code := 1
+	if helperBinary, err = buildHelper(dir); err != nil {
+		fmt.Fprintf(os.Stderr, "difftest: building the helper: %v\n", err)
+	} else {
+		code = m.Run()
+	}
+	if rmErr := os.RemoveAll(dir); rmErr != nil {
+		fmt.Fprintf(os.Stderr, "difftest: %v\n", rmErr)
+		return 1
+	}
+	return code
 }
 
 // sandboxUmask is the umask the goldens were recorded under, owner-only; the same as

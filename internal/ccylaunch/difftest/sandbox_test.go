@@ -246,11 +246,7 @@ func installBash(t *testing.T, edit func(string) string) string {
 		}
 		writeFile(t, filepath.Join(dst, "lib", filepath.Base(lib)), readFile(t, lib), libMode)
 	}
-	self, err := os.Executable()
-	if err != nil {
-		t.Fatal(err)
-	}
-	front, err := rootfs.ReadFile(self)
+	front, err := rootfs.ReadFile(helperBinary)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -330,10 +326,7 @@ func newSandbox(t *testing.T, epoch int64) sandbox {
 		t.Fatal(err)
 	}
 	writeFile(t, unit, "[Slice]\n", libMode)
-	self, err := os.Executable()
-	if err != nil {
-		t.Fatal(err)
-	}
+	self := helperBinary
 	link := func(name, target string) {
 		if err := os.Symlink(target, filepath.Join(root, "bin", name)); err != nil {
 			t.Fatal(err)
