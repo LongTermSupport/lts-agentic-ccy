@@ -17,6 +17,15 @@ Two version numbers move independently — see
 
 ---
 
+## 0.1.7 — container 2.84.709
+
+- **`ccy-session-token-failover`**, the Go port of the session token failover tool, is built by
+  the release (issue 149). It keeps every declared session, and every session's restore record,
+  on a token its declaration permits that has usage left, and never reads a token's value. The
+  installer installs it as `_ccy-session-token-failover`; it shares its state directory with the
+  tool it replaces, so the two can run in turn while a machine hands over. The image does not
+  change.
+
 ## 0.1.6 — container 2.84.709
 
 - **`ccy --network-policy-file`** prints the checkout's network policy file (the
