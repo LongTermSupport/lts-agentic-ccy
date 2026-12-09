@@ -17,6 +17,15 @@ Two version numbers move independently — see
 
 ---
 
+## 0.1.13 — container 2.84.710
+
+- **A team seat in a project with no supervisor refuses to start** (issue 124). It used to start
+  with a notice and nothing acting on the hooks daemon's compact signals. The start now stops,
+  naming `ccy.deploy_supervisor: true` and the one explicit way to run without it,
+  `CCY_NO_SUPERVISOR=1`, which the start then says it was asked for. A plain, non-team launch
+  keeps its notice. The image changes (`ccy-start-claude`), so `REQUIRED_CONTAINER_VERSION` and
+  the Dockerfile label move to 2.84.710 together: rebuild the image with `ccy --rebuild`.
+
 ## 0.1.12 — container 2.84.709
 
 - **A CI job is the interactive launch's own container run** (issue 138, the owner's direction).

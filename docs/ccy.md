@@ -2510,8 +2510,11 @@ status line instead of a frozen session.
 
 **The supervisor is on by default** (CCY 3.43.0) whenever the project ships one, precisely
 because it now carries the only ctrl+z guard. The two ways to end up unguarded are an
-absent supervisor and `--no-supervise`; both announce themselves at launch. See
-[Turning it on](#turning-it-on).
+absent supervisor and `--no-supervise`; both announce themselves at launch. A **team seat**
+(`--teams`) in a project that ships no supervisor is refused instead: the launch stops, naming
+`ccy.deploy_supervisor: true` (the hooks daemon deploys the supervisor) and the one explicit way
+to run without it, `CCY_NO_SUPERVISOR=1`, which the seat's start then says it was asked for.
+A plain launch only announces it. See [Turning it on](#turning-it-on).
 
 ---
 

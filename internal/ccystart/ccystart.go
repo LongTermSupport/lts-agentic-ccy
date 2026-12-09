@@ -273,6 +273,8 @@ func (s *start) wrap(ctx context.Context) error {
 	case s.get("CCY_NO_SUPERVISOR") == "1":
 		if wrapper != "" {
 			s.sayf("Supervisor: off (--no-supervise); the wrapper the project set is not used: %s\n", wrapper)
+		} else if s.onBus {
+			s.sayf("Supervisor: off (CCY_NO_SUPERVISOR=1, asked for); nothing acts on this seat's compact signals.\n")
 		}
 		wrapper = ""
 		s.cmd.Unset = append(s.cmd.Unset, envWrapperVar)
@@ -291,6 +293,11 @@ func (s *start) wrap(ctx context.Context) error {
 			s.cmd.Env = append(s.cmd.Env, envWrapperVar+"="+wrapper)
 		}
 		s.sayf("Supervisor: on by default (ctrl+z guard active, auto-compaction unarmed)\n")
+	case wrapper == "" && s.onBus:
+		s.sayf("✗ CCY: this team seat would run unsupervised: no supervisor at %s, so nothing acts on the hooks daemon's compact signals.\n"+
+			"  Deploy it with the hooks daemon in this project (ccy.deploy_supervisor: true),\n"+
+			"  or run this seat without one on purpose: CCY_NO_SUPERVISOR=1.\n", supervisor)
+		return errRefused
 	case wrapper == "":
 		s.sayf("Supervisor: not present at %s — ctrl+z is UNGUARDED in this session.\n  Install the hooks daemon in this project to get the guard back.\n", supervisor)
 	}
