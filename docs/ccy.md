@@ -2337,29 +2337,31 @@ ccy
 These tokens are passed through unvalidated and split on whitespace. Full details and
 the `scripts/desktop-symlinks` wrapper: [ccy-debug-mounts.md](ccy-debug-mounts.md).
 
-### Always: the project's Go caches
+### Go projects: keep the Go cache in the checkout
 
-Every launch binds `~/.cache/ccy/<project>/go` at `/var/cache/ccy-go` and points `GOCACHE`,
-`GOMODCACHE`, `GOLANGCI_LINT_CACHE` and `GOQA_TOOLS_DIR` there. The caches stay warm between
-sessions, every seat of the project shares them, and `--rm` no longer deletes tens of
-thousands of cache files when a session ends (which held up the exit for up to a minute).
-Each launch bounds them at 8 GiB on disk; between launches a running session can grow them
-past that, and the next launch clears them. A launch that finds another launch of the project
-clearing them says so and waits. Over the bound, the build caches are cleared, and if
-the total is still over, the module cache and go-qa's tools are cleared too. If it is still
-over after that, the launch stops and names the directory, because what remains is not a
-cache ccy keeps. Clearing the module cache can fail a download that another running seat
-has in flight, and clearing the tools makes its next go-qa run install them again. The
-bound is per project name, so each worktree launched as its own project has its own 8 GiB,
-and nothing removes the cache of a project that is gone: delete its `~/.cache/ccy/<project>`.
-A file the container gave to another user (a `chown` as root inside) cannot be removed by
-you, and every launch then fails on it. Under podman, remove it with
-`podman unshare rm -rf <path>`. Under rootless docker, remove it as the container's root:
-`docker run --rm --pids-limit 4096 -v ~/.cache/ccy/<project>/go:/c <image> rm -rf /c/<name>`.
-Rootless docker gets the same bind and bound. The `-e` values replace any `ENV` of the same
-name in a project Dockerfile, and `GOMODCACHE` moves a module cache that a Dockerfile's
-`GOPATH` would have put elsewhere. A project's `ccy.env` can point them elsewhere. Details:
-`ccy-teams --help`, `internal go-cache`.
+ccy mounts no Go cache. The cache lives wherever Go puts it by default, unless the project
+says otherwise. The container runs with `--rm`, so a Go project's cache in the container's
+writable layer makes the exit slow again: tens of thousands of files are deleted one by one.
+The checkout is a bind mount, so a cache inside it costs the exit nothing. Put this in the
+project's tracked `.claude/ccy/ccy.env`, which the entrypoint sources:
+
+```bash
+export GOCACHE=/workspace/untracked/go-cache/build
+export GOMODCACHE=/workspace/untracked/go-cache/mod
+export GOLANGCI_LINT_CACHE=/workspace/untracked/go-cache/lint
+export GOQA_TOOLS_DIR=/workspace/untracked/go-cache/tools
+```
+
+The project must gitignore `untracked/`; ccy's own ignore template covers only `.claude/ccy`.
+
+The costs:
+
+- A fresh clone or a new worktree starts with an empty cache. (It used to start warm when it
+  had the same project name.)
+- A CI runner starts from a fresh checkout every job, so its CI must restore and save
+  `untracked/go-cache` itself.
+- Nothing bounds the size any more. Delete `untracked/go-cache` to reclaim space.
+- Seats of one checkout share the cache; seats in separate worktrees do not.
 
 ---
 

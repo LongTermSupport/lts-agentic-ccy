@@ -16,7 +16,6 @@
 //	settings the team row's Edit settings: the team's entry edited, saved and applied
 //	membership internal membership-init: the launcher writes a session's desired membership
 //	containername internal claim-container-name: the launcher's container name, claimed atomically
-//	gocache internal go-cache: the launcher's Go caches, on the host and bounded
 //	discover the one lookup of which session names a seat (records and desired memberships)
 //	hot     session list, add, remove, move, role and repair: a running session's teams and roles
 //	system  system: which bus (agent-bus or teamchat) each team of a launch is live on
@@ -52,7 +51,6 @@ import (
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/teams/declwrite"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/teams/find"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/teams/flow"
-	"github.com/LongTermSupport/lts-agentic-ccy/internal/teams/gocache"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/teams/host"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/teams/hot"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/teams/humanadmin"
@@ -122,8 +120,6 @@ type App struct {
 	Membership *membership.Init
 	// ContainerName is `internal claim-container-name`, the launcher's.
 	ContainerName *containername.Claim
-	// GoCache is `internal go-cache`, the launcher's.
-	GoCache *gocache.Cache
 	// Pin is `approve` (a person's) and `internal project-mounts` and `internal checkout-pin`
 	// (the launcher's): checkout files the host applies, only as a person approved them.
 	Pin checkoutpin.Command
@@ -257,7 +253,7 @@ func Wire(h *host.Host) *App {
 		V2Wizard: v2Wizard,
 		Host:     h, Board: b, Ops: o, Login: l, Seats: s, Create: c, Lxc: x, Find: find.New(h), Choose: pick,
 		Chooser: chosen,
-		Picker:  list, Shutdown: down, Restart: again, WindDown: calm, Membership: membershipInit, ContainerName: containername.New(h), GoCache: gocache.New(h),
+		Picker:  list, Shutdown: down, Restart: again, WindDown: calm, Membership: membershipInit, ContainerName: containername.New(h),
 		Pin:     newPin(h),
 		Session: session,
 		System:  sys,
@@ -560,7 +556,7 @@ func (a *App) internal(ctx context.Context, rest []string) term.ExitCode {
 func (a *App) internalUsage() term.ExitCode {
 	return a.usageError("'internal' takes a command: internal membership-init [--kind=cc] <session> <checkout> <seats>, " +
 		"internal restart-args <session>, internal claim-container-name <project> <suffix> <owner-pid>, " +
-		"internal go-cache <project> [z], internal project-mounts, internal checkout-pin compose true|false, internal checkout-pin compose-files <command> <private-dir>, internal checkout-pin tell <checkout> <text>, internal session-name <ccy|cc> <project> <seats> <checkout>, " +
+		"internal project-mounts, internal checkout-pin compose true|false, internal checkout-pin compose-files <command> <private-dir>, internal checkout-pin tell <checkout> <text>, internal session-name <ccy|cc> <project> <seats> <checkout>, " +
 		"internal launch-args <session> <checkout> <seats> <Z or empty> -- <mounts...>, " +
 		"internal seat-check <list> [--resolved], internal seat-take <list> [--no-prompt], " +
 		seatResumeUsage + ", " +

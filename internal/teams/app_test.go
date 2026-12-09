@@ -343,16 +343,6 @@ func TestDispatchSeatsIsTheSweepCommandAndItsPayloadIsStdout(t *testing.T) {
 	}
 }
 
-func TestDispatchInternalGoCacheIsTheCacheCommand(t *testing.T) {
-	h := newHarness(t)
-	if code := h.app.Run([]string{"internal", "go-cache", "proj", "z"}); code != term.ExitOK {
-		t.Fatalf("exit %d: %s", code, h.ErrOut.String())
-	}
-	if !strings.HasPrefix(h.Out.String(), "-v\n"+filepath.Join(h.Env["HOME"], ".cache", "ccy", "proj", "go")+":/var/cache/ccy-go:z\n") {
-		t.Fatalf("stdout %q", h.Out.String())
-	}
-}
-
 // The approval verbs reach the pin command: the launcher's two read the working directory (this
 // package's, which holds neither file), and approve refuses with no terminal to ask at only at
 // pin level max (issue #524).
@@ -477,8 +467,7 @@ func TestInternalNeedsOneOfItsCommands(t *testing.T) {
 			t.Fatalf("%v: exit %d", args, code)
 		}
 		if !strings.Contains(h.ErrOut.String(), "internal membership-init") ||
-			!strings.Contains(h.ErrOut.String(), "internal claim-container-name") ||
-			!strings.Contains(h.ErrOut.String(), "internal go-cache <project> [z]") {
+			!strings.Contains(h.ErrOut.String(), "internal claim-container-name") {
 			t.Fatalf("%v: stderr %q", args, h.ErrOut.String())
 		}
 	}
@@ -493,7 +482,6 @@ func TestUsageTextNamesTheLauncherSubcommandsAndTheCoordinator(t *testing.T) {
 		"ccy-teams internal membership-init <session> <checkout> <seats>",
 		"ccy-teams internal restart-args <session>", "ccy-teams session list",
 		"ccy-teams internal claim-container-name <project> <suffix> <owner-pid>",
-		"ccy-teams internal go-cache <project> [z]",
 		"ccy-teams internal launch-args <session> <checkout> <seats> <Z or empty> -- <mounts...>",
 		"ccy-teams internal seat-check <list> [--resolved]", "ccy-teams internal seat-take <list> [--no-prompt]",
 		"ccy-teams internal bus-disconnected <status> <pingbus> seat disconnected --root <dir> --session <name> --since <ms>",
