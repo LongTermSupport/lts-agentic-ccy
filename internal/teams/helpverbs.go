@@ -61,7 +61,6 @@ func (a *App) internalRoutes() []route {
 			return a.Find.RestartArgs(ctx, rest, a.Stdin, a.Payload)
 		}},
 		{"claim-container-name", func(ctx context.Context, rest []string) term.ExitCode { return a.ContainerName.Run(ctx, rest) }},
-		{"go-cache", func(ctx context.Context, rest []string) term.ExitCode { return a.GoCache.Run(ctx, rest) }},
 		{"project-mounts", func(ctx context.Context, rest []string) term.ExitCode { return a.Pin.ProjectMounts(ctx, rest) }},
 		{verbCheckoutPin, a.checkoutPin},
 		{"session-name", func(ctx context.Context, rest []string) term.ExitCode {
