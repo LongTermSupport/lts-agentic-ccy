@@ -1226,3 +1226,32 @@ func TestACloseThatCannotReadTheRecordsTypesNothing(t *testing.T) {
 		t.Fatalf("result %+v typed %q", r, w.typedInto("ccy-proj"))
 	}
 }
+
+// A Glance reads each session's screen and types nothing: a box in a turn is busy, an empty one
+// ready, one holding text typed, and a session that is not there is named with its error.
+func TestGlanceReadsEachScreenAndTypesNothing(t *testing.T) {
+	w := newWorld(t, "ccy-a", "ccy-b", "ccy-c")
+	b := w.find("ccy-b")
+	b.pane, b.busyLeft = paneBusy, -1
+	w.find("ccy-c").pane = paneTyped
+	got := w.c.Glance(t.Context(), []string{"ccy-a", "ccy-b", "ccy-c"})
+	want := []screen.State{screen.Ready, screen.Busy, screen.Typed}
+	for i, g := range got {
+		if g.Err != nil || g.State != want[i] {
+			t.Fatalf("glimpse %d: %+v, want %s", i, g, want[i])
+		}
+	}
+	for _, name := range []string{"ccy-a", "ccy-b", "ccy-c"} {
+		if len(w.typedInto(name)) != 0 || w.killed(name) {
+			t.Fatalf("%s was typed into or ended", name)
+		}
+	}
+}
+
+func TestGlanceNamesASessionItCannotRead(t *testing.T) {
+	w := newWorld(t, "ccy-a")
+	got := w.c.Glance(t.Context(), []string{"ccy-gone"})
+	if len(got) != 1 || got[0].Err == nil || got[0].Name != "ccy-gone" {
+		t.Fatalf("glimpse %+v", got)
+	}
+}

@@ -187,6 +187,15 @@ type Closing interface {
 // or a test's stand-in.
 type WindingDown interface {
 	CompactAll(ctx context.Context, names []string, by time.Time) []Result
+	// Glance reads each named session's screen and types nothing, in order.
+	Glance(ctx context.Context, names []string) []Glimpse
+}
+
+// Glimpse is what one session's screen showed to a Glance: its state, or why it could not be read.
+type Glimpse struct {
+	Name  string
+	State screen.State
+	Err   error
 }
 
 // Target is one session to close: on ccy's tmux server by its session name, or, with Guest, in
@@ -440,6 +449,23 @@ func (c *Closer) CompactAll(ctx context.Context, names []string, by time.Time) [
 		jobs[i].stay = true
 	}
 	return c.results(ctx, jobs)
+}
+
+// Glance reads the screen of each named session once, on the host's tmux server, and returns what
+// each showed in order. Nothing is typed, stopped or closed, so a caller can decide what a
+// wind-down would do, or leave a session in a turn out of it.
+func (c *Closer) Glance(ctx context.Context, names []string) []Glimpse {
+	out := make([]Glimpse, len(names))
+	for i, name := range names {
+		out[i] = Glimpse{Name: name}
+		pane, err := c.Tmux.CapturePane(ctx, name, true)
+		if err != nil {
+			out[i].Err = err
+			continue
+		}
+		out[i].State = screen.ClaudeState(pane)
+	}
+	return out
 }
 
 // results runs the jobs and returns their results in order.

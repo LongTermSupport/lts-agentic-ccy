@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/registry"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/screen"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/sessclose"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/teams/discover"
 	"github.com/LongTermSupport/lts-agentic-go-kit/term"
@@ -25,10 +26,13 @@ const defaultWindDownWait = 600 * time.Second
 // maxWindDownWait is the longest --wait taken, a day.
 const maxWindDownWait = 86400
 
-// windDownArgs are what `wind-down [--wait SECONDS] [--team TEAM]` was given.
+// windDownArgs are what `wind-down [--wait SECONDS] [--team TEAM] [--dry-run] [--idle-only]` was
+// given.
 type windDownArgs struct {
-	wait time.Duration
-	team string
+	wait     time.Duration
+	team     string
+	dryRun   bool
+	idleOnly bool
 }
 
 // parseWindDown reads the wind-down's arguments; a mistake is returned as its sentence.
@@ -40,6 +44,12 @@ func parseWindDown(args []string) (windDownArgs, string) {
 			value = args[i+1]
 		}
 		switch args[i] {
+		case "--dry-run":
+			got.dryRun = true
+			continue
+		case "--idle-only":
+			got.idleOnly = true
+			continue
 		case "--wait":
 			secs, err := strconv.Atoi(value)
 			if !wholeSeconds.MatchString(value) || err != nil || secs < 1 {
@@ -131,6 +141,13 @@ func (a *App) windDownSessions(ctx context.Context, args []string) term.ExitCode
 		a.sayf("No live session of team %s to wind down.\n", given.team)
 		return term.ExitOK
 	}
+	if given.dryRun || given.idleOnly {
+		names = a.lookBefore(ctx, given, names, lines)
+	}
+	if given.dryRun {
+		a.sayf("Dry run: nothing was typed into any session.\n")
+		return a.reportWindDown(listed, lines)
+	}
 	if len(names) > 0 {
 		of := ""
 		if given.team != "" {
@@ -142,6 +159,46 @@ func (a *App) windDownSessions(ctx context.Context, args []string) term.ExitCode
 		}
 	}
 	return a.reportWindDown(listed, lines)
+}
+
+// skippedBusy is why --idle-only leaves a session in a turn out.
+const skippedBusy = "busy: its turn is running, and --idle-only leaves it out"
+
+// lookBefore reads each session's screen without typing and writes into lines what a dry run says
+// of it, or, for --idle-only, why a busy one is left out. It returns the names still to be
+// compacted: all of them but those it could not look at or left out, and none for a dry run.
+func (a *App) lookBefore(ctx context.Context, given windDownArgs, names []string, lines map[string]string) []string {
+	var remaining []string
+	for _, g := range a.WindDown.Glance(ctx, names) {
+		switch {
+		case g.Err != nil:
+			lines[g.Name] = "FAILED could not look at its screen: " + g.Err.Error()
+		case given.dryRun:
+			lines[g.Name] = dryRunLine(g.State, given.idleOnly)
+		case given.idleOnly && g.State == screen.Busy:
+			lines[g.Name] = "SKIPPED " + skippedBusy
+		default:
+			remaining = append(remaining, g.Name)
+		}
+	}
+	return remaining
+}
+
+// dryRunLine is what a wind-down would do to a session showing state, as its report line.
+func dryRunLine(state screen.State, idleOnly bool) string {
+	switch state {
+	case screen.Busy:
+		if idleOnly {
+			return "WOULD-SKIP " + skippedBusy
+		}
+		return "WOULD-WAIT-FOR-TURN its turn is running; it is compacted when the turn ends"
+	case screen.Typed:
+		return "WOULD-LEAVE unsent text is in its box, which is never typed over"
+	case screen.NotDrawn:
+		return "WOULD-WAIT its prompt is not drawn yet"
+	case screen.Ready:
+	}
+	return "WOULD-COMPACT"
 }
 
 // ownSession is the name of the ccy session this command runs in, from its tmux pane; "" when it

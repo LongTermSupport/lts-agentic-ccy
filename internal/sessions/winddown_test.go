@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/registry"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/screen"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/sessclose"
 	"github.com/LongTermSupport/lts-agentic-go-kit/term"
 )
@@ -31,6 +32,15 @@ func (f *windingFake) CompactAll(_ context.Context, names []string, by time.Time
 		}
 		r.Name = n
 		out[i] = r
+	}
+	return out
+}
+
+// Glance sees every session idle: the tests that do not look at screens never ask.
+func (f *windingFake) Glance(_ context.Context, names []string) []sessclose.Glimpse {
+	out := make([]sessclose.Glimpse, len(names))
+	for i, n := range names {
+		out[i] = sessclose.Glimpse{Name: n, State: screen.Ready}
 	}
 	return out
 }

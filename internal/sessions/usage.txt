@@ -50,7 +50,7 @@ Usage:
                                                   minute, then systemctl reboot; refused
                                                   up front unless logind lets this account
                                                   reboot with nobody to authenticate
-  ccy-sessions wind-down [--wait SECONDS] [--team TEAM]
+  ccy-sessions wind-down [--wait SECONDS] [--team TEAM] [--dry-run] [--idle-only]
                                                   before a planned reboot: compact every live
                                                   recorded session while its prompt cache is
                                                   warm, and leave it running (the reboot ends
@@ -73,8 +73,15 @@ Usage:
                                                   stopped or killed. --team limits it to the
                                                   live sessions whose record joins a seat of
                                                   that teamchat team, leaving out the session
-                                                  that runs the command. The self-update cycle
-                                                  runs it before its reboot
+                                                  that runs the command. --dry-run types into
+                                                  nothing: one line each, "<name>
+                                                  WOULD-COMPACT", "WOULD-WAIT-FOR-TURN",
+                                                  "WOULD-LEAVE <why>", "WOULD-WAIT <why>" or
+                                                  "WOULD-SKIP <why>", and exit 0. --idle-only
+                                                  leaves out a session in a turn, at no
+                                                  wait: "<name> SKIPPED busy: ...". Without
+                                                  it a turn is let finish. The self-update
+                                                  cycle runs it before its reboot
   ccy-sessions restore [--dry-run] [--] [NAME...] start every session recorded as running
                                                   at the last shutdown (the boot unit). With
                                                   NAMEs, only those records are restored and

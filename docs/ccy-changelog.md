@@ -17,6 +17,18 @@ Two version numbers move independently — see
 
 ---
 
+## 0.1.20 — container 2.84.721
+
+- **`ccy-sessions wind-down --dry-run` and `--idle-only`** (issue 163). The wind-down compacts
+  every live recorded session before a planned shutdown while its prompt cache is warm, so
+  compaction never happens at restore on a cold cache. `--dry-run` looks at each session's screen
+  and types into none: one line each, `WOULD-COMPACT`, `WOULD-WAIT-FOR-TURN`, `WOULD-LEAVE` (text
+  is in its box), `WOULD-WAIT` (its prompt is not drawn) or `WOULD-SKIP`, and exit 0. `--idle-only`
+  leaves a session in a turn out, at no wait, as `SKIPPED busy`. Without either flag the
+  wind-down is as it was: a running turn finishes and is then compacted. A session whose screen
+  cannot be read is `FAILED` in both modes, and nothing is typed into it. The image does not
+  change: the container stays 2.84.721.
+
 ## 0.1.19 — container 2.84.721
 
 - **The ccy trees are re-imported from fedora-desktop 3ef0a1afa** (Plan 00270 Task 4.1): the
