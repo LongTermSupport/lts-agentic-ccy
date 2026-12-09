@@ -196,8 +196,10 @@ func sessionMenu(r tableRow) ui.Menu {
 	// and first; otherwise attaching comes before the take-over, which stays for a client the
 	// row missed (it asks tmux, not the row).
 	state := "detached"
-	acts := []ui.Action{{ID: actAttach, Label: "Attach it here"},
-		{ID: actTakeOver, Label: "Take it over here (any other terminal on it is detached; the session keeps running)", Key: "ctrl-t"}}
+	acts := []ui.Action{
+		{ID: actAttach, Label: "Attach it here"},
+		{ID: actTakeOver, Label: "Take it over here (any other terminal on it is detached; the session keeps running)", Key: "ctrl-t"},
+	}
 	if r.elsewhere() {
 		state = "open elsewhere"
 		acts = []ui.Action{{ID: actTakeOver, Label: "Attach it here (the other terminal on it is detached; the session keeps running)", Key: "ctrl-t"}}
