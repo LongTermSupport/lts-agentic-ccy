@@ -387,8 +387,10 @@ marked or not, and names each one, how to resume it as this session's, and how t
 on purpose with no terminal: `ccy-sessions retire-conversation CHECKOUT OLD-NAME` (it renames
 that file `conversation.retired.json`), then `ccy-sessions restore NAME` (an unmarked record
 is declared again with the mark first; the message gives the line). `ccy-sessions forget`
-retires the forgotten session's own record, so it holds back nothing; a session ended by
-`/exit` leaves its record, and the refusal names it (fedora-desktop#431).
+retires the forgotten session's own conversation record, so it holds back nothing; a session ended by
+`/exit` leaves its conversation record, and the refusal names it (fedora-desktop#431). The session
+record is another thing: `/exit` typed in the session removes it, as every returned launcher does
+(above); a close (`ccy-sessions`, `ccy --stop`, `ccy-teams restart`) writes it back.
 
 **`ccy-sessions declare` writes that record.** Run as the user whose session it is (never
 root), it writes the record a `ccy` launch with the same arguments in that folder would write
