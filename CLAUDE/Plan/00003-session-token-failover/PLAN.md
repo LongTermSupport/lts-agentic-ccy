@@ -75,4 +75,4 @@ requirements source.
 
 ## Delivery & Milestones
 
-- Implementation: 1984a49 on `ci/token-failover`; lint and analyzer fixes follow in the next commit. CI result pending.
+- Implementation: 1984a49, lint and analyzer fixes 615340b, test directories fix 7f59b1f on `ci/token-failover`; CI green on 7f59b1f. Not yet on `main`, which moved past the base.
