@@ -13,7 +13,7 @@
 # the rebuild banner prints it verbatim to the user. Release notes go in
 # docs/ccy-changelog.md; per-change detail is in git.
 #
-CCY_VERSION="0.1.5"  # A launch passes the team's seat floors and declared models to teamchat run and claude; see docs/ccy.md
+CCY_VERSION="0.1.6"  # Container 2.84.709: ccy --network-policy-file; machine-only ccy commands take _ccy-; see docs/ccy-changelog.md
 
 # Secrets are never exported for the whole script: every program it starts (getenforce, curl,
 # timedatectl, tmux, whose server would give them to every pane) would get them. A token the
@@ -108,7 +108,7 @@ ccy_container_limits || exit 1
 # ⚠️  THIS VALUE MUST MATCH the "claude-yolo-version" LABEL in Dockerfile!
 #     If they don't match, users get infinite rebuild loops.
 #     Update BOTH files together: Dockerfile label AND this variable.
-REQUIRED_CONTAINER_VERSION="2.84.708"
+REQUIRED_CONTAINER_VERSION="2.84.709"
 
 set -e
 
@@ -189,7 +189,7 @@ if [[ "$1" = "--build-lock" || "$1" = "--read-launch-config" || "$1" = "--write-
     "$1" = "--check-network" || "$1" = "--claude-versions" || "$1" = "--list-containers" ||
     "$1" = "--stop-containers" || "$1" = "--remove-network" || "$1" = "--stop" || "$1" = "--secret-screen" ||
     "$1" = "--checkout-file" || "$1" = "--checkout-files" || "$1" = "--env-local-copy" ||
-    "$1" = "--token-usage" || "$1" = "--compact-window" ]]; then
+    "$1" = "--token-usage" || "$1" = "--compact-window" || "$1" = "--network-policy-file" ]]; then
     ccy_front_lead="but " ccy_front_advice=" is this bash launcher itself. $CCY_SELF_FRONT_HELP"
     [ "$SCRIPT_DIR/claude-yolo" -ef "${BASH_SOURCE[0]}" ] || ccy_front_lead="" ccy_front_advice="; run it without CCY_LEGACY."
     print_error "ccy $1 is answered by the Go front, ${ccy_front_lead}$SCRIPT_DIR/claude-yolo$ccy_front_advice"
@@ -240,6 +240,7 @@ Options:
   --disconnect [NETWORK] Disconnect running container from network (picker if no name),
                          and forget that network wherever a later launch reads it: the
                          saved default, Quick Launch, and this project's restore records
+  --network-policy-file  Print this checkout's network policy file (CCY_NETWORK_ALLOW lines)
   --custom               Create/edit custom project Dockerfile interactively
   --custom-docker        AI-guided Dockerfile creation and customization
   --disable-custom-docker  Skip custom Dockerfile build, use base image (for fixing broken Dockerfiles)
@@ -993,7 +994,7 @@ if [ ${#suspect_flags[@]} -gt 0 ]; then
                 --headless --supervise --no-supervise --no-bus --no-restore --ssh-agent --prompt --debug --engine --ssh-key --token --create-token
                 --max-age --run-for --until
                 --teams
-                --update-token --list-tokens --token-usage --export-token --network --compose --connect --disconnect
+                --update-token --list-tokens --token-usage --export-token --network --compose --connect --disconnect --network-policy-file
                 --custom --custom-docker --top --prevent --opencode --help
             )
             claude_known=$(grep -oE -- '--[a-zA-Z][a-zA-Z0-9-]*' <<< "$claude_help" | sort -u)
