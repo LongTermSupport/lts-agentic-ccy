@@ -69,11 +69,13 @@ func gatedCalls() map[string]func(e Engine) error {
 			_, err := e.RunWithSecret(ctx, "img", lim, secret, "sh", "-c", "true")
 			return err
 		},
-		"RunOnNetwork":  func(e Engine) error { _, err := e.RunOnNetwork(ctx, "net", "img", lim, "true"); return err },
-		"Remove":        func(e Engine) error { return e.Remove(ctx, "c") },
-		"Stop":          func(e Engine) error { return e.Stop(ctx, "c") },
-		"RemoveNetwork": func(e Engine) error { return e.RemoveNetwork(ctx, "n") },
-		"UIDMap":        func(e Engine) error { _, err := e.UIDMap(ctx); return err },
+		"RunJob":          func(e Engine) error { _, err := e.RunJob(ctx, lim, Job{Image: "img"}); return err },
+		"RequireRootless": func(e Engine) error { return e.RequireRootless(ctx) },
+		"RunOnNetwork":    func(e Engine) error { _, err := e.RunOnNetwork(ctx, "net", "img", lim, "true"); return err },
+		"Remove":          func(e Engine) error { return e.Remove(ctx, "c") },
+		"Stop":            func(e Engine) error { return e.Stop(ctx, "c") },
+		"RemoveNetwork":   func(e Engine) error { return e.RemoveNetwork(ctx, "n") },
+		"UIDMap":          func(e Engine) error { _, err := e.UIDMap(ctx); return err },
 	}
 }
 

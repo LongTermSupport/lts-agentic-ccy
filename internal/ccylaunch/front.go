@@ -383,6 +383,9 @@ func (f Front) ownFlag(ctx context.Context) (term.ExitCode, bool) {
 			return answer(f, ctx), true
 		}
 	}
+	if f.ciOn() {
+		return f.ci(ctx), true
+	}
 	if len(f.Args) == 0 || f.legacy() {
 		return term.ExitOK, false
 	}
