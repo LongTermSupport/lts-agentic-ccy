@@ -139,3 +139,20 @@ func TestTheReleaseShipsNoBytecode(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+// teamchat refuses a kit file others can write at seat start, and git archive writes files 0664
+// by default: the builder stage sets the modes itself, and the image build fails on a writable
+// kit file, whatever put it there.
+func TestTheImagesKitHasNoWritableFiles(t *testing.T) {
+	dockerfile := fileText(t, filepath.Join(launcherDir(t), "Dockerfile"))
+
+	for _, want := range []string{
+		"find /out/optional/teamchat -type d -exec chmod 755 {} +",
+		"find /out/optional/teamchat -type f -exec chmod 644 {} +",
+		"find /opt/claude-yolo/optional -perm /022",
+	} {
+		if !strings.Contains(dockerfile, want) {
+			t.Errorf("the Dockerfile lacks %q", want)
+		}
+	}
+}

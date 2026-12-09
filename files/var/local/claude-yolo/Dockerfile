@@ -83,6 +83,8 @@ RUN set -eu; \
     test "$(git -C /teamchat-src rev-parse FETCH_HEAD)" = "${TEAMCHAT_COMMIT}"; \
     git -C /teamchat-src archive FETCH_HEAD -- plugin | tar -x -C /teamchat-src; \
     cp -a /teamchat-src/plugin/. /out/optional/teamchat/; \
+    find /out/optional/teamchat -type d -exec chmod 755 {} +; \
+    find /out/optional/teamchat -type f -exec chmod 644 {} +; \
     go build -trimpath -buildvcs=false -o /out/ccy-start-claude ./cmd/ccy-start-claude; \
     curl -fsSL --retry 5 -o /out/optional/teamchat/bin/teamchat \
         "https://github.com/LongTermSupport/lts-agentic-teamchat/releases/download/${TEAMCHAT_VERSION}/teamchat-linux-${arch}"; \
@@ -611,6 +613,7 @@ COPY --from=ccy-builder /out/optional/ /opt/claude-yolo/optional/
 RUN chmod 755 /opt/claude-yolo/optional/child-claude/bin/ccy-claude \
     && if [ -e /opt/claude-yolo/optional/agent-bus ]; then echo "the build context's optional/ holds the removed v1 kit (agent-bus/): run play-claude-yolo.yml, which removes it" >&2; exit 1; fi \
     && chmod 755 /opt/claude-yolo/optional/teamchat/bin/teamchat \
+    && if [ -n "$(find /opt/claude-yolo/optional -perm /022)" ]; then echo "the kit holds group- or other-writable files, which teamchat refuses at seat start:" >&2; find /opt/claude-yolo/optional -perm /022 >&2; exit 1; fi \
     && /opt/claude-yolo/optional/teamchat/bin/teamchat version >/dev/null
 
 # Supervisor plugins (hooks-daemon plugin API). Staged here, outside the project bind mount, as
