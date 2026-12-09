@@ -17,6 +17,20 @@ Two version numbers move independently — see
 
 ---
 
+## 0.1.19 — container 2.84.721
+
+- **The ccy trees are re-imported from fedora-desktop 3ef0a1afa** (Plan 00270 Task 4.1): the
+  changes ccy gained there since the first import, carried as a merge, not by hand. The image is
+  unchanged: the container stays 2.84.721 and no rebuild is needed.
+- **A Lightning team's diagnostics and tripwire have declared defaults** (`team-defaults.json`:
+  diagnostics on, tripwire trip at 3G and max at 4G), a test holds the code's defaults equal to
+  that file, and the watcher has a guard (`watch/guard.go`).
+- **An image the old in-checkout ccy built (3.x) is stale under a release** (`ccy-containers`
+  stale check): the releases restarted at 0.1.0, so their numbers are lower than those images'
+  though they are newer, and the check now compares the line first.
+- **`ccy-sessions` says what to do when `fzf` is missing** instead of printing the kit's bare
+  error.
+
 ## 0.1.18 — container 2.84.721
 
 - **The image carries teamchat v0.1.14.** Sessions inside a ccy container get its fixes: the

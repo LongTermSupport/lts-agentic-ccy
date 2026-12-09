@@ -13,7 +13,7 @@
 # the rebuild banner prints it verbatim to the user. Release notes go in
 # docs/ccy-changelog.md; per-change detail is in git.
 #
-CCY_VERSION="0.1.18"  # Container 2.84.721: the image carries teamchat v0.1.14 and a manifest of its base's commands; see docs/ccy-changelog.md
+CCY_VERSION="0.1.19"  # Container 2.84.721: the image is the one 0.1.18 built; the ccy trees are re-imported from fedora-desktop; see docs/ccy-changelog.md
 
 # Secrets are never exported for the whole script: every program it starts (getenforce, curl,
 # timedatectl, tmux, whose server would give them to every pane) would get them. A token the
