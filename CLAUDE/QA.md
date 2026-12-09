@@ -21,6 +21,23 @@ that came from fedora-desktop (Plan 00001, HANDOVER.md). A test is imported only
 the bash-limits above; one that is over them is ported to Go as a test of its own, proven against
 its bash original, and its bash copy is then not imported at all.
 
+## command-class
+
+The `command-class` stage (`detectors` phase, `qa/go-qa.toml`) runs `qa/cmd/qa-command-class`
+(rule in the package doc of `qa/commandclass`). Every command the Dockerfile installs onto PATH
+(a COPY, `install`, redirect, link or `tar -C` into `/usr/local/bin`, `/usr/bin` or `/bin`, a
+literal `for` loop expanded, and the commands of each `npm install -g` package) needs a row in
+`qa/command-classes.tsv` declaring it HUMAN, MACHINE or BOTH, and a MACHINE command is named
+`_<family>-<name>` unless its row's exempt column says why not. The commands of an npm package are
+declared first in `qa/command-classes-npm.tsv`, which npm's bin map cannot supply on CI. A
+runtime column names the file that links a command when the image runs; the stage checks that
+file holds the path.
+
+To fix a finding, edit the row the finding names: add the row for a new command, remove or rename
+the row of a command the Dockerfile no longer installs, or rename a MACHINE command to
+`_<family>-<name>` with its callers. An exemption is the owner's decision, with its reason in the
+row. The stage does not read `pip` or `pipx` installs.
+
 ## qa-trees-drift
 
 `qa/trees.tsv` is the one table of the trees no QA gate opens (daemon-deployed files, `.git`,
