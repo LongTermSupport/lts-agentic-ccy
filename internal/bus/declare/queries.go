@@ -15,7 +15,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/bus/pycompat"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/bus/pycompat"
 )
 
 // HostVars is the text of the host_vars file, as Read returns it. Each query reads it whole,

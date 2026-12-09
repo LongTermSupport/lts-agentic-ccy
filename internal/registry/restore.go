@@ -11,7 +11,7 @@ import (
 	"strings"
 	"syscall"
 
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/screen"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/screen"
 	"github.com/LongTermSupport/lts-agentic-go-kit/fsx"
 	"github.com/LongTermSupport/lts-agentic-go-kit/shellword"
 )

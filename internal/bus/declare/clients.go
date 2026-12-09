@@ -4,7 +4,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/bus/pycompat"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/bus/pycompat"
 )
 
 // The Matrix clients a team may open in (Plan 00254 DESIGN-client-choice.md), the words of

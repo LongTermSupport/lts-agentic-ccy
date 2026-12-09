@@ -11,7 +11,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/teams/flow"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/teams/flow"
 	"github.com/LongTermSupport/lts-agentic-go-kit/ui"
 	"github.com/LongTermSupport/lts-agentic-teamchat/member/placeissued"
 	"github.com/LongTermSupport/lts-agentic-teamchat/paths"

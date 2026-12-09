@@ -11,9 +11,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/conversation"
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/teams/membership"
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/teams/system"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/conversation"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/teams/membership"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/teams/system"
 	"github.com/LongTermSupport/lts-agentic-go-kit/execx"
 	"github.com/LongTermSupport/lts-agentic-go-kit/term"
 	"github.com/LongTermSupport/lts-agentic-teamchat/paths"

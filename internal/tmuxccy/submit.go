@@ -8,7 +8,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/screen"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/screen"
 )
 
 // ErrNotSubmitted is a Submit whose text stayed in Claude's input box after every Enter.

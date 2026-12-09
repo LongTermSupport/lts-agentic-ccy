@@ -6,8 +6,8 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/bus/pycompat"
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/bus/seat"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/bus/pycompat"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/bus/seat"
 	"github.com/LongTermSupport/lts-agentic-teamchat/tripwire"
 )
 

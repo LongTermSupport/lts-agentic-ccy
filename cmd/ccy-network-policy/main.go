@@ -12,7 +12,7 @@ import (
 	"os"
 	"os/exec"
 
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/netpolicy"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/netpolicy"
 	"github.com/LongTermSupport/lts-agentic-go-kit/execx"
 	"github.com/LongTermSupport/lts-agentic-go-kit/term"
 )

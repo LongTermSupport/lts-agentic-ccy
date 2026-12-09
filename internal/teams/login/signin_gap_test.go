@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/teams/teamtest"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/teams/teamtest"
 )
 
 const wantHow = "To sign in: ccy-teams, Enter on alpha, choose Open alpha in Element: it offers each person who has never signed in a password."

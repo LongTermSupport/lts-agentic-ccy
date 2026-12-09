@@ -7,8 +7,8 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/LongTermSupport/fedora-desktop/src-go/qa/internal/proc"
-	"github.com/LongTermSupport/fedora-desktop/src-go/qa/nokill"
+	"github.com/LongTermSupport/lts-agentic-ccy/qa/internal/proc"
+	"github.com/LongTermSupport/lts-agentic-ccy/qa/nokill"
 )
 
 func TestRunDispatchesThroughTheCommand(t *testing.T) {

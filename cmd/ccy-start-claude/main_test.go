@@ -3,7 +3,7 @@ package main
 import (
 	"testing"
 
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/ccystart"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/ccystart"
 	"github.com/LongTermSupport/lts-agentic-go-kit/execx"
 	"github.com/LongTermSupport/lts-agentic-go-kit/term"
 )

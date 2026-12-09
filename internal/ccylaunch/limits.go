@@ -4,7 +4,7 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/ccylimits"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/ccylimits"
 )
 
 // limits is the limit set of every container ccy runs, as lib/container-limits.bash settles it

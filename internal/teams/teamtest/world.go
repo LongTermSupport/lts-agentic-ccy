@@ -18,11 +18,11 @@ import (
 	"syscall"
 	"testing"
 
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/declare"
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/hostcheckout"
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/playlock"
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/teams/config"
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/teams/host"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/declare"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/hostcheckout"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/teams/config"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/teams/host"
+	"github.com/LongTermSupport/lts-agentic-ccy/playlock"
 	"github.com/LongTermSupport/lts-agentic-go-kit/execx"
 )
 

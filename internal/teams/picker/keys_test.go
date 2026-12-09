@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/teams/board"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/teams/board"
 )
 
 // The whole list is driven through ui: Enter on a row, then a line of its menu, so what a

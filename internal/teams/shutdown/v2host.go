@@ -6,9 +6,9 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/teams/board"
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/teams/holdings"
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/teams/system"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/teams/board"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/teams/holdings"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/teams/system"
 	"github.com/LongTermSupport/lts-agentic-teamchat/paths"
 	"github.com/LongTermSupport/lts-agentic-teamchat/seat"
 )

@@ -7,7 +7,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/pingbus/pyjson"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/pingbus/pyjson"
 )
 
 const (

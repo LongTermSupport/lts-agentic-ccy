@@ -9,9 +9,9 @@ import (
 	"slices"
 	"strconv"
 
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/conversation"
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/teams/flow"
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/teams/seatways"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/conversation"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/teams/flow"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/teams/seatways"
 	"github.com/LongTermSupport/lts-agentic-go-kit/term"
 	"github.com/LongTermSupport/lts-agentic-go-kit/ui"
 	"github.com/LongTermSupport/lts-agentic-teamchat/seatchoice"

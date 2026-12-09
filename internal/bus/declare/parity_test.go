@@ -15,7 +15,7 @@ import (
 	"testing"
 	"unicode"
 
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/bus/pycompat"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/bus/pycompat"
 	"github.com/LongTermSupport/lts-agentic-go-kit/execx"
 )
 

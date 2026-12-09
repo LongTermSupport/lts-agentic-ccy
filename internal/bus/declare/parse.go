@@ -7,7 +7,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/bus/pycompat"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/bus/pycompat"
 )
 
 // The host_vars keys the reader reads (declare.py TEAMS_KEY, LXC_KEY, ELEMENT_KEY,

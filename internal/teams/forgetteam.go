@@ -9,12 +9,12 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/conversation"
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/registry"
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/teams/discover"
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/teams/membership"
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/teams/seatcheckouts"
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/teams/system"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/conversation"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/registry"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/teams/discover"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/teams/membership"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/teams/seatcheckouts"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/teams/system"
 )
 
 // checkoutsHoldingSeats is every checkout that may keep seat records: the list of seat checkouts

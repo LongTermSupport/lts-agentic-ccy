@@ -56,7 +56,7 @@ import (
 	"syscall"
 	"testing"
 
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/ccylaunch"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/ccylaunch"
 )
 
 var update = flag.Bool("update", false, "re-record testdata/golden/ from the launcher under test")

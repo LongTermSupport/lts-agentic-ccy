@@ -9,7 +9,7 @@ import (
 	"os"
 	"os/exec"
 
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/ccylaunch"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/ccylaunch"
 	"github.com/LongTermSupport/lts-agentic-go-kit/execx"
 	"github.com/LongTermSupport/lts-agentic-go-kit/term"
 )

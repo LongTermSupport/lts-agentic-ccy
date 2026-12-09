@@ -7,7 +7,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/hostcheckout"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/hostcheckout"
 )
 
 func TestTheTestTagReadsTheStandInLxcConf(t *testing.T) {

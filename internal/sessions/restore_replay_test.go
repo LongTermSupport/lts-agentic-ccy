@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/registry"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/registry"
 )
 
 // Plan 00266 Task A.5: a cc record whose words would reach claude on the host is refused by the

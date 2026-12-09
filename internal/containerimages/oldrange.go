@@ -12,7 +12,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/engine"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/engine"
 	"github.com/LongTermSupport/lts-agentic-go-kit/term"
 )
 

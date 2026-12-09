@@ -17,9 +17,9 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/teams/membership"
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/teams/seatmodel"
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/teams/system"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/teams/membership"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/teams/seatmodel"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/teams/system"
 	"github.com/LongTermSupport/lts-agentic-teamchat/duty"
 	"github.com/LongTermSupport/lts-agentic-teamchat/member/state"
 	"github.com/LongTermSupport/lts-agentic-teamchat/paths"

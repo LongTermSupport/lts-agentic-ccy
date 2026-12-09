@@ -10,8 +10,8 @@ import (
 	"os"
 	"os/signal"
 
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/freeze"
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/freeze/cli"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/freeze"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/freeze/cli"
 	"github.com/LongTermSupport/lts-agentic-go-kit/term"
 	"github.com/LongTermSupport/lts-agentic-go-kit/ui"
 )

@@ -4,7 +4,7 @@ import (
 	"context"
 	"strconv"
 
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/teams/flow"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/teams/flow"
 	"github.com/LongTermSupport/lts-agentic-go-kit/ui"
 )
 

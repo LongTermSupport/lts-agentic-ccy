@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/checkoutpin"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/checkoutpin"
 	"github.com/LongTermSupport/lts-agentic-go-kit/execx"
 	"github.com/LongTermSupport/lts-agentic-go-kit/term"
 )

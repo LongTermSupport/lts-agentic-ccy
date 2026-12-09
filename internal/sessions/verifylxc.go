@@ -7,7 +7,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/restore"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/restore"
 	"github.com/LongTermSupport/lts-agentic-go-kit/systemd"
 	"github.com/LongTermSupport/lts-agentic-go-kit/term"
 	"github.com/LongTermSupport/lts-agentic-teamchat/host/lxc/lxcset"

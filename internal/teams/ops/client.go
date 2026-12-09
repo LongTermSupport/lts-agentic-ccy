@@ -6,8 +6,8 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/declare"
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/lightning"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/declare"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/lightning"
 )
 
 // Client is a Matrix client a team opens in (Plan 00254 DESIGN-client-choice.md), as ccy-teams

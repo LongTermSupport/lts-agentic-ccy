@@ -4,7 +4,7 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/teams/teamchatlaunch"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/teams/teamchatlaunch"
 	"github.com/LongTermSupport/lts-agentic-teamchat/seat"
 )
 

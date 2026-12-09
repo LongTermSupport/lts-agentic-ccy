@@ -17,8 +17,8 @@ import (
 
 	"golang.org/x/sys/unix"
 
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/ccylaunch"
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/ccylaunch/difftest/pinclock"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/ccylaunch"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/ccylaunch/difftest/pinclock"
 	"github.com/LongTermSupport/lts-agentic-go-kit/execx"
 )
 

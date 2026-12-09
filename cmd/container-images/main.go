@@ -11,7 +11,7 @@ import (
 	"os/user"
 	"time"
 
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/containerimages"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/containerimages"
 	"github.com/LongTermSupport/lts-agentic-go-kit/execx"
 	"github.com/LongTermSupport/lts-agentic-go-kit/term"
 )

@@ -1,8 +1,8 @@
 package sessions
 
 import (
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/registry"
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/tokens"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/registry"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/tokens"
 )
 
 // recordRefusal is why a record's own fields are not ones a restore starts a session on (Plan

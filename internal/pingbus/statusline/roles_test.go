@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/matrixclients"
+	"github.com/LongTermSupport/lts-agentic-ccy/matrixclients"
 )
 
 const hostUser = "@myrepo.1+workstation.host:alpha.example.org"

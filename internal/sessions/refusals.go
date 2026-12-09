@@ -9,10 +9,10 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/allowedhosts"
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/engine"
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/registry"
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/tokens"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/allowedhosts"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/engine"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/registry"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/tokens"
 )
 
 // The words restore --check gives a record whose launch the next boot's restore would see

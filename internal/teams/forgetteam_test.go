@@ -8,11 +8,11 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/conversation"
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/registry"
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/teams/discover"
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/teams/membership"
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/teams/seatcheckouts"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/conversation"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/registry"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/teams/discover"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/teams/membership"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/teams/seatcheckouts"
 )
 
 // The checkouts a team taken down forgets its seats in are those that hold seats (the list of

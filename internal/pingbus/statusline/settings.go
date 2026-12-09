@@ -9,7 +9,7 @@ import (
 	"strings"
 	"syscall"
 
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/pingbus/pyjson"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/pingbus/pyjson"
 )
 
 // settingsError is a settings file that exists but cannot be read or decoded (S8). Its text is

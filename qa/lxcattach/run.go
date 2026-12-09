@@ -25,9 +25,9 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/LongTermSupport/fedora-desktop/src-go/qa/internal/emit"
-	"github.com/LongTermSupport/fedora-desktop/src-go/qa/internal/rootargs"
-	"github.com/LongTermSupport/fedora-desktop/src-go/qa/internal/rootpath"
+	"github.com/LongTermSupport/lts-agentic-ccy/qa/internal/emit"
+	"github.com/LongTermSupport/lts-agentic-ccy/qa/internal/rootargs"
+	"github.com/LongTermSupport/lts-agentic-ccy/qa/internal/rootpath"
 )
 
 // ExitCode is the status qa-lxc-attach-streams exits with.

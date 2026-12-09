@@ -5,12 +5,12 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/checkoutpin"
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/teams/hot"
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/teams/seatadd"
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/teams/seatmodel"
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/teams/seatsweep"
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/teams/sessionname"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/checkoutpin"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/teams/hot"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/teams/seatadd"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/teams/seatmodel"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/teams/seatsweep"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/teams/sessionname"
 	"github.com/LongTermSupport/lts-agentic-go-kit/term"
 )
 

@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/teams/membership"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/teams/membership"
 )
 
 const forgetID = "0f8b7c1e-3d2a-4b5c-9e6f-1a2b3c4d5e6f"

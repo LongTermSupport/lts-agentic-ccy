@@ -3,7 +3,7 @@ package board
 import (
 	"strings"
 
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/teams/holdings"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/teams/holdings"
 	"github.com/LongTermSupport/lts-agentic-go-kit/term"
 	"github.com/LongTermSupport/lts-agentic-teamchat/paths"
 	"github.com/LongTermSupport/lts-agentic-teamchat/seat"

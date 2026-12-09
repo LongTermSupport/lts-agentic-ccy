@@ -37,7 +37,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/engine"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/engine"
 	"github.com/LongTermSupport/lts-agentic-go-kit/term"
 )
 

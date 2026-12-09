@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/teams/v2decl"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/teams/v2decl"
 )
 
 func TestLoadReadsTheV2KeysOfAFixture(t *testing.T) {

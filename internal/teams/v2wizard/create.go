@@ -7,8 +7,8 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/teams/declwrite"
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/teams/v2decl"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/teams/declwrite"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/teams/v2decl"
 	"github.com/LongTermSupport/lts-agentic-go-kit/term"
 	"github.com/LongTermSupport/lts-agentic-teamchat/declare"
 )

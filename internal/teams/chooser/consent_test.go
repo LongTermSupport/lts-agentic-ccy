@@ -9,8 +9,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/matrixclients"
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/teams/teamtest"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/teams/teamtest"
+	"github.com/LongTermSupport/lts-agentic-ccy/matrixclients"
 	"github.com/LongTermSupport/lts-agentic-go-kit/term"
 )
 

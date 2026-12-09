@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/netpolicy"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/netpolicy"
 	"github.com/LongTermSupport/lts-agentic-go-kit/term"
 )
 

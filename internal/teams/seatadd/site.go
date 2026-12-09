@@ -1,8 +1,8 @@
 package seatadd
 
 import (
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/teams/system"
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/teams/v2decl"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/teams/system"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/teams/v2decl"
 	"github.com/LongTermSupport/lts-agentic-teamchat/declare"
 	"github.com/LongTermSupport/lts-agentic-teamchat/paths"
 )

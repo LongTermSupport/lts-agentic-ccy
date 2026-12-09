@@ -8,7 +8,7 @@ import (
 	"github.com/LongTermSupport/lts-agentic-go-kit/execx"
 	"github.com/LongTermSupport/lts-agentic-go-kit/gitx"
 
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/hostgit"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/hostgit"
 )
 
 // configList is the question gitx asks of a checkout's configuration.

@@ -18,8 +18,8 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/lightning"
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/lightning/watch"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/lightning"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/lightning/watch"
 	"github.com/LongTermSupport/lts-agentic-go-kit/execx"
 	"github.com/LongTermSupport/lts-agentic-go-kit/term"
 	"github.com/LongTermSupport/lts-agentic-teamchat/element"

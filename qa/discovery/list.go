@@ -13,7 +13,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/LongTermSupport/fedora-desktop/src-go/qa/internal/proc"
+	"github.com/LongTermSupport/lts-agentic-ccy/qa/internal/proc"
 )
 
 // gitTimeout bounds each git process.

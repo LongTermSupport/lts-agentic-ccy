@@ -5,8 +5,8 @@ import (
 	"fmt"
 	"strconv"
 
-	busdeclare "github.com/LongTermSupport/fedora-desktop/src-go/internal/bus/declare"
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/marker"
+	busdeclare "github.com/LongTermSupport/lts-agentic-ccy/internal/bus/declare"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/marker"
 )
 
 const flagTeam = "--team"

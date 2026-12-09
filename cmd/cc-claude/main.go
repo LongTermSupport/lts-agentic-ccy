@@ -5,7 +5,7 @@ package main
 import (
 	"os"
 
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/ccclaude"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/ccclaude"
 	"github.com/LongTermSupport/lts-agentic-go-kit/term"
 )
 

@@ -18,7 +18,7 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/tmuxccy"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/tmuxccy"
 )
 
 // maxClientHops and maxProcessHops stop a malformed process table (a cycle, a pid that is its
