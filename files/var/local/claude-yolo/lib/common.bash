@@ -44,12 +44,32 @@ fi
 #        container_cmd build -t name .
 #        container_cmd ps -a
 container_cmd() {
+    # A verb outside this list runs or changes something, so the engine must have reported itself
+    # rootless first (issue 135): the list is the exception, a verb it does not name is gated.
+    case "$1" in
+        info|version|ps|inspect|stats) ;;
+        image|container|network)
+            case "$2" in
+                inspect|ls) ;;
+                *) engine_assert_rootless_once || return 1 ;;
+            esac
+            ;;
+        *) engine_assert_rootless_once || return 1 ;;
+    esac
     "$CONTAINER_ENGINE" "$@"
+}
+
+# engine_assert_rootless, once per process. The answer is a plain variable, never exported: an
+# environment that carried it into a launch would be a way round the check.
+engine_assert_rootless_once() {
+    [ "${ccy_engine_rootless_for:-}" = "$CONTAINER_ENGINE" ] && return 0
+    engine_assert_rootless || return 1
+    ccy_engine_rootless_for="$CONTAINER_ENGINE"
 }
 
 # Export for use in subshells
 export CONTAINER_ENGINE
-export -f container_cmd
+export -f container_cmd engine_assert_rootless_once
 
 # Ask the live engine whether it is rootless, and refuse to continue unless it says
 # so. The decision itself lives in engine_rootless_verdict (common-pure.bash), which
@@ -326,6 +346,9 @@ engine_assert_rootless() {
             ;;
     esac
 }
+
+# A child process that inherits container_cmd asks the engine through these.
+export -f engine_assert_rootless engine_rootless_verdict
 
 # print_error is provided by common-pure.bash (sourced at the top of this file).
 
