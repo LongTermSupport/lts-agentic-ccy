@@ -9,13 +9,20 @@ package ccylaunch
 //     exit 64 naming it. Every other input is declared in the environment and a missing or
 //     wrong one is exit 78 naming it: CCY_CI_CLASS (the job class, toolsurface.go),
 //     CLAUDE_CODE_OAUTH_TOKEN (the caller's, a token's scopes are never ccy's to choose), GH_TOKEN
-//     (optional, passed through as given), CCY_CI_IMAGE (default claude-yolo:latest, which must
-//     exist: this path never builds), CCY_CI_MCP_CONFIG (optional, an absolute file). CCY_LEGACY
-//     with it is exit 64: there is no non-interactive bash path. 64 and 78 exist only here.
-//   - F31. The run is the fixed flag set: `-i` (never a terminal), no device, no GUI or SSH mount,
-//     no internet preflight, the checkout at /workspace read-write, the tokens by name (never in
-//     argv), a caller's container name used and never removed. ccy.env is not sourced and no
-//     file is written into the checkout.
+//     (optional, passed through as given), CCY_CI_IMAGE (optional, F34), CCY_CI_MCP_CONFIG
+//     (optional, an absolute file). CCY_LEGACY with it is exit 64: there is no non-interactive
+//     bash path. 64 and 78 exist only here.
+//   - F31. The run is the interactive launch's own container run, less what a job has no use for
+//     (ci_differences.go names each, and a test holds the two to each other): `-i` (never a
+//     terminal), no device, no GUI or SSH mount, no internet preflight, the checkout at /workspace
+//     read-write as an interactive launch mounts it, the tokens by name (never in argv), a
+//     caller's container name used and never removed. The image's entrypoint runs as it does
+//     interactively, so it sources the checkout's own ccy.env and ccy.env.local and links
+//     /root/.claude to /workspace/.claude/ccy; ccy itself writes no file into the checkout.
+//     The engine must report itself rootless (engine.RunJob), or nothing runs.
+//   - F34. The image is the one an interactive launch of the checkout would pick: CCY_CI_IMAGE,
+//     else claude-yolo:<project> when the checkout has a .claude/ccy/Dockerfile, else
+//     claude-yolo:latest. It must exist: this path never builds.
 //   - F32. The container's exit status is ccy's own. An engine that cannot run it is exit 1.
 //   - F33. Before the job runs, assertions 1 and 4 of the tool surface are made (toolsurface.go):
 //     the image's claude still has --disallowedTools, and the class table is coherent.
@@ -31,17 +38,23 @@ import (
 
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/ccylimits"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/engine"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/registry"
 	"github.com/LongTermSupport/lts-agentic-go-kit/execx"
 	"github.com/LongTermSupport/lts-agentic-go-kit/term"
 )
 
 const (
-	ciEnv        = "CCY_NON_INTERACTIVE"
-	ciClassEnv   = "CCY_CI_CLASS"
-	ciImageEnv   = "CCY_CI_IMAGE"
-	ciMCPEnv     = "CCY_CI_MCP_CONFIG"
-	ciMCPTarget  = "/run/ccy-ci/mcp.json"
-	ghTokenEnv   = "GH_TOKEN"
+	ciEnv       = "CCY_NON_INTERACTIVE"
+	ciClassEnv  = "CCY_CI_CLASS"
+	ciImageEnv  = "CCY_CI_IMAGE"
+	ciMCPEnv    = "CCY_CI_MCP_CONFIG"
+	ciMCPTarget = "/run/ccy-ci/mcp.json"
+	ghTokenEnv  = "GH_TOKEN"
+
+	// skipPermissionsEnv lets claude run its skip-permissions mode as the container's root, as an
+	// interactive launch does.
+	skipPermissionsEnv = "CLAUDE_CODE_EVEN_MORE_DANGEROUSLY_SKIP_PERMISSIONS"
+
 	promptFlag   = "--prompt"
 	nameFlag     = "--container-name"
 	assertFlag   = "--assert-tools"
@@ -142,9 +155,7 @@ func (f Front) ciInputs() (ciJob, term.ExitCode) {
 
 	job.gh = f.getenv(ghTokenEnv)
 
-	if job.image = f.getenv(ciImageEnv); job.image == "" {
-		job.image = imageName
-	}
+	job.image = f.ciImage()
 
 	if job.mcp = f.getenv(ciMCPEnv); job.mcp != "" {
 		if !filepath.IsAbs(job.mcp) {
@@ -157,6 +168,27 @@ func (f Front) ciInputs() (ciJob, term.ExitCode) {
 	}
 
 	return job, term.ExitOK
+}
+
+// ciImage is the image a job runs in, the one an interactive launch of the same checkout would
+// pick (F34): the one named in CCY_CI_IMAGE, else the checkout's project image when it has a
+// .claude/ccy/Dockerfile, else the base image. A project image is built by `ccy --rebuild` on the
+// runner; this path never builds.
+func (f Front) ciImage() string {
+	if image := f.getenv(ciImageEnv); image != "" {
+		return image
+	}
+
+	checkout, err := filepath.Abs(f.root())
+	if err != nil {
+		return imageName
+	}
+
+	if _, err = os.Lstat(filepath.Join(checkout, ".claude", "ccy", "Dockerfile")); err != nil {
+		return imageName
+	}
+
+	return "claude-yolo:" + registry.ProjectName(checkout)
 }
 
 // ciArgs is F30's command line.
@@ -228,7 +260,9 @@ func (f Front) ciRun(ctx context.Context, eng engine.Engine, job ciJob, lim ccyl
 		flags = append(flags, "--name", job.name)
 	}
 
-	flags = append(flags, "--label", "ccy=true", "-v", bind(checkout, "/workspace", "", relabel), "-w", "/workspace", "-e", checkEnvName)
+	flags = append(flags, "--label", "ccy=true", "--label", "ccy-project="+registry.ProjectName(checkout),
+		"-v", bind(checkout, "/workspace", "", relabel), "-w", "/workspace", "-e", checkEnvName,
+		"-e", skipPermissionsEnv+"=1")
 	command := []string{"claude", "--dangerously-skip-permissions", "-p", job.prompt}
 	command = append(command, job.class.Flag()...)
 
