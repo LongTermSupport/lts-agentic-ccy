@@ -1,6 +1,6 @@
 # Plan 00003: session token failover
 
-**Status**: In Progress
+**Status**: Complete
 **Created**: 2026-12-09
 **Owner**: dev
 **Priority**: High
@@ -71,8 +71,10 @@ requirements source.
 ## Success Criteria
 
 - [x] E1 to E24 each have a named, passing test.
-- [ ] The gate passes and CI is green on the delivery commit.
+- [x] The gate passes and CI is green on the delivery commit.
 
 ## Delivery & Milestones
 
-- Implementation: 1984a49 on `ci/token-failover`; lint and analyzer fixes follow in the next commit. CI result pending.
+- Delivered in v0.1.7 (f310211): the command, its packages and the 0.1.7 launcher version. The
+  work was built as 1984a49, 615340b and 7f59b1f, then landed on main as a linear copy because
+  main takes no merge commits.
