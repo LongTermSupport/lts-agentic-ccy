@@ -462,6 +462,24 @@ func Supervised(prefix, dir string, args []string) (bool, error) {
 	return supervisorShipped(dir)
 }
 
+// SupervisorMissing is whether a ccy record asks for the supervisor (the last of --supervise and
+// --no-supervise before `--` is --supervise) in a checkout that ships none: the start refuses it,
+// the file being deployed by the hooks daemon (issue lts-agentic-ccy#63). A record that says
+// neither runs supervised only where the checkout ships one, so it is never missing it.
+func SupervisorMissing(prefix, dir string, args []string) (bool, error) {
+	if prefix != prefixCCY {
+		return false, nil
+	}
+	if choice, said := supervisedChoice(args); !said || !choice {
+		return false, nil
+	}
+	shipped, err := supervisorShipped(dir)
+	if err != nil {
+		return false, err
+	}
+	return !shipped, nil
+}
+
 // supervisedChoice is the record's own --supervise or --no-supervise (the last before `--`),
 // and whether it says one.
 func supervisedChoice(args []string) (choice, said bool) {

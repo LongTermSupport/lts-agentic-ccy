@@ -17,6 +17,16 @@ Two version numbers move independently — see
 
 ---
 
+## 0.1.16 — container 2.84.712
+
+- **`ccy-sessions restore --check` and `declare` refuse a `--supervise` record whose checkout
+  ships no supervisor** (issue 63). The launch of such a record stops on the missing
+  `.claude/ccy/claude-supervise.py` (the hooks daemon deploys it), yet the check called it
+  restorable. It is now `UNRESTORABLE supervisor-missing`, and the message gives the two fixes:
+  declare it without `--supervise`, or install the hooks daemon there. A record that says neither
+  `--supervise` nor `--no-supervise`, or whose last word is `--no-supervise`, is not refused. The
+  image is unchanged: the container version stays 2.84.712.
+
 ## 0.1.15 — container 2.84.712
 
 - **Git in the container verifies the session's own signed commits** (issue 109). Commits were

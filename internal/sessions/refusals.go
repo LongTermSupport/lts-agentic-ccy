@@ -25,6 +25,7 @@ const (
 	whyEngineUnusable      = "engine-unusable"
 	whyHostNotAllowed      = "host-not-allowed"
 	whyHostCheckFailed     = "host-check-failed"
+	whySupervisorMissing   = "supervisor-missing"
 	whyPassphraseUnusable  = "passphrase-file-unusable"
 	whyPoolExpired         = "token-pool-expired"
 	unlockDropIn           = ".config/systemd/user/ccy-sessions-restore.service.d/ssh-unlock.conf"
@@ -60,8 +61,13 @@ func (a *App) launchRefusal(rec registry.Record, file string) restorePlan {
 		if host.why != "" {
 			return host
 		}
+		supervisor := superviseRefusal(rec, file)
+		supervisor.note = host.note + supervisor.note
+		if supervisor.why != "" {
+			return supervisor
+		}
 		key := sshKeyRefusal(rec, file)
-		key.note = host.note
+		key.note = supervisor.note
 		return key
 	case prefixCC:
 		// A cc record with --token NAME starts on that token with no chooser; tokenRefusal judges it.
@@ -184,6 +190,22 @@ func sshKeyRefusal(rec registry.Record, file string) restorePlan {
 		}
 	}
 	return restorePlan{}
+}
+
+// superviseRefusal is ccy's refusal of a record saved with --supervise in a checkout that ships no
+// supervisor: the launch stops on the missing file (lts-agentic-ccy#63). A checkout that cannot be
+// looked at is a note, as the launch then says what it could not find.
+func superviseRefusal(rec registry.Record, file string) restorePlan {
+	missing, err := registry.SupervisorMissing(rec.Prefix, rec.Dir, rec.Args)
+	if err != nil {
+		return restorePlan{note: rec.Name + ": whether its checkout ships the supervisor could not be told (" + err.Error() + ").\n"}
+	}
+	if !missing {
+		return restorePlan{}
+	}
+	return restorePlan{why: whySupervisorMissing, sentence: "it was recorded with --supervise, but " + rec.Dir + " ships no " +
+		registry.SupervisorPath + " (the hooks daemon deploys it), so its launch would stop at once. Declare it without --supervise, " +
+		"or install the hooks daemon there" + keptAt(file)}
 }
 
 // tokenPoolRefusal is cc's refusal of a token pool whose every token is past its stamp

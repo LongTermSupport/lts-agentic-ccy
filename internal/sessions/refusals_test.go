@@ -305,3 +305,21 @@ func TestRestoreCheckRefusesCcWhenItsWholeTokenPoolHasExpired(t *testing.T) {
 	contains(t, "unreadable pool", h.stderr(), "cc-p: cc's token pool "+filepath.Join(h.root, "home/.claude-tokens/ccy/tokens")+
 		" could not be read (", "); cc then starts on the Desktop account, so it counts as restorable.\n")
 }
+
+// lts-agentic-ccy#63: a record saved with --supervise in a checkout that ships no supervisor is
+// one the start refuses (the hooks daemon deploys the file), so restore --check calls it
+// UNRESTORABLE supervisor-missing instead of RESTORABLE. The last of --supervise and
+// --no-supervise before `--` wins, and a record that says neither runs supervised only where the
+// checkout ships one, so neither of those is refused.
+func TestRestoreCheckRefusesASuperviseRecordInACheckoutWithNoSupervisor(t *testing.T) {
+	h := checkHost(t)
+	bare := bareDir(t, h, "bare")
+	shipped := realDir(t, h, "shipped")
+	ccyRecord(t, h, "ccy-bare", bare, "--supervise")
+	ccyRecord(t, h, "ccy-off", bare, "--supervise", "--no-supervise")
+	ccyRecord(t, h, "ccy-plain", bare)
+	ccyRecord(t, h, "ccy-shipped", shipped, "--supervise")
+	checkSays(t, h, 1, "ccy-bare UNRESTORABLE supervisor-missing\nccy-off RESTORABLE\nccy-plain RESTORABLE\nccy-shipped RESTORABLE\n")
+	contains(t, "why", h.stderr(), "ERROR: ccy-bare cannot be restored: it was recorded with --supervise, but "+bare+
+		" ships no .claude/ccy/claude-supervise.py (the hooks daemon deploys it), so its launch would stop at once.")
+}
