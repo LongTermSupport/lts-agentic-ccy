@@ -45,7 +45,7 @@ func newShelf(t *testing.T) *shelf {
 	}
 	markStoreClean(t, home)
 	env := map[string]string{"XDG_RUNTIME_DIR": filepath.Join(t.TempDir(), "run")}
-	return &shelf{t: t, engine: "podman", fake: &execx.Fake{}, home: home, env: env, refuse: map[string]string{}}
+	return &shelf{t: t, engine: "podman", fake: rootlessFake(), home: home, env: env, refuse: map[string]string{}}
 }
 
 // buildLock is the path of a ccy image build lock in the shelf's runtime directory.

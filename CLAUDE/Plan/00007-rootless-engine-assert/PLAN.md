@@ -39,6 +39,12 @@ way. The class is a security-relevant fact the engine owns, read after the work 
   An unknown verb is gated, never allowed.
 - The verified state is a plain shell variable, never exported: an environment that carries it into
   a launch would be a way round the check. A child process re-asks.
+- The Go side is the same class: `internal/engine` runs the token check, `--help` and the stop and
+  remove verbs of the Go front. Its gate is `Engine.requireRootless` at the one place every call
+  passes, with the same read-only list, one posture ask per engine and its copies, and the bash
+  diagnosis as the error text, so the two launchers refuse in the same words (E15).
+- The posture is asked with the OAuth and GitHub tokens unset in the question's environment, in
+  both languages: the token reaches only the container, by name.
 - The existing call after the uid-0 guard stays, so its refusal output and position for a normal
   launch do not move.
 

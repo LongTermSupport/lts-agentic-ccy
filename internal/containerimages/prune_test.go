@@ -86,10 +86,21 @@ type world struct {
 	gone map[string]bool
 }
 
+// rootlessFake is a runner whose engines report themselves rootless: an engine call that runs
+// or changes anything asks first (engine E15), and a test that wants another answer registers
+// it after this one, which a later rule overrides.
+func rootlessFake() *execx.Fake {
+	f := &execx.Fake{}
+	f.On([]string{"podman", "info", "--format", "{{.Host.Security.Rootless}}"}, execx.Result{Stdout: []byte("true\n")})
+	f.On([]string{"docker", "info", "--format", "{{.SecurityOptions}}"}, execx.Result{Stdout: []byte("[name=seccomp,profile=builtin name=rootless]\n")})
+
+	return f
+}
+
 func newWorld(t *testing.T) *world {
 	t.Helper()
 	dir := t.TempDir()
-	w := &world{t: t, fake: &execx.Fake{}, home: filepath.Join(dir, "home"), runtime: filepath.Join(dir, "run")}
+	w := &world{t: t, fake: rootlessFake(), home: filepath.Join(dir, "home"), runtime: filepath.Join(dir, "run")}
 	for _, d := range []string{w.home, w.runtime} {
 		if err := os.MkdirAll(d, 0o700); err != nil {
 			t.Fatal(err)

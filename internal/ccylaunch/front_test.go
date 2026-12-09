@@ -65,10 +65,33 @@ type run struct {
 	home           string // HOME, for a run that reads the token pool
 }
 
+// rootlessFake is a runner whose engines report themselves rootless: an engine call that runs or
+// changes anything asks first (engine E15), and a test that wants another answer registers it
+// after this one, which a later rule overrides.
+func rootlessFake() *execx.Fake {
+	f := &execx.Fake{}
+	f.On([]string{"podman", "info", "--format", "{{.Host.Security.Rootless}}"}, execx.Result{Stdout: []byte("true\n")})
+	f.On([]string{"docker", "info", "--format", "{{.SecurityOptions}}"}, execx.Result{Stdout: []byte("[name=seccomp,profile=builtin name=rootless]\n")})
+
+	return f
+}
+
+// beyondPosture is what f ran but for the engine's posture questions.
+func beyondPosture(f *execx.Fake) []execx.Cmd {
+	var out []execx.Cmd
+	for _, c := range f.Calls() {
+		if len(c.Args) == 0 || c.Args[0] != "info" {
+			out = append(out, c)
+		}
+	}
+
+	return out
+}
+
 // newRun is the front of the install in dir, given args, with podman and every tool the bash
 // runs first on PATH.
 func newRun(dir string, args ...string) *run {
-	r := &run{stdout: &bytes.Buffer{}, stderr: &bytes.Buffer{}, runner: &execx.Fake{}, execer: &execx.Fake{}}
+	r := &run{stdout: &bytes.Buffer{}, stderr: &bytes.Buffer{}, runner: rootlessFake(), execer: &execx.Fake{}}
 	r.front = Front{
 		Version:  fixtureVersion,
 		Self:     filepath.Join(dir, "claude-yolo"),

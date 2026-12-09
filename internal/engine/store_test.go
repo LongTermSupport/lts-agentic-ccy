@@ -124,6 +124,7 @@ func TestStoreListsRefuseWhatIsNotAList(t *testing.T) {
 func TestStoreQuestionsFailWhenTheEngineFails(t *testing.T) {
 	e, f := engineOn(t, Podman)
 	f.On([]string{"podman"}, execx.Result{ExitCode: 125, Stderr: []byte("Error: database is locked\n")})
+	answerPosture(f)
 	ctx := context.Background()
 	errOf := func(_ any, err error) error { return err }
 	checks := map[string]error{
@@ -214,6 +215,7 @@ func TestDanglingVolumesAreTheirNames(t *testing.T) {
 func TestRemovalsAreTheEnginesOwnUnforcedImageRemoveAndAForcedExternalOne(t *testing.T) {
 	e, f := engineOn(t, Podman)
 	f.On([]string{"podman"}, execx.Result{})
+	answerPosture(f)
 	ctx := context.Background()
 	if err := e.RemoveImage(ctx, "abc"); err != nil {
 		t.Fatal(err)
@@ -221,7 +223,7 @@ func TestRemovalsAreTheEnginesOwnUnforcedImageRemoveAndAForcedExternalOne(t *tes
 	if err := e.RemoveExternalContainer(ctx, "c2"); err != nil {
 		t.Fatal(err)
 	}
-	calls := f.Calls()
+	calls := beyondPosture(f)
 	if len(calls) != 2 || calls[0].Line() != "podman image rm abc" || calls[1].Line() != "podman rm --force c2" {
 		t.Fatalf("ran %v", calls)
 	}
@@ -340,6 +342,7 @@ func TestContainerVolumesOfNoContainerAsksNothing(t *testing.T) {
 func TestVolumeQuestionsFailWhenTheEngineFails(t *testing.T) {
 	e, f := engineOn(t, Podman)
 	f.On([]string{"podman"}, execx.Result{ExitCode: 125, Stderr: []byte("Error: boom\n")})
+	answerPosture(f)
 	ctx := context.Background()
 	errOf := func(_ any, err error) error { return err }
 	for name, err := range map[string]error{
@@ -359,6 +362,7 @@ func TestVolumeQuestionsFailWhenTheEngineFails(t *testing.T) {
 func TestContainerAndVolumeRemovalsAreUnforced(t *testing.T) {
 	e, f := engineOn(t, Podman)
 	f.On([]string{"podman"}, execx.Result{})
+	answerPosture(f)
 	ctx := context.Background()
 	if err := e.RemoveContainer(ctx, "c1"); err != nil {
 		t.Fatal(err)
@@ -366,7 +370,7 @@ func TestContainerAndVolumeRemovalsAreUnforced(t *testing.T) {
 	if err := e.RemoveVolume(ctx, "v"); err != nil {
 		t.Fatal(err)
 	}
-	calls := f.Calls()
+	calls := beyondPosture(f)
 	if len(calls) != 2 || calls[0].Line() != "podman rm c1" || calls[1].Line() != "podman volume rm v" {
 		t.Fatalf("ran %v", calls)
 	}

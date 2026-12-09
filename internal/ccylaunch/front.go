@@ -629,6 +629,9 @@ func (f Front) help(ctx context.Context, p *term.Printer, kind engine.Kind, lim 
 		p.Print(f.Stdout, out+"\n")
 		return
 	}
+	if refused, ok := errors.AsType[*engine.NotRootlessError](err); ok {
+		out = refused.Error()
+	}
 	if out == "" {
 		out = "no output (" + err.Error() + ")"
 	}

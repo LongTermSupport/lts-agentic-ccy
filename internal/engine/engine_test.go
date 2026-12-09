@@ -24,6 +24,9 @@ func engineOf(t *testing.T, kind Kind) Engine {
 
 func newOn(t *testing.T, kind Kind, f *execx.Fake) Engine {
 	t.Helper()
+	// A call that runs or changes anything asks the engine's posture first (E15): the engines of
+	// these tests report rootless, and a test that wants another answer registers it later.
+	answerPosture(f)
 	e, err := New(kind, f)
 	if err != nil {
 		t.Fatalf("New(%s): %v", kind, err)
@@ -397,7 +400,7 @@ func TestRunWithSecretHandsTheSecretByNameAndNeverPulls(t *testing.T) {
 	if err != nil || string(res.Stdout) != "200" {
 		t.Fatalf("RunWithSecret = %q, %v", res.Stdout, err)
 	}
-	c := f.Calls()[0]
+	c := beyondPosture(f)[0]
 	want := []string{
 		"run", "--rm", "--cgroup-parent", "agents.slice", "--pids-limit", "512", "--memory", "8192m", "--memory-reservation", "6144m", "--pull=never", "-e", "CLAUDE_CODE_OAUTH_TOKEN", "--entrypoint", "sh",
 		"claude-yolo:latest", "-c", "script",
@@ -437,7 +440,7 @@ func TestRunOnNetworkRunsTheImageOnTheNetworkAsGiven(t *testing.T) {
 		t.Fatalf("RunOnNetwork = %q, %v", res.Stdout, err)
 	}
 	want := []string{"run", "--rm", "--cgroup-parent", "agents.slice", "--pids-limit", "512", "--memory", "8192m", "--memory-reservation", "6144m", "--network", "appnet", "alpine", "wget", "-q"}
-	if c := f.Calls()[0]; !slices.Equal(c.Args, want) {
+	if c := beyondPosture(f)[0]; !slices.Equal(c.Args, want) {
 		t.Fatalf("ran %q, want %q", c.Args, want)
 	}
 	var zero Engine
@@ -455,7 +458,7 @@ func TestClaudeVersionIsTheImagesOwnAnswerMerged(t *testing.T) {
 		t.Fatalf("ClaudeVersion = %q, %v", out, err)
 	}
 	want := []string{"run", "--rm", "--cgroup-parent", "agents.slice", "--pids-limit", "512", "--memory", "8192m", "--memory-reservation", "6144m", "--entrypoint", "claude", "claude-yolo:latest", "--version"}
-	if c := f.Calls()[0]; !slices.Equal(c.Args, want) {
+	if c := beyondPosture(f)[0]; !slices.Equal(c.Args, want) {
 		t.Fatalf("ran %q, want %q", c.Args, want)
 	}
 	f.On([]string{"podman", "run"}, execx.Result{ExitCode: 127, Stderr: []byte("claude: not found")})

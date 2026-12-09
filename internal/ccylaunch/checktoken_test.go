@@ -53,7 +53,7 @@ func TestATokenTheAPIAcceptsIsExitZeroAndSilent(t *testing.T) {
 		if r.stderr.Len() != 0 {
 			t.Fatalf("HTTP %s: stderr %q", code, r.stderr)
 		}
-		c := r.runner.Calls()[0]
+		c := beyondPosture(r.runner)[0]
 		if !slices.Contains(c.Args, "--pull=never") || !slices.Contains(c.Args, checkEnvName) {
 			t.Fatalf("ran %q: the token goes by name to an image that is never pulled", c.Args)
 		}
