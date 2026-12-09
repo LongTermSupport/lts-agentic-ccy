@@ -613,12 +613,15 @@ func (r *usageReport) row(n usageName) usageRow {
 	mtime := r.f.clock().ModTime(info).Unix()
 	row.fetched = strconv.FormatInt(mtime, 10)
 	code, record := line(lines, 1), line(lines, 2)
-	if usageStatus.MatchString(code) {
+	now := r.now.Unix()
+	stale := mtime < now && now-mtime >= r.s.ttl
+	// The status of an answer gone stale says nothing of the token now; the failover tool moves a
+	// session off a token reported as 401, so only a fresh answer reports one.
+	if !stale && usageStatus.MatchString(code) {
 		row.http = code
 	}
-	now := r.now.Unix()
 	switch {
-	case mtime < now && now-mtime >= r.s.ttl:
+	case stale:
 		row.reason = "this run's fetch did not complete, and the cached figures are out of date"
 	case record == "":
 		row.reason = usageFailureReason(code, line(lines, 3))

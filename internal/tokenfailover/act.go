@@ -451,7 +451,7 @@ func (m *mover) prepare() (outcome, bool) {
 		return failure("%v", err), true
 	}
 
-	if m.v.hard {
+	if m.v.hard && !m.tokenRejected() {
 		m.phase = "noting the token out of usage"
 
 		if err := m.r.st.noteExhausted(m.v.token, m.v.reset, m.r.epoch()); err != nil {
@@ -464,6 +464,15 @@ func (m *mover) prepare() (outcome, bool) {
 	}
 
 	return outcome{}, false
+}
+
+// tokenRejected is whether the provider rejects the session's token. A used-up token is noted out
+// of usage until its window resets; a rejected one has nothing to wait for, and a token replaced
+// under the same name is usable at once.
+func (m *mover) tokenRejected() bool {
+	verdict, known := m.r.report.Token(m.v.token)
+
+	return known && verdict.Verdict == VerdictRejected
 }
 
 // endSession kills the tmux session, puts back a record the trampoline deleted and waits for
