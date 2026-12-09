@@ -108,8 +108,7 @@ func newRun(dir string, args ...string) *run {
 }
 
 func (r *run) env(kv ...string) *run {
-	// The first entry of a name is the one a program reads, so a later call overrides an earlier.
-	r.front.Environ = append(slices.Clone(kv), r.front.Environ...)
+	r.front.Environ = append(r.front.Environ, kv...)
 	return r
 }
 

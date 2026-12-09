@@ -29,6 +29,13 @@ func ciRun(t *testing.T, args ...string) *run {
 	return r
 }
 
+// set gives a variable a new value: the first entry of a name is the one a program reads, so
+// the old one goes.
+func (r *run) set(name, value string) {
+	r.front.Environ = slices.DeleteFunc(r.front.Environ, func(kv string) bool { return strings.HasPrefix(kv, name+"=") })
+	r.env(name + "=" + value)
+}
+
 // job makes the claude --help answer help and the job's container exit with code.
 func (r *run) job(code int, help string) {
 	r.runner.OnFunc([]string{"podman", "run"}, func(c execx.Cmd) (execx.Result, error) {
@@ -134,7 +141,7 @@ func TestTheContainersExitStatusIsCcysAndANamedContainerIsNeverRemoved(t *testin
 
 func TestClassBDeniesBash(t *testing.T) {
 	r := ciRun(t, "--prompt", "p")
-	r.env(ciClassEnv + "=B")
+	r.set(ciClassEnv, "B")
 	ciFails(t, r, term.ExitOK)
 
 	if args := jobCall(t, r).Args; !slices.Contains(args, "Bash,Edit,Write,NotebookEdit") {
@@ -151,10 +158,10 @@ func TestEveryMissingInputIsNamedAndNothingRuns(t *testing.T) {
 		"no prompt":     {func(r *run) { r.front.Args = nil }, term.ExitUsage, "--prompt"},
 		"unknown arg":   {func(r *run) { r.front.Args = []string{"--prompt", "p", "-it"} }, term.ExitUsage, "-it"},
 		"empty prompt":  {func(r *run) { r.front.Args = []string{"--prompt", ""} }, term.ExitUsage, "--prompt"},
-		"no class":      {func(r *run) { r.env(ciClassEnv + "=") }, term.ExitConfig, ciClassEnv},
-		"bad class":     {func(r *run) { r.env(ciClassEnv + "=Z") }, term.ExitConfig, "A, B"},
-		"no token":      {func(r *run) { r.env(checkEnvName + "=") }, term.ExitConfig, checkEnvName},
-		"junk token":    {func(r *run) { r.env(checkEnvName + "=a b") }, term.ExitConfig, "not a token"},
+		"no class":      {func(r *run) { r.set(ciClassEnv, "") }, term.ExitConfig, ciClassEnv},
+		"bad class":     {func(r *run) { r.set(ciClassEnv, "Z") }, term.ExitConfig, "A, B"},
+		"no token":      {func(r *run) { r.set(checkEnvName, "") }, term.ExitConfig, checkEnvName},
+		"junk token":    {func(r *run) { r.set(checkEnvName, "a b") }, term.ExitConfig, "not a token"},
 		"legacy":        {func(r *run) { r.env(LegacyEnv + "=1") }, term.ExitUsage, LegacyEnv},
 		"missing mcp":   {func(r *run) { r.env(ciMCPEnv + "=/nonexistent/mcp.json") }, term.ExitConfig, ciMCPEnv},
 		"relative mcp":  {func(r *run) { r.env(ciMCPEnv + "=mcp.json") }, term.ExitConfig, "absolute"},
