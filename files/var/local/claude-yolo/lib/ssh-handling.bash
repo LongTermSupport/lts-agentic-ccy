@@ -1320,15 +1320,22 @@ _probe_unlock_keys() {
 # (SSH_KEYS, GITHUB_USERNAME, GH_TOKEN).
 #
 # token_lookup_cause <what GitHub said> — one sentence saying why a token-owner lookup failed.
-# A 401 means GitHub rejected the token, which waiting never fixes; anything else is taken to be
-# GitHub being briefly unavailable.
+# A 401 means GitHub rejected the token, which waiting never fixes; a 403 is a refusal (an
+# organisation's SSO, a missing scope), which waiting never fixes either; only a server error, a
+# timeout or no answer at all is taken to be GitHub being briefly unavailable.
 token_lookup_cause() {
     case "$1" in
         *"Bad credentials"* | *"HTTP 401"*)
             printf '%s\n' "GitHub rejected this token (HTTP 401): it is expired, revoked or was never valid. Retrying will not help; replace the token."
             ;;
-        *)
+        *"HTTP 403"*)
+            printf '%s\n' "GitHub refused the lookup (HTTP 403): an organisation's SSO enforcement or a scope the token lacks, as what it said above names. Retrying will not help."
+            ;;
+        "" | *"HTTP 5"* | *timeout* | *"timed out"* | *"no such host"* | *"connection"*)
             printf '%s\n' "This is almost always GitHub being briefly unavailable, NOT a problem with your keys or your configuration. Check https://www.githubstatus.com/ and try again shortly."
+            ;;
+        *)
+            printf '%s\n' "GitHub answered the lookup in a way this launcher does not recognise: what it said above is the cause. Retrying may not help."
             ;;
     esac
 }

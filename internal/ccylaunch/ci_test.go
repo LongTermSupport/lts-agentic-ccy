@@ -192,6 +192,24 @@ func TestAnUnknownFlagIsNeverSaidToNeedAValue(t *testing.T) {
 	}
 }
 
+// The other direction: a flag the path has, left without its value, still says it needs one.
+func TestAKnownFlagWithoutItsValueIsSaidToNeedOne(t *testing.T) {
+	cases := map[string][]string{
+		"prompt last":         {"--prompt"},
+		"container name last": {"--prompt", "p", "--container-name"},
+		"empty prompt":        {"--prompt", ""},
+		"empty name":          {"--prompt", "p", "--container-name", ""},
+	}
+
+	for name, args := range cases {
+		t.Run(name, func(t *testing.T) {
+			r := ciRun(t, "--prompt", "p")
+			r.front.Args = args
+			ciFails(t, r, term.ExitUsage, "needs a value")
+		})
+	}
+}
+
 func TestAMissingImageIsAConfigFailureNamingHowToBuildIt(t *testing.T) {
 	r := ciRun(t, "--prompt", "p")
 	r.runner.On([]string{"podman", "image", "inspect"}, execx.Result{ExitCode: 125, Stderr: []byte("Error: no such image\n")})

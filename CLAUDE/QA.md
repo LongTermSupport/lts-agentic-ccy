@@ -13,6 +13,14 @@ wired: Plan 00001 Task 1.4 says why). The ratchet allowlist
 `qa/bash-limits.allowlist` is empty: a file over the limits is ported to Go, never listed. The gate
 compares the allowlist with its copy at the merge base and fails on any entry added.
 
+## bash-tests
+
+The `bash-tests` stage (`runners` phase, `qa/go-qa.toml`) runs every `scripts/test-*.bash` and
+fails on the first that exits non-zero. These are the bash tests of the launcher and its libraries
+that came from fedora-desktop (Plan 00001, HANDOVER.md). A test is imported only when it is within
+the bash-limits above; one that is over them is ported to Go as a test of its own, proven against
+its bash original, and its bash copy is then not imported at all.
+
 ## qa-trees-drift
 
 `qa/trees.tsv` is the one table of the trees no QA gate opens (daemon-deployed files, `.git`,

@@ -17,6 +17,20 @@ Two version numbers move independently — see
 
 ---
 
+## 0.1.24 — container 2.84.723
+
+- **A 403 on the token-owner lookup is not called an outage.** It is an organisation's SSO
+  enforcement or a scope the token lacks, so the launcher says GitHub refused the lookup and that
+  waiting will not help; "briefly unavailable" is kept for a server error, a timeout or no answer.
+  Any other answer says the cause is what GitHub said, shown above it. The image's entrypoint
+  carries the same sentence for a rejected token as the launcher, and a test pins the two together.
+- **Bash tests run in CI.** A `bash-tests` stage runs every `scripts/test-*.bash`; the first three
+  of the launcher's tests that came from fedora-desktop (the flag check, the project environment
+  files and the SELinux verdict) are in. The others are over the bash limits (CLAUDE/QA.md,
+  "bash-limits") and are ported to Go one at a time rather than imported.
+- Tests only otherwise: a known CI flag left without its value still says it needs one, and
+  shutdown and wind-down of a named v1 team are pinned as not refused.
+
 ## 0.1.23 — container 2.84.723
 
 - **`ccy-teams restart` of an agent-bus (v1) team is refused** (exit 78, as the other v1 routes of

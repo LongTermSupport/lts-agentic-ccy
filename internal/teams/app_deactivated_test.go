@@ -95,12 +95,12 @@ func TestRestartOfAV1TeamIsRefusedBeforeItAsksOrActs(t *testing.T) {
 // shutdown and wind-down take sessions down and stay for a v1 team, as the deactivated package
 // says: with no team named they are the usual usage error, never the v1 refusal.
 func TestShutdownAndWindDownStayForAV1Team(t *testing.T) {
-	for _, sub := range []string{"shutdown", "wind-down"} {
-		h := newHarness(t)
-		h.app.Run([]string{sub})
+	for _, args := range [][]string{{"shutdown"}, {"wind-down"}, {"shutdown", "--yes", "alpha"}, {"wind-down", "--yes", "alpha"}} {
+		h := world(t)
+		h.app.Run(args)
 
 		if strings.Contains(h.ErrOut.String(), "deactivated") {
-			t.Errorf("%s: a verb that takes sessions down is not refused as v1: %s", sub, h.ErrOut.String())
+			t.Errorf("%q: a verb that takes sessions down is not refused as v1: %s", args, h.ErrOut.String())
 		}
 	}
 }

@@ -159,3 +159,14 @@ when = "full"
 says = "ccy-start-claude builds from only the paths the Dockerfile's builder stage archives from the pinned commit"
 fix = "Add the directory of each package the build names as missing to the `git archive FETCH_HEAD --` line in files/var/local/claude-yolo/Dockerfile, and to ImagePaths and ContainerPaths in qa/imagebump"
 command = ["bash", "-c", 'set -euo pipefail; go -C qa run ./cmd/qa-builder-context']
+
+# The bash tests of the launcher and its libraries, imported from fedora-desktop (CLAUDE/QA.md,
+# "bash-tests"). Each is a file of scripts/ named test-*.bash that exits non-zero on a failure, so a
+# test imported later runs here with no change to this file.
+[[stage]]
+name = "bash-tests"
+phase = "runners"
+when = "full"
+says = "every scripts/test-*.bash passes against this tree"
+fix = "Run the failing script by itself (bash scripts/test-NAME.bash) and fix the launcher or library it names, or the test if the launcher changed on purpose."
+command = ["bash", "-c", 'set -euo pipefail; for t in scripts/test-*.bash; do echo "== $t"; bash "$t"; done']
