@@ -1,6 +1,6 @@
 # Plan 00005: gosec file modes
 
-**Status**: In Progress
+**Status**: Complete
 **Created**: 2026-12-09
 **Owner**: dev
 **Priority**: Medium
@@ -43,8 +43,9 @@ mode over 0600.
 ## Success Criteria
 
 - [x] golangci passes with only G204, G401, G501 and G505 excluded.
-- [ ] CI is green on the delivery commit.
+- [x] CI is green on the delivery commit.
 
 ## Delivery & Milestones
 
-- Not delivered yet.
+- Delivered in d16b4db: `rootfs.Chmod`, the 14 sites, and G302 and G306 out of `.golangci.yml`.
+  No release: tests, a helper and linter configuration only.
