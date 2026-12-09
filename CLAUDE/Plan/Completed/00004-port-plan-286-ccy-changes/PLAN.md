@@ -1,6 +1,6 @@
 # Plan 00004: port Plan 286's ccy changes
 
-**Status**: In Progress
+**Status**: Complete (delivered in v0.1.6, a74a9b7)
 **Created**: 2026-12-09
 **Owner**: dev
 **Priority**: High
@@ -42,20 +42,20 @@ Plan 00286 here and ships it as v0.1.6. Source: fedora-desktop branch `ci/plan28
 
 ### Phase 1: port
 
-- [ ] 🔄 **Task 1.1**: Apply the launcher, libs, entrypoint, Dockerfile and Go changes with the
+- [x] ✅ **Task 1.1**: Apply the launcher, libs, entrypoint, Dockerfile and Go changes with the
   fedora-desktop-only parts left out.
-- [ ] ⬜ **Task 1.2**: The test that every `_ccy-` name has a `cmd/ccy-` directory.
-- [ ] ⬜ **Task 1.3**: docs/ccy.md and docs/ccy-changelog.md.
+- [x] ✅ **Task 1.2**: The test that every `_ccy-` name has a `cmd/ccy-` directory.
+- [x] ✅ **Task 1.3**: docs/ccy.md and docs/ccy-changelog.md.
 
 ### Phase 2: ship
 
-- [ ] ⬜ **Task 2.1**: Gate, CI green, main fast-forward, signed tag v0.1.6, release verified.
+- [x] ✅ **Task 2.1**: Gate, CI green, main fast-forward, signed tag v0.1.6, release verified.
 
 ## Success Criteria
 
-- [ ] CI green on the commit v0.1.6 names.
-- [ ] The release's checksums and signature verify, and its tarball's VERSION is 0.1.6.
+- [x] CI green on the commit v0.1.6 names.
+- [x] The release's checksums and signature verify, and its tarball's VERSION is 0.1.6.
 
 ## Delivery & Milestones
 
-- Not delivered yet.
+- Delivered in v0.1.6 (a74a9b7; the port is f35a9b7, the launcher help column fix a74a9b7).

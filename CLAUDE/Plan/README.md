@@ -15,9 +15,10 @@ folder (e.g. `00001-feature-name/`) with a `PLAN.md` file.
 ## Completed Plans
 
 - [00002: seat floors and models](Completed/00002-seat-floors-and-models/PLAN.md) - Complete: the launcher's half of teamchat's team policy, delivered in v0.1.5 (fba2575)
+- [00004: port Plan 286's ccy changes](Completed/00004-port-plan-286-ccy-changes/PLAN.md) - Complete: machine-only commands take a `_ccy-` prefix and `ccy --network-policy-file`, delivered in v0.1.6 (a74a9b7)
 
 ## Statistics
 
-- **Total**: 2
+- **Total**: 3
 - **Active**: 1
-- **Completed**: 1
+- **Completed**: 2
