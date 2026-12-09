@@ -17,7 +17,7 @@ Two version numbers move independently — see
 
 ---
 
-## 0.1.17 — container 2.84.713
+## 0.1.17 — container 2.84.720
 
 - **The image builds again** (issue 161). The builder stage archived only `internal/ccystart`
   from the pinned commit, but `ccy-start-claude` also imports `internal/launchpolicy` and
@@ -25,13 +25,15 @@ Two version numbers move independently — see
   every release from 0.1.5 to 0.1.16 (an image built earlier kept working). Both are archived now,
   and a QA stage, `builder-context`, builds the command from exactly the paths the Dockerfile
   archives, so the next import outside the list fails the gate instead of the image build.
-  Rebuild once: the container moves to 2.84.713.
+  Rebuild once: the container moves to 2.84.720, a number no other build line uses (the earlier
+  in-repo ccy built 2.84.713 on some hosts, and the launcher compares versions for equality), so
+  that image is never taken for this one.
 
 - **A wrapper whose supervisor is missing is refused naming where it came from** (issue 63).
   Only the launcher's own `--supervise` wrapper is told to launch without `--supervise`. A
   wrapper set in `CCY_CLAUDE_WRAPPER`, exported or in `.claude/ccy/ccy.env`, is now refused naming
   that variable and its two fixes (point it at a supervisor that exists, or unset it), since
-  `--supervise` was never given. The container moves to 2.84.713 because the start command is
+  `--supervise` was never given. The container moves to 2.84.720 because the start command is
   built into the image: a new image is built once.
 
 ## 0.1.16 — container 2.84.712
