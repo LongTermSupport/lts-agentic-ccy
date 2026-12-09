@@ -13,8 +13,7 @@ Plan 00001 Task 2.3. Read a file's history from before the import in a fedora-de
 
 ## How the table was derived
 
-Each path the import added (2265, `git diff --name-only --diff-filter=A <parent> 491f1cb`) is
-matched to the fedora-desktop path whose blob at `3ef0a1afa63e56e950489903556a84c8a5ca6cad` is
+Each path the import holds (2265) is matched to the fedora-desktop path whose blob at `3ef0a1afa63e56e950489903556a84c8a5ca6cad` is
 identical to the raw import's blob, so a row is proven by content, never by name. Three rules
 cover every path, tried in this order:
 
@@ -23,6 +22,16 @@ cover every path, tried in this order:
 2. `<landed path>` itself: 61 paths (`files/` and `docs/`, which are not under src-go).
 3. `src-go/internal/<landed path>`: 7 paths, the units `ccyenv`, `matrixclients` and `playlock`,
    which landed at the top level.
+
+The 2265 paths are the original import's 2257 plus the re-import's 9 added over it, minus the 1 it
+deleted. The raw re-import commit `491f1cb`'s parent is the original import `231587e`, so each part
+is its own command, run in this repository:
+
+```sh
+git diff --name-only --diff-filter=A 231587e^ 231587e   # 2257: added by the original import
+git diff --name-only --diff-filter=A 231587e 491f1cb    # 9: added by the re-import
+git diff --name-only --diff-filter=D 231587e 491f1cb    # 1: the original's path the re-import deleted
+```
 
 The "d7c487b7" column says whether the same source path exists at the original sha (`yes`), or not
 (`no`: the file is newer, or was moved or renamed since; follow it with the commands below).
