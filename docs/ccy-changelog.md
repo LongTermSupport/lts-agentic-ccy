@@ -17,6 +17,16 @@ Two version numbers move independently — see
 
 ---
 
+## 0.1.8 — container 2.84.709
+
+- **`ccy --code-mode`, and a restore that keeps Code Mode on** (issue 152). A session started in
+  Code Mode resumes only with Code Mode on, and a restore starts the launcher in an environment
+  of its own. The launcher now hands `CLAUDE_CODE_EXPERIMENTAL_CODE_MODE=1` to the container when
+  the session enables Code Mode, by the flag or by the variable in its own environment, and a
+  session created where the variable is on records `--code-mode` with its other arguments, which
+  every restore replays. A launch without Code Mode has the same container command as before. The
+  acceptance run on a real Code Mode seat is still owed.
+
 ## 0.1.7 — container 2.84.709
 
 - **`ccy-session-token-failover`**, the Go port of the session token failover tool, is built by

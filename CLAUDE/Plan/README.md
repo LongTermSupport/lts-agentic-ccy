@@ -11,6 +11,7 @@ folder (e.g. `00001-feature-name/`) with a `PLAN.md` file.
 ## Active Plans
 
 - [00001: ccy extraction](00001-ccy-extraction/PLAN.md) - In Progress: scaffolding done, waits on fedora-desktop Plan 00270 Phase 1 and the kit and teamchat releases
+- [00006: Code Mode on every restore](00006-code-mode-restore/PLAN.md) - In Progress: `--code-mode` is replayed by a restore and handed to the container (issue 152)
 
 ## Completed Plans
 
@@ -21,6 +22,6 @@ folder (e.g. `00001-feature-name/`) with a `PLAN.md` file.
 
 ## Statistics
 
-- **Total**: 5
-- **Active**: 1
+- **Total**: 6
+- **Active**: 2
 - **Completed**: 4

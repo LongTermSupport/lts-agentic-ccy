@@ -42,11 +42,11 @@ launcher never handed it to the container anyway.
 
 ### Phase 1: the flag
 
-- [ ] ⬜ **Task 1.1**: Detector first: a restore of a record made under Code Mode must carry the
+- [x] ✅ **Task 1.1**: Detector first: a restore of a record made under Code Mode must carry the
   flag, and the launcher must hand the variable to the container; red on main.
-- [ ] ⬜ **Task 1.2**: `--code-mode` in the launcher, its help, the replay lists (bash and Go), and
+- [x] ✅ **Task 1.2**: `--code-mode` in the launcher, its help, the replay lists (bash and Go), and
   the recording of it when the variable is set at a tmux session's creation.
-- [ ] ⬜ **Task 1.3**: Docs and changelog; the version bump the image-version-bump rule asks for.
+- [x] ✅ **Task 1.3**: Docs and changelog; the version bump the image-version-bump rule asks for.
 
 ### Phase 2: ship
 

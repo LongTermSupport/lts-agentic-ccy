@@ -1294,6 +1294,7 @@ are forwarded unchanged.
 | `--ssh-agent`        | Forward the session's ssh-agent (SELinux labelling off)                      |
 | `--no-ssh`           | Mount no key (git push will not work; with signing on, the launch refuses)   |
 | `--github-443`       | Route GitHub SSH over `ssh.github.com:443` when port 22 is blocked           |
+| `--code-mode`        | Start claude in Code Mode; every restore of the session keeps it on          |
 | `--network NET`      | Auto-connect to a container network on launch                                |
 | `--no-network`       | Skip network auto-detection                                                  |
 | `--connect [NET]`    | Connect an already-running container to a network                            |
