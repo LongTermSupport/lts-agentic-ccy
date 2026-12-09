@@ -7,6 +7,8 @@ import (
 	"syscall"
 	"testing"
 	"time"
+
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/rootfs"
 )
 
 func newTestWorld(t *testing.T) *world {
@@ -72,7 +74,7 @@ func TestFingerprintSeesEachKindOfChange(t *testing.T) {
 		t.Error("a file that appeared reads as unchanged")
 	}
 	before := snapshot()
-	if err := os.Chmod(path, 0o644); err != nil {
+	if err := rootfs.Chmod(path, 0o644); err != nil {
 		t.Fatal(err)
 	}
 	if before.unchanged() {

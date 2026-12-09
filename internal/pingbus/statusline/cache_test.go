@@ -150,7 +150,7 @@ func TestCacheMissesWhenAnInputChanges(t *testing.T) {
 	if second := cw.render(cw.settled(time.Second)); !strings.Contains(second.out, "alpha: myrepo.1 (w)") || second.err != "" {
 		t.Errorf("after the role changed: %+v", second)
 	}
-	if err := os.Chmod(filepath.Join(cw.root, "pingbus/alpha/token"), 0o640); err != nil {
+	if err := rootfs.Chmod(filepath.Join(cw.root, "pingbus/alpha/token"), 0o640); err != nil {
 		t.Fatal(err)
 	}
 	if third := cw.render(cw.settled(2 * time.Second)); !strings.Contains(third.out, "alpha: member? (role?)") {
@@ -396,7 +396,7 @@ func TestCacheFailuresNeverChangeTheOutput(t *testing.T) {
 	}
 	cw.render(now)
 	poison(t, cw.cacheFile())
-	if err := os.Chmod(cw.cacheFile(), 0o644); err != nil {
+	if err := rootfs.Chmod(cw.cacheFile(), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	if got := cw.render(now); got != want {

@@ -7,6 +7,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/rootfs"
 )
 
 // hostDir is a host directory outside the checkout holding one file, which a container would
@@ -14,7 +16,7 @@ import (
 func hostDir(t *testing.T) string {
 	t.Helper()
 	dir := filepath.Dir(hostFile(t))
-	if err := os.Chmod(filepath.Join(dir, "host-only"), 0o644); err != nil {
+	if err := rootfs.Chmod(filepath.Join(dir, "host-only"), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	return dir
@@ -144,13 +146,13 @@ func TestPrivateModes(t *testing.T) {
 	}
 	write(t, dir, ".claude/a/run.sh", "x")
 	write(t, dir, ".claude/b", "x")
-	if err := os.Chmod(filepath.Join(dir, ".claude/a/run.sh"), 0o775); err != nil {
+	if err := rootfs.Chmod(filepath.Join(dir, ".claude/a/run.sh"), 0o775); err != nil {
 		t.Fatal(err)
 	}
 	if err := os.Chmod(filepath.Join(dir, ".claude/b"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.Chmod(filepath.Join(dir, ".claude/a"), 0o777); err != nil {
+	if err := rootfs.Chmod(filepath.Join(dir, ".claude/a"), 0o777); err != nil {
 		t.Fatal(err)
 	}
 	outside := hostDir(t)

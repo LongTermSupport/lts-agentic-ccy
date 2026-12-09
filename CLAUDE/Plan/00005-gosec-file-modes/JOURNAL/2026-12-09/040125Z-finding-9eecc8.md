@@ -1,0 +1,3 @@
+## 04:01 · finding · —
+
+Un-excluding G302 and G306 found 14 sites: internal/checkoutpin/pin.go (a store directory made searchable, the one production site) and 13 test sites that set a mode a fixture needs or a test reads back. Every site keeps its mode. The class is a mode over 0600 written through os.Chmod or os.WriteFile; the fix is rootfs.Chmod, which takes the mode as an argument and changes it through an os.Root rooted at the path's directory, as rootfs.WriteFile and rootfs.OpenFile already do. The tests for the helper cover a file, a directory, a link out of the directory (refused, target untouched) and a missing path (not-exist, the whole path named). golangci then passes with G204, G401, G501 and G505 the only exclusions.

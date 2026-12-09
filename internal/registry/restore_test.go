@@ -12,6 +12,7 @@ import (
 	"testing"
 
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/modroot"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/rootfs"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/screen"
 	"github.com/LongTermSupport/lts-agentic-go-kit/execx"
 	"github.com/LongTermSupport/lts-agentic-go-kit/testkit/fifotest"
@@ -249,7 +250,7 @@ func TestAnUnreadableCheckoutIsAnError(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() {
-		if err := os.Chmod(ccy, 0o700); err != nil {
+		if err := rootfs.Chmod(ccy, 0o700); err != nil {
 			t.Error(err)
 		}
 	})

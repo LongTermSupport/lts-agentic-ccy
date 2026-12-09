@@ -69,6 +69,15 @@ func OpenFile(path string, flag int, perm fs.FileMode) (*os.File, error) {
 	return withRoot(path, func(root *os.Root, name string) (*os.File, error) { return root.OpenFile(name, flag, perm) })
 }
 
+// Chmod is os.Chmod of path, confined to its directory: a link at path is refused rather than
+// followed, so the mode of a file outside the directory is never changed.
+func Chmod(path string, perm fs.FileMode) error {
+	_, err := withRoot(path, func(root *os.Root, name string) (struct{}, error) {
+		return struct{}{}, root.Chmod(name, perm)
+	})
+	return err
+}
+
 // Stat is os.Stat of path, confined to its directory.
 func Stat(path string) (fs.FileInfo, error) {
 	return withRoot(path, func(root *os.Root, name string) (fs.FileInfo, error) { return root.Stat(name) })

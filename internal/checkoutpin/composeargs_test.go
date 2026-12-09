@@ -6,6 +6,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/rootfs"
 	"github.com/LongTermSupport/lts-agentic-go-kit/term"
 )
 
@@ -22,7 +23,7 @@ func composeFilesRun(t *testing.T, r *rig, engine string) composeFilesResult {
 	t.Helper()
 	// mktemp -d makes a 0700 directory; t.TempDir's mode is the umask's, which a runner may leave open.
 	res := composeFilesResult{private: t.TempDir()}
-	if err := os.Chmod(res.private, 0o700); err != nil {
+	if err := rootfs.Chmod(res.private, 0o700); err != nil {
 		t.Fatal(err)
 	}
 	r.env["CCY_STATE_DIR"] = r.state

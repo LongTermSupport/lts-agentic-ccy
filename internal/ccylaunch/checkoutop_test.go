@@ -113,7 +113,7 @@ func TestCheckoutFileRemoveCountModes(t *testing.T) {
 	}
 	r = filesRun(t, checkoutFileFlag, "CHECKOUT", "private-modes", ".claude")
 	r.write(t, ".claude/x", "x")
-	if err := os.Chmod(r.at(".claude/x"), 0o644); err != nil {
+	if err := rootfs.Chmod(r.at(".claude/x"), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	r.answered(t, term.ExitOK)

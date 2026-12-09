@@ -81,6 +81,57 @@ func TestOpenFileExclusiveCreateRefusesAnExistingFile(t *testing.T) {
 	}
 }
 
+func TestChmodSetsTheModeOfAFileAndOfADirectory(t *testing.T) {
+	dir := t.TempDir()
+	file := filepath.Join(dir, "a")
+	if err := rootfs.WriteFile(file, []byte("x"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	sub := filepath.Join(dir, "sub")
+	if err := os.Mkdir(sub, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	for path, mode := range map[string]fs.FileMode{file: 0o640, sub: 0o750} {
+		if err := rootfs.Chmod(path, mode); err != nil {
+			t.Fatal(err)
+		}
+		info, err := os.Stat(path)
+		if err != nil || info.Mode().Perm() != mode {
+			t.Fatalf("mode of %s = %v, %v; want %v", path, info.Mode().Perm(), err, mode)
+		}
+	}
+}
+
+func TestChmodRefusesALinkOutOfItsDirectory(t *testing.T) {
+	outside := filepath.Join(t.TempDir(), "secret")
+	if err := os.WriteFile(outside, []byte("s"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	link := filepath.Join(t.TempDir(), "link")
+	if err := os.Symlink(outside, link); err != nil {
+		t.Fatal(err)
+	}
+	if err := rootfs.Chmod(link, 0o644); err == nil {
+		t.Fatal("Chmod followed a link out of its directory")
+	}
+	info, err := os.Stat(outside)
+	if err != nil || info.Mode().Perm() != 0o600 {
+		t.Fatalf("the target's mode changed: %v, %v", info.Mode().Perm(), err)
+	}
+}
+
+func TestChmodOfAMissingFileIsNotExistAndNamesThePath(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "absent")
+	err := rootfs.Chmod(path, 0o600)
+	if !errors.Is(err, fs.ErrNotExist) {
+		t.Fatalf("err = %v; want ErrNotExist", err)
+	}
+	var pe *fs.PathError
+	if !errors.As(err, &pe) || pe.Path != path {
+		t.Fatalf("err = %v; want the whole path %s", err, path)
+	}
+}
+
 func TestStatOfAMissingFileIsNotExist(t *testing.T) {
 	dir := t.TempDir()
 	if _, err := rootfs.Stat(filepath.Join(dir, "absent")); !errors.Is(err, fs.ErrNotExist) {

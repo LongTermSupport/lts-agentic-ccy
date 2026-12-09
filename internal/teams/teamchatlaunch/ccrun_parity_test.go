@@ -60,7 +60,7 @@ func runFrozenBash(t *testing.T, w *ccWorld, c parityCase) bashLaunch {
 	t.Helper()
 	stub := filepath.Join(t.TempDir(), "ccy-teams")
 	writeTestFile(t, stub, ccTeamsStub)
-	if err := os.Chmod(stub, 0o700); err != nil {
+	if err := rootfs.Chmod(stub, 0o700); err != nil {
 		t.Fatal(err)
 	}
 	record := filepath.Join(t.TempDir(), "record")

@@ -228,7 +228,7 @@ func (s Store) mkdirs(file string) error {
 		if err := os.Mkdir(dir, 0o700); err != nil && !errors.Is(err, fs.ErrExist) {
 			return err
 		}
-		if err := os.Chmod(dir, 0o700); err != nil {
+		if err := rootfs.Chmod(dir, 0o700); err != nil {
 			return err
 		}
 	}

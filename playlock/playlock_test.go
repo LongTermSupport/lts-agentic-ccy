@@ -9,6 +9,8 @@ import (
 	"syscall"
 	"testing"
 	"time"
+
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/rootfs"
 )
 
 // start is the fixed instant every test's clock begins at.
@@ -194,7 +196,7 @@ func TestTakeRefusesAnUnsafeRuntimeDirectoryOrLockFile(t *testing.T) {
 		},
 		"directory writable by others": func(t *testing.T, r *rig) string {
 			t.Helper()
-			if err := os.Chmod(r.dir, 0o720); err != nil {
+			if err := rootfs.Chmod(r.dir, 0o720); err != nil {
 				t.Fatal(err)
 			}
 			return "writable by others"

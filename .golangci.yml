@@ -41,14 +41,12 @@ linters:
         # A program started from an argument vector (G204) is how the process seams work, and
         # project_seam_exec already confines process starts to them; gqaci_shell_exec forbids
         # sh -c. An MD5 or SHA-1 here is a checksum or a protocol's MAC (G401, G501, G505), not
-        # a choice made for security. A file written or changed to a mode over 0600 (G302, G306)
-        # is a fixture that must be executable, or whose mode is what a test reads back, and the
-        # one directory the checkout pin makes searchable. Directory modes (G301) and a path read
-        # from a variable (G304, G703) are not excluded: they are fixed (issue 151), a path through
-        # os.Root (internal/rootfs).
+        # a choice made for security. A path read or written from a variable (G304, G703), a
+        # directory mode (G301) and a file mode over 0600 (G302, G306) are not excluded: they are
+        # fixed (issue 151), a path opened or changed through os.Root (internal/rootfs), which
+        # takes the mode as an argument, so a fixture that must be executable states its mode at
+        # the call.
         - G204
-        - G302
-        - G306
         - G401
         - G501
         - G505

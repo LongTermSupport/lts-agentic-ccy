@@ -8,6 +8,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/rootfs"
 	"github.com/LongTermSupport/lts-agentic-ccy/matrixclients"
 )
 
@@ -146,7 +147,7 @@ func TestAHostMemberBesideElement(t *testing.T) {
 	if role, problem := rw.roles(nil); role != roleWorker || problem != "" {
 		t.Errorf("linked and accepted: %q %q", role, problem)
 	}
-	if err := os.Chmod(rw.path("user/.config/pingbus/element-accepted"), 0o644); err != nil {
+	if err := rootfs.Chmod(rw.path("user/.config/pingbus/element-accepted"), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	if _, problem := rw.roles(nil); !strings.Contains(problem, "Matrix client profile") {

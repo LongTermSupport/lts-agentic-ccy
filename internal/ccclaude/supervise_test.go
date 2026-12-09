@@ -26,7 +26,7 @@ func checkout(t *testing.T, launcher, script bool) string {
 		t.Fatal(err)
 	}
 	if launcher {
-		if err := os.WriteFile(filepath.Join(ccy, "claude-supervise"), []byte("#!/bin/sh\n"), 0o700); err != nil {
+		if err := rootfs.WriteFile(filepath.Join(ccy, "claude-supervise"), []byte("#!/bin/sh\n"), 0o700); err != nil {
 			t.Fatal(err)
 		}
 	}
