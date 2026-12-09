@@ -203,6 +203,7 @@ func Wire(h *host.Host) *App {
 	list.V2Wizards = v2Wizard
 	list.Shutdown = down
 	again := restart.New(h, kit, b)
+	again.V1Deactivated = true
 	list.Restart = again
 	calm := winddown.New(h, kit, b)
 	list.WindDown = calm

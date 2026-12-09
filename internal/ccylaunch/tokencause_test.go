@@ -13,7 +13,10 @@ func causeOf(t *testing.T, answer string) string {
 	t.Helper()
 
 	lib := filepath.Join(launcherDir(t), "lib", "ssh-handling.bash")
-	out, err := exec.CommandContext(t.Context(), "bash", "-c", `source "$1"; token_lookup_cause "$2"`, "bash", lib, answer).CombinedOutput()
+	cmd := exec.CommandContext(t.Context(), "bash", "-s", "--", lib, answer)
+	cmd.Stdin = strings.NewReader("source \"$1\"\ntoken_lookup_cause \"$2\"\n")
+
+	out, err := cmd.CombinedOutput()
 	if err != nil {
 		t.Fatalf("token_lookup_cause failed: %v\n%s", err, out)
 	}

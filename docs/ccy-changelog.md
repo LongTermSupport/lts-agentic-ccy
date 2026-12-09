@@ -19,6 +19,14 @@ Two version numbers move independently — see
 
 ## 0.1.23 — container 2.84.723
 
+- **`ccy-teams restart` of an agent-bus (v1) team is refused** (exit 78, as the other v1 routes of
+  0.1.22). It was the one that was not: it ended a running v1 session to relaunch it, and the
+  relaunch is the launch 0.1.22 refuses, so the session could end and not come back. `shutdown`
+  and `wind-down` still take a v1 team's sessions down.
+- Said once for 0.1.22: `ccy-teams create` no longer takes the agent-bus arguments (`--org`,
+  `--repo`, `--team`, `--human`). Any argument but `--teamchat` is a usage error (64), so a script
+  that passes them now fails.
+
 Three defects found on a host run of 0.1.17:
 
 - **A rejected token is said to be rejected.** When GitHub answers a token-owner lookup with 401

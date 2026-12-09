@@ -27,6 +27,7 @@ import (
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/registry"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/sessclose"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/teams/board"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/teams/deactivated"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/teams/flow"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/teams/host"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/teams/hot"
@@ -77,6 +78,11 @@ type Restart struct {
 	Closer    sessclose.Closing
 	SeatStore func() (paths.Store, error)
 	Keeper    func(paths.Store, paths.SessionName, paths.TeamID) (seat.Keeper, error)
+
+	// V1Deactivated refuses a restart of an agent-bus (v1) team: its relaunch is the launch that
+	// is refused, so a running session would end and not come back (Plan 00282). Tests leave it
+	// unset to reach the v1 code until it is deleted.
+	V1Deactivated bool
 
 	Term   *term.Term
 	Out    *term.Printer
@@ -175,6 +181,10 @@ func (r *Restart) forTeam(ctx context.Context, team string, yes bool) term.ExitC
 	if !slices.Contains(snap.Teams, team) {
 		r.Term.PrintError("there is no team " + team + " on this machine; ccy-teams --list shows the teams.")
 		return term.ExitFailure
+	}
+	if r.V1Deactivated {
+		r.Term.PrintError("ccy-teams: " + deactivated.Refusal("restarting team "+team+" would end its agent-bus sessions and launch them again").Error() + ".")
+		return term.ExitConfig
 	}
 	p := r.planFor(snap, team)
 	if len(p.jobs) == 0 && len(p.leftOut) == 0 {
