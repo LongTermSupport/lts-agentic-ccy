@@ -1,0 +1,4 @@
+Kept-Reason: merged; belongs to a delegated agent worktree or an earlier unit of this seat; kept until a human runs branch-sweep --clean at a terminal
+Kept-Branch: ci/rootless-assert-2
+Kept-By: dev
+Kept-At: 2026-12-10T14:49:29Z
