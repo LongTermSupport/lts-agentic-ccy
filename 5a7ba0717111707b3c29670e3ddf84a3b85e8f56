@@ -1,0 +1,4 @@
+Kept-Reason: merged; belongs to a delegated agent worktree or an earlier unit of this seat; kept until a human runs branch-sweep --clean at a terminal
+Kept-Branch: agent-af3ede232a8a483fc-bf8fd100
+Kept-By: dev
+Kept-At: 2026-12-10T14:49:15Z
