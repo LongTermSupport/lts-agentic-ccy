@@ -2,3 +2,8 @@ Kept-Reason: merged; belongs to a delegated agent worktree or an earlier unit of
 Kept-Branch: ci/rootless-assert-2
 Kept-By: dev
 Kept-At: 2026-12-10T14:49:29Z
+
+Unkept-Reason: owner ruled merged branches need no human gate (Q103), verified
+Unkept-Branch: ci/rootless-assert-2
+Unkept-By: dev
+Unkept-At: 2026-12-10T15:17:39Z
