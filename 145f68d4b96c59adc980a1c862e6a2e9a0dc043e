@@ -2,3 +2,8 @@ Kept-Reason: merged; belongs to a delegated agent worktree or an earlier unit of
 Kept-Branch: ci/no-go-cache
 Kept-By: dev
 Kept-At: 2026-12-10T14:49:38Z
+
+Unkept-Reason: owner ruled merged branches need no human gate (Q103), verified
+Unkept-Branch: ci/no-go-cache
+Unkept-By: dev
+Unkept-At: 2026-12-10T15:17:48Z
