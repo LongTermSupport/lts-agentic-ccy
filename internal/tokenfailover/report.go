@@ -89,7 +89,9 @@ func (r Report) Token(name string) (TokenVerdict, bool) {
 }
 
 // Lines is the --usage-verdicts output (C3): `table <line>` then `token <name> <verdict> <used up
-// 0|1> <reset epoch|-> <highest %|-> <detail>` per token, or the one `unusable <why>` line.
+// 0|1> <reset epoch|-> <highest %|-> <detail>` per token, or the one `unusable <why>` line. The
+// verdict is ok, over, unread or rejected (the provider answered 401, issue 164); a reader that
+// switches on the verdict handles all four.
 func (r Report) Lines() []string {
 	if !r.Usable() {
 		return []string{"unusable " + r.why}

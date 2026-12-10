@@ -58,6 +58,12 @@ func TestASessionOnARejectedTokenIsMoved(t *testing.T) {
 	if got := r.tokenOf("ccy-a"); got != "beta" {
 		t.Fatalf("the record is on %s, want beta", got)
 	}
+
+	// Nothing is waited for: a token replaced under the same name is usable at once, so the
+	// rejected one is not noted out of usage for the hours a used-up one is.
+	if got := holdOf(t, r.stateDir(), now); got.held {
+		t.Fatalf("the rejected token was noted out of usage until %d", got.until)
+	}
 }
 
 // A session that is not running has its record on a rejected token treated like one on a used-up

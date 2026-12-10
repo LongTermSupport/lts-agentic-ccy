@@ -160,6 +160,18 @@ says = "ccy-start-claude builds from only the paths the Dockerfile's builder sta
 fix = "Add the directory of each package the build names as missing to the `git archive FETCH_HEAD --` line in files/var/local/claude-yolo/Dockerfile, and to ImagePaths and ContainerPaths in qa/imagebump"
 command = ["bash", "-c", 'set -euo pipefail; go -C qa run ./cmd/qa-builder-context']
 
+# Every command the image puts on PATH declares who calls it, and a command only programs call is
+# named _<family>-<name> (fedora-desktop Plan 00286), so tab completion offers a person only what
+# a person types. The class of a command is a human decision; the stage holds the table complete
+# and the names to it.
+[[stage]]
+name = "command-class"
+phase = "detectors"
+when = "full"
+says = "every command the Dockerfile installs onto PATH has a row in qa/command-classes.tsv declaring HUMAN, MACHINE or BOTH, and a MACHINE command is named _<family>-<name> unless its row records why not"
+fix = "Add, rename or remove the row of the command the finding names in qa/command-classes.tsv (the commands of an npm -g package in qa/command-classes-npm.tsv first); rename a MACHINE command to _<family>-<name> with its callers, or give its row an exemption with its reason"
+command = ["bash", "-c", 'set -euo pipefail; go -C qa run ./cmd/qa-command-class']
+
 # The bash tests of the launcher and its libraries, imported from fedora-desktop (CLAUDE/QA.md,
 # "bash-tests"). Each is a file of scripts/ named test-*.bash that exits non-zero on a failure, so a
 # test imported later runs here with no change to this file.

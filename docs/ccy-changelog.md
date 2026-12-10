@@ -17,6 +17,21 @@ Two version numbers move independently — see
 
 ---
 
+## 0.1.27 — container 2.84.724
+
+- **A rejected token is not held out of usage for hours** (review of 0.1.26). A used-up token is
+  noted out of usage until its window resets; a rejected one has nothing to wait for, so a token
+  the owner replaces under the same name is a move target at once.
+- **A stale cached 401 is not a rejection.** `--token-usage --json` reports a row's `http_status`
+  only from a fetch of this run's window; the status of an answer gone stale says nothing of the
+  token now, and the failover tool moves a session off a token reported as 401. The
+  `--usage-verdicts` documentation lists all four verdicts: ok, over, unread and rejected.
+- **A Lightning team that names no diagnostics setting reads the shared default** (issue 167), which
+  is on, from the one `team-defaults.json` the Python reader also uses.
+- **QA, not shipped behaviour:** the command-class stage judges every command the image installs
+  onto PATH against `qa/command-classes.tsv`; the launcher's container-name claim and host hostname
+  guard are tested in Go, ported from fedora-desktop's bash tests.
+
 ## 0.1.26 — container 2.84.724
 
 - **`ccy-session-token-failover` moves a session off a token the provider rejects** (issue 164).

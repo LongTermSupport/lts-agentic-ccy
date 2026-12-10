@@ -16,7 +16,7 @@ This file holds what is particular to lts-agentic-ccy.
 - Plan QA blocks at edit and at commit (`.claude/hooks-daemon.yaml`, `plan_workflow.qa`); run
   `.claude/hooks-daemon/bin/hooks-daemon plan-qa --sweep` before a plan commit.
 - Plan state is committed with the work it tracks, pushed to `ci/<topic>`, and reaches `main` only
-  through a CI-green fast-forward.
+  through a signed merge commit CI passed on (CLAUDE.md, "QA before every commit").
 - Plans are public. Nothing install-specific goes in a plan or a journal (CLAUDE.md, "Public
   repository").
 - A plan that receives code from fedora-desktop names the fedora-desktop commit it came from and

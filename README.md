@@ -40,8 +40,7 @@ ssh-keygen -Y verify -f /path/to/release-signers -I release -n file \
   -s sha256sums.txt.sig < sha256sums.txt
 ```
 
-`sha256sum --check` must report every file `OK`, and `ssh-keygen` must print `Good "file"
-signature for release`. Install the binaries for the host's architecture and the tarball's
+`sha256sum --check` must report every file `OK`, and `ssh-keygen` must print `Good "file" signature for release`. Install the binaries for the host's architecture and the tarball's
 `files/` where the launcher expects them; an upgrade is the same with a newer tag, and the
 `--version` of each command says which release is installed.
 
@@ -71,7 +70,7 @@ pinned by the `tool` directive of `qa/go.mod` and configured by `qa/go-qa.toml`:
 go -C qa tool go-qa --root .. run --no-fix
 ```
 
-Work is pushed to a `ci/<topic>` branch; `main` moves only to a commit CI passed. Agent rules are in
+Work is pushed to a `ci/<topic>` branch; `main` moves only to a signed merge commit CI passed. Agent rules are in
 [CLAUDE.md](CLAUDE.md).
 
 ## Licence
