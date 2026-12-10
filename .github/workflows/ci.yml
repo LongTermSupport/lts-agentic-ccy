@@ -1,8 +1,8 @@
 name: CI
 
 # The gate `main` moves on, with .github/workflows/public-safety.yml. Work is pushed to
-# ci/<topic>; both workflows run there, and `main` is fast-forwarded only to a commit whose
-# required checks passed (branch protection names each, and .github/actions-qa-ci.yml lists
+# ci/<topic>; both workflows run there, and `main` moves only to a signed merge commit, made on a
+# ci/<topic> branch, whose required checks passed (branch protection names each, and .github/actions-qa-ci.yml lists
 # them). A push to `main` and a pull request run them too. go-qa and cross-build are go-qa-ci's
 # reusable workflows, pinned to one go-qa-ci commit, the same one in every `uses:`, in
 # public-safety.yml and in the tool directive of qa/go.mod (go-qa-ci docs/consumer-starter.md). A

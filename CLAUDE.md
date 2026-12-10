@@ -43,8 +43,9 @@ get it right the first time.
 ### QA before every commit, CI gates `main`
 
 - Run the Go gate before each commit: `go -C qa tool go-qa --root .. run --no-fix`.
-- Push work to `ci/<topic>`. `main` moves only by fast-forward to a commit CI passed on its
-  `ci/<topic>` push. Branch protection on `main` requires the CI checks and signed commits, and
+- Push work to `ci/<topic>`. Work lands on `main` only as a signed merge commit (`git merge --no-ff -S`), made on a `ci/<topic>` branch so CI tests the merge commit itself; `main` then
+  moves to that merge commit. Never rebase, squash, cherry-pick a landing or force-push: history
+  keeps its branches. Branch protection on `main` requires the CI checks and signed commits, and
   forbids force-push and deletion.
 - Every commit is signed.
 - Push after every commit: GitHub is the backup.

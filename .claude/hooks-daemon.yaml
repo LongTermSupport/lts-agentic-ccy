@@ -209,7 +209,7 @@ handlers:
       #   mode: block            # block (default) | warn (advisory only)
 
     merge_to_main_approval: # A human approves the parent-to-main merge when
-      enabled: false  # off: main moves only by fast-forward to a CI-green commit, held by GitHub branch protection
+      enabled: false  # off: main moves only to a signed merge commit CI passed on, held by GitHub branch protection
       priority: 20            # Enable for worktree-based projects; inert until the key is true
 
     lock_file_edit_blocker: # Prevents editing package lock files
