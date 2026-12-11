@@ -47,13 +47,13 @@ func newRegWorld(t *testing.T) *regWorld {
 	return r
 }
 
-func (r *regWorld) run(script string, extra []string, args ...string) bashResult {
+func (r *regWorld) run(script string, args ...string) bashResult {
 	r.t.Helper()
 
-	env := r.environ(append([]string{
-		"CCY_STATE_DIR=" + r.state, "CCY_BOOT_ID_FILE=" + r.boot,
-		"GIT_CEILING_DIRECTORIES=" + filepath.Dir(r.scratch),
-	}, extra...)...)
+	env := r.environ(
+		"CCY_STATE_DIR="+r.state, "CCY_BOOT_ID_FILE="+r.boot,
+		"GIT_CEILING_DIRECTORIES="+filepath.Dir(r.scratch),
+	)
 
 	return r.bashIn(script, env, append([]string{r.lib}, args...)...)
 }
@@ -61,7 +61,7 @@ func (r *regWorld) run(script string, extra []string, args ...string) bashResult
 func (r *regWorld) call(args ...string) bashResult {
 	r.t.Helper()
 
-	return r.run(regCall, nil, args...)
+	return r.run(regCall, args...)
 }
 
 // joined is a command's stdout lines as one word, as the bash suite compares lists.
@@ -107,8 +107,11 @@ func TestTheReplayFilterKeepsSettingsAndDropsWhatMustNotBeReplayed(t *testing.T)
 		args []string
 		want string
 	}{
-		{"settings are kept", []string{"ccy", "--token", "work", "--ssh-key", "/k/id", "--network", "net1", "--engine", "podman", "--no-ssh", "--github-443", "--no-network", "--supervise"},
-			"--token|work|--ssh-key|/k/id|--network|net1|--engine|podman|--no-ssh|--github-443|--no-network|--supervise"},
+		{
+			"settings are kept",
+			[]string{"ccy", "--token", "work", "--ssh-key", "/k/id", "--network", "net1", "--engine", "podman", "--no-ssh", "--github-443", "--no-network", "--supervise"},
+			"--token|work|--ssh-key|/k/id|--network|net1|--engine|podman|--no-ssh|--github-443|--no-network|--supervise",
+		},
 		{"nothing in, nothing out", []string{"ccy"}, ""},
 		{"--prevent is dropped", []string{"ccy", "--token", "work", "--prevent"}, "--token|work"},
 		{"--rebuild and --rebuild=MODE are dropped", []string{"ccy", "--rebuild", "--token", "work", "--rebuild=project"}, "--token|work"},
@@ -300,7 +303,7 @@ func TestNoRestoreOptsOneSessionOutAndOpencodeIsNeverRestored(t *testing.T) {
 	} {
 		got := r.run(`source "$1/lib/common-pure.bash"; source "$1/lib/session-registry.bash"; shift
 if ccy_registry_wants_restore "$@"; then echo yes; else echo no; fi
-`, nil, c.args...)
+`, c.args...)
 		if strings.TrimSpace(got.stdout) != c.want {
 			t.Errorf("%s: %q, want %q", c.name, got.stdout, c.want)
 		}
@@ -331,7 +334,7 @@ func TestARecordIsWrittenOnStartAndReadBackWhole(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	got := r.run(regWriteRead, nil, "ccy-proj", spaced, "/var/local/claude-yolo/claude-yolo", "ccy", "yes", "--token", "work", "--model", "opus")
+	got := r.run(regWriteRead, "ccy-proj", spaced, "/var/local/claude-yolo/claude-yolo", "ccy", "yes", "--token", "work", "--model", "opus")
 	want := []string{
 		"NAME=ccy-proj", "DIR=" + spaced, "LAUNCHER=/var/local/claude-yolo/claude-yolo", "PREFIX=ccy", "RESTORE=yes", "ARGS=--token|work|--model|opus",
 	}
@@ -347,16 +350,16 @@ func TestARecordIsWrittenOnStartAndReadBackWhole(t *testing.T) {
 		t.Errorf("the record must be private to the user: %v %v", info, err)
 	}
 
-	if two := r.run(regWriteRead, nil, "ccy-sp", spaced, "/l", "cc", "yes", "--prompt-ish", "two words here"); !strings.Contains(two.stdout, "ARGS=--prompt-ish|two words here\n") {
+	if two := r.run(regWriteRead, "ccy-sp", spaced, "/l", "cc", "yes", "--prompt-ish", "two words here"); !strings.Contains(two.stdout, "ARGS=--prompt-ish|two words here\n") {
 		t.Errorf("an argument with spaces: %q", two.stdout)
 	}
 
-	if none := r.run(regWriteRead, nil, "ccy-none", spaced, "/l", "ccy", "yes"); !strings.Contains(none.stdout, "COUNT=0\n") {
+	if none := r.run(regWriteRead, "ccy-none", spaced, "/l", "ccy", "yes"); !strings.Contains(none.stdout, "COUNT=0\n") {
 		t.Errorf("a record with no arguments reads back an empty list: %q", none.stdout)
 	}
 
 	// Overwriting is the normal case: the session name is reused after the old session ended.
-	if again := r.run(regWriteRead, nil, "ccy-proj", spaced, "/l", "ccy", "no", "--token", "other"); !strings.Contains(again.stdout, "RESTORE=no\nARGS=--token|other\n") {
+	if again := r.run(regWriteRead, "ccy-proj", spaced, "/l", "ccy", "no", "--token", "other"); !strings.Contains(again.stdout, "RESTORE=no\nARGS=--token|other\n") {
 		t.Errorf("a rewrite replaces the record: %q", again.stdout)
 	}
 }
@@ -364,7 +367,7 @@ func TestARecordIsWrittenOnStartAndReadBackWhole(t *testing.T) {
 func TestARecordWithANewlineInAValueIsRefusedNotWrittenAsTwoLines(t *testing.T) {
 	r := newRegWorld(t)
 
-	got := r.run(regWriteRead, nil, "ccy-nl", r.scratch, "/l", "ccy", "yes", "--token", "a\nb")
+	got := r.run(regWriteRead, "ccy-nl", r.scratch, "/l", "ccy", "yes", "--token", "a\nb")
 	if got.code != 3 {
 		t.Errorf("exit %d, want 3 (write refused)", got.code)
 	}
@@ -401,7 +404,7 @@ func TestAReaderRefusesWhatIsNotARecord(t *testing.T) {
 func TestRemovingARecordDeletesItAndAnAbsentOneIsNotAnError(t *testing.T) {
 	r := newRegWorld(t)
 
-	r.run(regWriteRead, nil, "gone", r.scratch, "/l", "ccy", "yes")
+	r.run(regWriteRead, "gone", r.scratch, "/l", "ccy", "yes")
 
 	rec := filepath.Join(r.state, "sessions", "gone")
 	if _, err := os.Stat(rec); err != nil {
@@ -461,15 +464,18 @@ func TestTheTrampolineRemovesTheRecordOnExitAndKeepsItOnAKill(t *testing.T) {
 		want []string
 	}{
 		{"a clean exit returns the status, prints nothing and removes the record", []string{"a-clean", "run", "true"}, []string{"RC=0", "OUTLINES=0", "RECORD=absent"}},
-		{"a failing exit returns its status, holds the window and still removes the record", []string{"a-fail", "run", "sh", "-c", "exit 7"},
-			[]string{"RC=7", "LAST=ccy exited with status 7. Press Enter to close this session.", "RECORD=absent"}},
+		{
+			"a failing exit returns its status, holds the window and still removes the record",
+			[]string{"a-fail", "run", "sh", "-c", "exit 7"},
+			[]string{"RC=7", "LAST=ccy exited with status 7. Press Enter to close this session.", "RECORD=absent"},
+		},
 		{"a KILLED trampoline leaves the record: the case restore reads", []string{"a-kill", "kill"}, []string{"RECORD=present"}},
 		{"a record path with a space is removed correctly", []string{"ccy-odd name", "run", "true"}, []string{"RECORD=absent"}},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			r.t = t
 
-			got := r.run(regTrampoline, nil, c.args...)
+			got := r.run(regTrampoline, c.args...)
 
 			for _, line := range c.want {
 				if !strings.Contains("\n"+got.stdout, "\n"+line+"\n") {
