@@ -20,6 +20,7 @@ import (
 const sshSupplyCall = `source "$1/lib/common-pure.bash" || exit 90
 source "$1/lib/ssh-handling.bash" || exit 91
 shift
+cd "$SUPPLY_RUN" || exit 92
 XDG_RUNTIME_DIR=$SUPPLY_RUN
 RESTORE_SSH_PASSPHRASE_FILE=$SUPPLY_PRESET
 SSH_KEYS=("$@")
@@ -33,6 +34,7 @@ if [ -n "$RESTORE_SSH_PASSPHRASE_FILE" ] && [ -f "$RESTORE_SSH_PASSPHRASE_FILE" 
     printf 'mode=%s\ncontent=%s\n' "$(stat -c %a -- "$RESTORE_SSH_PASSPHRASE_FILE")" "$(cat -- "$RESTORE_SSH_PASSPHRASE_FILE")"
 fi
 printf 'left=%s\n' "$(find "$SUPPLY_RUN" -name 'ccy-pp.*' | wc -l)"
+if [ -n "$SUPPLY_REPOINT" ]; then RESTORE_SSH_PASSPHRASE_FILE=$SUPPLY_REPOINT; fi
 ccy_askpass_passphrase_discard
 printf 'discarded=%s\nafter=%s\n' "$?" "${RESTORE_SSH_PASSPHRASE_FILE:+set}"
 printf 'left-after=%s\n' "$(find "$SUPPLY_RUN" -name 'ccy-pp.*' | wc -l)"
@@ -41,6 +43,7 @@ printf 'left-after=%s\n' "$(find "$SUPPLY_RUN" -name 'ccy-pp.*' | wc -l)"
 type askpassWorld struct {
 	*sshWorld
 	phrase, locked, plain string
+	wordy                 string
 	ok, none, empty       string
 	notExec               string
 	prompts               string
@@ -69,6 +72,13 @@ func newAskpassWorld(t *testing.T) *askpassWorld {
 
 	a.plain = makeKeyPair(t, dir, "plain")
 	a.locked = filepath.Join(dir, "locked")
+	a.wordy = filepath.Join(dir, "wordy")
+
+	// ssh-keygen -y prints the key's comment, so this one's success output holds the word the
+	// "is it encrypted" test looks for: only the probe's own success tells it apart.
+	if out, err := exec.CommandContext(t.Context(), "ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-C", "fixture passphrase-free", "-f", a.wordy).CombinedOutput(); err != nil {
+		t.Fatalf("ssh-keygen: %v: %s", err, out)
+	}
 
 	if out, err := exec.CommandContext(t.Context(), "ssh-keygen", "-q", "-t", "ed25519", "-N", a.phrase, "-C", "fixture-locked", "-f", a.locked).CombinedOutput(); err != nil {
 		t.Fatalf("ssh-keygen: %v: %s", err, out)
@@ -104,6 +114,18 @@ type supplyCase struct {
 	asked    bool // the helper is asked
 	supplied bool // an answer is supplied
 	outSays  string
+	repoint  string // the variable names this file by the time the answer is discarded
+	agentKey bool   // a locked key file sits where the literal name ssh-agent resolves
+}
+
+// afterDiscard is what the variable holds once the answer is discarded: cleared, unless it named
+// another file by then.
+func (c supplyCase) afterDiscard() string {
+	if c.repoint != "" {
+		return "after=set"
+	}
+
+	return "after="
 }
 
 func (a *askpassWorld) path(name string) string {
@@ -112,6 +134,8 @@ func (a *askpassWorld) path(name string) string {
 		return a.locked
 	case "plain":
 		return a.plain
+	case "wordy":
+		return a.wordy
 	case "missing":
 		return filepath.Join(a.scratch, "no-such-key")
 	case "ok":
@@ -137,7 +161,12 @@ func TestTheAskpassSupply(t *testing.T) {
 		},
 		{name: "a key with no passphrase is not asked about", askpass: "ok", terminal: "true", keys: []string{"plain"}},
 		{name: "two selected keys: one answer cannot be assumed to fit both", askpass: "ok", terminal: "true", keys: []string{"locked", "plain"}},
-		{name: "the forwarded agent is never asked about", askpass: "ok", terminal: "true", keys: []string{"ssh-agent"}},
+		{name: "the forwarded agent is never asked about", askpass: "ok", terminal: "true", keys: []string{"ssh-agent"}, agentKey: true},
+		{name: "a key that opens with no passphrase is not asked about, whatever its comment says", askpass: "ok", terminal: "true", keys: []string{"wordy"}},
+		{
+			name: "discarding leaves a file the variable names that is not the supplied one", askpass: "ok", terminal: "true", keys: []string{"locked"},
+			supplied: true, repoint: "/another/file",
+		},
 		{name: "no terminal: the helper is not asked", askpass: "ok", terminal: "false", keys: []string{"locked"}},
 		{name: "a headless launch: the helper is not asked", askpass: "ok", terminal: "true", headless: "true", keys: []string{"locked"}},
 		{name: "an answer already supplied is not asked for again", askpass: "ok", terminal: "true", keys: []string{"locked"}, preset: "/already/supplied"},
@@ -161,6 +190,21 @@ func TestTheAskpassSupply(t *testing.T) {
 	}
 }
 
+// placeAgentNamedKey copies the locked key to the literal name the launcher uses for the agent, in
+// the directory the script runs from, so only the sentinel guard stands between it and the helper.
+func (a *askpassWorld) placeAgentNamedKey() {
+	a.t.Helper()
+
+	body, err := rootfs.ReadFile(a.locked)
+	if err != nil {
+		a.t.Fatal(err)
+	}
+
+	if err := rootfs.WriteFile(filepath.Join(a.run, "ssh-agent"), body, 0o600); err != nil {
+		a.t.Fatal(err)
+	}
+}
+
 // asked is whether the helper was run: the fixture helper that answers logs each run, and the two
 // that give no answer are asked by definition of the case.
 func (a *askpassWorld) check(c supplyCase) {
@@ -175,8 +219,12 @@ func (a *askpassWorld) check(c supplyCase) {
 		keys = append(keys, a.path(k))
 	}
 
+	if c.agentKey {
+		a.placeAgentNamedKey()
+	}
+
 	got := a.sshWorld.run(sshSupplyCall, []string{
-		"SUPPLY_RUN=" + a.run, "SUPPLY_PRESET=" + c.preset, "SUPPLY_ASKPASS=" + a.path(c.askpass),
+		"SUPPLY_REPOINT=" + c.repoint, "SUPPLY_RUN=" + a.run, "SUPPLY_PRESET=" + c.preset, "SUPPLY_ASKPASS=" + a.path(c.askpass),
 		"SUPPLY_TERMINAL=" + c.terminal, "SUPPLY_FILTER_KEY=" + a.path(c.filter), "HEADLESS_MODE=" + c.headless,
 	}, keys...)
 
@@ -186,7 +234,7 @@ func (a *askpassWorld) check(c supplyCase) {
 
 	switch {
 	case c.supplied:
-		want = []string{"rc=0", "file=set", "mode=600", "content=" + a.phrase, "left=1", "discarded=0", "after=", "left-after=0"}
+		want = []string{"rc=0", "file=set", "mode=600", "content=" + a.phrase, "left=1", "discarded=0", c.afterDiscard(), "left-after=0"}
 	case c.preset != "":
 		want = []string{"rc=0", "file=set"}
 	}

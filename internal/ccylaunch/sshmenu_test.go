@@ -133,7 +133,13 @@ func TestTheKeyMenu(t *testing.T) {
 	for _, c := range []menuCase{
 		{
 			name: "one key can push: only it is listed, and ENTER takes it", working: []string{"@beta"}, input: "\n",
-			keys: []string{"@beta"}, silent: []string{"@alpha", "@gamma"},
+			keys: []string{"@beta"}, silent: []string{"@alpha", "@gamma", "Available identities:"},
+			says: []string{
+				"Identities with push access to this remote:", "  0) Continue without SSH key (git push will NOT work)",
+				"  a) Show every identity (2 more, not confirmed to push here)", "Press ENTER to accept the default (1).",
+				"--ssh-key <path>",
+			},
+			counts: map[string]int{"← default": 1},
 		},
 		{name: "one key can push: 1 takes it", working: []string{"@beta"}, input: "1\n", keys: []string{"@beta"}},
 		{
@@ -153,10 +159,16 @@ func TestTheKeyMenu(t *testing.T) {
 		{
 			name: "two keys can push: only those two are listed", working: []string{"@alpha", "@gamma"}, input: "2\n",
 			keys: []string{"@gamma"}, silent: []string{"@beta"},
+			says:   []string{"(1 more, not confirmed to push here)"},
+			counts: map[string]int{"← default": 1},
 		},
 		{
 			name: "no key can push: every identity is listed and taken without a question", input: "1\n",
-			keys: []string{"@alpha"}, says: []string{"@gamma"}, silent: []string{"Use it anyway"},
+			keys: []string{"@alpha"}, says: []string{"@gamma", "Available identities:", "  0) Continue without SSH key", "--ssh-key <path>"},
+			silent: []string{
+				"Use it anyway", "Identities with push access", "a) Show every identity", "more, not confirmed",
+				"Press ENTER to accept the default", "← default",
+			},
 		},
 		{name: "ENTER after a takes the key that can push, not the first listed", working: []string{"@beta"}, input: "a\n\n", keys: []string{"@beta"}},
 		{
