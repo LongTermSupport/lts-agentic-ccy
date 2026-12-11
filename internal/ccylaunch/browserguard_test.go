@@ -7,6 +7,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -45,6 +46,8 @@ fi
 session="${AGENT_BROWSER_SESSION:-$session}"
 session="${flag_session:-$session}"
 if [[ "${rest[*]:-}" == "session list" ]]; then
+    date +%s%N >> "$FAKE_LOG.times"
+    if [[ -n "${FAKE_LIST_JSON:-}" ]]; then echo "$FAKE_LIST_JSON"; exit 0; fi
     if [[ -n "${FAKE_LIST_FAIL:-}" ]]; then echo '{"success":false,"error":"daemon socket dir unreadable"}'; exit 1; fi
     if [[ -n "${FAKE_LIST_GARBAGE:-}" ]]; then echo "Active sessions:"; exit 0; fi
     lingering=()
@@ -65,6 +68,8 @@ if [[ "${rest[*]:-}" == "session list" ]]; then
     exit 0
 fi
 if [[ "${rest[*]:-}" == "session" ]]; then
+    if [[ -n "${FAKE_TARGET_FAIL:-}" ]]; then echo "no daemon to ask" >&2; exit 1; fi
+    if [[ -n "${FAKE_TARGET_JSON:-}" ]]; then echo "$FAKE_TARGET_JSON"; exit 0; fi
     if (( json )); then jq -cn --arg s "$session" '{data:{session:$s},success:true}'; else echo "$session"; fi
     exit 0
 fi
@@ -124,7 +129,7 @@ func (w *guardWorld) reset(live ...string) {
 		state += s + "\n"
 	}
 
-	for path, text := range map[string]string{w.state: state, w.log: "", w.log + ".launch": ""} {
+	for path, text := range map[string]string{w.state: state, w.log: "", w.log + ".launch": "", w.log + ".times": ""} {
 		if err := rootfs.WriteFile(path, []byte(text), 0o600); err != nil {
 			w.t.Fatal(err)
 		}
@@ -223,7 +228,7 @@ func (w *guardWorld) check(c guardCase) {
 	case "owned":
 		ok = res.rc == 2 && res.out == "" && !res.launched && strings.Contains(res.err, "set by agent-browser-headless itself")
 	case "loud":
-		ok = res.rc != 0 && res.rc != 3 && res.out == "" && !res.launched && res.err != ""
+		ok = res.rc == 1 && res.out == "" && !res.launched && res.err != ""
 	case "starts-nothing":
 		ok = res.rc != 0 && !res.launched
 	case "listed":
@@ -290,7 +295,13 @@ func TestACommandThatStartsNoBrowserIsNeverRefused(t *testing.T) {
 		{name: "session list", live: []string{"task-a"}, args: []string{"session", "list"}, want: "listed"},
 		{name: "skills get core --full", live: []string{"task-a"}, args: []string{"skills", "get", "core", "--full"}, want: "ran skills get core --full"},
 		{name: "--version", live: []string{"task-a"}, args: []string{"--version"}, want: "ran --version"},
+		{name: "-V", live: []string{"task-a"}, args: []string{"-V"}, want: "ran -V"},
 		{name: "--help", live: []string{"task-a"}, args: []string{"--help"}, want: "ran --help"},
+		{name: "-h", live: []string{"task-a"}, args: []string{"-h"}, want: "ran -h"},
+		{name: "install", live: []string{"task-a"}, args: []string{"--session", "task-b", "install"}, want: "ran install"},
+		{name: "upgrade", live: []string{"task-a"}, args: []string{"--session", "task-b", "upgrade"}, want: "ran upgrade"},
+		{name: "profiles", live: []string{"task-a"}, args: []string{"--session", "task-b", "profiles"}, want: "ran profiles"},
+		{name: "a boolean flag's false is not the command word", live: []string{"task-a"}, args: []string{"--json", "false", "close"}, want: "ran false close"},
 		{name: "no arguments at all", live: []string{"task-a"}, want: "ran "},
 		{name: "doctor", live: []string{"task-a"}, args: []string{"--session", "task-b", "doctor"}, want: "ran doctor"},
 		{name: "a boolean flag's true is not the command word", live: []string{"task-a"}, args: []string{"--json", "true", "close"}, want: "ran true close"},
@@ -310,7 +321,15 @@ func TestTheSessionCapIsConfigurableAndValidated(t *testing.T) {
 	})
 	w.check(guardCase{
 		name: "cap 2 refuses a third", live: []string{"task-a", "task-b"}, env: []string{"CCY_BROWSER_MAX_SESSIONS=2"},
-		args: append([]string{"--session", "task-c"}, open...), want: "refused", needs: []string{"task-a", "task-b"},
+		args: append([]string{"--session", "task-c"}, open...), want: "refused",
+		needs: []string{
+			"task-a", "task-b", "2 sessions are", "CCY allows 2 at a time",
+			"agent-browser-headless --session <one of the above> <command>", "agent-browser-headless --session <yours> close",
+		},
+	})
+	w.check(guardCase{
+		name: "one open session is named as one", live: []string{"task-a"}, args: append([]string{"--session", "task-b"}, open...),
+		want: "refused", needs: []string{"1 session is already", "CCY allows 1 at a time"},
 	})
 
 	for _, bad := range []string{"0", "-1", "abc", "1.5", ""} {
@@ -422,5 +441,129 @@ func TestTheGuardIsWiredIntoTheImage(t *testing.T) {
 
 	if !strings.Contains(dockerfile, "\nCOPY agent-browser-session-guard /opt/claude-yolo/agent-browser-session-guard\n") {
 		t.Error("the Dockerfile does not copy the guard into the image")
+	}
+}
+
+// A probe answer the guard cannot use is a loud failure with exit 1 and a message naming the
+// probe, never a guess and never a run of the command.
+func TestAProbeAnswerTheGuardCannotUseFailsWithExitOneNamingTheProbe(t *testing.T) {
+	w := newGuardWorld(t)
+	open := []string{"open", "https://example.com"}
+
+	for _, c := range []guardCase{
+		{
+			name: "the target probe fails", env: []string{"FAKE_TARGET_FAIL=1"}, args: open, want: "loud",
+			needs: []string{"could not ask agent-browser which session this command targets", "no daemon to ask"},
+		},
+		{
+			name: "the target probe names no session", env: []string{"FAKE_TARGET_JSON={\"data\":{\"session\":\"\"},\"success\":true}"}, args: open, want: "loud",
+			needs: []string{"unexpected answer naming the target session"},
+		},
+		{
+			name: "the target probe names a non-string session", env: []string{"FAKE_TARGET_JSON={\"data\":{\"session\":7},\"success\":true}"}, args: open, want: "loud",
+			needs: []string{"unexpected answer naming the target session"},
+		},
+		{
+			name: "session list says it did not succeed", env: []string{"FAKE_LIST_JSON={\"success\":false,\"data\":{\"sessions\":[]}}"}, args: open, want: "loud",
+			needs: []string{"unexpected 'session list' output"},
+		},
+		{
+			name: "session list holds no array", env: []string{"FAKE_LIST_JSON={\"success\":true,\"data\":{\"sessions\":\"x\"}}"}, args: open, want: "loud",
+			needs: []string{"unexpected 'session list' output"},
+		},
+		{
+			name: "session list holds an object, which would iterate as sessions", env: []string{"FAKE_LIST_JSON={\"success\":true,\"data\":{\"sessions\":{\"a\":\"x\"}}}"}, args: open, want: "loud",
+			needs: []string{"unexpected 'session list' output"},
+		},
+		{
+			name: "session list fails", env: []string{"FAKE_LIST_FAIL=1"}, args: open, want: "loud",
+			needs: []string{"could not run 'session list'", "daemon socket dir unreadable"},
+		},
+	} {
+		w.check(c)
+	}
+}
+
+// The probes see what the command will: the wrapper's flags, the caller's config, the caller's
+// sessions. And a session that is going away is waited out by polling, not by one look.
+func TestTheProbesSeeTheWrapperFlagsTheConfigAndThePollsAreSpaced(t *testing.T) {
+	w := newGuardWorld(t)
+
+	w.reset()
+
+	res := w.run(nil, "--config", w.cfg, "--session", "task-b", "open", "https://example.com")
+	if res.rc != 0 {
+		t.Fatalf("the open: rc=%d %q", res.rc, res.err)
+	}
+
+	for _, want := range []string{
+		"--namespace headless --headed false --config " + w.cfg + " --session task-b --json session \n",
+		"--namespace headless --headed false --config " + w.cfg + " --json session list \n",
+	} {
+		if !strings.Contains(res.log, want) {
+			t.Errorf("a probe is not run as %q:\n%s", want, res.log)
+		}
+	}
+
+	w.reset()
+	w.linger("3")
+
+	if res := w.run(nil, "--session", "task-b", "open", "https://example.com"); res.rc != 0 {
+		t.Fatalf("the lingering session is waited out: rc=%d %q", res.rc, res.err)
+	}
+
+	times := strings.Fields(fileText(t, w.log+".times"))
+	if len(times) != 4 {
+		t.Fatalf("session list was asked %d times, want 4 (three that still show the closing session, then none): %v", len(times), times)
+	}
+
+	first, last := atoi64(t, times[0]), atoi64(t, times[len(times)-1])
+	if last-first < 250_000_000 {
+		t.Errorf("four looks %d ns apart: the guard does not wait between them", last-first)
+	}
+}
+
+func atoi64(t *testing.T, text string) int64 {
+	t.Helper()
+
+	n, err := strconv.ParseInt(text, 10, 64)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	return n
+}
+
+// The guard is called from the generated wrappers only; a call that is not shaped like theirs is
+// refused with exit 1 and says so.
+func TestTheGuardRefusesACallThatIsNotShapedLikeTheWrappers(t *testing.T) {
+	w := newGuardWorld(t)
+
+	for _, c := range []struct {
+		name string
+		argv []string
+		want string
+	}{
+		{"no arguments", nil, "usage: agent-browser-session-guard <command-name> <binary> [wrapper-flag...] -- [arg...]"},
+		{"one argument", []string{"agent-browser-headless"}, "usage: agent-browser-session-guard"},
+		{"no -- before the caller's arguments", []string{"agent-browser-headless", w.fake, "--namespace", "headless"}, "internal: no -- between the wrapper flags and the caller's arguments"},
+	} {
+		ctx, cancel := context.WithTimeout(t.Context(), tokenRunTimeout)
+
+		cmd := exec.CommandContext(ctx, "bash", append([]string{w.guard}, c.argv...)...)
+		cmd.Env = inherited()
+
+		var errOut bytes.Buffer
+
+		cmd.Stderr = &errOut
+
+		err := cmd.Run()
+
+		cancel()
+
+		var exit *exec.ExitError
+		if !errors.As(err, &exit) || exit.ExitCode() != 1 || !strings.Contains(errOut.String(), c.want) {
+			t.Errorf("%s: %v %q, want exit 1 saying %q", c.name, err, errOut.String(), c.want)
+		}
 	}
 }
