@@ -72,6 +72,9 @@ branch per batch, reviewed before it lands.
   - Ported: token-usage-output (`tokenusageoutput_test.go`), agent-bus (`agentbus_test.go`),
     info-flags' checkout cases (`infoflags_test.go`; its pinned-release and play checks stay in
     fedora-desktop), restore-askpass (`restoreaskpass_test.go`; its play and drop-in checks stay).
+  - token-usage-command: the Go front's tests (`tokenusage_test.go`) already carry its figures,
+    JSON, cache, shadow and option cases; the bash-only remainder, the launcher's shadow warning
+    and the menu's cache priming, is `tokenusagecache_test.go`.
   - Blocked: tmux-targets drives a real tmux server, and tmux is not installed where this was
     worked, so a port could not be run or proved red there; take it where tmux is installed.
   - Not yet: the rest of the list above.
