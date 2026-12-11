@@ -8,6 +8,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/rootfs"
 )
 
 // waiting is a session on alpha at its limit, with beta and gamma both noted out of usage: beta
@@ -35,7 +37,7 @@ func newWaiting(t *testing.T) waiting {
 func (w waiting) recorded(t *testing.T, session string) string {
 	t.Helper()
 
-	data, err := os.ReadFile(filepath.Join(w.r.base, "token-failover", "waiting", session))
+	data, err := rootfs.ReadFile(filepath.Join(w.r.base, "token-failover", "waiting", session))
 	if errors.Is(err, os.ErrNotExist) {
 		return ""
 	}

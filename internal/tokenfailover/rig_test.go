@@ -271,6 +271,21 @@ func (r *rig) script() {
 
 		return execx.Result{}, nil
 	})
+	r.scriptTeamchat()
+	r.fake.OnFunc([]string{"ccy-sessions", "declare"}, func(c execx.Cmd) (execx.Result, error) {
+		r.declares = append(r.declares, c.Args)
+
+		if r.onDeclare != nil {
+			r.onDeclare(c.Args)
+		}
+
+		return execx.Result{}, nil
+	})
+}
+
+// scriptTeamchat answers the message to the team's coordinator: it keeps the text, or refuses it
+// when the rig says the channel is down.
+func (r *rig) scriptTeamchat() {
 	r.fake.OnFunc([]string{"teamchat", "say", "--to-coordinator"}, func(c execx.Cmd) (execx.Result, error) {
 		if r.alertFails {
 			return execx.Result{ExitCode: 4, Stderr: []byte("homeserver unreachable")}, &execx.ExitError{Code: 4, Stderr: "homeserver unreachable"}
@@ -282,15 +297,6 @@ func (r *rig) script() {
 		}
 
 		r.alerts = append(r.alerts, string(text))
-
-		return execx.Result{}, nil
-	})
-	r.fake.OnFunc([]string{"ccy-sessions", "declare"}, func(c execx.Cmd) (execx.Result, error) {
-		r.declares = append(r.declares, c.Args)
-
-		if r.onDeclare != nil {
-			r.onDeclare(c.Args)
-		}
 
 		return execx.Result{}, nil
 	})
