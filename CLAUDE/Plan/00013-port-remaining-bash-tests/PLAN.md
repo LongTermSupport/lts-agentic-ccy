@@ -94,8 +94,10 @@ branch per batch, reviewed before it lands.
     launcher's own cleanup). `teamsreplay_test.go` holds restart and restore keeping --teams and
     the re-attach offer; `teamslaunch_test.go` the real launcher's refusals before anything runs;
     `quicksummary_test.go` the Quick Launch summary loop, the deferred token step and the headless
-    key check. Still to port from that script: headless Quick Launch (saved choices, pins), the
-    token modes, versions and unreadable saved file, and the wiring greps.
+    key check; `quicklaunch_test.go` and `quickteam_test.go` the headless Quick Launch (saved
+    choices, pins), the saved team, the saved file's format and an unreadable or malformed file,
+    against the real Go front. The token modes are in `tokenmode_test.go`. Still to port from
+    that script: the wiring greps.
   - Blocked: tmux-targets drives a real tmux server, and tmux is not installed where this was
     worked, so a port could not be run or proved red there; take it where tmux is installed.
   - Not yet: the rest of the list above.
