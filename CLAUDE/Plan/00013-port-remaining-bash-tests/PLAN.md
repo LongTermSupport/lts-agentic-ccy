@@ -39,7 +39,7 @@ branch per batch, reviewed before it lands.
 ### Phase 1: Tier 1, small tests guarding a silent or leaking failure
 
 - [x] ✅ **Task 1.1**: gitignore-safety (`check_ccy_gitignore_safety`): `gitignoresafety_test.go`.
-- [ ] ⬜ **Task 1.2**: git-preflight.
+- [x] ✅ **Task 1.2**: git-preflight: `gitpreflight_test.go`.
 - [ ] ⬜ **Task 1.3**: project-env.
 - [ ] ⬜ **Task 1.4**: flag-check.
 - [ ] ⬜ **Task 1.5**: build-failure-prompt.
