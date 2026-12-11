@@ -7,11 +7,17 @@ import (
 
 // selinuxVerdictOf is selinux_enforcing_verdict of a host's getenforce answer and an engine's label
 // report as the launcher runs it. The decision is a pure function of the two raw answers, so every
-// combination can be driven here, including the ones a developer machine never produces.
+// combination can be driven here, including the ones a developer machine never produces. The
+// library is read here as well, so the test cache sees it as an input: bash is a program the cache
+// cannot follow, and a change to the library must not replay a stale pass.
 func selinuxVerdictOf(t *testing.T, enforce, report string) bashResult {
 	t.Helper()
 
 	lib := filepath.Join(launcherDir(t), "lib", "common-pure.bash")
+
+	if fileText(t, lib) == "" {
+		t.Fatalf("%s is empty", lib)
+	}
 
 	return runBash(t, "source \"$1\" || exit 90\nselinux_enforcing_verdict \"$2\" \"$3\"\n", lib, enforce, report)
 }
