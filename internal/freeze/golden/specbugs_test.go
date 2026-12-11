@@ -128,3 +128,19 @@ func TestADeviationBugOutsideTheListIsReported(t *testing.T) {
 		t.Errorf("a listed number was reported: %q", extra)
 	}
 }
+
+// Twelve scenarios in a map: an unsorted walk comes out in the wanted order once in 12! runs.
+func TestTheReportedProblemsFollowTheScenarioNames(t *testing.T) {
+	deviations := map[string]deviation{}
+
+	var want []string
+
+	for _, name := range []string{"a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k", "l"} {
+		deviations[name] = deviation{Bugs: []int{99}}
+		want = append(want, name+": bug 99 is not an item the port fixes (a number the spec lacks, or one it keeps)")
+	}
+
+	if got := unfixedBugs(deviations, map[int]string{6: "06. **F. a**"}); !slices.Equal(got, want) {
+		t.Errorf("got %q, want %q", got, want)
+	}
+}
