@@ -143,6 +143,14 @@ func (w *allowedWorld) project(name string, content *string) string {
 func (w *allowedWorld) verdict(dir string, asUnprivileged bool) (code int, said string) {
 	w.t.Helper()
 
+	return w.launch(allowedLaunch, dir, asUnprivileged)
+}
+
+// launch runs script, which sources the library as $1 and is given the front's folder as $2, in
+// dir, with stdout and stderr together.
+func (w *allowedWorld) launch(script, dir string, asUnprivileged bool) (code int, said string) {
+	w.t.Helper()
+
 	ctx, cancel := context.WithTimeout(w.t.Context(), allowedRunTimeout)
 	defer cancel()
 
@@ -152,7 +160,7 @@ func (w *allowedWorld) verdict(dir string, asUnprivileged bool) (code int, said 
 	}
 
 	cmd := exec.CommandContext(ctx, args[0], args[1:]...)
-	cmd.Stdin = strings.NewReader(allowedLaunch)
+	cmd.Stdin = strings.NewReader(script)
 	cmd.Dir = dir
 	cmd.Env = append(slices.Clone(w.env), "PWD="+dir)
 

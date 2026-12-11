@@ -1,0 +1,76 @@
+# Plan 00013: port remaining bash tests
+
+**Status**: In Progress
+**Created**: 2026-12-11
+**Owner**: dev
+**Priority**: Medium
+
+## Overview
+
+fedora-desktop's Plan 00270 moves ccy out of that repository. Its tests that exercise ccy are not
+imported with the trees: each is ported to Go here first, and fedora-desktop deletes its bash copy
+afterwards, in the commit that deletes its in-tree ccy copy (its Task 4.3). Five were ported
+before this plan (rootless-guard, selinux-verdict, git-signing, container-limits, agent-choice) and
+nine more already have a Go test here that cites the script. This plan records the rest, in the
+order [RANKING.md](RANKING.md) gives, so the work survives whoever does it.
+
+Method, for every port: the Go test runs the real bash library (or the real Go front) through
+`runBash` or the `allowedWorld` helper, never a copy of its logic; it is written before any change
+to the code; every guarded string of the code under test is mutated once, and each mutant must turn
+the tests red (a mutant that does not compile is not a kill); then the full gate runs on a fresh
+clone. A test never reads a token or `ccy.env.local` value: fixtures hold placeholders. One `ci/`
+branch per batch, reviewed before it lands.
+
+## Goals
+
+- Every ccy-side case of each script in [RANKING.md](RANKING.md) has a Go test here at parity,
+  with mutation proof.
+- Cases that belong to fedora-desktop (its plays, templates, drop-ins, its pre-commit hook) are
+  named as staying there, and are not ported.
+
+## Non-Goals
+
+- Changing the launcher, entrypoint or any library to make a test easier. A defect a port finds is
+  filed as an issue.
+- Deleting anything in fedora-desktop: that repository's owner does it, in its Task 4.3.
+
+## Tasks
+
+### Phase 1: Tier 1, small tests guarding a silent or leaking failure
+
+- [x] ✅ **Task 1.1**: gitignore-safety (`check_ccy_gitignore_safety`): `gitignoresafety_test.go`.
+- [x] ✅ **Task 1.2**: git-preflight: `gitpreflight_test.go`.
+- [ ] ⬜ **Task 1.3**: project-env.
+- [ ] ⬜ **Task 1.4**: flag-check.
+- [ ] ⬜ **Task 1.5**: build-failure-prompt.
+- [ ] ⬜ **Task 1.6**: the residual cases of relabel-preflight and token-mode that the existing Go
+  tests do not carry: list them first, then port.
+
+### Phase 2: Tier 2, security and data
+
+- [ ] ⬜ **Task 2.1**: token-handoff.
+- [ ] ⬜ **Task 2.2**: ssh-handling, in two batches.
+- [ ] ⬜ **Task 2.3**: container-menus, compose-restore, lifecycle, launch-args-capture,
+  network-version-probes, network-disconnect.
+
+### Phase 3: Tier 3, reboot and session machinery
+
+- [ ] ⬜ **Task 3.1**: for each script that drives a Go binary already here (`ccy-sessions`,
+  `ccy-teams`, `claude-yolo`), check what its Go tests already carry; port only the integration
+  cases.
+- [ ] ⬜ **Task 3.2**: session-registry, restart-request, restore-askpass, tmux-targets,
+  sessions-take-over, sessions-reboot, info-flags, token-usage-output, token-usage-command,
+  agent-bus, teams, teams-command, cc-teams, agent-browser-session-guard and the two Python helpers.
+
+### Phase 4: Held until their precondition
+
+- [ ] ⬜ **Task 4.1**: image-build-lock, which fedora-desktop's plan keeps until the ccy import.
+
+## Success Criteria
+
+- [ ] Every row of [RANKING.md](RANKING.md) is ported, named as staying in fedora-desktop, or
+  recorded as not a test.
+
+## Delivery & Milestones
+
+- Task 1.1 is the first commit of `ci/port-tier1`.
