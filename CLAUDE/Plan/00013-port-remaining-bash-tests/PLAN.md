@@ -63,10 +63,10 @@ branch per batch, reviewed before it lands.
 
 ### Phase 3: Tier 3, reboot and session machinery
 
-- [ ] ⬜ **Task 3.1**: for each script that drives a Go binary already here (`ccy-sessions`,
+- [ ] ⬜ **Task 3.1** (claimed: the go-kit worker seat, on `ci/port-tier3`): for each script that drives a Go binary already here (`ccy-sessions`,
   `ccy-teams`, `claude-yolo`), check what its Go tests already carry; port only the integration
   cases.
-- [ ] ⬜ **Task 3.2**: session-registry, restart-request, restore-askpass, tmux-targets,
+- [ ] ⬜ **Task 3.2** (claimed after 3.1, same branch): session-registry, restart-request, restore-askpass, tmux-targets,
   sessions-take-over, sessions-reboot, info-flags, token-usage-output, token-usage-command,
   agent-bus, teams, teams-command, cc-teams, agent-browser-session-guard and the two Python helpers.
 
