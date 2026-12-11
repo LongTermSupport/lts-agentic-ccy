@@ -29,6 +29,12 @@ Two version numbers move independently — see
   points at. A start that fell back says why on stderr. A key GitHub rotates while the network is
   down is refused by ssh, not accepted blind as `accept-new` did; the next start with a network
   pins the new key beside the old.
+- **A bare `--resume` on a `ccy` team seat is refused** (issue 170). `ccy-teams internal seat-resume`
+  used to leave it to Claude Code's picker, which lists every conversation of the checkout and puts
+  any of them first, so a seat could resume another seat's. It exits 64 now, naming the
+  conversation the seats recorded and the plain `ccy --teams` launch that resumes it (a seat with
+  no record says so), and records nothing. `--resume <id>`, `--session-id`, `--fresh` and
+  `--continue` are as before. The host seat (`cc`) has the same defect: issue 175.
 - **A restore counts a session as started only once its launch is seen alive** (issue 173,
   fedora-desktop#620). After starting every session it waits once (`CCY_SESSIONS_RESTORE_SETTLE_SECONDS`,
   default 5) and reads each pane: a session that is gone, or whose pane is held on the line a
