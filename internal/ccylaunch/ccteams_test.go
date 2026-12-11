@@ -15,6 +15,7 @@ import (
 
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/modroot"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/rootfs"
+	"github.com/LongTermSupport/lts-agentic-ccy/matrixclients"
 )
 
 // cc's agent team bus library puts the desktop session in teams as host members. Each property a
@@ -47,7 +48,7 @@ const fakeCcyTeams = `#!/usr/bin/env bash
 printf '%s\n' "$*" >>"$FAKE_WORK/ccy-teams.calls"
 case "$1 $2" in
     "choose-teams "*) cat "$FAKE_WORK/chosen"; exit "${FAKE_CHOOSE_RC:-0}" ;;
-    "describe-seats --block") printf 'This session is on teams: %s\n' "$3" ;;
+    "describe-seats --block") [ -z "${FAKE_BLOCK_RC:-}" ] || exit "$FAKE_BLOCK_RC"; printf 'This session is on teams: %s\n' "$3" ;;
     "internal seat-check" | "internal seat-take") verb=${2#seat-}; shift 2; exec agent-bus seat "$verb" "$@" ;;
     *) exit 64 ;;
 esac
@@ -495,18 +496,41 @@ func TestCcsDenyRulesKeepTheSignInAndTheKeyringOutOfReach(t *testing.T) {
 
 	// Rules match command text and are case sensitive, so the Secret Service's lower-case bus
 	// name and its capitalised interface are both denied.
+	// Every client of the one Matrix client list: its Flatpak data, and each native folder with its
+	// named profiles, denied to Read and Edit, and the same paths and app ids to Bash.
+	clients, err := matrixclients.Load()
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if names := clients.Names(matrixclients.AppIDs(clients.Clients)); names != "Element, Nheko and Lightning" {
+		t.Fatalf("the Matrix client list names %q, want Element, Nheko and Lightning", names)
+	}
+
 	dot := "."
 	want := []string{
-		"Read(~/.var/app/im.riot.Riot/**)", "Edit(~/.var/app/im.riot.Riot/**)",
-		"Read(~/.config/Element/**)", "Edit(~/.config/Element/**)",
-		"Read(~/.config/Element-*/**)", "Edit(~/.config/Element-*/**)",
-		"Read(~/.var/app/im.nheko.Nheko/**)", "Edit(~/.var/app/im.nheko.Nheko/**)",
-		"Read(~/.var/app/org.lightning_matrix.Lightning/**)", "Edit(~/.var/app/org.lightning_matrix.Lightning/**)",
 		"Read(~/.local/share/keyrings/**)", "Edit(~/.local/share/keyrings/**)",
 		"Edit(~/.config/pingbus/**)",
 		"Bash(*secret-tool*)", "Bash(*keyring*)", "Bash(*freedesktop" + dot + "Secret*)", "Bash(*freedesktop" + dot + "secrets*)",
-		"Bash(*im.riot.Riot*)", "Bash(*im.nheko.Nheko*)", "Bash(*org.lightning_matrix.Lightning*)",
 		"Bash(*IndexedDB*)", "Bash(*Local Storage*)",
+	}
+
+	for _, client := range clients.Clients {
+		paths := []string{client.FlatpakDir() + "/**"}
+		want = append(want, "Bash(*"+client.AppID+"*)")
+
+		for _, native := range client.Native {
+			paths = append(paths, native.Parent+"/"+native.Name+"/**")
+			want = append(want, "Bash(*"+native.Parent+"/"+native.Name+"*)")
+
+			if native.Profiles {
+				paths = append(paths, native.Parent+"/"+native.Name+"-*/**")
+			}
+		}
+
+		for _, path := range paths {
+			want = append(want, "Read(~/"+path+")", "Edit(~/"+path+")")
+		}
 	}
 
 	for _, rule := range want {
@@ -535,12 +559,21 @@ func TestTheLibraryHoldsNoFileSystemStepOrDeadBranchOfItsOwn(t *testing.T) {
 func TestCcStartsTheKitAndClaudeThroughTheSamePaths(t *testing.T) {
 	cc := fileText(t, filepath.Join(modroot.Dir(t), "files", "var", "local", "claude-code", "cc"))
 
-	for _, want := range []string{
-		`PATH="/usr/local/share/agent-bus/kit:$PATH" "${CC_TEAMS_CMD[@]}"`,
-		"/var/local/claude-code/cc-claude \"$@\"",
-	} {
-		if !strings.Contains(cc, want) {
-			t.Errorf("cc no longer runs %q", want)
+	if !strings.Contains(cc, `PATH="/usr/local/share/agent-bus/kit:$PATH" "${CC_TEAMS_CMD[@]}"`) {
+		t.Error("cc no longer puts the kit first on PATH for the session")
+	}
+
+	// Plain cc is the else branch of the teams test: the line right after the top-level else.
+	lines := strings.Split(cc, "\n")
+	plain := false
+
+	for i, line := range lines[:len(lines)-1] {
+		if line == "else" && lines[i+1] == `    /var/local/claude-code/cc-claude "$@"` {
+			plain = true
 		}
+	}
+
+	if !plain {
+		t.Error("plain cc does not start cc-claude as the line after its top-level else")
 	}
 }
