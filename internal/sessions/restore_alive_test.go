@@ -70,6 +70,43 @@ func TestASessionThatIsGoneAfterItsStartIsAFailure(t *testing.T) {
 	}
 }
 
+// A capture that failed for a reason other than a missing session is not a verdict that the
+// launch died: it is a failure of the restore's own look, reported as unconfirmed, and the
+// manifest entry is left for verify-restore to judge from the pane.
+func TestACaptureThatFailsForAnotherReasonIsUnconfirmedNotDead(t *testing.T) {
+	h := newHarness(t)
+	restoreHost(h)
+	h.tmuxFail("capture-pane", "server exited unexpectedly")
+	dir := realDir(t, h, "a")
+	record(t, h, registry.Record{Name: "ccy-a", Dir: dir, Launcher: "/launch/ccy", Prefix: "ccy", Restore: true})
+
+	exitCodeIs(t, h.run("restore"), 1, h)
+
+	contains(t, "unconfirmed", h.stderr(), "ccy-a could not be confirmed", "ccy session restore: 0 started, 1 failed.\n")
+	if strings.Contains(h.stderr(), "died") {
+		t.Fatalf("an unreadable pane is reported as a death: %q", h.stderr())
+	}
+	if got := entryOf(t, h, "ccy-a"); got.Going == restore.GoingNotStarted {
+		t.Fatalf("the entry is marked not started on no evidence: %+v", got)
+	}
+}
+
+// A pane held on the unattended-stop line is the verdict restore.Judge gives it, so verify-restore
+// and the restore itself agree: its record is kept for the next restore.
+func TestAnUnattendedStopIsTheVerdictJudgeGivesIt(t *testing.T) {
+	h := newHarness(t)
+	restoreHost(h)
+	paneOf(h, "ccy: did not start: nobody was there to answer, so its record is kept for the next restore. "+screen.EndedText+"\n")
+	dir := realDir(t, h, "a")
+	record(t, h, registry.Record{Name: "ccy-a", Dir: dir, Launcher: "/launch/ccy", Prefix: "ccy", Restore: true})
+
+	exitCodeIs(t, h.run("restore"), 1, h)
+
+	if got := entryOf(t, h, "ccy-a"); got.Going != restore.GoingNotStarted || got.Detail != restore.DetailUnattendedStop {
+		t.Fatalf("the manifest holds %+v, want not-started unattended-stop", got)
+	}
+}
+
 // One dead launch does not hide the live ones, and the live ones are still counted.
 func TestOneDeadLaunchAmongLiveOnesIsCountedOnItsOwn(t *testing.T) {
 	h := newHarness(t)

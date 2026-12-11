@@ -670,34 +670,53 @@ func (r *restoreRun) confirmStarted(ctx context.Context) {
 	a := r.app
 	a.Pause(a.cfg.RestoreSettle, nil)
 	for _, p := range r.pending {
-		if why := r.deadAfterStart(ctx, p.name); why != "" {
+		why, err := r.deadAfterStart(ctx, p.name)
+		switch {
+		case err != nil:
+			// Not a verdict of death: the look failed. The entry is left for verify-restore to judge
+			// from the pane, and the restore still fails, as it cannot say the launch is alive.
+			a.fail(p.name + " could not be confirmed after it was started: " + err.Error() +
+				"; ccy-sessions verify-restore judges it from its pane.")
+			r.failures++
+		case why != "":
 			a.fail(p.name + " died after it was started: " + deathSentence(why))
 			r.failEntry(p.name, why)
-			continue
+		default:
+			a.sayf("%s", p.said)
+			r.started++
 		}
-		a.sayf("%s", p.said)
-		r.started++
 	}
 	r.pending = nil
 }
 
 // deadAfterStart is why a started session is not running, or "" when its pane shows a launcher
-// still running.
-func (r *restoreRun) deadAfterStart(ctx context.Context, name string) string {
+// still running, in the words restore.Judge gives the same pane; a capture that failed for any
+// reason but a missing session is the error, not a verdict.
+func (r *restoreRun) deadAfterStart(ctx context.Context, name string) (string, error) {
 	pane, err := r.app.Tmux.CapturePane(ctx, name, false)
-	if err != nil {
-		return whySessionGone
+	switch {
+	case errors.Is(err, tmuxccy.ErrSessionGone):
+		return whySessionGone, nil
+	case err != nil:
+		return "", err
 	}
-	if strings.HasSuffix(lastPaneLine(pane), screen.EndedText) {
-		return restore.DetailLauncherExited
+	last := lastPaneLine(pane)
+	switch {
+	case strings.Contains(last, screen.UnattendedStopText):
+		return restore.DetailUnattendedStop, nil
+	case strings.HasSuffix(last, screen.EndedText):
+		return restore.DetailLauncherExited, nil
 	}
-	return ""
+	return "", nil
 }
 
 // deathSentence is a death's reason in words.
 func deathSentence(why string) string {
-	if why == restore.DetailLauncherExited {
+	switch why {
+	case restore.DetailLauncherExited:
 		return "its launcher exited (the pane is held on the line it prints), so the reason is in that pane."
+	case restore.DetailUnattendedStop:
+		return "it stopped where nobody was there to answer, so its record is kept for the next restore."
 	}
 	return "its tmux session is gone."
 }
