@@ -169,6 +169,13 @@ branch per batch, reviewed before it lands.
 ### Phase 4: Held until their precondition
 
 - [ ] ⬜ **Task 4.1**: image-build-lock, which fedora-desktop's plan keeps until the ccy import.
+  - Ported on `ci/port-tier3` as `internal/ccylaunch/imagebuildlock_test.go`: the lock, its record
+    and the wait, the re-check under the lock, the self-prune and the launcher's own project build
+    and in-place update (lifted from the launcher), with real racing bash launches against a fake
+    engine. 17 mutants of `image-build-lock.bash`, `image-build-prune.bash` and `image-build.bash`
+    are all killed. Not ported: the Ansible play's argv checks and the checkout's image-source-paths
+    and git-hook keys (fedora-desktop's), and the `--build-lock` section (`buildlock_test.go`). The
+    box stays open until the coordinator lifts the hold on the fedora-desktop deletion.
   - container-version-hook, the RANKING check: not a port. The gate it tests, a changed image
     source with no version bump and a launcher requiring a version the image does not carry, is
     ccy's own QA rule in `qa/imagebump` (`container_test.go`, `imagebump_test.go`, and
@@ -180,6 +187,8 @@ branch per batch, reviewed before it lands.
 
 - [ ] Every row of [RANKING.md](RANKING.md) is ported, named as staying in fedora-desktop, or
   recorded as not a test.
+- [ ] No fedora-desktop bash test retires until its port has passed an independent mutation
+  review: each reviewer's surviving mutants are closed in a batch and the reviewer reruns them.
 
 ## Delivery & Milestones
 

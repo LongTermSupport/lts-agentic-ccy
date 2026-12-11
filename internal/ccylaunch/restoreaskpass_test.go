@@ -749,3 +749,55 @@ func TestEachRestoreAskpassPieceIsCalledWhereTheProductionPathRuns(t *testing.T)
 		t.Errorf("the one-key agent (line %d) must start after the guard (%d) and before the probe (%d)", filter, guard, probe)
 	}
 }
+
+// The stage is mounted read-write (the entrypoint removes the copy once its keys are added) and
+// relabelled for SELinux only when the launcher runs with it on.
+func TestTheStageMountIsRelabelledOnlyWhereSELinuxIsOn(t *testing.T) {
+	const mount = ":/run/ccy/restore-askpass"
+
+	for _, tc := range []struct {
+		name string
+		env  []string
+		want string
+	}{
+		{"unset", nil, mount},
+		{"off", []string{"CCY_SELINUX_MODE=off"}, mount},
+		{"enforcing", []string{"CCY_SELINUX_MODE=enforcing"}, mount + ":Z"},
+		{"permissive", []string{"CCY_SELINUX_MODE=permissive"}, mount + ":Z"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			w := newAskpassWorld(t)
+
+			if rc := w.drive(tc.env, "container", w.ppFile); rc != 0 {
+				t.Fatalf("the container stage is not built: exit %d\n%s", rc, w.output())
+			}
+
+			_, _, opts := parseContainerRun(w.output())
+			if !strings.HasSuffix(opts, tc.want) {
+				t.Errorf("the mount option does not end with %q: %q", tc.want, opts)
+			}
+		})
+	}
+}
+
+// A stage the entrypoint cannot empty (a read-only mount fails the removal the same way) stops the
+// container start with an error; the passphrase copy is never left behind in silence.
+func TestAStageTheEntrypointCannotEmptyStopsTheStart(t *testing.T) {
+	w := newAskpassWorld(t)
+	stage := filepath.Join(w.root, "unremovable-stage")
+
+	if err := os.MkdirAll(filepath.Join(stage, "pp"), 0o750); err != nil {
+		t.Fatal(err)
+	}
+
+	step := entrypointStepRunner(t, w)
+
+	rc := step(nil, "finish", stage)
+	if rc != 1 {
+		t.Errorf("finishing a stage that cannot be emptied: exit %d, want 1\n%s", rc, w.output())
+	}
+
+	if !strings.Contains(w.output(), "could not remove the session-restore passphrase copy in "+stage) {
+		t.Errorf("the failure is not reported:\n%s", w.output())
+	}
+}
