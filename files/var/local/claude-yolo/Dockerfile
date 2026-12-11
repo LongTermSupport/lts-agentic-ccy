@@ -39,7 +39,7 @@ RUN target="$(uname -m)-unknown-linux-musl" \
 # they differ (GOTOOLCHAIN=local never downloads another). Go builds for the build's own
 # architecture (x86_64 or aarch64; golang images are published for both), static
 # (CGO_ENABLED=0), because the runtime image is Debian and must link no host glibc.
-FROM golang:1.26.11 AS ccy-builder
+FROM golang:1.26.12 AS ccy-builder
 RUN apt-get update && apt-get install -y --no-install-recommends git ca-certificates curl \
     && rm -rf /var/lib/apt/lists/*
 ARG CCY_SOURCE_COMMIT=""

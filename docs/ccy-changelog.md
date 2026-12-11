@@ -27,6 +27,7 @@ Two version numbers move independently — see
   fingerprints. `known_hosts` is never empty, so the `accept-new` fallback is gone. It pins
   `github.com`, `[ssh.github.com]:443` in `--github-443` mode and every host:port an ssh alias
   points at. A start that fell back says why on stderr.
+- **The builder stage uses Go 1.26.12**, which fixes standard-library advisories in 1.26.11.
 - **QA, not shipped behaviour:** a test fails if the entrypoint calls a network tool itself; the
   env-local dist and mount tests are ported from fedora-desktop's bash tests.
 
