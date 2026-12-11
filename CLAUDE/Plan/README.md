@@ -16,7 +16,7 @@ folder (e.g. `00001-feature-name/`) with a `PLAN.md` file.
 
 - [00011: session tooling defect reports](00011-session-tooling-defect-reports/PLAN.md) - In Progress: `ccy-defect-report` builds a redacted issue body for a defect in the ccy or team tooling (issue 145); the command ships in 0.1.21, the skill waits on the owner
 
-- [00012: seat token ranges and automatic failover](00012-seat-token-ranges-and-automatic-failover/PLAN.md) - Not Started: ccy runs the token failover by itself and an empty range waits for a reset and tells the team (issue 176)
+- [00012: seat token ranges and automatic failover](00012-seat-token-ranges-and-automatic-failover/PLAN.md) - In Progress: ccy runs the token failover by itself and an empty range waits for a reset and tells the team (issue 176)
 
 ## Completed Plans
 

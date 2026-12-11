@@ -1,6 +1,6 @@
 # Plan 00012: seat token ranges and automatic failover
 
-**Status**: Not Started
+**Status**: In Progress
 **Created**: 2026-12-11
 **Owner**: dev
 **Priority**: High
@@ -38,18 +38,21 @@ Defence Before Fix, the coverage floor of 90 and the full gate in a fresh clone 
 
 ### Phase 1: the failover runs by itself inside ccy
 
-- [ ] ⬜ **Task 1.1**: The text of `ccy-token-failover.service` (oneshot `ccy-session-token-failover`)
+- [x] ✅ **Task 1.1**: The text of `ccy-token-failover.service` (oneshot `ccy-session-token-failover`)
   and `.timer` (once a minute), with a condition on the token lists file so a host with none starts
   nothing. A package beside `internal/teams/seatsweep/units.go`.
   - Acceptance: golden tests of both texts; the condition names the lists file.
-- [ ] ⬜ **Task 1.2**: `ccy-sessions failover enable|disable|status`. Enable writes the two user
+- [x] ✅ **Task 1.2**: `ccy-sessions failover enable|disable|status`. Enable writes the two user
   units, reloads and enables the timer through the systemd adapter; every step idempotent, a second
-  enable changes nothing; status says when the failover last ran and what it did, from the state
-  directory it already keeps.
+  enable changes nothing; status says whether the units are installed and what systemd answers of
+  the timer. The engine writes no "last ran" record, so a last-ran line is an engine change and
+  belongs to Task 2.1, where the engine is reworked.
   - Acceptance: tests with fakes for enable twice, disable, a failing `systemctl` (loud, no partial
-    write left claiming success), and status with and without a previous run.
-- [ ] ⬜ **Task 1.3**: A launch that has a token list ensures the timer is enabled: one line, silent
-  when it already is, never fatal to the launch.
+    write left claiming success), and status for an installed and a not-installed host.
+- [x] ✅ **Task 1.3**: A launch that has a token list ensures the timer is enabled: one line, silent
+  when it already is, never fatal to the launch. The launch that starts sessions on a host is
+  `ccy-sessions restore`, so the ensure runs at the start of a real restore (not `--check`, not
+  `--dry-run`), and nothing in the bash launcher changes.
   - Acceptance: a launch test with a fake that records the ensure call once; a launch with no list
     makes none.
 

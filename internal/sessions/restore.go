@@ -462,6 +462,9 @@ func (a *App) restoreSessions(ctx context.Context, dryRun bool, names []string) 
 		a.failErr(err)
 		return errReported
 	}
+	if !dryRun {
+		a.ensureFailover(ctx, regdir)
+	}
 	run := &restoreRun{app: a, dryRun: dryRun, passphrase: passphrase, regdir: regdir, names: names}
 	manifest := restore.NewStore(regdir, a.cfg.BootIDFile)
 	absent, err := a.registryListable(regdir)

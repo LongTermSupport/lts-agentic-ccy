@@ -154,7 +154,7 @@ func (r *runner) open() int {
 	r.pool = filepath.Join(r.getenv("HOME"), ".claude-tokens", "ccy", "tokens")
 	r.where = conversation.Here(r.getenv)
 
-	data, err := mustRead(filepath.Join(r.base, listsFile))
+	data, err := mustRead(ListsPath(sessions))
 	if err != nil {
 		return r.fail("token lists: %v", err)
 	}

@@ -243,6 +243,22 @@ Usage:
                                                   CHECKOUT that is not absolute or a NAME that
                                                   is not a session's. One line on stdout:
                                                   "<name> RETIRED"
+  ccy-sessions failover enable|disable|status     the user timer that runs the token failover
+                                                  (ccy owns the units' text). enable writes
+                                                  ccy-token-failover.service and .timer under
+                                                  ~/.config/systemd/user, reloads systemd only
+                                                  when it wrote, and enables and starts the
+                                                  timer: a second run changes nothing. disable
+                                                  stops it and removes both. status prints
+                                                  installed, enabled and active. One line on
+                                                  stdout: "failover ENABLED (units written)",
+                                                  "failover ENABLED (already installed)",
+                                                  "failover DISABLED", "failover nothing to
+                                                  remove" or "failover installed=yes
+                                                  enabled=... active=..."; exit 64 for any
+                                                  other action, 1 when HOME is unset or
+                                                  systemctl fails (status included: a user
+                                                  manager that is not running is no answer)
   ccy-sessions -h|--help                          this text
 
 notify and reboot speak to each project through ITS OWN hooks-daemon CLI
