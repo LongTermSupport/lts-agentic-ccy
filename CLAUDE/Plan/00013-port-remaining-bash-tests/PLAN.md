@@ -96,8 +96,9 @@ branch per batch, reviewed before it lands.
     `quicksummary_test.go` the Quick Launch summary loop, the deferred token step and the headless
     key check; `quicklaunch_test.go` and `quickteam_test.go` the headless Quick Launch (saved
     choices, pins), the saved team, the saved file's format and an unreadable or malformed file,
-    against the real Go front. The token modes are in `tokenmode_test.go`. Still to port from
-    that script: the wiring greps.
+    against the real Go front; `teamswiring_test.go` the launcher's wiring (order of the take, the
+    rewrite and the chooser, the cleanup's traps). The token modes are in `tokenmode_test.go`.
+    Not ported, fedora-desktop's own: the play and release-pin greps. The script is done.
   - Blocked: tmux-targets drives a real tmux server, and tmux is not installed where this was
     worked, so a port could not be run or proved red there; take it where tmux is installed.
   - Not yet: the rest of the list above.
