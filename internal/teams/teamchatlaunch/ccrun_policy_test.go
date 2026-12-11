@@ -20,7 +20,7 @@ func TestCCRunPassesTheSeatPolicy(t *testing.T) {
 	w.verbs.Policy = func(context.Context, []Chosen) (launchpolicy.Policy, error) {
 		return launchpolicy.Policy{Role: "coordinator", Floor: "opus-5.5", FloorEffort: "high", Model: "claude-opus-5-5", Effort: "max"}, nil
 	}
-	if code := w.ccRun("cc-s1", "1@alpha", "false", "--resume"); code != term.ExitOK {
+	if code := w.ccRun("cc-s1", "1@alpha", "false", "--resume", "11111111-2222-4333-8444-555555555555"); code != term.ExitOK {
 		t.Fatalf("exit %d: %s", code, w.err)
 	}
 	args := w.fg.cmds[0].Args

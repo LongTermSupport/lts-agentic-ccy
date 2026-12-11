@@ -263,6 +263,52 @@ func TestCCRunOnTeamchatResumesTheHostSeatsConversation(t *testing.T) {
 	}
 }
 
+// Issue 175, the host instance of issue 170: a bare --resume (or -r) reaches Claude Code's picker,
+// whose first entry may be any conversation of the checkout and not the host seats' own, so it is
+// refused before any seat is taken, naming the conversation the seats recorded and the plain launch
+// that resumes it; seats with no record say so; a record that cannot be read is a failure. The
+// selectors that name a conversation are the person's own, as before.
+func TestCCRunOnTeamchatRefusesABareResumeNamingTheRecordedConversation(t *testing.T) {
+	const conv = "0f1e2d3c-4b5a-4968-8776-655443322110"
+	refused := func(w *ccWorld, code term.ExitCode) {
+		t.Helper()
+		if code != term.ExitUsage || len(w.fg.cmds) != 0 || len(w.taker.took) != 0 {
+			t.Fatalf("exit %d, started %+v, took %+v: %s", code, w.fg.cmds, w.taker.took, w.err)
+		}
+	}
+	for _, bare := range []string{"--resume", "-r"} {
+		w := newCC(t)
+		w.pool("repo.1+site.host")
+		w.hostSeated, w.hostSeatedErr = conversation.Seated{ID: conv}, nil
+
+		refused(w, w.ccRun("cc-s1", "1@alpha", "false", bare))
+
+		for _, want := range []string{"picker", conv, "cc --teams alpha", "--resume <id>"} {
+			if !strings.Contains(w.err.String(), want) {
+				t.Errorf("%s: stderr %q does not say %q", bare, w.err, want)
+			}
+		}
+	}
+
+	w := newCC(t)
+	w.pool("repo.1+site.host")
+	w.hostSeatedErr = &conversation.SeatError{Case: conversation.CaseNoSession, Err: errors.New("no session ever ran these seats")}
+	refused(w, w.ccRun("cc-s1", "1@alpha", "false", "--model", "opus", "--resume"))
+	for _, want := range []string{"picker", "no conversation of the seats 1@alpha can be resumed", "no session ever ran these seats"} {
+		if !strings.Contains(w.err.String(), want) {
+			t.Errorf("no record: stderr %q does not say %q", w.err, want)
+		}
+	}
+
+	w = newCC(t)
+	w.pool("repo.1+site.host")
+	w.hostSeatedErr = errors.New("the record is unreadable")
+	if code := w.ccRun("cc-s1", "1@alpha", "false", "--resume"); code != term.ExitFailure || len(w.fg.cmds) != 0 || len(w.taker.took) != 0 ||
+		!strings.Contains(w.err.String(), "unreadable") {
+		t.Fatalf("a record that cannot be read: exit %d, started %+v, took %+v: %s", code, w.fg.cmds, w.taker.took, w.err)
+	}
+}
+
 // Register R65: a cc launch on teamchat retires the cc v1 membership an earlier launch of the same
 // name left, after its take; a refused take keeps it, and a failed removal ends the session's seats.
 func TestCCRunOnTeamchatRetiresTheNamesV1Membership(t *testing.T) {
