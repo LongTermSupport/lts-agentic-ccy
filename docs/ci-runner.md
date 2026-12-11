@@ -49,7 +49,7 @@ must be either in the job or in this list (`internal/ccylaunch/ci_differences.go
   `DEBUG_ENTRYPOINT`, `CLAUDE_CODE_DISABLE_MOUSE_CLICKS`, `TERM`, `COLORTERM`, `FORCE_COLOR`.
 - **No SSH key or identity is chosen, the token is the credential**: `SSH_MOUNTS`,
   `SSH_KEY_PATHS`, `SSH_AGENT_FORWARDED`, `SSH_CONFIG_EXTRA_B64`, `SSH_KNOWN_HOSTS_PINS`,
-  `GITHUB_SSH_443`, `GITHUB_USERNAME`, and the labels `ccy-github`, `ccy-token`, `ccy-ssh-keys`.
+  `GITHUB_SSH_443`, `GITHUB_USERNAME`, `CCY_SESSION_TOKEN_NAME`, and the labels `ccy-github`, `ccy-token`, `ccy-ssh-keys`.
 - **The job's network and tools are declared, not chosen**: `NETWORK_FLAG` (the services'
   network, `ci-network`), `CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS` (a job class has no team tools),
   `MAX_THINKING_TOKENS`.
