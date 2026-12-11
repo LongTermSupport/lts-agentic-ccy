@@ -89,6 +89,10 @@ branch per batch, reviewed before it lands.
   - cc-teams: `ccteams_test.go` (the library against a fake agent-bus and ccy-teams, cc's deny
     rules, the command line). Not ported, fedora-desktop's own: the Matrix client list, the
     pingbus config and the play file.
+  - teams, library part: `agentbusseats_test.go` (lib/agent-bus-seats.bash and
+    lib/agent-bus-membership.bash, including a closed terminal and mashed Ctrl-C against the
+    launcher's own cleanup). Still to port from that script: restart and restore keeping --teams,
+    the real launcher's refusals, Quick Launch and the wiring.
   - Blocked: tmux-targets drives a real tmux server, and tmux is not installed where this was
     worked, so a port could not be run or proved red there; take it where tmux is installed.
   - Not yet: the rest of the list above.
