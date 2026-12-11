@@ -40,11 +40,21 @@ branch per batch, reviewed before it lands.
 
 - [x] ✅ **Task 1.1**: gitignore-safety (`check_ccy_gitignore_safety`): `gitignoresafety_test.go`.
 - [x] ✅ **Task 1.2**: git-preflight: `gitpreflight_test.go`.
-- [ ] ⬜ **Task 1.3**: project-env.
-- [ ] ⬜ **Task 1.4**: flag-check.
-- [ ] ⬜ **Task 1.5**: build-failure-prompt.
+- [x] ✅ **Task 1.3**: project-env: `projectenv_test.go`.
+- [x] ✅ **Task 1.4**: flag-check: `flagcheck_test.go`.
+- [x] ✅ **Task 1.5**: build-failure-prompt: `buildfailureprompt_test.go`.
 - [ ] ⬜ **Task 1.6**: the residual cases of relabel-preflight and token-mode that the existing Go
-  tests do not carry: list them first, then port.
+  tests do not carry. Inventory, from the bash sections against the Go tests that cite them:
+  - relabel-preflight: `relabel_foreign_owner_args` is ported (`internal/engine/relabel_test.go`);
+    `workspace_relabel_preflight` and the launcher's call of it are not.
+  - token-mode: the expiry-stamp boundary, the expiry colours and the pool cases are ported
+    (`internal/tokens`); not ported: container mode never launching without a named token, the host
+    mode short-circuit and its main case, the menu ending on end of input and bounded retries, a token
+    with no usage left being refused (`lib/token-usable.bash`), a token mode ending by naming the token
+    and how to launch with it, its first line naming the token once, `--create-token` with nobody to
+    answer, usage errors, `validate_token` never reading a check that could not run as invalid, and
+    `create_token` discarding only a refused token. Read each section before porting it: some may be
+    carried by Go tests that do not cite the script.
 
 ### Phase 2: Tier 2, security and data
 
