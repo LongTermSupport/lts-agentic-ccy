@@ -16,7 +16,7 @@ import (
 // the one that clutters tab completion of ccy-.
 var (
 	humanCommands   = []string{"ccy-defect-report", "ccy-sessions", "ccy-teams"}
-	machineCommands = []string{"ccy-network-policy", "ccy-session-token-failover", "ccy-start-claude", "ccy-token-usable"}
+	machineCommands = []string{"ccy-network-policy", "ccy-pin-host-keys", "ccy-session-token-failover", "ccy-start-claude", "ccy-token-usable"}
 )
 
 // unclassified is every directory in dirs that is in neither class, and every name in both.

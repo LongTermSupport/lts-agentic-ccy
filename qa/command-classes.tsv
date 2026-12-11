@@ -18,6 +18,7 @@
 # Columns, tab-separated, - for none:
 # path	class	family	exempt	runtime
 image:/usr/bin/yq	HUMAN	-	-	-
+image:/usr/local/bin/_ccy-pin-host-keys	MACHINE	ccy	-	-
 image:/usr/local/bin/_ccy-start-claude	MACHINE	ccy	-	-
 image:/usr/local/bin/agent-browser	HUMAN	-	-	-
 image:/usr/local/bin/agent-browser-headed	HUMAN	-	-	-
