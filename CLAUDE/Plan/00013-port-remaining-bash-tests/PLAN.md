@@ -105,8 +105,30 @@ branch per batch, reviewed before it lands.
     `sshagentfilterwire_test.go` run the real helper in front of a real ssh-agent (and a scripted
     one for what a real agent never sends), speaking the agent protocol raw where ssh-add cannot.
     The Python unit cases of the protocol's internals are covered through that behaviour.
-  - Not yet: teams-command (the Go binary's own package tests already carry most of it), the
-    sessions-reboot gaps and ccy_lifecycle.py, the other Python helper.
+  - chooser-texts, the other Python helper on the ranking, stays in fedora-desktop: it is a rule
+    that reads fedora-desktop's own docs, plans and usage texts for a false sentence about the
+    team chooser, so it has nothing here to run against.
+  - ccy_lifecycle.py, the helper on the ranking that ships here: `ccylifecycle_test.go` drives the real module
+    through a small standard-library driver with a fake of the supervisor's API (the cases of the
+    Python unit tests: contract, configuration, maximum age, persisted clock, concurrent
+    containers, pruning, deadline, first-join relaunch). Not ported: the cases that load the
+    plugin through the hooks daemon's own supervisor harness, which stay with the daemon.
+    Found while porting, not fixed here because it is production code and needs its detector
+    first: a first-join `relaunch.json` that is a directory makes `on_idle` raise
+    `IsADirectoryError`, because `os.fdopen` runs before the regular-file check, though the module
+    says such a request is ignored. The test leaves that case out until it is fixed.
+    Mutation proof: 33 mutants of the module, 31 killed; the two equivalent ones are the
+    explicit `fchmod` (mkstemp already creates 0600) and the regular-file check (a non-regular
+    file reads as no JSON anyway).
+  - sessions-reboot: `internal/sessions` already carries its sections one for one (reboot, notify,
+    countdown, withdrawal, verify-restore, set-going). The sections from "shutdown-with-update"
+    on test fedora-desktop's own `reboot-with-update` wrapper and its sudoers rule, which stay.
+  - teams-command: the Go binary's own package tests under `internal/teams` carry its sections
+    (the table, the picker, sudo and a person's password, backup and restore, shutdown, create,
+    the start-up update offer, apply and remove); a bash port of its fakes would repeat them.
+    Recorded for the review to confirm; nothing further to port unless it names a gap.
+  - Not yet: Task 3.1, the integration cases of the `ccy-sessions`, `ccy-teams` and `claude-yolo`
+    scripts that drive a Go binary.
 
 ### Phase 4: Held until their precondition
 
