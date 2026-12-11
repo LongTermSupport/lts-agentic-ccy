@@ -17,6 +17,15 @@ Two version numbers move independently — see
 
 ---
 
+## 0.1.30 — container 2.84.726
+
+- **A bare `--resume` on a host team seat (`cc`) is refused** (issue 175), as it already is on a
+  `ccy` seat (issue 170). It used to reach Claude Code's picker, which lists every conversation of
+  the checkout and puts any of them first, so a seat could resume another seat's. It is refused,
+  naming the conversation the seat recorded and the plain launch that resumes it (a seat with no
+  record says so), and starts nothing and takes no seat. `--resume <id>`, `--session-id`,
+  `--continue` and `--fresh` are as before.
+
 ## 0.1.29 — container 2.84.726
 
 - **The image's Go is 1.27.5**, which fixes GO-2026-7049, GO-2026-7051 and GO-2026-7052
