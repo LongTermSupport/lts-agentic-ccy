@@ -47,10 +47,10 @@ const (
 	whyStartFailed         = "start-failed"
 	// whySessionGone is a session whose tmux session was gone when the restore looked at it
 	// again: it was started and did not stay.
-	whySessionGone         = "session-not-running"
-	whyRecordUnreadable    = "record-unreadable"
-	whyLauncherUnknown     = "launcher-unknown"
-	whyArgumentsRefused    = "arguments-refused"
+	whySessionGone      = "session-not-running"
+	whyRecordUnreadable = "record-unreadable"
+	whyLauncherUnknown  = "launcher-unknown"
+	whyArgumentsRefused = "arguments-refused"
 	// whyCheckoutRefused and whyTokenNotAName are a record whose directory is not a checkout a
 	// session may start in, or whose --token is not a pool name (recordRefusal).
 	whyCheckoutRefused    = "checkout-refused"
