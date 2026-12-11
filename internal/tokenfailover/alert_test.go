@@ -133,3 +133,71 @@ func TestTheMessageHoldsNoTokenValue(t *testing.T) {
 		t.Fatalf("no token value may reach the message: %q", w.r.alerts)
 	}
 }
+
+// A good send leaves its mark, and a wait that ran out with the range still empty is the same
+// episode: the owner is not told again just because the wait ended.
+func TestAnExpiredWaitWithTheRangeStillEmptyDoesNotTellAgain(t *testing.T) {
+	w := newWaiting(t)
+
+	w.r.run()
+
+	if !w.alerted("ccy-a") {
+		t.Fatal("a good send must leave its mark")
+	}
+
+	later := w.r.clock + 7200
+	for _, token := range []string{"beta", "gamma"} {
+		w.r.put(filepath.Join(w.r.base, "token-failover", "exhausted", token), strconv.FormatInt(later, 10)+"\n")
+	}
+
+	w.r.clock = w.early + 60
+	res := w.r.run()
+
+	if res.code != 1 || len(w.r.alerts) != 1 {
+		t.Fatalf("the same episode must not send again after its wait ran out: code %d, %q", res.code, w.r.alerts)
+	}
+}
+
+// A dry run says what it would do and does none of it: no message and no mark.
+func TestADryRunSendsNothingAndMarksNothing(t *testing.T) {
+	w := newWaiting(t)
+
+	w.r.run("-n")
+
+	if len(w.r.alerts) != 0 || w.alerted("ccy-a") || w.recorded(t, "ccy-a") != "" {
+		t.Fatalf("a dry run must send and write nothing: %q alerted=%v waiting=%q", w.r.alerts, w.alerted("ccy-a"), w.recorded(t, "ccy-a"))
+	}
+}
+
+// With no other token noted out of usage, the session's own reported reset is the one to wait for.
+func TestTheSessionsOwnResetIsTheWaitWhenNoTokenIsNoted(t *testing.T) {
+	r := newRig(t)
+	r.seat("ccy-a", dirA, "alpha", "beta")
+	r.snapshot(dirA, 100)
+	r.setUsage(map[string]float64{"beta": 100})
+
+	res := r.run()
+
+	want := time.Unix(now+3*3600, 0).UTC().Format(time.RFC3339)
+	if res.code != 1 || !strings.Contains(res.line("ccy-a"), want) {
+		t.Fatalf("the line must name the session's own reset %s: %d %q", want, res.code, res.line("ccy-a"))
+	}
+}
+
+// The wait is over at the reset second itself and not before it.
+func TestTheWaitEndsAtTheResetSecond(t *testing.T) {
+	w := newWaiting(t)
+	mark := filepath.Join(w.r.base, "token-failover", "waiting", "ccy-a")
+
+	w.r.put(mark, strconv.FormatInt(w.r.clock+1, 10)+"\n")
+
+	if line := w.r.run().line("ccy-a"); !strings.HasPrefix(line, "ccy-a WAITING ") {
+		t.Fatalf("one second before the reset the session still waits: %q", line)
+	}
+
+	w.r.put(mark, strconv.FormatInt(w.r.clock, 10)+"\n")
+
+	if line := w.r.run().line("ccy-a"); strings.HasPrefix(line, "ccy-a WAITING ") {
+		t.Fatalf("at the reset second the wait is over: %q", line)
+	}
+}
