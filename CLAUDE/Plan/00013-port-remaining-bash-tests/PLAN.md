@@ -64,6 +64,9 @@ branch per batch, reviewed before it lands.
     (`launchargs_test.go`: cc's two capture lines read from its source, and the library's real
     `ccy_tmux_insulate` in a pseudo-terminal; 10 mutants killed). The drivers the script kept in
     fedora-desktop's `scripts/lib` are constants of the test.
+    network-version-probes (`networkprobes_test.go`: the real Go front, built, behind a fake
+    podman and curl, and the launcher's own update function and network block cut out of it; 6
+    mutants of the front and launcher killed).
 
 ### Phase 3: Tier 3, reboot and session machinery
 
