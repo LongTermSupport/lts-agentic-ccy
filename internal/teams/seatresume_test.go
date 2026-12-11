@@ -323,14 +323,35 @@ func TestSeatResumeRefusesContinueNamingThePlainForm(t *testing.T) {
 	}
 }
 
-// Issue 417 point 6: the bare --resume picker is left alone; nothing is printed or recorded.
-func TestSeatResumeLeavesThePickerAlone(t *testing.T) {
+// Issue 170: a bare --resume in a team seat would hand the person Claude Code's picker, whose
+// first entry is any conversation of the checkout and not the seat's. It is refused, naming the
+// conversation the seat recorded and the plain launch that resumes it; nothing is printed.
+func TestSeatResumeRefusesTheBarePickerNamingTheSeatsRecordedConversation(t *testing.T) {
 	checkout := t.TempDir()
-	if got := run(t, checkout, term.ExitOK, "1@team-a", "--", "--resume", "--model", "opus"); got.out != "" {
-		t.Fatalf("stdout %q: %s", got.out, got.err)
+	plantTranscript(t, checkout, seatConvID)
+	plantSeatRecord(t, checkout, "1@team-a", seatConvID)
+	for _, args := range [][]string{{"--resume", "--model", "opus"}, {"-r"}, {"--model", "opus", "--resume"}} {
+		got := run(t, checkout, term.ExitUsage, append([]string{"1@team-a", "--"}, args...)...)
+		if got.out != "" {
+			t.Fatalf("%v: stdout %q", args, got.out)
+		}
+		for _, want := range []string{"picker", seatConvID, membership.Launch("ccy", "1@team-a")} {
+			if !strings.Contains(got.err, want) {
+				t.Errorf("%v: the refusal lacks %q: %q", args, want, got.err)
+			}
+		}
+	}
+}
+
+// A seat with no conversation on record says so and starts nothing, as a plain launch does.
+func TestSeatResumeRefusesTheBarePickerOfASeatWithNoRecord(t *testing.T) {
+	checkout := t.TempDir()
+	got := run(t, checkout, term.ExitUsage, "1@team-a", "--", "--resume")
+	if got.out != "" || !strings.Contains(got.err, "no conversation of the seats 1@team-a can be resumed") {
+		t.Fatalf("stdout %q, stderr %q", got.out, got.err)
 	}
 	if _, err := os.Stat(filepath.Join(checkout, ".claude/ccy/seat-conversations")); !errors.Is(err, os.ErrNotExist) {
-		t.Fatalf("the picker recorded something: %v", err)
+		t.Fatalf("the refusal recorded something: %v", err)
 	}
 }
 
