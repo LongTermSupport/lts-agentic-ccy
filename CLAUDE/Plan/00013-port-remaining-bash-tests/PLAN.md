@@ -75,6 +75,10 @@ branch per batch, reviewed before it lands.
     session registry and the built Go front, behind a stub container engine that answers only
     the exact inspect templates the library sends; every case judges the saved default, the
     Quick Launch config and the restore records as well as the engine calls).
+    container-menus (`containermenus_test.go`: the real docker-health and docker-network-cleanup
+    libraries and the built Go front behind a fake podman and docker, and the launcher's wiring
+    read from its source; 14 library mutants killed, four of them after cases that make one
+    listing fail while the others succeed).
 
 ### Phase 3: Tier 3, reboot and session machinery
 
