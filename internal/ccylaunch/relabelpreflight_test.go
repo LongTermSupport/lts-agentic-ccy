@@ -208,6 +208,7 @@ func (w *relabelWorld) log(path string) string {
 // stubs and the driver, all off by default.
 type relabelCase struct {
 	answer         string
+	endOfInput     bool   // the terminal's input ends at the question, nothing typed
 	noRelabel      bool   // CCY_MOUNT_RELABEL empty: SELinux off, or a forwarded agent
 	engine         string // podman unless set
 	labelled       string // paths whose label already is the shared one
@@ -274,7 +275,12 @@ func (w *relabelWorld) run(dir string, c relabelCase) preflightOutput {
 		w.t.Fatal(err)
 	}
 
-	return w.onATerminal(driver, c.answer+"\n", w.env(c))
+	typed := c.answer + "\n"
+	if c.endOfInput {
+		typed = ""
+	}
+
+	return w.onATerminal(driver, typed, w.env(c))
 }
 
 // onATerminal runs the driver under script(1), which gives it a terminal, and returns its output
@@ -402,6 +408,23 @@ func TestForeignEntriesAnsweredNoStopTheLaunchAndTheFixIsPrintedNotRun(t *testin
 		if log := w.log(w.sudoLog); log != "" {
 			t.Errorf("sudo was run: %q", log)
 		}
+	}
+}
+
+func TestAnEndOfInputAtTheQuestionIsANoAndSudoIsNotRun(t *testing.T) {
+	w := newRelabelWorld(t)
+	p := w.project("main")
+	w.setMap(w.mapForeign)
+	w.resetLogs()
+
+	got := w.run(p, relabelCase{endOfInput: true})
+	got.mustEnd(t, "the input ends at the question", "rc=1")
+	got.mustSay(t, "the input ends at the question", registeredPrompt(t),
+		"ccy did not start: podman cannot relabel the entries above")
+	got.mustNotSay(t, "the input ends at the question", "Answer y or n.", "are now yours")
+
+	if log := w.log(w.sudoLog); log != "" {
+		t.Errorf("sudo was run: %q", log)
 	}
 }
 
