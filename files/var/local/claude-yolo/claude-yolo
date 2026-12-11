@@ -13,7 +13,7 @@
 # the rebuild banner prints it verbatim to the user. Release notes go in
 # docs/ccy-changelog.md; per-change detail is in git.
 #
-CCY_VERSION="0.1.29"  # Container 2.84.726: the image's Go is 1.27.5, which fixes four standard-library advisories of 1.27.4; see docs/ccy-changelog.md
+CCY_VERSION="0.1.30"  # Container 2.84.726: a bare --resume on a host seat is refused, as on a ccy seat; see docs/ccy-changelog.md
 
 # Secrets are never exported for the whole script: every program it starts (getenforce, curl,
 # timedatectl, tmux, whose server would give them to every pane) would get them. A token the
