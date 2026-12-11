@@ -17,6 +17,12 @@ Two version numbers move independently — see
 
 ---
 
+## 0.1.29 — container 2.84.726
+
+- **The image's Go is 1.27.5**, which fixes GO-2026-7049, GO-2026-7051 and GO-2026-7052
+  (`net/http`) and GO-2026-7038 (`encoding/json`) of 1.27.4. The archive checksums are the ones
+  go.dev publishes for 1.27.5.
+
 ## 0.1.28 — container 2.84.725
 
 - **A container start always has GitHub's host keys pinned** (issue 168). The entrypoint fetched

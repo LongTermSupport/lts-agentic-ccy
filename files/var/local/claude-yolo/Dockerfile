@@ -109,7 +109,7 @@ ARG DOCKERFILE_HASH="unknown"
 # ⚠️  THIS VALUE MUST MATCH REQUIRED_CONTAINER_VERSION in claude-yolo script!
 #     If they don't match, users get infinite rebuild loops.
 #     Update BOTH files together: this label AND the script variable.
-LABEL claude-yolo-version="2.84.725"
+LABEL claude-yolo-version="2.84.726"
 LABEL description="Claude Code YOLO Mode - Isolated container for dangerously-skip-permissions"
 # NOTE: the claude-yolo-dockerfile-hash LABEL is set at the END of the final `full` stage
 # (PERF-02) so a Dockerfile edit — which changes DOCKERFILE_HASH — only invalidates that
@@ -276,9 +276,9 @@ RUN arch="$(dpkg --print-architecture)" \
 # vars/golang.yml (rule ccy-image-go-behind, CLAUDE/QA.md, issue #579). The asset is chosen by the
 # image's architecture (Go names its builds as dpkg does) and checked against the sha256 go.dev
 # publishes for it; an architecture with no pin fails the build.
-ARG GO_VERSION="1.27.4"
-ARG GO_SHA256_AMD64="7226736c2339719cda28fbf3a54d71aa63bcefe376e98cef00034268dab24840"
-ARG GO_SHA256_ARM64="3392582988a273a87ab5043ee1b2c9c17a2c3c00580bf9326c47a2e0aaaeac92"
+ARG GO_VERSION="1.27.5"
+ARG GO_SHA256_AMD64="174b28eaedab04ef98bf14ee72d24122d14f66fcde618c76028b61d9f88fff91"
+ARG GO_SHA256_ARM64="6646f0fca41f88090aef3ebbfc2b93a80b33c329f16f8a140302809eea0ebbdb"
 RUN arch="$(dpkg --print-architecture)" \
     && case "${arch}" in \
         amd64) go_sha="${GO_SHA256_AMD64}" ;; \
