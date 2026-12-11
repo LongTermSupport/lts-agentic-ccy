@@ -1180,6 +1180,20 @@ The bars are the token menu's: on a terminal the filled part is green below 50%,
 on the command line it is refused: with exit 64 inside a repository, and outside one by the
 repository check every launch makes first.
 
+- **The JSON's fields are stable**: names and meanings only gain additions, so a consumer can
+  carry the ones it names and drop the rest. It never holds a token value, and no text in it names the
+  token directory. Top level: `schema` (1), `generated_at`, `scale`, `error` (why no token
+  could be read, else null) and `tokens`. Per token: `name`, `file` (a file name, not a path),
+  `expires`, `status` (`ok` or `unavailable`), `reason` (words, may change) and `reason_code`
+  (null when `status` is `ok`, else one of the closed set below), `five_hour_pct` and
+  `seven_day_pct` (0-100 or null), `resets` (`five_hour` and `seven_day`, UTC times or null),
+  `binding_limit`, `http_status`, `fetched_at`, `warnings` and `shadowed`.
+- **`reason_code`** is one of `no-date`, `expires-today`, `expired` (the file is one a launch
+  will not use), `not-fetched`, `stale` (no figures, or ones out of date), `no-response`,
+  `unauthorised`, `rate-limited`, `no-limits`, `http-error` (the API's answer) or
+  `no-figures` (it answered without usable figures).
+- **Where it runs**: on the host, through the launcher's path (below), which reads the token
+  pool. A seat inside a container cannot run it: the image holds neither the pool nor the launcher.
 - **It costs what `u` costs**: one small billed request per account, and the same
   15-minute cache, so running it twice in a row sends nothing the second time.
 - **Percentages are the menu's**, normalised to 0-100 under `CCY_USAGE_SCALE`. A value the
