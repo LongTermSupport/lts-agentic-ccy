@@ -251,3 +251,48 @@ func reasonCodeOf(t *testing.T, file, code, headers string, exit int, setup func
 
 	return got
 }
+
+// The scrub names each directory by its own role, and does nothing for one that is unset: an
+// empty path would otherwise put the role between every character of the text.
+func TestTokenUsageScrubNamesEachDirectoryByItsRole(t *testing.T) {
+	const (
+		pool  = "/h/.claude-tokens/ccy/tokens"
+		cache = "/h/.claude-tokens/ccy/usage-cache"
+	)
+
+	r := &usageReport{dir: pool, cacheDir: cache}
+
+	got := r.scrub("cannot look at " + cache + "/work.result and " + pool + " too")
+	if want := "cannot look at the usage cache/work.result and the token directory too"; got != want {
+		t.Errorf("got %q, want %q", got, want)
+	}
+
+	if strings.Contains(got, "/h/") {
+		t.Errorf("a path survived: %q", got)
+	}
+
+	for name, unset := range map[string]*usageReport{
+		"nothing set": {},
+		"no cache":    {dir: pool},
+		"no pool":     {cacheDir: cache},
+	} {
+		if got := unset.scrub("a plain error"); got != "a plain error" {
+			t.Errorf("%s: got %q", name, got)
+		}
+	}
+}
+
+// A refusal the API makes to a token it will not serve, 403 as 401, reads the same.
+func TestTokenUsageForbiddenReadsLikeRefused(t *testing.T) {
+	for _, code := range []string{"401", "403"} {
+		r := usageRun(t, []string{"work.2030-06-01.token"}, code, "", "--json")
+		r.answered(t, term.ExitFailure)
+
+		out := r.stdout.String()
+		for _, want := range []string{`"reason": "this token was not authorised to read it"`, `"reason_code": "unauthorised"`, `"http_status": ` + code} {
+			if !strings.Contains(out, want) {
+				t.Errorf("status %s: output lacks %s:\n%s", code, want, out)
+			}
+		}
+	}
+}
