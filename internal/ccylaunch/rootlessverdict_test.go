@@ -6,11 +6,17 @@ import (
 )
 
 // rootlessVerdictOf is engine_rootless_verdict of an engine's raw report as the launcher runs it.
-// The decision takes the report as a string, so a rootful engine can be simulated without one.
+// The decision takes the report as a string, so a rootful engine can be simulated without one. The
+// library is read here as well, so the test cache sees it as an input: bash is a program the cache
+// cannot follow, and a change to the library must not replay a stale pass.
 func rootlessVerdictOf(t *testing.T, engine, report string) bashResult {
 	t.Helper()
 
 	lib := filepath.Join(launcherDir(t), "lib", "common-pure.bash")
+
+	if fileText(t, lib) == "" {
+		t.Fatalf("%s is empty", lib)
+	}
 
 	return runBash(t, "source \"$1\" || exit 90\nengine_rootless_verdict \"$2\" \"$3\"\n", lib, engine, report)
 }
