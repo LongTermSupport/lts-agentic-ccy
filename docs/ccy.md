@@ -210,8 +210,8 @@ ready at its bound is stopped (its tmux session killed), and so is one still run
 `/exit`. **A close keeps the session's record** whichever way it ended (exited cleanly, or
 stopped after the bound), and says "record kept", so `ccy-sessions restore <name>` resumes it
 by its recorded conversation. A session whose token is used up is moved to another by
-`ccy-session-token-failover` (`--help`; `-n` only says what it would do; machine-only, run by the
-sessions play). Only End (Ctrl-X) removes the record, and `--retire` on `ccy --stop`
+`ccy-session-token-failover` (`--help`; `-n` only says what it would do; machine-only, run once a
+minute by a user timer that ccy owns, see [Token failover timer](#token-failover-timer)). Only End (Ctrl-X) removes the record, and `--retire` on `ccy --stop`
 or `ccy-teams shutdown`, which says "record removed (retired)". A row of its own starts a new
 `ccy` session in the current directory (Ctrl-N), and the last row is always Exit (Esc or
 `q` do the same). Each key is a shortcut, printed beside the line it chooses. Every yes/no
@@ -226,6 +226,24 @@ session only works from a project folder (a git repository), as its row says, an
 runs `ccy` the normal way, with
 every check and prompt it always has. It is how you get back to work after a crash without
 remembering which projects were open.
+
+### Token failover timer
+
+ccy owns the two user units that run the failover: `ccy-token-failover.service` (a one-shot of
+`ccy-session-token-failover`, started only where the token lists file exists, so a host that never
+declared a range pays nothing) and `ccy-token-failover.timer` (30 s after the user manager starts,
+then every 60 s). `ccy-sessions failover enable` writes them under `~/.config/systemd/user` and
+starts the timer, only where they differ and with a reload only when it wrote; running it twice
+changes nothing. `failover disable` removes whichever of the two exist and `failover status` says
+whether they are installed, enabled and active. A real `ccy-sessions restore` enables the timer
+itself on a host that has token lists, and never stops the restore if it cannot.
+
+When a limited session has no listed token with headroom, the run still exits 1 and prints
+`NO-HEADROOM` naming the earliest reset it knows; it records that time and prints `WAITING` on the
+runs before it, doing nothing until then, and moves the session once a token is back. The first run
+of such an episode sends one message to the team's coordinator with `teamchat say --to-coordinator`,
+naming the session, its tokens by name and the reset time, never a value. A failed send fails the
+run and is tried again on the next one; a move ends the episode, so a later empty range tells again.
 
 `ccy-teams` (a Go binary built from `src-go/cmd/ccy-teams` by `play-claude-yolo.yml`) is the same picker for agent teams: each team on this machine, its members,
 and the `ccy --teams` sessions in its seats, with keys to attach, start a session in a

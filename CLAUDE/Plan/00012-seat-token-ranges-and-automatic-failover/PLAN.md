@@ -1,6 +1,6 @@
 # Plan 00012: seat token ranges and automatic failover
 
-**Status**: Not Started
+**Status**: In Progress
 **Created**: 2026-12-11
 **Owner**: dev
 **Priority**: High
@@ -38,29 +38,32 @@ Defence Before Fix, the coverage floor of 90 and the full gate in a fresh clone 
 
 ### Phase 1: the failover runs by itself inside ccy
 
-- [ ] ⬜ **Task 1.1**: The text of `ccy-token-failover.service` (oneshot `ccy-session-token-failover`)
+- [x] ✅ **Task 1.1**: The text of `ccy-token-failover.service` (oneshot `ccy-session-token-failover`)
   and `.timer` (once a minute), with a condition on the token lists file so a host with none starts
   nothing. A package beside `internal/teams/seatsweep/units.go`.
   - Acceptance: golden tests of both texts; the condition names the lists file.
-- [ ] ⬜ **Task 1.2**: `ccy-sessions failover enable|disable|status`. Enable writes the two user
+- [x] ✅ **Task 1.2**: `ccy-sessions failover enable|disable|status`. Enable writes the two user
   units, reloads and enables the timer through the systemd adapter; every step idempotent, a second
-  enable changes nothing; status says when the failover last ran and what it did, from the state
-  directory it already keeps.
+  enable changes nothing; status says whether the units are installed and what systemd answers of
+  the timer. The engine writes no "last ran" record, so a last-ran line is an engine change and
+  belongs to Task 2.1, where the engine is reworked.
   - Acceptance: tests with fakes for enable twice, disable, a failing `systemctl` (loud, no partial
-    write left claiming success), and status with and without a previous run.
-- [ ] ⬜ **Task 1.3**: A launch that has a token list ensures the timer is enabled: one line, silent
-  when it already is, never fatal to the launch.
+    write left claiming success), and status for an installed and a not-installed host.
+- [x] ✅ **Task 1.3**: A launch that has a token list ensures the timer is enabled: one line, silent
+  when it already is, never fatal to the launch. The launch that starts sessions on a host is
+  `ccy-sessions restore`, so the ensure runs at the start of a real restore (not `--check`, not
+  `--dry-run`), and nothing in the bash launcher changes.
   - Acceptance: a launch test with a fake that records the ensure call once; a launch with no list
     makes none.
 
 ### Phase 2: an empty range waits for a reset and says so
 
-- [ ] ⬜ **Task 2.1**: The engine, with no token of a session's list under the limit, works out the
+- [x] ✅ **Task 2.1**: The engine, with no token of a session's list under the limit, works out the
   earliest reset from the exhaustion times it already keeps (`state.go`, `noteExhausted`), records
   "waiting until T" for the session, does not try again before T and moves the session at T.
   - Acceptance: tests with a fake clock: all tokens used up records the wait and exits as today;
     a run before T does nothing; a run after T moves.
-- [ ] ⬜ **Task 2.2**: One teamchat message to the team's coordinator per episode, naming the session,
+- [x] ✅ **Task 2.2**: One teamchat message to the team's coordinator per episode, naming the session,
   the tokens by name and the reset time, never a value; a state mark keeps a second run from
   repeating it, and a new episode (a move happened between) sends again.
   - Acceptance: tests with a fake channel for one message across several runs, and a second after a
@@ -68,11 +71,11 @@ Defence Before Fix, the coverage floor of 90 and the full gate in a fresh clone 
 
 ### Phase 3: documentation and the cross-repo follow-up
 
-- [ ] ⬜ **Task 3.1**: `docs/ccy.md` and the changelog say that ccy owns the units, how to enable
+- [x] ✅ **Task 3.1**: `docs/ccy.md` and the changelog say that ccy owns the units, how to enable
   them and what a wait looks like.
-- [ ] ⬜ **Task 3.2**: Cross-repo follow-up, filed by the coordinator in fedora-desktop: its play stops
+- [x] ✅ **Task 3.2**: Cross-repo follow-up, filed by the coordinator in fedora-desktop: its play stops
   writing its own copy of any ccy unit and calls `ccy-sessions failover enable` instead. Installing
-  on a real host waits for the operations hold.
+  on a real host waits for the operations hold. Filed as fedora-desktop#627.
 
 ## Success Criteria
 

@@ -248,6 +248,7 @@ var verbs = []verb{
 	{cmdWindDown, (*App).windDownSessions},
 	{cmdForget, (*App).forget},
 	{cmdRetire, (*App).retireConversation},
+	{cmdFailover, (*App).failover},
 }
 
 // HelpVerbs is every verb path the dispatcher routes, each of which answers --help.

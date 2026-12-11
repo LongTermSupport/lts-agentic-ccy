@@ -17,6 +17,14 @@ Two version numbers move independently — see
 
 ---
 
+## Unreleased
+
+- **ccy owns the token failover timer** (issue 176). `ccy-sessions failover enable|disable|status`
+  writes, removes and reports the service and timer units, and a real `ccy-sessions restore`
+  enables the timer on a host that has token lists. A session with no token that has room now waits
+  for the earliest reset (`WAITING`) instead of being looked at again every minute, and the team's
+  coordinator is told once per episode, naming tokens by name and never a value.
+
 ## 0.1.30 — container 2.84.726
 
 - **A bare `--resume` on a host team seat (`cc`) is refused** (issue 175), as it already is on a
