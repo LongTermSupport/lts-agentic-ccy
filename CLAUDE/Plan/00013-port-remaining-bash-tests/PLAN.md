@@ -91,8 +91,11 @@ branch per batch, reviewed before it lands.
     pingbus config and the play file.
   - teams, library part: `agentbusseats_test.go` (lib/agent-bus-seats.bash and
     lib/agent-bus-membership.bash, including a closed terminal and mashed Ctrl-C against the
-    launcher's own cleanup). Still to port from that script: restart and restore keeping --teams,
-    the real launcher's refusals, Quick Launch and the wiring.
+    launcher's own cleanup). `teamsreplay_test.go` holds restart and restore keeping --teams and
+    the re-attach offer; `teamslaunch_test.go` the real launcher's refusals before anything runs;
+    `quicksummary_test.go` the Quick Launch summary loop, the deferred token step and the headless
+    key check. Still to port from that script: headless Quick Launch (saved choices, pins), the
+    token modes, versions and unreadable saved file, and the wiring greps.
   - Blocked: tmux-targets drives a real tmux server, and tmux is not installed where this was
     worked, so a port could not be run or proved red there; take it where tmux is installed.
   - Not yet: the rest of the list above.

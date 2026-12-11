@@ -22,6 +22,13 @@ import (
 func runLibIn(t *testing.T, dir string, env []string, libs []string, script string, args ...string) bashResult {
 	t.Helper()
 
+	return runLibStdin(t, dir, env, libs, script, "", args...)
+}
+
+// runLibStdin is runLibIn with the script's standard input given.
+func runLibStdin(t *testing.T, dir string, env []string, libs []string, script, stdin string, args ...string) bashResult {
+	t.Helper()
+
 	var src strings.Builder
 
 	for _, l := range libs {
@@ -39,6 +46,7 @@ func runLibIn(t *testing.T, dir string, env []string, libs []string, script stri
 
 	cmd := exec.CommandContext(ctx, "bash", append([]string{file}, args...)...)
 	cmd.Dir = dir
+	cmd.Stdin = strings.NewReader(stdin)
 	cmd.Env = append(inherited(), append([]string{"LIB_DIR=" + filepath.Join(launcherDir(t), "lib")}, env...)...)
 
 	var out, errOut bytes.Buffer
