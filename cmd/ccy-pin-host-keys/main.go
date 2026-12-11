@@ -34,27 +34,39 @@ func main() {
 func run(getenv func(string) string, fetch hostkeys.Fetcher, sleep hostkeys.Sleeper, stdout, stderr io.Writer) term.ExitCode {
 	home := getenv("HOME")
 	if home == "" {
-		_, _ = fmt.Fprintln(stderr, "ccy-pin-host-keys: HOME is not set, so there is no known_hosts to write")
+		put(stderr, "ccy-pin-host-keys: HOME is not set, so there is no known_hosts to write\n")
 		return term.ExitFailure
 	}
 	opts := hostkeys.Options{Github443: getenv("GITHUB_SSH_443") == "1", Pins: pins(getenv("SSH_KNOWN_HOSTS_PINS"))}
 
 	keys := hostkeys.Fetch(context.Background(), fetch, sleep)
 	if err := hostkeys.Pin(filepath.Join(home, ".ssh"), hostkeys.Lines(keys.Keys, opts)); err != nil {
-		_, _ = fmt.Fprintf(stderr, "ccy-pin-host-keys: %v\n", err)
+		put(stderr, fmt.Sprintf("ccy-pin-host-keys: %v\n", err))
 		return term.ExitFailure
 	}
 
 	if keys.Fallback != "" {
-		_, _ = fmt.Fprintf(stderr, "⚠ Could not fetch GitHub SSH host keys (%s): pinned the keys GitHub publishes, "+
-			"which this image carries\n", keys.Fallback)
+		if !put(stderr, "⚠ Could not fetch GitHub SSH host keys ("+keys.Fallback+
+			"): pinned the keys GitHub publishes, which this image carries\n") {
+			return term.ExitFailure
+		}
 		return term.ExitOK
 	}
-	_, _ = fmt.Fprintln(stdout, "✓ GitHub SSH host keys pinned in known_hosts")
+	said := "✓ GitHub SSH host keys pinned in known_hosts\n"
 	if opts.Github443 {
-		_, _ = fmt.Fprintln(stdout, "✓ GitHub SSH host keys also pinned for ssh.github.com:443")
+		said += "✓ GitHub SSH host keys also pinned for ssh.github.com:443\n"
+	}
+	if !put(stdout, said) {
+		return term.ExitFailure
 	}
 	return term.ExitOK
+}
+
+// put writes s and says whether it was written: a message that cannot be written has no better
+// place to be reported than the stream that failed.
+func put(w io.Writer, s string) bool {
+	_, err := io.WriteString(w, s)
+	return err == nil
 }
 
 // pins splits the space-separated host:port pairs the launcher passes.

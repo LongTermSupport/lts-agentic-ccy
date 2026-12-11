@@ -31,6 +31,16 @@ func fingerprint(t *testing.T, key string) string {
 	return base64.RawStdEncoding.EncodeToString(sum[:])
 }
 
+// readKnownHosts is the known_hosts file in dir, read inside dir.
+func readKnownHosts(dir string) ([]byte, error) {
+	root, err := os.OpenRoot(dir)
+	if err != nil {
+		return nil, err
+	}
+	data, readErr := root.ReadFile("known_hosts")
+	return data, errors.Join(readErr, root.Close())
+}
+
 func TestThePublishedKeysAreGitHubs(t *testing.T) {
 	if len(Published) != len(githubFingerprints) {
 		t.Fatalf("%d published keys, %d fingerprints", len(Published), len(githubFingerprints))
@@ -80,7 +90,9 @@ func TestAColdNetworkIsWaitedOutWithGrowingPauses(t *testing.T) {
 }
 
 func TestWhenNoAttemptAnswersThePublishedKeysAreUsedAndTheCauseIsKept(t *testing.T) {
-	down := func(context.Context) ([]byte, error) { return nil, errors.New("dial tcp: lookup api.github.com: no such host") }
+	down := func(context.Context) ([]byte, error) {
+		return nil, errors.New("dial tcp: lookup api.github.com: no such host")
+	}
 	var waited sleeps
 	got := Fetch(context.Background(), down, waited.wait)
 
@@ -201,14 +213,14 @@ func TestPinCreatesAPrivateKnownHostsAndIsIdempotent(t *testing.T) {
 	if err := Pin(dir, lines); err != nil {
 		t.Fatal(err)
 	}
-	first, err := os.ReadFile(filepath.Join(dir, "known_hosts"))
+	first, err := readKnownHosts(dir)
 	if err != nil {
 		t.Fatal(err)
 	}
 	if err := Pin(dir, lines); err != nil {
 		t.Fatal(err)
 	}
-	second, err := os.ReadFile(filepath.Join(dir, "known_hosts"))
+	second, err := readKnownHosts(dir)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -237,7 +249,7 @@ func TestPinKeepsWhatIsThereAndAddsOnlyWhatIsMissing(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	got, err := os.ReadFile(path)
+	got, err := readKnownHosts(dir)
 	if err != nil || string(got) != "other-host ssh-ed25519 BBBB\ngithub.com ssh-ed25519 AAAA\n" {
 		t.Fatalf("got %q, err %v", got, err)
 	}

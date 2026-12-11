@@ -58,7 +58,7 @@ type Sleeper func(time.Duration)
 
 // HTTPFetcher is the Fetcher that asks MetaURL over client.
 func HTTPFetcher(client *http.Client) Fetcher {
-	return func(ctx context.Context) ([]byte, error) {
+	return func(ctx context.Context) (body []byte, err error) {
 		req, err := http.NewRequestWithContext(ctx, http.MethodGet, MetaURL, nil)
 		if err != nil {
 			return nil, fmt.Errorf("build the request: %w", err)
@@ -67,11 +67,15 @@ func HTTPFetcher(client *http.Client) Fetcher {
 		if err != nil {
 			return nil, fmt.Errorf("fetch %s: %w", MetaURL, err)
 		}
-		defer func() { _ = resp.Body.Close() }()
+		defer func() {
+			if closeErr := resp.Body.Close(); closeErr != nil && err == nil {
+				body, err = nil, fmt.Errorf("close %s: %w", MetaURL, closeErr)
+			}
+		}()
 		if resp.StatusCode != http.StatusOK {
 			return nil, fmt.Errorf("fetch %s: status %d", MetaURL, resp.StatusCode)
 		}
-		body, err := io.ReadAll(io.LimitReader(resp.Body, 1<<20))
+		body, err = io.ReadAll(io.LimitReader(resp.Body, 1<<20))
 		if err != nil {
 			return nil, fmt.Errorf("read %s: %w", MetaURL, err)
 		}
@@ -175,14 +179,23 @@ func pinName(pin string) string {
 
 // Pin adds to the known_hosts file in dir the lines it does not already hold, so a second run
 // changes nothing. The file and its directory are private to the owner.
-func Pin(dir string, lines []string) error {
+func Pin(dir string, lines []string) (err error) {
 	if err := os.MkdirAll(dir, 0o700); err != nil {
 		return fmt.Errorf("create %s: %w", dir, err)
 	}
-	path := filepath.Join(dir, "known_hosts")
-	existing, err := os.ReadFile(path)
+	root, err := os.OpenRoot(dir)
+	if err != nil {
+		return fmt.Errorf("open %s: %w", dir, err)
+	}
+	defer func() {
+		if closeErr := root.Close(); closeErr != nil && err == nil {
+			err = fmt.Errorf("close %s: %w", dir, closeErr)
+		}
+	}()
+	const name = "known_hosts"
+	existing, err := root.ReadFile(name)
 	if err != nil && !errors.Is(err, os.ErrNotExist) {
-		return fmt.Errorf("read %s: %w", path, err)
+		return fmt.Errorf("read %s: %w", filepath.Join(dir, name), err)
 	}
 	have := map[string]bool{}
 	for _, line := range strings.Split(string(existing), "\n") {
@@ -199,8 +212,8 @@ func Pin(dir string, lines []string) error {
 	if text != "" && !strings.HasSuffix(text, "\n") {
 		text += "\n"
 	}
-	if err := os.WriteFile(path, []byte(text+added.String()), 0o600); err != nil {
-		return fmt.Errorf("write %s: %w", path, err)
+	if err := root.WriteFile(name, []byte(text+added.String()), 0o600); err != nil {
+		return fmt.Errorf("write %s: %w", filepath.Join(dir, name), err)
 	}
 	return nil
 }

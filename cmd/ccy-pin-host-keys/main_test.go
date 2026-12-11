@@ -22,7 +22,16 @@ func noWait(time.Duration) {}
 
 func knownHosts(t *testing.T, home string) string {
 	t.Helper()
-	got, err := os.ReadFile(filepath.Join(home, ".ssh", "known_hosts"))
+	root, err := os.OpenRoot(filepath.Join(home, ".ssh"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() {
+		if err := root.Close(); err != nil {
+			t.Error(err)
+		}
+	}()
+	got, err := root.ReadFile("known_hosts")
 	if err != nil {
 		t.Fatal(err)
 	}
