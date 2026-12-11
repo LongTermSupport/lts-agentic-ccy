@@ -101,7 +101,12 @@ branch per batch, reviewed before it lands.
     Not ported, fedora-desktop's own: the play and release-pin greps. The script is done.
   - Blocked: tmux-targets drives a real tmux server, and tmux is not installed where this was
     worked, so a port could not be run or proved red there; take it where tmux is installed.
-  - Not yet: the rest of the list above.
+  - ssh_agent_filter.py, one of the two Python helpers: `sshagentfilter_test.go` and
+    `sshagentfilterwire_test.go` run the real helper in front of a real ssh-agent (and a scripted
+    one for what a real agent never sends), speaking the agent protocol raw where ssh-add cannot.
+    The Python unit cases of the protocol's internals are covered through that behaviour.
+  - Not yet: teams-command (the Go binary's own package tests already carry most of it), the
+    sessions-reboot gaps and ccy_lifecycle.py, the other Python helper.
 
 ### Phase 4: Held until their precondition
 
