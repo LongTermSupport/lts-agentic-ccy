@@ -29,6 +29,11 @@ Two version numbers move independently — see
   points at. A start that fell back says why on stderr. A key GitHub rotates while the network is
   down is refused by ssh, not accepted blind as `accept-new` did; the next start with a network
   pins the new key beside the old.
+- **A restore counts a session as started only once its launch is seen alive** (issue 173,
+  fedora-desktop#620). After starting every session it waits once (`CCY_SESSIONS_RESTORE_SETTLE_SECONDS`,
+  default 5) and reads each pane: a session that is gone, or whose pane is held on the line a
+  returned launcher leaves, is reported as failed with the reason, the restore exits non-zero, and
+  the manifest records it as not started, so `N started, 0 failed` can no longer cover dead launches.
 - **The builder stage uses Go 1.26.12**, which fixes standard-library advisories in 1.26.11.
 - **QA, not shipped behaviour:** a test fails if the entrypoint calls a network tool itself; the
   env-local dist and mount tests are ported from fedora-desktop's bash tests.

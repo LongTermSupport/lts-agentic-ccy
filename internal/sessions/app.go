@@ -73,6 +73,9 @@ type Config struct {
 	StartWindow time.Duration
 	// SubmitDelay is the pause between typed text and Enter.
 	SubmitDelay time.Duration
+	// RestoreSettle is how long a restore lets its started sessions run before it looks at their
+	// panes, once for all of them: a launch that has died by then is a failure, not a start.
+	RestoreSettle time.Duration
 	// CPUSample is the length of the CPU sample; zero means the shortest possible.
 	CPUSample          time.Duration
 	TakeOverWaitTenths int
@@ -103,6 +106,7 @@ func loadConfig(getenv func(string) string) (Config, error) {
 		{"CCY_SESSIONS_SET_GOING_WAIT", 1200 * time.Second, &cfg.SetGoingWait},
 		{"CCY_SESSIONS_START_WINDOW", 120 * time.Second, &cfg.StartWindow},
 		{"CCY_SESSIONS_SUBMIT_DELAY", 200 * time.Millisecond, &cfg.SubmitDelay},
+		{"CCY_SESSIONS_RESTORE_SETTLE_SECONDS", 5 * time.Second, &cfg.RestoreSettle},
 		{"CCY_CPU_SAMPLE_SECONDS", time.Second, &cfg.CPUSample},
 	}
 	for _, k := range knobs {
