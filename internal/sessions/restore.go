@@ -15,6 +15,7 @@ import (
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/conversation"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/registry"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/restore"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/screen"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/teams/membership"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/tmuxccy"
 	"github.com/LongTermSupport/lts-agentic-go-kit/fsx"
@@ -44,6 +45,9 @@ const (
 	whyNoComposeAnswer     = "no-compose-answer"
 	whyArgumentsUnknown    = "arguments-unworkable"
 	whyStartFailed         = "start-failed"
+	// whySessionGone is a session whose tmux session was gone when the restore looked at it
+	// again: it was started and did not stay.
+	whySessionGone         = "session-not-running"
 	whyRecordUnreadable    = "record-unreadable"
 	whyLauncherUnknown     = "launcher-unknown"
 	whyArgumentsRefused    = "arguments-refused"
@@ -415,6 +419,8 @@ type restoreRun struct {
 	started  int
 	failures int
 	entries  []restore.Entry
+	// pending are the sessions started and not yet seen alive (confirmStarted).
+	pending []pendingStart
 }
 
 // restoreSessions starts every recorded session that is not running. Per record: marked
@@ -470,6 +476,7 @@ func (a *App) restoreSessions(ctx context.Context, dryRun bool, names []string) 
 		if len(names) == 0 {
 			run.seatPass(ctx, registry.Reading{})
 		}
+		run.confirmStarted(ctx)
 		run.writeManifest(manifest)
 		return run.result()
 	}
@@ -547,6 +554,7 @@ func (r *restoreRun) restoreAll(ctx context.Context, reading registry.Reading, m
 	if len(r.names) == 0 {
 		r.seatPass(ctx, reading)
 	}
+	r.confirmStarted(ctx)
 	r.writeManifest(manifest)
 	if len(reading.Records)+len(reading.Problems) == 0 {
 		a.sayf("ccy session registry: nothing to restore (no records in %s).\n", r.regdir)
@@ -634,13 +642,87 @@ func (r *restoreRun) record(ctx context.Context, rec registry.Record, file strin
 		r.notStarted(entry, whyStartFailed)
 		return
 	}
+	said := fmt.Sprintf("restored %s in %s.\n", rec.Name, rec.Dir)
 	if fresh {
-		a.sayf("started %s fresh in %s (its record is marked fresh-if-no-conversation): %s.\n", rec.Name, rec.Dir, plan.start.Why)
-	} else {
-		a.sayf("restored %s in %s.\n", rec.Name, rec.Dir)
+		said = fmt.Sprintf("started %s fresh in %s (its record is marked fresh-if-no-conversation): %s.\n", rec.Name, rec.Dir, plan.start.Why)
 	}
-	r.started++
+	// The tmux session exists; whether the launch lives is looked at once, for every session
+	// started, by confirmStarted.
+	r.pending = append(r.pending, pendingStart{name: rec.Name, said: said})
 	r.entries = append(r.entries, entry)
+}
+
+// pendingStart is a session whose tmux session exists and whose launch has not been looked at.
+type pendingStart struct {
+	name string
+	said string
+}
+
+// confirmStarted counts a started session as started only once its launch has been seen alive:
+// it waits once for all of them (RestoreSettle), then reads each pane. A session that is gone, or
+// whose pane is held on the trampoline's line because its launcher returned, is a failure with
+// the reason in the manifest, as a session the restore could not start (issue 173): a restore
+// that printed "N started" for launches that had all died hid the fault until verify-restore.
+func (r *restoreRun) confirmStarted(ctx context.Context) {
+	if r.dryRun || len(r.pending) == 0 {
+		return
+	}
+	a := r.app
+	a.Pause(a.cfg.RestoreSettle, nil)
+	for _, p := range r.pending {
+		if why := r.deadAfterStart(ctx, p.name); why != "" {
+			a.fail(p.name + " died after it was started: " + deathSentence(why))
+			r.failEntry(p.name, why)
+			continue
+		}
+		a.sayf("%s", p.said)
+		r.started++
+	}
+	r.pending = nil
+}
+
+// deadAfterStart is why a started session is not running, or "" when its pane shows a launcher
+// still running.
+func (r *restoreRun) deadAfterStart(ctx context.Context, name string) string {
+	pane, err := r.app.Tmux.CapturePane(ctx, name, false)
+	if err != nil {
+		return whySessionGone
+	}
+	if strings.HasSuffix(lastPaneLine(pane), screen.EndedText) {
+		return restore.DetailLauncherExited
+	}
+	return ""
+}
+
+// deathSentence is a death's reason in words.
+func deathSentence(why string) string {
+	if why == restore.DetailLauncherExited {
+		return "its launcher exited (the pane is held on the line it prints), so the reason is in that pane."
+	}
+	return "its tmux session is gone."
+}
+
+// failEntry turns the session's manifest entry into a not-started one carrying why, and counts
+// the failure.
+func (r *restoreRun) failEntry(name, why string) {
+	r.failures++
+	for i := range r.entries {
+		if r.entries[i].Name == name {
+			r.entries[i].Going, r.entries[i].Detail = restore.GoingNotStarted, why
+			return
+		}
+	}
+}
+
+// lastPaneLine is the last line of the pane that is not blank, trimmed.
+func lastPaneLine(pane string) string {
+	last := ""
+	for line := range strings.SplitSeq(pane, "\n") {
+		if trimmed := strings.TrimSpace(line); trimmed != "" {
+			last = trimmed
+		}
+	}
+	return last
 }
 
 // ifGone is a dry run's word on a running session (Plan 00265 R13): what the next restore would

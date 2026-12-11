@@ -93,7 +93,7 @@ func TestConfigReadsTheKnobs(t *testing.T) {
 	}
 	want := Config{
 		CcyLib: defaultLib, Minute: 0, Poll: 500 * time.Millisecond, SetGoingWait: 7 * time.Second, StartWindow: time.Hour,
-		SubmitDelay: 0, CPUSample: 0, TakeOverWaitTenths: 3, PassphraseFile: "/p", BootIDFile: "/b",
+		SubmitDelay: 0, RestoreSettle: 5 * time.Second, CPUSample: 0, TakeOverWaitTenths: 3, PassphraseFile: "/p", BootIDFile: "/b",
 	}
 	if cfg != want {
 		t.Fatalf("config %+v, want %+v", cfg, want)
@@ -104,7 +104,8 @@ func TestConfigDefaults(t *testing.T) {
 	cfg, err := loadConfig(func(string) string { return "" })
 	want := Config{
 		CcyLib: defaultLib, Minute: time.Minute, Poll: 5 * time.Second, SetGoingWait: 1200 * time.Second,
-		StartWindow: 120 * time.Second, SubmitDelay: 200 * time.Millisecond, CPUSample: time.Second, TakeOverWaitTenths: 50,
+		StartWindow: 120 * time.Second, SubmitDelay: 200 * time.Millisecond, RestoreSettle: 5 * time.Second,
+		CPUSample: time.Second, TakeOverWaitTenths: 50,
 	}
 	if err != nil || cfg != want {
 		t.Fatalf("defaults %+v, %v", cfg, err)

@@ -29,6 +29,8 @@ func restoreHost(h *harness) {
 		return execx.Result{Stdout: []byte(c.Args[len(c.Args)-1] + "\n")}, nil
 	})
 	h.fake.On([]string{"systemd-run"}, execx.Result{})
+	// A started session's pane shows its launcher running, until a test says it ended.
+	h.fake.On([]string{"tmux", "-L", "ccy", "capture-pane"}, execx.Result{Stdout: []byte("Claude Code\n")})
 	h.sessions()
 }
 
