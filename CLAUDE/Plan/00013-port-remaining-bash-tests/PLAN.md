@@ -63,7 +63,7 @@ branch per batch, reviewed before it lands.
 
 ### Phase 3: Tier 3, reboot and session machinery
 
-- [ ] ⬜ **Task 3.1** (claimed: the go-kit worker seat, on `ci/port-tier3`): for each script that drives a Go binary already here (`ccy-sessions`,
+- [x] ✅ **Task 3.1** (claimed: the go-kit worker seat, on `ci/port-tier3`): for each script that drives a Go binary already here (`ccy-sessions`,
   `ccy-teams`, `claude-yolo`), check what its Go tests already carry; port only the integration
   cases.
 - [ ] ⬜ **Task 3.2** (claimed, same branch): session-registry, restart-request, restore-askpass, tmux-targets,
@@ -127,8 +127,13 @@ branch per batch, reviewed before it lands.
     (the table, the picker, sudo and a person's password, backup and restore, shutdown, create,
     the start-up update offer, apply and remove); a bash port of its fakes would repeat them.
     Recorded for the review to confirm; nothing further to port unless it names a gap.
-  - Not yet: Task 3.1, the integration cases of the `ccy-sessions`, `ccy-teams` and `claude-yolo`
-    scripts that drive a Go binary.
+  - Task 3.1 gap check, section by section by header and by spot-checking the sentences each
+    section asserts: `ccy-sessions` (reboot, take-over) and `ccy-teams` (teams-command: usage, list,
+    picker, sudo and password, help, backup and restore, shutdown, create, no teams, a checkout no
+    team covers, the update offer, apply and remove) are carried by `internal/sessions`,
+    `internal/teams/...` and `cmd/ccy-teams`; the integration cases of `claude-yolo` are the
+    launcher ports above. A section found to assert a sentence no Go test carries is a gap for the
+    review to name.
 
 ### Phase 4: Held until their precondition
 
