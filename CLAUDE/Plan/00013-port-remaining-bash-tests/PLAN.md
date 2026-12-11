@@ -169,6 +169,12 @@ branch per batch, reviewed before it lands.
 ### Phase 4: Held until their precondition
 
 - [ ] ⬜ **Task 4.1**: image-build-lock, which fedora-desktop's plan keeps until the ccy import.
+  - container-version-hook, the RANKING check: not a port. The gate it tests, a changed image
+    source with no version bump and a launcher requiring a version the image does not carry, is
+    ccy's own QA rule in `qa/imagebump` (`container_test.go`, `imagebump_test.go`, and
+    `realgit_test.go` on a real repository), and the build-context coverage is `qa/buildercontext`.
+    The Dockerfile label against the launcher's required version is also a case of
+    `lifecyclelib_test.go`.
 
 ## Success Criteria
 
