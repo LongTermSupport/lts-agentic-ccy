@@ -75,13 +75,15 @@ func newHandoffWorld(t *testing.T) *handoffWorld {
 func (w *handoffWorld) environ(extra ...string) []string {
 	drop := map[string]bool{
 		"GH_TOKEN": true, "XDG_RUNTIME_DIR": true, "TMPDIR": true, "CCY_GH_TOKEN_HANDOFF": true,
-		"EUID": true, "CCY_LAUNCHER_FRONT": true,
+		"EUID": true, "CCY_LAUNCHER_FRONT": true, "SSH_AUTH_SOCK": true,
+		"CCY_UNATTENDED_LAUNCH": true, "CCY_UNATTENDED_PROBE_SECONDS": true,
 	}
 
 	var env []string
 
 	for _, pair := range os.Environ() {
-		if !drop[strings.SplitN(pair, "=", 2)[0]] {
+		name := strings.SplitN(pair, "=", 2)[0]
+		if !drop[name] && !strings.HasPrefix(name, "STUB_") {
 			env = append(env, pair)
 		}
 	}

@@ -63,6 +63,11 @@ branch per batch, reviewed before it lands.
   killed; the regexp's trailing `$` is unreachable (`${file%/token}` plus the known-base check
   refuse a longer name first), so it has no mutant.
 - [ ] ⬜ **Task 2.2**: ssh-handling, in two batches.
+  - [x] Batch 1: alias resolution, remote host and owner/repo parsing, alias detection, the stanza
+    and its exports, `ssh_agent_usable`, the identity probe (attended and unattended),
+    `github_identity_is_deploy_key`: `sshaliases_test.go`. 25 guarded strings mutated; 24 killed,
+    one equivalent (an empty host is refused anyway, because `ssh -G` then names no GitHub host).
+  - [ ] Batch 2: the key menu (`discover_and_select_ssh_keys`) and the rest of the suite.
 - [ ] ⬜ **Task 2.3**: container-menus, compose-restore, lifecycle, launch-args-capture,
   network-version-probes, network-disconnect.
 
