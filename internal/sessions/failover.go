@@ -5,6 +5,7 @@ import (
 	"errors"
 	"io/fs"
 
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/registry"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/rootfs"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/tokenfailover"
 	"github.com/LongTermSupport/lts-agentic-go-kit/term"
@@ -29,7 +30,7 @@ func (a *App) ensureFailover(ctx context.Context, registryDir string) {
 		return
 	}
 
-	in := tokenfailover.Installer{Home: a.Getenv("HOME"), Runner: a.Runner}
+	in := tokenfailover.Installer{Home: a.Getenv("HOME"), Runner: a.Runner, Lists: tokenfailover.ListsPath(registryDir)}
 
 	changed, err := in.Enable(ctx)
 	if err != nil {
@@ -41,6 +42,24 @@ func (a *App) ensureFailover(ctx context.Context, registryDir string) {
 	if changed {
 		a.sayf("token failover timer enabled.\n")
 	}
+}
+
+// failoverInstaller is the installer for home. Installing resolves the lists file the engine will
+// read, here and in the same way, so the unit names it; removing and reporting need no path.
+func (a *App) failoverInstaller(home string, installing bool) (tokenfailover.Installer, error) {
+	in := tokenfailover.Installer{Home: home, Runner: a.Runner}
+	if !installing {
+		return in, nil
+	}
+
+	sessions, err := registry.Dir(a.Getenv)
+	if err != nil {
+		return in, err
+	}
+
+	in.Lists = tokenfailover.ListsPath(sessions)
+
+	return in, nil
 }
 
 // failover installs, removes or reports the user timer that runs the token failover. ccy owns
@@ -58,7 +77,10 @@ func (a *App) failover(ctx context.Context, args []string) term.ExitCode {
 		return term.ExitFailure
 	}
 
-	in := tokenfailover.Installer{Home: home, Runner: a.Runner}
+	in, err := a.failoverInstaller(home, args[0] == "enable")
+	if err != nil {
+		return a.failed(err)
+	}
 
 	switch args[0] {
 	case "enable":

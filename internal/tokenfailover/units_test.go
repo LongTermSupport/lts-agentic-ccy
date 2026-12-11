@@ -8,12 +8,15 @@ import (
 
 // failoverCommand is the command the service runs, kept apart from the key it is asserted under:
 // the history secret scan reads a long value after a name containing "token" as a key.
+// testLists is the lists file of a host whose state directory is not the default one.
+const testLists = "/srv/state/ccy/session-token-lists"
+
 const failoverCommand = "ccy-session-token-failover"
 
 // The unit names and where they go under the owner's home are what `ccy-sessions failover enable`
 // writes and what the play of another repository must stop writing (plan 00012).
 func TestUnitsNameBothUnitsAndWhereTheyGo(t *testing.T) {
-	got := Units()
+	got := Units(testLists)
 	if len(got) != 2 {
 		t.Fatalf("want a service and a timer, got %d units", len(got))
 	}
@@ -43,7 +46,7 @@ func TestTheServiceIsAOneshotOfTheFailoverCommandAndNeedsTheTokenLists(t *testin
 	// under the wrong section is a unit that starts on every host.
 	wantIn(t, text, map[string][]string{
 		"Unit": {
-			"ConditionPathExists=%S/ccy/session-token-lists",
+			"ConditionPathExists=" + testLists,
 		},
 		"Service": {
 			"Type=oneshot",
@@ -115,7 +118,7 @@ func TestTheConditionNamesTheFileTheEngineReads(t *testing.T) {
 func unitText(t *testing.T, name string) string {
 	t.Helper()
 
-	for _, u := range Units() {
+	for _, u := range Units(testLists) {
 		if u.Name == name {
 			return u.Text
 		}

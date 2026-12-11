@@ -1,6 +1,11 @@
 package tokenfailover
 
-import "path/filepath"
+import (
+	"fmt"
+	"path/filepath"
+	"strconv"
+	"strings"
+)
 
 // The owner's two user units that run the failover (plan 00012). ccy owns their text, so no other
 // repository writes a copy of them.
@@ -23,20 +28,43 @@ func ListsPath(registryDir string) string {
 	return filepath.Join(filepath.Dir(registryDir), listsFile)
 }
 
-// listsCondition is the failover's lists file with %S, the user manager's state directory, as its
-// state home: a host that never declared a range starts no process.
-const listsCondition = "%S/ccy/" + listsFile
-
-// service is one failover run, as the owner.
-const service = `[Unit]
+// service is one failover run, as the owner. The condition names the lists file the installer
+// resolved and the engine is started with the directory it sits in, so the file the unit checks
+// and the file the engine reads are one fact: neither follows the user manager's own state home.
+func service(lists string) string {
+	return `[Unit]
 Description=Keep declared ccy sessions on a token with usage left
-ConditionPathExists=` + listsCondition + `
+ConditionPathExists=` + specifierSafe(lists) + `
 
 [Service]
 Type=oneshot
+Environment=` + strconv.Quote(specifierSafe(stateDirEnv+"="+filepath.Dir(lists))) + `
 ExecStart=%h/.local/bin/ccy-session-token-failover
 NoNewPrivileges=yes
 `
+}
+
+// stateDirEnv is the variable registry.Dir reads first.
+const stateDirEnv = "CCY_STATE_DIR"
+
+// specifierSafe is text with each % doubled, as systemd reads a literal one in a unit.
+func specifierSafe(s string) string { return strings.ReplaceAll(s, "%", "%%") }
+
+// checkLists says whether lists can be carried in a unit: an absolute path to the lists file,
+// with no control character, which would end the line it is written on.
+func checkLists(lists string) error {
+	if !filepath.IsAbs(lists) || filepath.Base(lists) != listsFile {
+		return fmt.Errorf("the lists file %q is not an absolute path to %s", lists, listsFile)
+	}
+
+	for _, r := range lists {
+		if r < ' ' || r == 0x7f {
+			return fmt.Errorf("the lists file %q holds a control character, which a unit cannot carry", lists)
+		}
+	}
+
+	return nil
+}
 
 // timer runs the failover once a minute while the owner's user manager runs.
 const timer = `[Unit]
@@ -51,10 +79,10 @@ AccuracySec=5s
 WantedBy=timers.target
 `
 
-// Units is both units, the service first.
-func Units() []Unit {
+// Units is both units, the service first, the service naming the lists file lists.
+func Units(lists string) []Unit {
 	return []Unit{
-		{ServiceName, userUnitDir + ServiceName, service},
+		{ServiceName, userUnitDir + ServiceName, service(lists)},
 		{TimerName, userUnitDir + TimerName, timer},
 	}
 }

@@ -23,6 +23,9 @@ const (
 type Installer struct {
 	Home   string
 	Runner execx.Runner
+	// Lists is the lists file the engine will read, as ListsPath resolves it for the process
+	// that installs; the units are written to name it.
+	Lists string
 }
 
 // Status is what is known of the failover's units: whether both are installed, and what systemd
@@ -51,13 +54,17 @@ func (i Installer) Enable(ctx context.Context) (bool, error) {
 		return false, err
 	}
 
+	if err := checkLists(i.Lists); err != nil {
+		return false, err
+	}
+
 	if err := os.MkdirAll(i.unitDir(), 0o700); err != nil {
 		return false, fmt.Errorf("make %s: %w", i.unitDir(), err)
 	}
 
 	changed := false
 
-	for _, u := range Units() {
+	for _, u := range Units(i.Lists) {
 		wrote, err := i.write(u)
 		if err != nil {
 			return changed, err
@@ -139,7 +146,7 @@ func (i Installer) Disable(ctx context.Context) (bool, error) {
 func (i Installer) present() []Unit {
 	var out []Unit
 
-	for _, u := range Units() {
+	for _, u := range Units(i.Lists) {
 		if _, err := rootfs.Stat(filepath.Join(i.Home, u.Path)); err == nil {
 			out = append(out, u)
 		}
@@ -149,7 +156,7 @@ func (i Installer) present() []Unit {
 }
 
 // installed says whether both units are on disk.
-func (i Installer) installed() bool { return len(i.present()) == len(Units()) }
+func (i Installer) installed() bool { return len(i.present()) == len(Units(i.Lists)) }
 
 // Status says whether the units are installed and what systemd answers of the timer. systemd
 // answers "disabled" and "inactive" with a non-zero exit, which is an answer here, not a failure;

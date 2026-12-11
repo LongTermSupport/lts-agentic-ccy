@@ -152,3 +152,24 @@ func TestAFailingFailoverEnableWarnsAndNeverStopsTheRestore(t *testing.T) {
 		t.Fatal("the session was not restored after the failover failed")
 	}
 }
+
+// The restore installs the unit with the lists file of the state directory it just read.
+func TestARestoreInstallsAUnitNamingThisHostsListsFile(t *testing.T) {
+	h := failoverRestoreHost(t, true)
+	exitCodeIs(t, h.run("restore"), 0, h)
+
+	regdir, err := registry.Dir(h.app.Getenv)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	text, err := os.ReadFile(h.failoverUnit("ccy-token-failover.service"))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	want := "ConditionPathExists=" + filepath.Join(filepath.Dir(regdir), "session-token-lists") + "\n"
+	if !strings.Contains(string(text), want) {
+		t.Fatalf("the unit does not name the lists file the restore read:\n%s", text)
+	}
+}

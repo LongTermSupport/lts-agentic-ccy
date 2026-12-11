@@ -36,7 +36,7 @@ func newInstallRig(t *testing.T) *installRig {
 func (r *installRig) freshRunner() {
 	r.fake = &execx.Fake{}
 	r.fake.On([]string{"systemctl", "--user"}, execx.Result{})
-	r.in = Installer{Home: r.home, Runner: r.fake}
+	r.in = Installer{Home: r.home, Runner: r.fake, Lists: testLists}
 }
 
 func (r *installRig) unit(name string) string {
@@ -74,7 +74,7 @@ func TestEnableWritesBothUnitsPrivatelyAndStartsTheTimer(t *testing.T) {
 		t.Fatal("a first enable wrote the units and must say it changed something")
 	}
 
-	for _, u := range Units() {
+	for _, u := range Units(testLists) {
 		got, err := rootfs.ReadFile(r.unit(u.Name))
 		if err != nil {
 			t.Fatalf("%s not written: %v", u.Name, err)
@@ -145,7 +145,7 @@ func TestEnableRewritesAUnitThatDiffersAndReloadsFirst(t *testing.T) {
 	}
 
 	got, err := rootfs.ReadFile(r.unit(timerArg))
-	if err != nil || string(got) != Units()[1].Text {
+	if err != nil || string(got) != Units(testLists)[1].Text {
 		t.Fatalf("the timer holds %q (%v), want the unit's text", got, err)
 	}
 
@@ -172,7 +172,7 @@ func TestAFailingSystemctlIsLoudAndNamesTheCommand(t *testing.T) {
 func TestEnableRefusesAHomeThatIsNotAbsolute(t *testing.T) {
 	fake := &execx.Fake{}
 	fake.On([]string{"systemctl", "--user"}, execx.Result{})
-	in := Installer{Home: "relative/home", Runner: fake}
+	in := Installer{Home: "relative/home", Runner: fake, Lists: testLists}
 
 	if _, err := in.Enable(context.Background()); err == nil {
 		t.Fatal("a relative home would put the units under the cwd of whoever ran this")
@@ -224,7 +224,7 @@ func TestDisableStopsTheTimerRemovesBothUnitsAndReloads(t *testing.T) {
 		t.Error("disable removed both units and must say it removed something")
 	}
 
-	for _, u := range Units() {
+	for _, u := range Units(testLists) {
 		if _, err := rootfs.Stat(r.unit(u.Name)); !errors.Is(err, os.ErrNotExist) {
 			t.Errorf("%s is still there after disable (%v)", u.Name, err)
 		}
@@ -254,7 +254,7 @@ func TestDisableClearsAHalfInstalledPair(t *testing.T) {
 			t.Fatalf("without %s: removed %v, err %v", gone, removed, err)
 		}
 
-		for _, u := range Units() {
+		for _, u := range Units(testLists) {
 			if _, err := rootfs.Stat(r.unit(u.Name)); !errors.Is(err, os.ErrNotExist) {
 				t.Errorf("without %s: %s is still there (%v)", gone, u.Name, err)
 			}

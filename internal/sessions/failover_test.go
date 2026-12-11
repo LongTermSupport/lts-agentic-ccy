@@ -147,3 +147,52 @@ func TestFailoverRefusesAHostWithNoHome(t *testing.T) {
 		t.Fatalf("stderr %q", h.stderr())
 	}
 }
+
+// The unit names the file the engine and this command read: under another state home both follow
+// it, whichever way the timer got installed.
+func TestFailoverEnableNamesTheListsFileOfThisHostsStateDirectory(t *testing.T) {
+	h := failoverHost(t)
+	state := filepath.Join(h.root, "elsewhere")
+	delete(h.env, "CCY_STATE_DIR")
+	h.env["XDG_STATE_HOME"] = state
+
+	exitCodeIs(t, h.run("failover", "enable"), 0, h)
+
+	text, err := os.ReadFile(h.failoverUnit("ccy-token-failover.service"))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	want := "ConditionPathExists=" + filepath.Join(state, "ccy", "session-token-lists") + "\n"
+	if !strings.Contains(string(text), want) || strings.Contains(string(text), "%S") {
+		t.Fatalf("the unit does not name this host's lists file:\n%s", text)
+	}
+}
+
+func TestFailoverEnableRefusesAStateHomeThatIsNotAbsoluteAndWritesNothing(t *testing.T) {
+	h := failoverHost(t)
+	delete(h.env, "CCY_STATE_DIR")
+	h.env["XDG_STATE_HOME"] = "relative/state"
+
+	exitCodeIs(t, h.run("failover", "enable"), 1, h)
+
+	if _, err := os.Stat(h.failoverUnit("ccy-token-failover.service")); !errors.Is(err, os.ErrNotExist) {
+		t.Fatalf("a unit was written: %v", err)
+	}
+
+	if !strings.Contains(h.stderr(), "XDG_STATE_HOME") {
+		t.Fatalf("stderr %q does not say which setting is wrong", h.stderr())
+	}
+}
+
+// Removing and reporting need no lists file, so a state home that cannot be resolved does not
+// stop them.
+func TestFailoverStatusAndDisableNeedNoStateDirectory(t *testing.T) {
+	for _, verb := range []string{"status", "disable"} {
+		h := failoverHost(t)
+		delete(h.env, "CCY_STATE_DIR")
+		h.env["XDG_STATE_HOME"] = "relative/state"
+
+		exitCodeIs(t, h.run("failover", verb), 0, h)
+	}
+}
