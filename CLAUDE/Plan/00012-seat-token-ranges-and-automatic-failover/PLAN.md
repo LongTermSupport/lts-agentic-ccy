@@ -71,7 +71,7 @@ Defence Before Fix, the coverage floor of 90 and the full gate in a fresh clone 
 
 ### Phase 3: documentation and the cross-repo follow-up
 
-- [ ] ⬜ **Task 3.1**: `docs/ccy.md` and the changelog say that ccy owns the units, how to enable
+- [x] ✅ **Task 3.1**: `docs/ccy.md` and the changelog say that ccy owns the units, how to enable
   them and what a wait looks like.
 - [ ] ⬜ **Task 3.2**: Cross-repo follow-up, filed by the coordinator in fedora-desktop: its play stops
   writing its own copy of any ccy unit and calls `ccy-sessions failover enable` instead. Installing

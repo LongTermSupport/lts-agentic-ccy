@@ -3,6 +3,7 @@ package tokenfailover
 import (
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -63,6 +64,33 @@ func TestAMoveStartsANewEpisode(t *testing.T) {
 
 	if w.alerted("ccy-a") {
 		t.Fatal("the move must end the episode's mark")
+	}
+}
+
+// After the move the session is limited again on its new token, every other token noted out of
+// usage: that is a new episode, and the coordinator is told again.
+func TestALaterEmptyRangeAfterAMoveTellsAgain(t *testing.T) {
+	w := newWaiting(t)
+
+	w.r.run()
+
+	w.r.clock = w.early + 60
+	w.r.setUsage(map[string]float64{"gamma": 10})
+	w.r.onRestore = func() { w.r.restoreOnto("gamma") }
+	w.r.run()
+
+	again := w.r.clock + 3600
+	for _, token := range []string{"alpha", "beta"} {
+		w.r.put(filepath.Join(w.r.base, "token-failover", "exhausted", token), strconv.FormatInt(again, 10)+"\n")
+	}
+
+	w.r.onRestore = nil
+	w.r.snapshot(dirA, 100)
+	w.r.setUsage(map[string]float64{"alpha": 100, "beta": 100, "gamma": 100})
+	w.r.run()
+
+	if len(w.r.alerts) != 2 {
+		t.Fatalf("a new episode after a move must tell again: %q", w.r.alerts)
 	}
 }
 
