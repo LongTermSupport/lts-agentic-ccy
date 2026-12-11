@@ -7,7 +7,6 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/rootfs"
 )
@@ -418,43 +417,47 @@ func TestGithubProbeIdentity(t *testing.T) {
 			}
 		})
 	}
+}
 
-	t.Run("a rejected key gives nothing and passes on ssh's reply with the endpoint", func(t *testing.T) {
-		w.t = t
-		got := probe([]string{"STUB_GREETING=git@github.com: Permission denied (publickey)."}, key, "github.com", "22")
-		if got.stdout != "" {
-			t.Errorf("identity %q, want none", got.stdout)
+func TestAGithubProbeOfARejectedKeyGivesNothingAndPassesOnSSHsReply(t *testing.T) {
+	w := newSSHWorld(t)
+
+	got := w.call([]string{"STUB_GREETING=git@github.com: Permission denied (publickey)."},
+		"_github_probe_identity", filepath.Join(w.keys, "project_a"), "github.com", "22")
+	if got.stdout != "" {
+		t.Errorf("identity %q, want none", got.stdout)
+	}
+
+	for _, want := range []string{"github.com:22", "Permission denied (publickey)"} {
+		if !strings.Contains(got.stderr, want) {
+			t.Errorf("no %q on stderr: %q", want, got.stderr)
 		}
+	}
+}
 
-		for _, want := range []string{"github.com:22", "Permission denied (publickey)"} {
-			if !strings.Contains(got.stderr, want) {
-				t.Errorf("no %q on stderr: %q", want, got.stderr)
-			}
-		}
-	})
+// An unattended launch has nobody to answer an agent that asks before signing, so the probe is
+// bounded there and says why it gave up; the exit status is CCY_EXIT_UNATTENDED_STOP. The stub
+// hangs for 30 s and the bound is 2 s, so an unbounded probe could not return this status.
+func TestAnUnattendedGithubProbeThatNeverAnswersGivesUpWithTheUnattendedStop(t *testing.T) {
+	w := newSSHWorld(t)
 
-	// An unattended launch has nobody to answer an agent that asks before signing, so the probe is
-	// bounded there and says why it gave up; the exit status is CCY_EXIT_UNATTENDED_STOP.
-	t.Run("unattended, a probe that never answers gives up with the unattended stop", func(t *testing.T) {
-		w.t = t
-		start := time.Now()
-		got := probe([]string{
-			"CCY_UNATTENDED_LAUNCH=true", "CCY_UNATTENDED_PROBE_SECONDS=2", "STUB_SSH_HANG=30",
-			"SSH_AUTH_SOCK=" + sock, greeting("late"),
-		}, "ssh-agent", "github.com", "22")
+	sock := filepath.Join(w.scratch, "agent.sock")
+	if err := rootfs.WriteFile(sock, nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
 
-		if got.code != 88 {
-			t.Errorf("exit %d, want 88", got.code)
-		}
+	got := w.call([]string{
+		"CCY_UNATTENDED_LAUNCH=true", "CCY_UNATTENDED_PROBE_SECONDS=2", "STUB_SSH_HANG=30",
+		"SSH_AUTH_SOCK=" + sock, greeting("late"),
+	}, "_github_probe_identity", "ssh-agent", "github.com", "22")
 
-		if got.stdout != "" || time.Since(start) > 20*time.Second {
-			t.Errorf("identity %q after %s; want none, quickly", got.stdout, time.Since(start))
-		}
+	if got.code != 88 || got.stdout != "" {
+		t.Errorf("exit %d, identity %q; want 88 and none", got.code, got.stdout)
+	}
 
-		if !strings.Contains(got.stderr, "no answer") {
-			t.Errorf("no reason on stderr: %q", got.stderr)
-		}
-	})
+	if !strings.Contains(got.stderr, "no answer") {
+		t.Errorf("no reason on stderr: %q", got.stderr)
+	}
 }
 
 func TestGithubIdentityIsDeployKey(t *testing.T) {
