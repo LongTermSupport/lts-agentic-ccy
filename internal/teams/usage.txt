@@ -510,9 +510,10 @@ Usage:
                                    the count of claude's own words, then claude's arguments
                                    without ccy's --fresh and --rebind, with --resume <id> (the
                                    seats' recorded one) or --session-id <id> (--fresh, recorded)
-                                   added, NUL separated. Refused, exit 64: --continue, no
-                                   conversation to name, or --resume <id> other than the record
-                                   without --rebind or a relaunch. ccy calls it
+                                   added, NUL separated. Refused, exit 64: --continue, a bare
+                                   --resume (the picker), no conversation to name, or --resume
+                                   <id> other than the record without --rebind or a relaunch.
+                                   ccy calls it
   ccy-teams internal seat-check <list> [--resolved]
   ccy-teams internal seat-take <list> [--no-prompt]
                                    agent-bus seat check or take for an agent-bus list; for a
