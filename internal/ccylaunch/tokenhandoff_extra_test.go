@@ -83,16 +83,8 @@ func TestAHandoffUnderSlashTmpIsTaken(t *testing.T) {
 
 func TestAHandoffUnderTheUsersRunDirectoryIsTaken(t *testing.T) {
 	base := "/run/user/" + strconv.Itoa(os.Getuid())
-	if _, err := os.Stat(base); err != nil {
-		if mkErr := os.MkdirAll(base, 0o700); mkErr != nil {
-			t.Skipf("%s does not exist here and cannot be made: %v", base, mkErr)
-		}
-
-		t.Cleanup(func() {
-			if rmErr := os.Remove(base); rmErr != nil {
-				t.Error(rmErr)
-			}
-		})
+	if info, err := os.Stat(base); err != nil || !info.IsDir() {
+		t.Skipf("%s does not exist here; a test never makes a directory outside its own", base)
 	}
 
 	takeFromBase(t, base)
