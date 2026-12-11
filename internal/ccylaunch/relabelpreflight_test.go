@@ -63,9 +63,15 @@ touch "$STUB_FIXED_MARK"
 )
 
 // stubFind is the real find until the stub sudo has run the fix; after it nothing is foreign any
-// more, unless STUB_STILL_FOREIGN keeps the real walk, or STUB_WALK_AFTER_FIX_RC fails it.
+// more, unless STUB_STILL_FOREIGN keeps the real walk, or STUB_WALK_AFTER_FIX_RC fails it. Before the
+// fix, STUB_FIND_LISTING, when set, is what a walk finds, so a case can have foreign entries below a
+// project that is not itself foreign without anything being chowned.
 func stubFind(realFind string) string {
 	return `#!/usr/bin/env bash
+if [ -n "${STUB_FIND_LISTING:-}" ] && [ ! -e "$STUB_FIXED_MARK" ]; then
+    printf '%s\n' "$STUB_FIND_LISTING"
+    exit 0
+fi
 if [ -e "$STUB_FIXED_MARK" ] && [ "${STUB_STILL_FOREIGN:-0}" != 1 ]; then
     if [ "${STUB_WALK_AFTER_FIX_RC:-0}" -ne 0 ]; then
         echo "find: stub failure on the walk after the fix" >&2
@@ -97,6 +103,14 @@ func newRelabelWorld(t *testing.T) *relabelWorld {
 
 	if _, err := exec.LookPath("script"); err != nil {
 		t.Fatalf("script(1) is needed to answer the prompt on a terminal: %v", err)
+	}
+
+	// The libraries are only sourced inside a bash child, which the Go test cache does not track: read
+	// them here so an edit to one cannot leave a cached pass standing.
+	for _, lib := range []string{"common.bash", "common-pure.bash", "unattended-stop.bash"} {
+		if fileText(t, filepath.Join(launcherDir(t), "lib", lib)) == "" {
+			t.Fatalf("%s is empty", lib)
+		}
 	}
 
 	root := t.TempDir()
@@ -203,6 +217,7 @@ type relabelCase struct {
 	sudoRC         int
 	stillForeign   bool
 	walkAfterFixRC int
+	findListing    string // what the walk finds before the fix, in place of the real find
 }
 
 const relabelDriver = `set -uo pipefail
@@ -229,7 +244,7 @@ func (w *relabelWorld) env(c relabelCase) []string {
 		"STUB_PODMAN_LOG="+w.podmanLog, "STUB_SUDO_LOG="+w.sudoLog, "STUB_MAP_FILE="+w.mapFile,
 		"STUB_FIXED_MARK="+w.fixedMark, "STUB_MAP_RC="+strconv.Itoa(c.mapRC), "STUB_MAP_WARNING="+c.mapWarning,
 		"STUB_SUDO_RC="+strconv.Itoa(c.sudoRC), "STUB_WALK_AFTER_FIX_RC="+strconv.Itoa(c.walkAfterFixRC),
-		"STUB_STILL_FOREIGN="+map[bool]string{false: "0", true: "1"}[c.stillForeign])
+		"STUB_STILL_FOREIGN="+map[bool]string{false: "0", true: "1"}[c.stillForeign], "STUB_FIND_LISTING="+c.findListing)
 }
 
 // run is workspace_relabel_preflight on dir in a fresh shell, the libraries sourced from this
@@ -369,6 +384,8 @@ func TestForeignEntriesAnsweredNoStopTheLaunchAndTheFixIsPrintedNotRun(t *testin
 
 		got := w.run(p, relabelCase{answer: answer})
 		got.mustEnd(t, "foreign entries, "+name, "rc=1")
+		got.mustSay(t, "foreign entries, "+name, registeredPrompt(t))
+		got.mustNotSay(t, "foreign entries, "+name, "Answer y or n.")
 
 		if name != "n" {
 			continue
@@ -378,7 +395,7 @@ func TestForeignEntriesAnsweredNoStopTheLaunchAndTheFixIsPrintedNotRun(t *testin
 			"podman cannot relabel this project",
 			strconv.Itoa(entries)+" entries belong to someone else",
 			"("+w.me+":"+w.group+")  "+filepath.Join(p, "plans", "triage-runs", "run-1"),
-			"find "+p+" "+w.foreignArgs()+" -printf",
+			"find "+p+" "+w.foreignArgs()+` -printf '%U:%G  %p\n'`,
 			"sudo find "+p+" "+w.foreignArgs()+" -exec chown -h "+w.me+":"+w.group+" {} +",
 			"Run the fix, or answer y next time")
 
@@ -664,5 +681,89 @@ func TestTheLauncherRunsTheRelabelPreflightBeforeTheWorkspaceMountAndAfterTheAge
 	if ssh >= forward || forward >= launch {
 		t.Errorf("a forwarded agent drops the relabel at line %d: want it after the agent is known (%d) and before the preflight (%d)",
 			forward+1, ssh+1, launch+1)
+	}
+}
+
+// podman skips an entry that already carries the shared label only when the project itself does
+// too, and relabels, so is blocked by, an entry that does not: both the project's label and each
+// foreign entry's are judged. The walk is told what it finds, so the project is not itself foreign.
+func TestTheProjectsOwnLabelAndEachEntrysLabelAreBothJudged(t *testing.T) {
+	w := newRelabelWorld(t)
+	p := w.project("main")
+	w.setMap(w.mapMine)
+
+	below := filepath.Join(p, "src", "main.sh") + "\n" + filepath.Join(p, "plans", "triage-runs", "run-1", "log")
+	entries := filepath.Join(p, "src", "main.sh") + " " + filepath.Join(p, "plans", "triage-runs", "run-1", "log")
+
+	for name, tc := range map[string]struct {
+		labelled string
+		rc       string
+	}{
+		"the project and its entries carry the shared label": {p + " " + entries, "rc=0"},
+		"the entries do, the project does not yet":           {entries, "rc=1"},
+		"the project does, its entries do not":               {p, "rc=1"},
+		"neither does":                                       {"", "rc=1"},
+	} {
+		w.resetLogs()
+		w.run(p, relabelCase{answer: "n", labelled: tc.labelled, findListing: below}).mustEnd(t, name, tc.rc)
+	}
+}
+
+// At most 20 foreign entries are named, then how many more there are.
+func TestOnlyTheFirstTwentyForeignEntriesAreNamed(t *testing.T) {
+	w := newRelabelWorld(t)
+	p := w.project("main")
+	w.setMap(w.mapMine)
+	w.resetLogs()
+
+	var listing []string
+	for i := 1; i <= 25; i++ {
+		listing = append(listing, filepath.Join(p, fmt.Sprintf("entry-%02d", i)))
+	}
+
+	got := w.run(p, relabelCase{answer: "n", findListing: strings.Join(listing, "\n")})
+	got.mustEnd(t, "25 foreign entries", "rc=1")
+	got.mustSay(t, "25 foreign entries", "25 entries belong to someone else", listing[19], "… and 5 more")
+	got.mustNotSay(t, "25 foreign entries", listing[20])
+}
+
+// registeredPrompt is the question the preflight asks, as the library registers it.
+func registeredPrompt(t *testing.T) string {
+	t.Helper()
+
+	lib := filepath.Join(launcherDir(t), "lib", "common-pure.bash")
+	if fileText(t, lib) == "" {
+		t.Fatalf("%s is empty", lib)
+	}
+
+	got := runBash(t, `source "$1" && printf '%s' "$CCY_PROMPT_RELABEL_FIX"`, lib)
+	if got.code != 0 || got.stdout == "" {
+		t.Fatalf("the registered prompt was not read: exit %d, %q", got.code, got.stderr)
+	}
+
+	return got.stdout
+}
+
+// Every spelling of yes is a yes and every spelling of no is a no, not a bad answer.
+func TestEverySpellingOfYesAndNoIsAnAnswer(t *testing.T) {
+	w := newRelabelWorld(t)
+	p := w.project("main")
+	w.setMap(w.mapForeign)
+
+	for _, yes := range []string{"y", "Y", "yes", "Yes", "YES"} {
+		w.resetLogs()
+
+		got := w.run(p, relabelCase{answer: yes})
+		got.mustEnd(t, "answering "+yes, "rc=0")
+		got.mustNotSay(t, "answering "+yes, "Answer y or n.")
+	}
+
+	for _, no := range []string{"n", "N", "no", "No", "NO"} {
+		w.resetLogs()
+
+		got := w.run(p, relabelCase{answer: no})
+		got.mustEnd(t, "answering "+no, "rc=1")
+		got.mustSay(t, "answering "+no, "answer y next time")
+		got.mustNotSay(t, "answering "+no, "Answer y or n.")
 	}
 }
