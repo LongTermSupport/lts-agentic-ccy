@@ -66,7 +66,7 @@ branch per batch, reviewed before it lands.
 - [x] ✅ **Task 3.1** (claimed: the go-kit worker seat, on `ci/port-tier3`): for each script that drives a Go binary already here (`ccy-sessions`,
   `ccy-teams`, `claude-yolo`), check what its Go tests already carry; port only the integration
   cases.
-- [ ] ⬜ **Task 3.2** (claimed, same branch): session-registry, restart-request, restore-askpass, tmux-targets,
+- [x] ✅ **Task 3.2** (claimed, same branch): session-registry, restart-request, restore-askpass, tmux-targets,
   sessions-take-over, sessions-reboot, info-flags, token-usage-output, token-usage-command,
   agent-bus, teams, teams-command, cc-teams, agent-browser-session-guard and the two Python helpers.
   - Ported: token-usage-output (`tokenusageoutput_test.go`), agent-bus (`agentbus_test.go`),
@@ -99,8 +99,15 @@ branch per batch, reviewed before it lands.
     against the real Go front; `teamswiring_test.go` the launcher's wiring (order of the take, the
     rewrite and the chooser, the cleanup's traps). The token modes are in `tokenmode_test.go`.
     Not ported, fedora-desktop's own: the play and release-pin greps. The script is done.
-  - Blocked: tmux-targets drives a real tmux server, and tmux is not installed where this was
-    worked, so a port could not be run or proved red there; take it where tmux is installed.
+  - tmux-targets: `tmuxtargets_test.go` drives a real tmux server on a socket directory of its
+    own (CI installs tmux; a missing tmux fails the test, it does not skip). Every `-t`/`-s`
+    target is read out of `lib/tmux-session.bash` and run on that server; the bare `=name` pane form
+    must be refused; the launcher's session-name probe runs from real panes (its own, the registry
+    trampoline's child, a shell inside the pane, a pane of another server); words ending in `;`
+    reach tmux as words; the built `ccy-sessions` lists, verifies a restore and sets going on the
+    real server. Mutation proof: 8 library mutants killed. The script's last case, which re-runs the
+    `RealTmux` tests of `internal/tmuxccy`, is those tests themselves. Found: those tests call
+    `t.Skip` when tmux is missing, which skips a check that should fail; left for its own detector.
   - ssh_agent_filter.py, one of the two Python helpers: `sshagentfilter_test.go` and
     `sshagentfilterwire_test.go` run the real helper in front of a real ssh-agent (and a scripted
     one for what a real agent never sends), speaking the agent protocol raw where ssh-add cannot.
