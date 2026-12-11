@@ -60,6 +60,10 @@ branch per batch, reviewed before it lands.
 - [ ] ⬜ **Task 2.2**: ssh-handling, in two batches.
 - [ ] ⬜ **Task 2.3**: container-menus, compose-restore, lifecycle, launch-args-capture,
   network-version-probes, network-disconnect.
+  - Ported by the go-kit worker seat, on `ci/port-tier3` (the branch cap): launch-args-capture
+    (`launchargs_test.go`: cc's two capture lines read from its source, and the library's real
+    `ccy_tmux_insulate` in a pseudo-terminal; 10 mutants killed). The drivers the script kept in
+    fedora-desktop's `scripts/lib` are constants of the test.
 
 ### Phase 3: Tier 3, reboot and session machinery
 
