@@ -53,9 +53,9 @@ jobs:
       go-version-file: go.mod
       # The root module has no dependency yet, so no go.sum; qa/go.sum keys the cache.
       cache-dependency-path: qa/go.sum
-      # The Python oracle tests need 3.13, the tmux scenarios tmux.
+      # The Python oracle tests need 3.13, the tmux scenarios tmux, the transcript comparison jq.
       setup-python: "3.13"
-      apt-packages: "tmux"
+      apt-packages: "tmux jq"
 
   cross-build:
     uses: LongTermSupport/go-qa-ci/.github/workflows/reusable-cross-build.yml@f32db5b499440b300441d66fd28f8cafbbf2f9ff

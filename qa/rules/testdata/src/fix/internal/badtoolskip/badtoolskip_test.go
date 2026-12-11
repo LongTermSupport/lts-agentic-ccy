@@ -63,6 +63,45 @@ func TestChoosesByTheTool(t *testing.T) {
 	t.Log("real tmux")
 }
 
+// LookPath here is this package's own function, not os/exec's.
+func LookPath(string) (string, error) { return "", nil }
+
+// Clean: a LookPath that is not os/exec's.
+func TestSkipsAfterAnotherLookPath(t *testing.T) {
+	if _, err := LookPath("tmux"); err != nil {
+		t.Skip("not os/exec")
+	}
+}
+
+// Clean: another os/exec call in the check is not a program lookup.
+func TestSkipsAfterARun(t *testing.T) {
+	if err := exec.Command("true").Run(); err != nil {
+		t.Skip("the command failed")
+	}
+}
+
+// A type whose Skip is not testing's.
+type notTesting struct{}
+
+func (notTesting) Skip(...any) {}
+
+// Clean: a Skip method of another package, in the lookup's check.
+func TestAnotherSkipInTheCheck(t *testing.T) {
+	var n notTesting
+	if _, err := exec.LookPath("tmux"); err != nil {
+		n.Skip("not testing's")
+	}
+}
+
+// One report for a skip that two nested lookups both contain.
+func TestNestedLookups(t *testing.T) {
+	if _, err := exec.LookPath("tmux"); err != nil {
+		if _, err := exec.LookPath("jq"); err != nil {
+			t.Skip("neither is installed") // want `skips when a program is not installed`
+		}
+	}
+}
+
 // Clean: a skip in a function that also looks a program up, but not inside the check.
 func TestSkipsForAnotherReason(t *testing.T) {
 	if _, err := exec.LookPath("tmux"); err != nil {
