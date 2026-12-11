@@ -219,44 +219,49 @@ func TestTheKeyMenu(t *testing.T) {
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			m.t = t
-
-			out, rc, keys := m.menu(c)
-
-			wantRC := c.rc
-			if wantRC == "" {
-				wantRC = "0"
-			}
-
-			if rc != wantRC {
-				t.Errorf("status %q, want %q\n%s", rc, wantRC, out)
-			}
-
-			var want []string
-			for _, k := range c.keys {
-				want = append(want, m.replacer.Replace(k))
-			}
-
-			if strings.Join(keys, "|") != strings.Join(want, "|") {
-				t.Errorf("chose %q, want %q\n%s", keys, want, out)
-			}
-
-			for _, s := range c.says {
-				if !strings.Contains(out, m.replacer.Replace(s)) {
-					t.Errorf("the menu never says %q:\n%s", s, out)
-				}
-			}
-
-			for _, s := range c.silent {
-				if strings.Contains(out, m.replacer.Replace(s)) {
-					t.Errorf("the menu says %q:\n%s", s, out)
-				}
-			}
-
-			for s, n := range c.counts {
-				if got := strings.Count(out, m.replacer.Replace(s)); got != n {
-					t.Errorf("%q appears %d times, want %d:\n%s", s, got, n, out)
-				}
-			}
+			m.check(c)
 		})
+	}
+}
+
+func (m *menuWorld) check(c menuCase) {
+	m.t.Helper()
+
+	out, rc, keys := m.menu(c)
+
+	wantRC := c.rc
+	if wantRC == "" {
+		wantRC = "0"
+	}
+
+	if rc != wantRC {
+		m.t.Errorf("status %q, want %q\n%s", rc, wantRC, out)
+	}
+
+	var want []string
+	for _, k := range c.keys {
+		want = append(want, m.replacer.Replace(k))
+	}
+
+	if strings.Join(keys, "|") != strings.Join(want, "|") {
+		m.t.Errorf("chose %q, want %q\n%s", keys, want, out)
+	}
+
+	for _, s := range c.says {
+		if !strings.Contains(out, m.replacer.Replace(s)) {
+			m.t.Errorf("the menu never says %q:\n%s", s, out)
+		}
+	}
+
+	for _, s := range c.silent {
+		if strings.Contains(out, m.replacer.Replace(s)) {
+			m.t.Errorf("the menu says %q:\n%s", s, out)
+		}
+	}
+
+	for s, n := range c.counts {
+		if got := strings.Count(out, m.replacer.Replace(s)); got != n {
+			m.t.Errorf("%q appears %d times, want %d:\n%s", s, got, n, out)
+		}
 	}
 }
