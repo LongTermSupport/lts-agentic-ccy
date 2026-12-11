@@ -62,12 +62,17 @@ branch per batch, reviewed before it lands.
   `tokenhandoff_launcher_test.go` (the launcher's use of it). 14 guarded strings mutated, all
   killed; the regexp's trailing `$` is unreachable (`${file%/token}` plus the known-base check
   refuse a longer name first), so it has no mutant.
-- [ ] ⬜ **Task 2.2**: ssh-handling, in two batches.
+- [x] ✅ **Task 2.2**: ssh-handling, in two batches.
   - [x] Batch 1: alias resolution, remote host and owner/repo parsing, alias detection, the stanza
     and its exports, `ssh_agent_usable`, the identity probe (attended and unattended),
     `github_identity_is_deploy_key`: `sshaliases_test.go`. 25 guarded strings mutated; 24 killed,
     one equivalent (an empty host is refused anyway, because `ssh -G` then names no GitHub host).
-  - [ ] Batch 2: the key menu (`discover_and_select_ssh_keys`) and the rest of the suite.
+  - [x] Batch 2: the key menu (`sshmenu_test.go`, 22 guarded strings mutated, all killed); the
+    askpass supply and its discard (`sshaskpass_test.go`, 19 mutated, 17 killed, two equivalent:
+    a later guard refuses the same input); the one-key agent probe, its mounts, the refused
+    forwarded key and the unattended 443-fallback stop (`sshbuild_test.go`, 15 mutated, all
+    killed). The bash suite's host-key fetch block needs no port: that step is now the Go helper
+    `ccy-pin-host-keys`, tested in `internal/hostkeys`.
 - [ ] ⬜ **Task 2.3**: container-menus, compose-restore, lifecycle, launch-args-capture,
   network-version-probes, network-disconnect.
 
