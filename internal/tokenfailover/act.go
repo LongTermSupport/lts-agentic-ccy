@@ -42,13 +42,56 @@ func (r *runner) act(v *view) outcome {
 	return r.limitedSession(v)
 }
 
-// clearWait forgets a session's cooldown record, unless this is a dry run.
+// clearWait forgets a session's cooldown record and its wait for a reset, unless this is a dry
+// run.
 func (r *runner) clearWait(name string) error {
 	if r.cfg.DryRun {
 		return nil
 	}
 
+	if err := r.st.clearWaiting(name); err != nil {
+		return err
+	}
+
 	return r.st.clearCooldown(name)
+}
+
+// earliestReset is the soonest a listed token comes back, from the exhaustion times the run
+// keeps (and the session's own reset, when its report names one), or 0 when no token is noted
+// out of usage: then there is nothing to wait for and the session is simply out of room.
+func (r *runner) earliestReset(l listed, ownReset int64) (int64, error) {
+	at := r.epoch()
+
+	var earliest int64
+
+	if ownReset > at {
+		earliest = ownReset
+	}
+
+	for _, token := range l.tokens {
+		until, held, err := r.st.exhaustedUntil(token, at)
+		if err != nil {
+			return 0, err
+		}
+
+		if held && (earliest == 0 || until < earliest) {
+			earliest = until
+		}
+	}
+
+	return earliest, nil
+}
+
+// waitsForReset is the line of a session that is still waiting for a token to come back, or ""
+// once the reset has passed (or none was recorded): it is looked at again, and moved if a token
+// has come back.
+func (r *runner) waitsForReset(name string) (string, error) {
+	until, found, err := r.st.waiting(name)
+	if err != nil || !found || until <= r.epoch() {
+		return "", err
+	}
+
+	return "waiting for a token to come back, the earliest reset is " + time.Unix(until, 0).UTC().Format(time.RFC3339), nil
 }
 
 // notRunning is E18: a copy kept by a move means the move did not finish.
@@ -165,6 +208,15 @@ func (r *runner) busyElsewhere(token, session string) bool {
 // limitedSession is a running session at its limit: choose the next token, then refusals, the
 // cooldown and the move (E14 to E17).
 func (r *runner) limitedSession(v *view) outcome {
+	line, err := r.waitsForReset(v.l.name)
+	if err != nil {
+		return failure("%v", err)
+	}
+
+	if line != "" {
+		return outcome{state: stateWaiting, detail: line}
+	}
+
 	next, how, err := r.nextToken(v.l, v.token, true)
 
 	switch {
@@ -173,7 +225,7 @@ func (r *runner) limitedSession(v *view) outcome {
 	case how == nextNoOther:
 		return outcome{state: stateNoRoom, detail: fmt.Sprintf("limited on %s, and no other token is listed for it", v.token)}
 	case how == nextNone:
-		return outcome{state: stateNoRoom, detail: fmt.Sprintf("limited on %s, and no listed token has headroom", v.token), code: exitNoHeadroom}
+		return r.noRoom(v)
 	}
 
 	if why := r.refusal(v); why != "" {
@@ -190,6 +242,30 @@ func (r *runner) limitedSession(v *view) outcome {
 	}
 
 	return r.move(v, next, how == nextLastResort)
+}
+
+// noRoom is a limited session with no listed token to move to. When a listed token is noted out
+// of usage until a reset, the earliest reset is recorded and named on the line, so the next runs
+// leave the session alone until then; the exit is the one it always was.
+func (r *runner) noRoom(v *view) outcome {
+	detail := fmt.Sprintf("limited on %s, and no listed token has headroom", v.token)
+
+	earliest, err := r.earliestReset(v.l, v.reset)
+	if err != nil {
+		return failure("%v", err)
+	}
+
+	if earliest > 0 {
+		detail += "; the earliest reset is " + time.Unix(earliest, 0).UTC().Format(time.RFC3339)
+
+		if !r.cfg.DryRun {
+			if err := r.st.setWaiting(v.l.name, earliest); err != nil {
+				return failure("%v", err)
+			}
+		}
+	}
+
+	return outcome{state: stateNoRoom, detail: detail, code: exitNoHeadroom}
 }
 
 // refusal is E15: why a limited session is not moved, or "".
@@ -537,7 +613,7 @@ func (m *mover) restart(detail string, code int) outcome {
 		return outcome{state: stateUnsure, detail: fmt.Sprintf("%s: the session was not back on %s after %s", detail, m.next, m.r.cfg.StartWait), code: exitUnconfirmed}
 	}
 
-	if err := errors.Join(m.r.st.dropMoved(m.v.l.name), m.r.st.clearCooldown(m.v.l.name)); err != nil {
+	if err := errors.Join(m.r.st.dropMoved(m.v.l.name), m.r.st.clearCooldown(m.v.l.name), m.r.st.clearWaiting(m.v.l.name)); err != nil {
 		return failure("%v", err)
 	}
 

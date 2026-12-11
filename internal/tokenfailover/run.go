@@ -33,6 +33,7 @@ const (
 	stateNoRoom    = "NO-HEADROOM"
 	stateRefused   = "REFUSED"
 	stateCooldown  = "COOLDOWN"
+	stateWaiting   = "WAITING"
 	stateMoved     = "MOVED"
 	stateWouldMove = "WOULD-MOVE"
 	stateFailed    = "FAILED"

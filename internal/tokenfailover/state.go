@@ -24,9 +24,9 @@ func (s state) path(parts ...string) string {
 	return filepath.Join(append([]string{s.dir}, parts...)...)
 }
 
-// ensure makes the directory and its three folders, private to the user.
+// ensure makes the directory and its four folders, private to the user.
 func (s state) ensure() error {
-	for _, dir := range []string{s.dir, s.path("exhausted"), s.path("cooldown"), s.path("moved")} {
+	for _, dir := range []string{s.dir, s.path("exhausted"), s.path("cooldown"), s.path("moved"), s.path("waiting")} {
 		if err := os.MkdirAll(dir, 0o700); err != nil {
 			return fmt.Errorf("cannot make %s: %w", dir, err)
 		}
@@ -154,6 +154,27 @@ func (s state) setCooldown(session string, c cooldown) error {
 }
 
 func (s state) clearCooldown(session string) error { return s.remove(s.path("cooldown", session)) }
+
+// waiting is the epoch a session with no token to move to waits until, and whether it waits.
+func (s state) waiting(session string) (int64, bool, error) {
+	data, found, err := s.read(s.path("waiting", session))
+	if err != nil || !found {
+		return 0, false, err
+	}
+
+	until, parseErr := strconv.ParseInt(strings.TrimSpace(string(data)), 10, 64)
+	if parseErr != nil {
+		return 0, false, fmt.Errorf("%s is not one epoch line: %w", s.path("waiting", session), parseErr)
+	}
+
+	return until, true, nil
+}
+
+func (s state) setWaiting(session string, until int64) error {
+	return rootfs.WriteFile(s.path("waiting", session), []byte(strconv.FormatInt(until, 10)+"\n"), 0o600)
+}
+
+func (s state) clearWaiting(session string) error { return s.remove(s.path("waiting", session)) }
 
 // moved is the copy of a session's record kept across a move (E17).
 func (s state) moved(session string) ([]byte, bool, error) {
