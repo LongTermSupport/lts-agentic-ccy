@@ -86,6 +86,9 @@ branch per batch, reviewed before it lands.
     fake tmux and fake fzf).
   - agent-browser-session-guard: `browserguard_test.go` (the real guard against a fake
     agent-browser, and the Dockerfile wiring).
+  - cc-teams: `ccteams_test.go` (the library against a fake agent-bus and ccy-teams, cc's deny
+    rules, the command line). Not ported, fedora-desktop's own: the Matrix client list, the
+    pingbus config and the play file.
   - Blocked: tmux-targets drives a real tmux server, and tmux is not installed where this was
     worked, so a port could not be run or proved red there; take it where tmux is installed.
   - Not yet: the rest of the list above.
