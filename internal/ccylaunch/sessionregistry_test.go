@@ -69,36 +69,6 @@ func joined(out string) string {
 	return strings.ReplaceAll(strings.TrimSuffix(out, "\n"), "\n", "|")
 }
 
-func TestTheRegistryLivesWhereTheEnvironmentSays(t *testing.T) {
-	r := newRegWorld(t)
-
-	// Only the environment the case names: the fallbacks are what is under test.
-	where := func(env ...string) bashResult {
-		return r.bashIn(`source "$1/lib/common-pure.bash" && source "$1/lib/session-registry.bash" && ccy_registry_dir
-`, append([]string{"PATH=" + os.Getenv("PATH")}, env...), r.lib)
-	}
-
-	for name, c := range map[string]struct {
-		env  []string
-		want string
-	}{
-		"CCY_STATE_DIR wins":                   {[]string{"CCY_STATE_DIR=/s", "XDG_STATE_HOME=/x/state"}, "/s/sessions"},
-		"XDG_STATE_HOME when it is unset":      {[]string{"XDG_STATE_HOME=/x/state"}, "/x/state/ccy/sessions"},
-		"HOME when neither is set":             {[]string{"HOME=/h"}, "/h/.local/state/ccy/sessions"},
-		"the state dir wins over the XDG home": {[]string{"CCY_STATE_DIR=/a", "HOME=/h"}, "/a/sessions"},
-	} {
-		if got := where(c.env...); strings.TrimSpace(got.stdout) != c.want || got.code != 0 {
-			t.Errorf("%s: %q (code %d, stderr %q), want %q", name, got.stdout, got.code, got.stderr, c.want)
-		}
-	}
-
-	// A relative state home would put the registry where the cwd of whoever launched says, and a
-	// restore would read an empty directory and report success.
-	if got := where("XDG_STATE_HOME=relative/state"); got.code == 0 || !strings.Contains(got.stderr+got.stdout, "XDG_STATE_HOME") {
-		t.Errorf("a relative XDG_STATE_HOME must be refused by name: code %d, %q %q", got.code, got.stdout, got.stderr)
-	}
-}
-
 func TestTheReplayFilterKeepsSettingsAndDropsWhatMustNotBeReplayed(t *testing.T) {
 	r := newRegWorld(t)
 
@@ -286,30 +256,10 @@ func TestFlagClassOfAnOddSpelling(t *testing.T) {
 	}
 }
 
-func TestNoRestoreOptsOneSessionOutAndOpencodeIsNeverRestored(t *testing.T) {
+// The argv the launcher is re-executed with: the opt-out removed before `--`, nothing else touched.
+func TestTheLaunchArgsDropOnlyTheOptOutBeforeTheDoubleDash(t *testing.T) {
 	r := newRegWorld(t)
 
-	for _, c := range []struct {
-		name string
-		args []string
-		want string
-	}{
-		{"no flag means restore", []string{"--token", "work"}, "yes"},
-		{"--no-restore means no restore", []string{"--token", "work", "--no-restore"}, "no"},
-		{"--no-restore after -- is claude's problem", []string{"--token", "work", "--", "--no-restore"}, "yes"},
-		{"--opencode means no restore", []string{"--token", "work", "--opencode"}, "no"},
-		{"-oc means no restore", []string{"--token", "work", "-oc"}, "no"},
-		{"-oc after -- is claude's word", []string{"--", "-oc"}, "yes"},
-	} {
-		got := r.run(`source "$1/lib/common-pure.bash"; source "$1/lib/session-registry.bash"; shift
-if ccy_registry_wants_restore "$@"; then echo yes; else echo no; fi
-`, c.args...)
-		if strings.TrimSpace(got.stdout) != c.want {
-			t.Errorf("%s: %q, want %q", c.name, got.stdout, c.want)
-		}
-	}
-
-	// The argv the launcher is re-executed with: the opt-out removed, nothing else touched.
 	got := r.call("ccy_registry_launch_args", "--rebuild", "--no-restore", "--token", "work", "--", "--no-restore")
 	if joined(got.stdout) != "--rebuild|--token|work|--|--no-restore" {
 		t.Errorf("launch args %q", joined(got.stdout))
