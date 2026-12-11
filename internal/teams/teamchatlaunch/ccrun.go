@@ -363,7 +363,8 @@ func (v *Verbs) seated(l ccLaunch, said string) error {
 
 // hostConversation is claude's arguments for the conversation a host launch runs (issue 444, as
 // ccy's seat-resume decides it for a container), and what to say once the seats are taken: a
-// selector of the person's own is theirs; --fresh is a new conversation, and is taken out; a
+// selector of the person's own is theirs, except a bare --resume, whose picker is refused (issue
+// 175); --fresh is a new conversation, and is taken out; a
 // plain launch resumes the conversation the seats recorded as a host one run here, or starts a
 // new one when no seat has a record. A record that cannot be resumed is refused, exit 64,
 // before any seat is taken.
@@ -376,7 +377,7 @@ func (v *Verbs) hostConversation(l ccLaunch) (claude []string, said string, err 
 		return nil, "", fmt.Errorf("%w: --fresh starts a new conversation, and claude's arguments already select one; drop one", errUsage)
 	case len(claude) != len(l.claude):
 		return claude, "cc: --fresh: a new conversation for " + l.seats + ".", nil
-	case sel.Count() > 0:
+	case sel.Count() > 0 && !sel.Picker:
 		return claude, "", nil
 	}
 	dir, err := v.Getwd()
@@ -384,6 +385,9 @@ func (v *Verbs) hostConversation(l ccLaunch) (claude []string, said string, err 
 		return nil, "", fmt.Errorf("the working directory, so the seats' conversation cannot be found: %w", err)
 	}
 	got, err := v.HostSeats(l.checkout, dir, l.seats)
+	if sel.Picker {
+		return nil, "", hostPickerRefusal(l.seats, launch, got, err)
+	}
 	var seatErr *conversation.SeatError
 	switch {
 	case errors.As(err, &seatErr) && seatErr.Case == conversation.CaseNoSession:
@@ -397,6 +401,24 @@ func (v *Verbs) hostConversation(l ccLaunch) (claude []string, said string, err 
 	}
 	return append(claude, "--resume", got.ID),
 		fmt.Sprintf("cc: resuming the conversation %s that the host seats %s recorded (%s --fresh starts a new one).", got.ID, l.seats, launch), nil
+}
+
+// hostPickerRefusal is a bare --resume, always refused (issue 175, as issue 170 for a container
+// seat): Claude Code would open its picker, whose first entry may be any conversation of the
+// checkout and not the host seats' own. It names the conversation the seats recorded and the plain
+// launch that resumes it, or says they have none; a record that cannot be read is a failure.
+func hostPickerRefusal(seats, launch string, recorded conversation.Seated, lookup error) error {
+	var seatErr *conversation.SeatError
+	switch {
+	case errors.As(lookup, &seatErr):
+		return fmt.Errorf("%w: a bare --resume opens Claude Code's picker, not the seats' conversation, and no conversation of the seats %s can be resumed: %w\n"+
+			"  Fresh: start a new conversation on purpose: %s --fresh", errUsage, seats, lookup, launch)
+	case lookup != nil:
+		return fmt.Errorf("the seats' conversation, so none is guessed: %w", lookup)
+	}
+	return fmt.Errorf("%w: a bare --resume opens Claude Code's picker, whose first entry may be any conversation and not the seats'.\n"+
+		"  Resume the conversation the host seats %s recorded, %s:\n    %s\n  Or name another by its id: %s --resume <id>",
+		errUsage, seats, recorded.ID, launch, launch)
 }
 
 // syncHostSeats is the end's first step, whatever ended the session (issue 444): the conversation
