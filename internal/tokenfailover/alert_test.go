@@ -9,9 +9,9 @@ import (
 	"time"
 )
 
-// alerted is whether the session's episode already sent its message.
-func (w waiting) alerted(session string) bool {
-	_, err := os.Stat(filepath.Join(w.r.base, "token-failover", "alerted", session))
+// alerted is whether the waiting session's episode already sent its message.
+func (w waiting) alerted() bool {
+	_, err := os.Stat(filepath.Join(w.r.base, "token-failover", "alerted", waitingSession))
 
 	return err == nil
 }
@@ -62,7 +62,7 @@ func TestAMoveStartsANewEpisode(t *testing.T) {
 	w.r.onRestore = func() { w.r.restoreOnto("gamma") }
 	w.r.run()
 
-	if w.alerted("ccy-a") {
+	if w.alerted() {
 		t.Fatal("the move must end the episode's mark")
 	}
 }
@@ -105,7 +105,7 @@ func TestAFailedMessageIsRetriedNotMarkedSent(t *testing.T) {
 		t.Fatalf("a failed alert must fail loudly with the reason: %+v %q", res.code, res.line("ccy-a"))
 	}
 
-	if w.alerted("ccy-a") {
+	if w.alerted() {
 		t.Fatal("a message that did not go must not be marked sent")
 	}
 
@@ -141,7 +141,7 @@ func TestAnExpiredWaitWithTheRangeStillEmptyDoesNotTellAgain(t *testing.T) {
 
 	w.r.run()
 
-	if !w.alerted("ccy-a") {
+	if !w.alerted() {
 		t.Fatal("a good send must leave its mark")
 	}
 
@@ -164,8 +164,8 @@ func TestADryRunSendsNothingAndMarksNothing(t *testing.T) {
 
 	w.r.run("-n")
 
-	if len(w.r.alerts) != 0 || w.alerted("ccy-a") || w.recorded(t, "ccy-a") != "" {
-		t.Fatalf("a dry run must send and write nothing: %q alerted=%v waiting=%q", w.r.alerts, w.alerted("ccy-a"), w.recorded(t, "ccy-a"))
+	if len(w.r.alerts) != 0 || w.alerted() || w.recorded(t) != "" {
+		t.Fatalf("a dry run must send and write nothing: %q alerted=%v waiting=%q", w.r.alerts, w.alerted(), w.recorded(t))
 	}
 }
 
