@@ -17,6 +17,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -40,6 +41,7 @@ const Attempts = 5
 const (
 	firstWait     = time.Second
 	attemptBudget = 5 * time.Second
+	maxPort       = 65535
 )
 
 // Options say which host names get the keys.
@@ -164,6 +166,43 @@ func Lines(keys []string, opts Options) []string {
 	return lines
 }
 
+// PinsVariable is the setting the launcher passes the pins in.
+const PinsVariable = "SSH_KNOWN_HOSTS_PINS"
+
+// CheckPins refuses a pin that is not a host, or a host:port with a port from 1 to 65535, and says
+// which: an empty host would pin the name "[]:443", which no connection looks up, so the pin would
+// do nothing and say nothing.
+func CheckPins(pins []string) error {
+	for _, pin := range pins {
+		if err := checkPin(pin); err != nil {
+			return fmt.Errorf("%s: %q: %w", PinsVariable, pin, err)
+		}
+	}
+	return nil
+}
+
+func checkPin(pin string) error {
+	cut := strings.LastIndex(pin, ":")
+	if cut < 0 {
+		return nil
+	}
+	host, port := pin[:cut], pin[cut+1:]
+	if host == "" {
+		return errors.New("empty host")
+	}
+	if port == "" {
+		return errors.New("empty port")
+	}
+	if strings.Trim(port, "0123456789") != "" {
+		return errors.New("the port is not a number")
+	}
+	// Only a run of digits too long for an int fails here, and it is out of range all the same.
+	if n, err := strconv.Atoi(port); err != nil || n < 1 || n > maxPort {
+		return errors.New("the port is not from 1 to 65535")
+	}
+	return nil
+}
+
 // pinName is the known_hosts name of a host:port: bare for port 22, bracketed otherwise.
 func pinName(pin string) string {
 	cut := strings.LastIndex(pin, ":")
@@ -212,8 +251,37 @@ func Pin(dir string, lines []string) (err error) {
 	if text != "" && !strings.HasSuffix(text, "\n") {
 		text += "\n"
 	}
-	if err := root.WriteFile(name, []byte(text+added.String()), 0o600); err != nil {
+	if err := replaceFile(root, name, []byte(text+added.String())); err != nil {
 		return fmt.Errorf("write %s: %w", filepath.Join(dir, name), err)
+	}
+	return nil
+}
+
+// replaceFile makes name hold data, mode 0600 whatever it was, by writing a file of its own beside
+// it and renaming that over name: a reader sees the whole old file or the whole new one, never part
+// of either. The temporary file is made with O_EXCL, so one already at that name is somebody
+// else's and the write fails; one this made and could not finish is removed. There is no fsync
+// before the rename: the replacement is atomic for readers, not durable across a crash, which is
+// enough for a file the next start writes again.
+func replaceFile(root *os.Root, name string, data []byte) (err error) {
+	temp := fmt.Sprintf("%s.%d.tmp", name, os.Getpid())
+	file, err := root.OpenFile(temp, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600)
+	if err != nil {
+		return fmt.Errorf("create %s: %w", temp, err)
+	}
+	defer func() {
+		if err != nil {
+			err = errors.Join(err, root.Remove(temp))
+		}
+	}()
+	if _, err = file.Write(data); err != nil {
+		return errors.Join(fmt.Errorf("write %s: %w", temp, err), file.Close())
+	}
+	if err = file.Close(); err != nil {
+		return fmt.Errorf("close %s: %w", temp, err)
+	}
+	if err = root.Rename(temp, name); err != nil {
+		return fmt.Errorf("replace %s: %w", name, err)
 	}
 	return nil
 }

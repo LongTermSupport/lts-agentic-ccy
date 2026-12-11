@@ -37,7 +37,11 @@ func run(getenv func(string) string, fetch hostkeys.Fetcher, sleep hostkeys.Slee
 		put(stderr, "ccy-pin-host-keys: HOME is not set, so there is no known_hosts to write\n")
 		return term.ExitFailure
 	}
-	opts := hostkeys.Options{Github443: getenv("GITHUB_SSH_443") == "1", Pins: pins(getenv("SSH_KNOWN_HOSTS_PINS"))}
+	opts := hostkeys.Options{Github443: getenv("GITHUB_SSH_443") == "1", Pins: pins(getenv(hostkeys.PinsVariable))}
+	if err := hostkeys.CheckPins(opts.Pins); err != nil {
+		put(stderr, fmt.Sprintf("ccy-pin-host-keys: %v\n", err))
+		return term.ExitFailure
+	}
 
 	keys := hostkeys.Fetch(context.Background(), fetch, sleep)
 	if err := hostkeys.Pin(filepath.Join(home, ".ssh"), hostkeys.Lines(keys.Keys, opts)); err != nil {
