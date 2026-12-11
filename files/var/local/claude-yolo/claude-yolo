@@ -13,7 +13,7 @@
 # the rebuild banner prints it verbatim to the user. Release notes go in
 # docs/ccy-changelog.md; per-change detail is in git.
 #
-CCY_VERSION="0.1.30"  # Container 2.84.726: a bare --resume on a host seat is refused, as on a ccy seat; see docs/ccy-changelog.md
+CCY_VERSION="0.1.31"  # Container 2.84.727: the image ships ccy-session-token-name; see docs/ccy-changelog.md
 
 # Secrets are never exported for the whole script: every program it starts (getenforce, curl,
 # timedatectl, tmux, whose server would give them to every pane) would get them. A token the
@@ -108,7 +108,7 @@ ccy_container_limits || exit 1
 # ⚠️  THIS VALUE MUST MATCH the "claude-yolo-version" LABEL in Dockerfile!
 #     If they don't match, users get infinite rebuild loops.
 #     Update BOTH files together: Dockerfile label AND this variable.
-REQUIRED_CONTAINER_VERSION="2.84.726"
+REQUIRED_CONTAINER_VERSION="2.84.727"
 
 set -e
 
@@ -3807,6 +3807,7 @@ CLAUDE_CODE_OAUTH_TOKEN="$CLAUDE_OAUTH_TOKEN" GH_TOKEN="$GH_TOKEN" ccy_agent_con
     -e "TZ=$CCY_HOST_TZ" \
     -e "CCY_CLAUDE_WRAPPER=${CCY_CLAUDE_WRAPPER:-}" \
     -e "CCY_NO_SUPERVISOR=${CCY_NO_SUPERVISOR:-}" \
+    -e "CCY_SESSION_TOKEN_NAME=${TOKEN_NAME_FOR_CONFIG:-}" \
     -e "CCY_LIFECYCLE_LAUNCH_ID=${CCY_LIFECYCLE_LAUNCH_ID:-}" \
     -e "CCY_LIFECYCLE_MAX_AGE_SECONDS=${CCY_LIFECYCLE_MAX_AGE_SECONDS:-}" \
     -e "CCY_LIFECYCLE_DEADLINE_EPOCH=${CCY_LIFECYCLE_DEADLINE_EPOCH:-}" \
