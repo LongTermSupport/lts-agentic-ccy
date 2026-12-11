@@ -11,9 +11,10 @@ import (
 )
 
 // relaunchDriver asks the lifecycle plugin what it does at an idle tick when the membership
-// directory is argv[2], with the plugin's own file as argv[1].
+// directory is argv[2], with the plugin's own file as argv[1]. It writes no bytecode: the plugin is
+// loaded from the source tree, and a __pycache__ there would ship in the release.
 const relaunchDriver = `cd "${3:-.}" || exit 97
-exec python3 -I - "$@" <<'PY'
+exec python3 -B -I - "$@" <<'PY'
 import importlib.util, os, sys
 
 spec = importlib.util.spec_from_file_location("ccy_lifecycle", sys.argv[1])
