@@ -33,12 +33,24 @@ func buildLog(t *testing.T, n int) string {
 	return log
 }
 
-func buildFailurePrompt(t *testing.T, log, teams string) bashResult {
+// promptLibrary is the library's path, read once through fileText so that the Go test cache sees the
+// file: the library is only sourced inside a bash child, which the cache does not track, and an edit
+// to it would otherwise leave a cached pass standing.
+func promptLibrary(t *testing.T) string {
 	t.Helper()
 
 	lib := filepath.Join(launcherDir(t), "lib", "build-failure-prompt.bash")
+	if fileText(t, lib) == "" {
+		t.Fatalf("%s is empty", lib)
+	}
 
-	return runBash(t, promptCall, lib, "ccy_build_failure_prompt", log, teams)
+	return lib
+}
+
+func buildFailurePrompt(t *testing.T, log, teams string) bashResult {
+	t.Helper()
+
+	return runBash(t, promptCall, promptLibrary(t), "ccy_build_failure_prompt", log, teams)
 }
 
 func mustHold(t *testing.T, what, text string, wanted ...string) {
@@ -114,7 +126,7 @@ func TestATeamSeatIsToldItRunsWithoutTheProjectsToolsAndToSaySoFirst(t *testing.
 
 // A launch that skipped the project image (--disable-custom-docker) says so too, with its reason.
 func TestALaunchThatSkippedTheProjectImageTellsItsTeamSeatWhy(t *testing.T) {
-	lib := filepath.Join(launcherDir(t), "lib", "build-failure-prompt.bash")
+	lib := promptLibrary(t)
 
 	got := runBash(t, promptCall, lib, "ccy_base_image_team_note", "alpha", "the launch said --disable-custom-docker")
 

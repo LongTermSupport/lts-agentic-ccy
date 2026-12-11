@@ -139,10 +139,10 @@ func TestTheProjectEnvStepAnnouncesEachFileItSourcesInTheOrderItSourcesThem(t *t
 func TestTheProjectEnvStepSnapshotsTheTeamchatVariablesBeforeSourcingAnyFile(t *testing.T) {
 	got := projectEnvRun(t,
 		map[string]string{"ccy.env": "export TEAMCHAT_K=changed\nexport TEAMCHAT_NEW=added\n"},
-		"export TEAMCHAT_K='launcher value'",
+		"export TEAMCHAT_K='launcher value' TEAMCHAT_OTHER=second",
 		`printf '%s' "$_ccy_bus_before" >"$1"`)
 
-	if got.probed != "TEAMCHAT_K=launcher\\ value" {
-		t.Fatalf("the snapshot is %q, want the launcher's variable alone, as it was passed", got.probed)
+	if got.probed != "TEAMCHAT_K=launcher\\ value\nTEAMCHAT_OTHER=second" {
+		t.Fatalf("the snapshot is %q, want the launcher's two variables alone, as they were passed", got.probed)
 	}
 }
