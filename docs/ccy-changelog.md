@@ -22,6 +22,11 @@ Two version numbers move independently — see
 - **The image's Go is 1.27.5**, which fixes GO-2026-7049, GO-2026-7051 and GO-2026-7052
   (`net/http`) and GO-2026-7038 (`encoding/json`) of 1.27.4. The archive checksums are the ones
   go.dev publishes for 1.27.5.
+- **The host-key pinning step refuses a bad pin and writes `known_hosts` whole** (issue 174). A
+  pin with an empty host, an empty or non-numeric port, or a port outside 1 to 65535 is refused
+  naming `SSH_KNOWN_HOSTS_PINS` and the pin, before anything is fetched or written. The file is
+  written to a file of its own beside it (created 0600, exclusive) and renamed over, so a reader
+  sees the whole old file or the whole new one, and a `known_hosts` that was loose ends at 0600.
 
 ## 0.1.28 — container 2.84.725
 
