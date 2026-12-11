@@ -214,11 +214,9 @@ fi
 restore_askpass_finish "$RESTORE_ASKPASS_MOUNT"
 
 # Add GitHub host keys to avoid SSH verification prompts on in-container git ops.
-# CCY-08/BSH-16: capture the fetch explicitly instead of piping straight into
-# known_hosts. If it fails (offline build-cache reuse, API hiccup), an empty
-# known_hosts would make the first `git push` hang on an interactive host-key
-# prompt — so fall back to StrictHostKeyChecking=accept-new and report which
-# path was taken, rather than silently continuing (fail-fast visibility).
+# _ccy-pin-host-keys fetches them with a retry and, if the network never answers, pins the keys
+# GitHub publishes that the image carries: known_hosts is never left empty, for github.com and
+# for every host:port an ssh alias points at (issue 168).
 mkdir -p ~/.ssh
 chmod 700 ~/.ssh
 
@@ -234,47 +232,12 @@ if [ "${GITHUB_SSH_443:-0}" = "1" ]; then
 fi
 
 # >>> GITHUB-HOST-KEYS
-# curl -fS turns an HTTP error status into a failure and prints its own cause (DNS,
-# connection, timeout, status), which the warning below carries; jq -e rejects an answer
-# with no keys. Either way the keys stay empty and the cause is in github_keys_failure.
-if ! github_meta=$(curl -fsSL --max-time 5 https://api.github.com/meta 2>&1); then
-    github_keys_failure="$github_meta"
-elif ! github_ssh_keys=$(jq -er '.ssh_keys | .[]' <<< "$github_meta" 2>&1); then
-    github_keys_failure="malformed answer from api.github.com/meta (${github_ssh_keys:-no ssh_keys})"
-fi
-
-if [ -z "${github_keys_failure:-}" ]; then
-    # Pin the fetched keys. In 443 mode also pin them under [ssh.github.com]:443 —
-    # the known_hosts lookup key SSH uses once HostName/Port are rewritten — so the
-    # first push does not hang on an interactive host-key prompt. The same applies
-    # to every host:port the launcher's alias stanza points at (SSH_KNOWN_HOSTS_PINS,
-    # space-separated): GitHub serves the same host keys on all of them.
-    while IFS= read -r ghkey; do
-        [ -n "$ghkey" ] || continue
-        echo "github.com $ghkey"
-        if [ "${GITHUB_SSH_443:-0}" = "1" ]; then
-            echo "[ssh.github.com]:443 $ghkey"
-        fi
-        for pin in ${SSH_KNOWN_HOSTS_PINS:-}; do
-            pin_host="${pin%:*}"
-            pin_port="${pin##*:}"
-            if [ "$pin_port" = "22" ]; then
-                echo "$pin_host $ghkey"
-            else
-                echo "[$pin_host]:$pin_port $ghkey"
-            fi
-        done
-    done <<< "$github_ssh_keys" >> ~/.ssh/known_hosts
-    chmod 600 ~/.ssh/known_hosts
-    echo "✓ GitHub SSH host keys pinned in known_hosts"
-else
-    echo "⚠ Could not fetch GitHub SSH host keys: $github_keys_failure — using StrictHostKeyChecking=accept-new for git/ssh" >&2
-    github_ssh_directives+=("    StrictHostKeyChecking accept-new")
-fi
+# Under set -e a failed pin stops the start: the helper fails only where it cannot write.
+/usr/local/bin/_ccy-pin-host-keys
 # <<< GITHUB-HOST-KEYS
 
 # Write the github.com config stanza if any directives were collected (the 443
-# endpoint rewrite, the offline accept-new fallback, and/or the IdentityFile lines
+# endpoint rewrite and/or the IdentityFile lines
 # that stand in for ssh-add when an agent is forwarded).
 if [ "${#github_ssh_directives[@]}" -gt 0 ] || [ "${#github_key_directives[@]}" -gt 0 ]; then
     {
