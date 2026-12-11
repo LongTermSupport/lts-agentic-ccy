@@ -53,7 +53,7 @@ func newMenuWorld(t *testing.T) *menuWorld {
 	t.Helper()
 
 	if _, err := exec.LookPath("ssh-keygen"); err != nil {
-		t.Skip("ssh-keygen is not installed; the agent-held cases need it")
+		t.Fatalf("ssh-keygen is required for the agent-held cases: %v", err)
 	}
 
 	m := &menuWorld{sshWorld: newSSHWorld(t)}

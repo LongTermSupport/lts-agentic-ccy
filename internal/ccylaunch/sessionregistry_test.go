@@ -405,7 +405,7 @@ func TestTheTrampolineRemovesTheRecordOnExitAndKeepsItOnAKill(t *testing.T) {
 	r := newRegWorld(t)
 
 	if _, err := exec.LookPath("pgrep"); err != nil {
-		t.Skip("pgrep is not installed")
+		t.Fatalf("pgrep is required for this test: %v", err)
 	}
 
 	for _, c := range []struct {

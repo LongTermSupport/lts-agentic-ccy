@@ -535,7 +535,7 @@ func fingerprintLine(t *testing.T, key string) string {
 
 func TestSSHAgentHoldsKey(t *testing.T) {
 	if _, err := exec.LookPath("ssh-keygen"); err != nil {
-		t.Skip("ssh-keygen is not installed")
+		t.Fatalf("ssh-keygen is required for this test: %v", err)
 	}
 
 	w := newSSHWorld(t)
