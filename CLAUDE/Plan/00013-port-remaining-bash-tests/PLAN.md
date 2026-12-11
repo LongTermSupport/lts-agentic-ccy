@@ -66,9 +66,15 @@ branch per batch, reviewed before it lands.
 - [ ] ⬜ **Task 3.1** (claimed: the go-kit worker seat, on `ci/port-tier3`): for each script that drives a Go binary already here (`ccy-sessions`,
   `ccy-teams`, `claude-yolo`), check what its Go tests already carry; port only the integration
   cases.
-- [ ] ⬜ **Task 3.2** (claimed after 3.1, same branch): session-registry, restart-request, restore-askpass, tmux-targets,
+- [ ] ⬜ **Task 3.2** (claimed, same branch): session-registry, restart-request, restore-askpass, tmux-targets,
   sessions-take-over, sessions-reboot, info-flags, token-usage-output, token-usage-command,
   agent-bus, teams, teams-command, cc-teams, agent-browser-session-guard and the two Python helpers.
+  - Ported: token-usage-output (`tokenusageoutput_test.go`), agent-bus (`agentbus_test.go`),
+    info-flags' checkout cases (`infoflags_test.go`; its pinned-release and play checks stay in
+    fedora-desktop), restore-askpass (`restoreaskpass_test.go`; its play and drop-in checks stay).
+  - Blocked: tmux-targets drives a real tmux server, and tmux is not installed where this was
+    worked, so a port could not be run or proved red there; take it where tmux is installed.
+  - Not yet: the rest of the list above.
 
 ### Phase 4: Held until their precondition
 
