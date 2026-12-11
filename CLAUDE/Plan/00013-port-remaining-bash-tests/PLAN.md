@@ -79,6 +79,11 @@ branch per batch, reviewed before it lands.
     libraries and the built Go front behind a fake podman and docker, and the launcher's wiring
     read from its source; 14 library mutants killed, four of them after cases that make one
     listing fail while the others succeed).
+    compose-restore (`composerestore_test.go`: the real network-management, ssh-handling and
+    unattended-stop libraries and the real `ccy-teams` built with its test tag, in a pseudo-terminal
+    where a person answers; the launcher's argument loop and network block cut out of it and run;
+    the guard-per-question rule is a Go function proved by removing each guard in turn; 16 library
+    mutants killed).
 
 ### Phase 3: Tier 3, reboot and session machinery
 
