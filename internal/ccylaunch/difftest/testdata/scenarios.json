@@ -264,7 +264,7 @@
                {"tool": "ccy-teams", "args": ["internal", "seat-take"]},
                {"tool": "ccy-teams", "args": ["describe-seats"]},
                {"tool": "ccy-teams", "args": ["internal", "bus-disconnected"]}]},
-    {"name": "launch-teams-resume-picker", "area": "launch", "about": "a bare --resume with --teams (Q70) is not refused: the seat check runs, seat-resume adds nothing, the seat is taken, and claude gets --resume last with no value after it, so Claude Code's picker runs", "worlds": ["common", "podman", "token"], "args": ["--token", "work", "--resume", "--teams", "dev1@team-a"],
+    {"name": "launch-teams-resume-picker", "area": "launch", "about": "the launcher passes on whatever seat-resume prints: here a stub that adds nothing for a bare --resume with --teams, so claude gets --resume last with no value after it (the real seat-resume refuses that launch since issue 170, and its own tests pin the refusal)", "worlds": ["common", "podman", "token"], "args": ["--token", "work", "--resume", "--teams", "dev1@team-a"],
      "rules": [{"tool": "claude", "args": ["--help"], "stdout": "Usage: claude [options] [prompt]\n\nOptions:\n  -r, --resume [value]  Resume a conversation by session ID, or open the interactive picker\n"},
                {"tool": "ccy-teams", "args": ["internal", "seat-check", "dev1@team-a"], "stdout": "dev1@team-a\n"},
                {"tool": "ccy-teams", "args": ["internal", "seat-resume"], "stdout": "1\u0000--resume\u0000"},

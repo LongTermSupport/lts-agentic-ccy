@@ -1420,7 +1420,8 @@ by `ccy --teams <team>` or a bare `--teams` that was never used starts fresh by 
 `--fresh` when the seat it starts was never used in that checkout. `--resume <id>` other than the
 record needs `--rebind`; claude's `-c`/`--continue` is refused (it would resume the checkout's
 newest conversation, maybe another seat's), naming the plain form. A bare
-`ccy --resume --teams <team>` is Claude Code's picker, as before. See
+`ccy --resume --teams <team>` is refused too (issue 170), naming the seat's recorded conversation
+and the plain form: Claude Code's picker would offer any conversation of the checkout. See
 [ccy-changelog.md](ccy-changelog.md) 3.124.45. A host `cc --teams` session's end records its
 seats too, as host ones whose transcript is in the host's Claude home, so the seat rows, the pick
 and `ccy-sessions restore` show when a host seat last ran and its first prompt. A plain
