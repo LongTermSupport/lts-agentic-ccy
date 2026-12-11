@@ -414,6 +414,32 @@ func TestPinNeitherUsesNorRemovesAFileAtItsTemporaryName(t *testing.T) {
 	}
 }
 
+// A temporary file replaceFile made and could not finish is removed, and what was at the name is
+// left as it was: a file renamed over a directory fails after the temporary file exists.
+func TestAWriteThatFailsAfterTheTemporaryFileExistsRemovesItAndLeavesTheTargetAlone(t *testing.T) {
+	dir := t.TempDir()
+	root := openDir(t, dir)
+	if err := root.Mkdir("known_hosts", 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := root.WriteFile("known_hosts/inside", []byte("kept\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	err := replaceFile(root, "known_hosts", []byte("new\n"))
+
+	if err == nil {
+		t.Fatal("a file was renamed over a directory")
+	}
+	entries, readErr := os.ReadDir(dir)
+	if readErr != nil || len(entries) != 1 || entries[0].Name() != "known_hosts" {
+		t.Fatalf("the directory holds %v, err %v (the error was %v)", entries, readErr, err)
+	}
+	if got, readErr := root.ReadFile("known_hosts/inside"); readErr != nil || string(got) != "kept\n" {
+		t.Fatalf("what was at the name is now %q, err %v", got, readErr)
+	}
+}
+
 func TestPinFailsWhereItCannotWrite(t *testing.T) {
 	dir := t.TempDir()
 	blocker := filepath.Join(dir, "file")

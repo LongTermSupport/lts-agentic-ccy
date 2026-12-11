@@ -260,7 +260,9 @@ func Pin(dir string, lines []string) (err error) {
 // replaceFile makes name hold data, mode 0600 whatever it was, by writing a file of its own beside
 // it and renaming that over name: a reader sees the whole old file or the whole new one, never part
 // of either. The temporary file is made with O_EXCL, so one already at that name is somebody
-// else's and the write fails; one this made and could not finish is removed.
+// else's and the write fails; one this made and could not finish is removed. There is no fsync
+// before the rename: the replacement is atomic for readers, not durable across a crash, which is
+// enough for a file the next start writes again.
 func replaceFile(root *os.Root, name string, data []byte) (err error) {
 	temp := fmt.Sprintf("%s.%d.tmp", name, os.Getpid())
 	file, err := root.OpenFile(temp, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600)
