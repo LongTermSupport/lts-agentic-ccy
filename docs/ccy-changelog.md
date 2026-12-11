@@ -26,7 +26,9 @@ Two version numbers move independently — see
   then the keys GitHub publishes, which the image carries and a test checks against GitHub's
   fingerprints. `known_hosts` is never empty, so the `accept-new` fallback is gone. It pins
   `github.com`, `[ssh.github.com]:443` in `--github-443` mode and every host:port an ssh alias
-  points at. A start that fell back says why on stderr.
+  points at. A start that fell back says why on stderr. A key GitHub rotates while the network is
+  down is refused by ssh, not accepted blind as `accept-new` did; the next start with a network
+  pins the new key beside the old.
 - **The builder stage uses Go 1.26.12**, which fixes standard-library advisories in 1.26.11.
 - **QA, not shipped behaviour:** a test fails if the entrypoint calls a network tool itself; the
   env-local dist and mount tests are ported from fedora-desktop's bash tests.
