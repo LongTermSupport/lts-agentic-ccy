@@ -63,12 +63,21 @@ func TestContainerPidsLimit(t *testing.T) {
 	analysistest.Run(t, analysistest.TestData(), ContainerPidsLimit, "fix/internal/badpids")
 }
 
+// A test that skips when a program is not installed turns the gate green on a host that never ran
+// it: tmuxccy's three real-tmux tests and ccyguards' jq comparison did, so a runner without the
+// program passed without testing it. The fixture skips in the check, with Skipf, SkipNow, in a
+// benchmark and in the else of the check, beside a failing check, a root skip, a branch that
+// gives up on neither side, and a skip outside the check.
+func TestToolMissingSkip(t *testing.T) {
+	analysistest.Run(t, analysistest.TestData(), ToolMissingSkip, "fix/internal/badtoolskip")
+}
+
 func TestAllIsValid(t *testing.T) {
 	if err := analysis.Validate(All()); err != nil {
 		t.Fatal(err)
 	}
-	if got := len(All()); got != 24 {
-		t.Fatalf("want 24 rules, got %d", got)
+	if got := len(All()); got != 26 {
+		t.Fatalf("want 26 rules, got %d", got)
 	}
 }
 

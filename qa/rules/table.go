@@ -42,7 +42,7 @@ func All() []*analysis.Analyzer {
 		ConversationRecord, RecordFileByName, SelectorParse, SeatNumberText, TeamchatRootRead,
 		CheckoutConfigPin, RecordLauncherExec, PinRecordUnconfirmed, CheckoutPathSeam,
 		TranscriptLauncher, RecordRemovedOffEnd, CheckoutRootClimb,
-		OldSourceDir, CIPathNoPrompt,
+		OldSourceDir, CIPathNoPrompt, ToolMissingSkip,
 	}
 }
 
