@@ -82,7 +82,10 @@ branch per batch, reviewed before it lands.
   `ccy-teams`, `claude-yolo`), check what its Go tests already carry; port only the integration
   cases.
 - [ ] ⬜ **Task 3.2** (claimed on `ci/port-tier2`: session-registry, restart-request,
-  restore-askpass; tmux-targets is ported on `ci/port-tier3`): session-registry, restart-request, restore-askpass, tmux-targets,
+  restore-askpass; tmux-targets is ported on `ci/port-tier3`). restore-askpass is ported:
+  `restoreaskpass_test.go`, 26 guarded strings mutated across the libraries, entrypoint and
+  launcher, all killed; its restore section is covered by `internal/sessions`, and its playbook and
+  drop-in checks stay with the playbook. Open: session-registry, restart-request, restore-askpass, tmux-targets,
   sessions-take-over, sessions-reboot, info-flags, token-usage-output, token-usage-command,
   agent-bus, teams, teams-command, cc-teams, agent-browser-session-guard and the two Python helpers.
 
