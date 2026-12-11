@@ -71,6 +71,10 @@ branch per batch, reviewed before it lands.
     the real library, the registry's flag classes and the launcher and image wiring; 21 of 23
     mutants killed, the other two equivalent. Left in fedora-desktop: the playbook and release-pin
     checks at the end of the script.
+    network-disconnect (`networkdisconnect_test.go`: the real `network-management.bash`, the
+    session registry and the built Go front, behind a stub container engine that answers only
+    the exact inspect templates the library sends; every case judges the saved default, the
+    Quick Launch config and the restore records as well as the engine calls).
 
 ### Phase 3: Tier 3, reboot and session machinery
 
