@@ -20,6 +20,7 @@ import (
 // greeting; anything else is an error.
 const sshStub = `#!/usr/bin/env bash
 set -u
+[ -z "${STUB_SSH_ARGV_LOG:-}" ] || printf '%s\n' "$@" >>"$STUB_SSH_ARGV_LOG"
 mode=""
 target=""
 for a in "$@"; do
