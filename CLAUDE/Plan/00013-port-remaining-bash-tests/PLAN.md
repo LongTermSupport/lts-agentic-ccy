@@ -58,7 +58,10 @@ branch per batch, reviewed before it lands.
 
 ### Phase 2: Tier 2, security and data
 
-- [ ] ⬜ **Task 2.1**: token-handoff.
+- [x] ✅ **Task 2.1**: token-handoff: `tokenhandoff_test.go` (the library) and
+  `tokenhandoff_launcher_test.go` (the launcher's use of it). 14 guarded strings mutated, all
+  killed; the regexp's trailing `$` is unreachable (`${file%/token}` plus the known-base check
+  refuse a longer name first), so it has no mutant.
 - [ ] ⬜ **Task 2.2**: ssh-handling, in two batches.
 - [ ] ⬜ **Task 2.3**: container-menus, compose-restore, lifecycle, launch-args-capture,
   network-version-probes, network-disconnect.
