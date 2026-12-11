@@ -26,6 +26,7 @@ import (
 const restartStandIn = `#!/usr/bin/env bash
 [ "${1:-}" != --checkout-file ] || exec "$HC_FRONT" "$@"
 printf '%s\n' "$@" >"$STUB_RECORD"
+printf 'deadline=%s\n' "${CCY_RELAUNCH_DEADLINE_EPOCH-unset}" >"$STUB_RECORD.deadline"
 printf 'marker=%s passphrase-file=%s stdin-is-null=%s\n' "${CCY_RESTART_RELAUNCH:-unset}" \
     "${CCY_RESTORE_SSH_PASSPHRASE_FILE:-unset}" "$([ -t 0 ] && echo no || echo yes)" >"$STUB_RECORD.env"
 printf 'stage=%s oauth=%s gh=%s compose=%s/%s\n' "${CCY_KEY_STAGE_DIR-unset}" \
@@ -175,6 +176,11 @@ func (w *handlerWorld) prepare(c handlerCase, proj, histDir string) {
 		if err := rootfs.WriteFile(filepath.Join(histDir, string(raw[:16])), []byte(stamps), 0o600); err != nil {
 			w.t.Fatal(err)
 		}
+	}
+
+	// The marker the next supervisor reads: the handler leaves it where it is.
+	if err := rootfs.WriteFile(filepath.Join(state, "restarted.json"), []byte(`{"session_id": "marker"}`), 0o600); err != nil {
+		w.t.Fatal(err)
 	}
 
 	switch {

@@ -67,6 +67,10 @@ branch per batch, reviewed before it lands.
     network-version-probes (`networkprobes_test.go`: the real Go front, built, behind a fake
     podman and curl, and the launcher's own update function and network block cut out of it; 6
     mutants of the front and launcher killed).
+    lifecycle (`lifecyclelib_test.go`, and the deadline cases added to `restarthandler_test.go`):
+    the real library, the registry's flag classes and the launcher and image wiring; 21 of 23
+    mutants killed, the other two equivalent. Left in fedora-desktop: the playbook and release-pin
+    checks at the end of the script.
 
 ### Phase 3: Tier 3, reboot and session machinery
 
