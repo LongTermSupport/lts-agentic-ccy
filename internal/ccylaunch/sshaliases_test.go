@@ -52,6 +52,7 @@ esac
 `
 
 const sshAddStub = `#!/usr/bin/env bash
+printf '%s' "${STUB_SSH_ADD_OUT:-}"
 exit "${STUB_SSH_ADD_RC:?}"
 `
 
@@ -118,8 +119,10 @@ func newSSHWorld(t *testing.T) *sshWorld {
 	}
 
 	// The key the aliases point at; an alias whose key is missing.
-	if err := rootfs.WriteFile(filepath.Join(w.keys, "project_a"), nil, 0o600); err != nil {
-		t.Fatal(err)
+	for _, name := range []string{"project_a", "project_b"} {
+		if err := rootfs.WriteFile(filepath.Join(w.keys, name), nil, 0o600); err != nil {
+			t.Fatal(err)
+		}
 	}
 
 	missing := filepath.Join(w.keys, "does_not_exist")
@@ -131,6 +134,8 @@ func newSSHWorld(t *testing.T) *sshWorld {
 		"gh-alias-missing":    fmt.Sprintf("hostname github.com\nport 22\nuser git\nidentityfile %s\n", missing),
 		"not-github":          fmt.Sprintf("hostname gitlab.example.com\nport 22\nuser git\nidentityfile %s\n", good),
 		// As ssh -G really prints it: the tilde unexpanded (measured on OpenSSH 10).
+		"gh-alias-two-keys": fmt.Sprintf("hostname github.com\nport 22\nuser git\nidentityfile %s\nidentityfile %s\n",
+			good, filepath.Join(w.keys, "project_b")),
 		"gh-alias-tilde": "hostname ssh.github.com\nport 443\nuser git\nidentityfile ~/keys/project_a\n",
 	} {
 		if err := rootfs.WriteFile(filepath.Join(gDir, name), []byte(body), 0o600); err != nil {
@@ -179,6 +184,7 @@ func TestResolveGithubSSHAlias(t *testing.T) {
 		{"an alias bound to a non-GitHub host is refused", "not-github", nil, 1, ""},
 		{"literal github.com is not an alias", "github.com", nil, 1, ""},
 		{"literal ssh.github.com is not an alias", "ssh.github.com", nil, 1, ""},
+		{"with two existing keys the first listed wins", "gh-alias-two-keys", nil, 0, "github.com\t22\t" + key},
 		{"an empty host is refused", "", nil, 1, ""},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -457,6 +463,129 @@ func TestAnUnattendedGithubProbeThatNeverAnswersGivesUpWithTheUnattendedStop(t *
 
 	if !strings.Contains(got.stderr, "no answer") {
 		t.Errorf("no reason on stderr: %q", got.stderr)
+	}
+}
+
+// sshAgentProbeCall prints the probe's status and what it kept of ssh-add's output.
+const sshAgentProbeCall = `source "$1/lib/common-pure.bash" || exit 90
+source "$1/lib/ssh-handling.bash" || exit 91
+SSH_AGENT_PROBE_OUTPUT=stale
+ssh_agent_usable
+printf 'rc=%s out=%s\n' "$?" "$SSH_AGENT_PROBE_OUTPUT"
+`
+
+// ssh_agent_holds_key reads the listing ssh_agent_usable kept, so the listing is given by hand.
+const sshHoldsKeyCall = `source "$1/lib/common-pure.bash" || exit 90
+source "$1/lib/ssh-handling.bash" || exit 91
+SSH_AGENT_PROBE_OUTPUT=$2
+shift 2
+ssh_agent_holds_key "$@"
+`
+
+// What ssh_agent_holds_key matches on decides which key is mounted from the agent: the output of
+// ssh-add must be kept, and a key is held only on its whole fingerprint.
+func TestSSHAgentUsableKeepsWhatSSHAddSaid(t *testing.T) {
+	w := newSSHWorld(t)
+
+	sock := filepath.Join(w.scratch, "agent.sock")
+	if err := rootfs.WriteFile(sock, nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	for name, tc := range map[string]struct {
+		extra []string
+		want  string
+	}{
+		"a usable agent":        {[]string{"SSH_AUTH_SOCK=" + sock, "STUB_SSH_ADD_RC=0", "STUB_SSH_ADD_OUT=256 SHA256:abc key (ED25519)"}, "rc=0 out=256 SHA256:abc key (ED25519)\n"},
+		"an agent with no keys": {[]string{"SSH_AUTH_SOCK=" + sock, "STUB_SSH_ADD_RC=1", "STUB_SSH_ADD_OUT=The agent has no identities."}, "rc=1 out=The agent has no identities.\n"},
+		"no agent socket":       {[]string{"STUB_SSH_ADD_RC=0", "STUB_SSH_ADD_OUT=never read"}, "rc=1 out=\n"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			w.t = t
+
+			if got := w.run(sshAgentProbeCall, tc.extra); got.stdout != tc.want {
+				t.Errorf("%q, want %q", got.stdout, tc.want)
+			}
+		})
+	}
+}
+
+func makeKeyPair(t *testing.T, dir, name string) string {
+	t.Helper()
+
+	path := filepath.Join(dir, name)
+	if out, err := exec.CommandContext(t.Context(), "ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-C", "fixture-"+name, "-f", path).CombinedOutput(); err != nil {
+		t.Fatalf("ssh-keygen: %v: %s", err, out)
+	}
+
+	return path
+}
+
+func fingerprintLine(t *testing.T, key string) string {
+	t.Helper()
+
+	out, err := exec.CommandContext(t.Context(), "ssh-keygen", "-lf", key+".pub").Output()
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	return strings.TrimSpace(string(out))
+}
+
+func TestSSHAgentHoldsKey(t *testing.T) {
+	if _, err := exec.LookPath("ssh-keygen"); err != nil {
+		t.Skip("ssh-keygen is not installed")
+	}
+
+	w := newSSHWorld(t)
+	dir := filepath.Join(w.scratch, "pairs")
+
+	if err := os.MkdirAll(dir, 0o700); err != nil {
+		t.Fatal(err)
+	}
+
+	alpha, beta, gamma := makeKeyPair(t, dir, "alpha"), makeKeyPair(t, dir, "beta"), makeKeyPair(t, dir, "gamma")
+	alphaLine, betaLine := fingerprintLine(t, alpha), fingerprintLine(t, beta)
+
+	noPub := filepath.Join(dir, "no-pub-key")
+	if err := rootfs.WriteFile(noPub, nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	badPub := filepath.Join(dir, "bad-pub-key")
+	if err := rootfs.WriteFile(badPub, nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := rootfs.WriteFile(badPub+".pub", []byte("not a public key\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	// A listing whose fingerprint merely CONTAINS alpha's: a substring match would call alpha held.
+	fields := strings.Fields(alphaLine)
+	longer := strings.Replace(alphaLine, fields[1], fields[1]+"EXTRA", 1)
+
+	for _, tc := range []struct {
+		name, listing, key string
+		held               bool
+	}{
+		{"a key whose fingerprint the agent lists is held", alphaLine, alpha, true},
+		{"a key the agent does not list is not held", alphaLine, beta, false},
+		{"several identities: a listed key is held", betaLine + "\n" + alphaLine, alpha, true},
+		{"several identities: the other listed key is held", betaLine + "\n" + alphaLine, beta, true},
+		{"several identities: the unlisted key is not held", betaLine + "\n" + alphaLine, gamma, false},
+		{"a key with no .pub beside it is not held", alphaLine, noPub, false},
+		{"an unreadable .pub is not held", alphaLine, badPub, false},
+		{"a fingerprint that merely contains the wanted one is not it", longer, alpha, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			w.t = t
+
+			got := w.run(sshHoldsKeyCall, nil, tc.listing, tc.key)
+			if (got.code == 0) != tc.held {
+				t.Errorf("exit %d, held should be %v (stderr %q)", got.code, tc.held, got.stderr)
+			}
+		})
 	}
 }
 
