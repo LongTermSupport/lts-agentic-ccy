@@ -109,6 +109,35 @@ func TestAKnownHostsThatCannotBeWrittenIsAFailure(t *testing.T) {
 	}
 }
 
+// A pin that is no host and port is a failure before anything is fetched or written, saying which
+// pin, so a typo in the launcher's setting is not a silent no-op.
+func TestAPinThatIsNotAHostAndPortStopsTheStartBeforeAnythingIsFetched(t *testing.T) {
+	home := t.TempDir()
+	fetched := false
+	fetch := func(context.Context) ([]byte, error) {
+		fetched = true
+		return nil, errors.New("not reached")
+	}
+	var out, errOut bytes.Buffer
+
+	code := run(env(map[string]string{"HOME": home, "SSH_KNOWN_HOSTS_PINS": "good:22 :443"}), fetch, noWait, &out, &errOut)
+
+	if code != term.ExitFailure {
+		t.Fatalf("exit %d, stderr %q", code, errOut.String())
+	}
+	for _, want := range []string{"ccy-pin-host-keys", "SSH_KNOWN_HOSTS_PINS", `":443"`, "empty host"} {
+		if !strings.Contains(errOut.String(), want) {
+			t.Errorf("stderr %q does not say %q", errOut.String(), want)
+		}
+	}
+	if fetched {
+		t.Error("the keys were fetched before the pins were checked")
+	}
+	if _, err := os.Stat(filepath.Join(home, ".ssh")); err == nil {
+		t.Error("a .ssh directory was made")
+	}
+}
+
 func TestThePinsAreTheSpaceSeparatedWords(t *testing.T) {
 	got := pins("a:22  b:443 ")
 

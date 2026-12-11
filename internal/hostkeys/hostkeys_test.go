@@ -5,6 +5,7 @@ import (
 	"crypto/sha256"
 	"encoding/base64"
 	"errors"
+	"fmt"
 	"io"
 	"net/http"
 	"os"
@@ -252,6 +253,164 @@ func TestPinKeepsWhatIsThereAndAddsOnlyWhatIsMissing(t *testing.T) {
 	got, err := readKnownHosts(dir)
 	if err != nil || string(got) != "other-host ssh-ed25519 BBBB\ngithub.com ssh-ed25519 AAAA\n" {
 		t.Fatalf("got %q, err %v", got, err)
+	}
+}
+
+func TestAPinIsAHostOrAHostAndAPortInRange(t *testing.T) {
+	if err := CheckPins([]string{"github.com:22", "ssh.github.com:443", "alias-host:2222", "plain-host", "edge:1", "edge:65535"}); err != nil {
+		t.Fatalf("pins that are fine were refused: %v", err)
+	}
+	if err := CheckPins(nil); err != nil {
+		t.Fatalf("no pins at all is fine: %v", err)
+	}
+}
+
+// An empty host would pin the name "[]:443", which no ssh connection ever looks up, so the pin
+// would do nothing and say nothing.
+func TestAPinThatIsNotAUsableHostAndPortIsRefusedAndNamed(t *testing.T) {
+	for _, c := range []struct{ pin, reason string }{
+		{":443", "empty host"},
+		{":", "empty host"},
+		{"host:", "empty port"},
+		{"host:abc", "not a number"},
+		{"host:-1", "not a number"},
+		{"host:+22", "not a number"},
+		{"host:22x", "not a number"},
+		{"host:0", "from 1 to 65535"},
+		{"host:65536", "from 1 to 65535"},
+		{"host:99999999999999999999", "from 1 to 65535"},
+	} {
+		err := CheckPins([]string{"good:22", c.pin})
+
+		if err == nil {
+			t.Errorf("%q was accepted", c.pin)
+			continue
+		}
+		for _, want := range []string{"SSH_KNOWN_HOSTS_PINS", `"` + c.pin + `"`, c.reason} {
+			if !strings.Contains(err.Error(), want) {
+				t.Errorf("%q: the refusal %q does not say %q", c.pin, err, want)
+			}
+		}
+	}
+}
+
+// known_hosts is mode 0600 whatever it was: a file that exists keeps its mode through a write, so
+// one made loose stayed loose.
+func TestPinTightensAKnownHostsThatWasLoose(t *testing.T) {
+	for _, c := range []struct {
+		name  string
+		lines []string
+	}{
+		{"a line to add", []string{"github.com ssh-ed25519 AAAA"}},
+		{"nothing to add", []string{"other-host ssh-ed25519 BBBB"}},
+	} {
+		dir := t.TempDir()
+		root := openDir(t, dir)
+		file, err := root.OpenFile("known_hosts", os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := file.WriteString("other-host ssh-ed25519 BBBB\n"); err != nil {
+			t.Fatal(err)
+		}
+		if err := file.Chmod(0o644); err != nil {
+			t.Fatal(err)
+		}
+		if err := file.Close(); err != nil {
+			t.Fatal(err)
+		}
+
+		if err := Pin(dir, c.lines); err != nil {
+			t.Fatal(err)
+		}
+
+		info, err := root.Stat("known_hosts")
+		if err != nil || info.Mode().Perm() != 0o600 {
+			t.Errorf("%s: mode %v, err %v", c.name, info.Mode(), err)
+		}
+	}
+}
+
+// openDir opens dir as a root closed when the test ends, so a test reads and writes its files by
+// name inside it.
+func openDir(t *testing.T, dir string) *os.Root {
+	t.Helper()
+	root, err := os.OpenRoot(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		if err := root.Close(); err != nil {
+			t.Error(err)
+		}
+	})
+	return root
+}
+
+// A reader that opened known_hosts before the write holds the whole old file, and one that opens
+// it after holds the whole new one: the file is replaced by a rename, never truncated and written.
+func TestPinReplacesTheFileWholeSoAReaderNeverSeesAPartOne(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "known_hosts")
+	if err := os.WriteFile(path, []byte("other-host ssh-ed25519 BBBB\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	reader, err := openDir(t, dir).Open("known_hosts")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() {
+		if err := reader.Close(); err != nil {
+			t.Error(err)
+		}
+	}()
+
+	if err := Pin(dir, []string{"github.com ssh-ed25519 AAAA"}); err != nil {
+		t.Fatal(err)
+	}
+
+	before, err := io.ReadAll(reader)
+	if err != nil || string(before) != "other-host ssh-ed25519 BBBB\n" {
+		t.Fatalf("a reader that opened the file first saw %q, err %v", before, err)
+	}
+	after, err := readKnownHosts(dir)
+	if err != nil || string(after) != "other-host ssh-ed25519 BBBB\ngithub.com ssh-ed25519 AAAA\n" {
+		t.Fatalf("known_hosts is %q, err %v", after, err)
+	}
+}
+
+func TestPinLeavesNoTemporaryFileBehind(t *testing.T) {
+	dir := t.TempDir()
+
+	if err := Pin(dir, []string{"github.com ssh-ed25519 AAAA"}); err != nil {
+		t.Fatal(err)
+	}
+
+	entries, err := os.ReadDir(dir)
+	if err != nil || len(entries) != 1 || entries[0].Name() != "known_hosts" {
+		t.Fatalf("the directory holds %v, err %v", entries, err)
+	}
+}
+
+// A file already at the temporary name is somebody else's: it is neither written nor removed, and
+// the write fails rather than guess.
+func TestPinNeitherUsesNorRemovesAFileAtItsTemporaryName(t *testing.T) {
+	dir := t.TempDir()
+	root := openDir(t, dir)
+	squatter := fmt.Sprintf("known_hosts.%d.tmp", os.Getpid())
+	if err := root.WriteFile(squatter, []byte("not ours\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := Pin(dir, []string{"github.com ssh-ed25519 AAAA"}); err == nil {
+		t.Fatal("the write went ahead over a file it did not make")
+	}
+
+	if got, err := root.ReadFile(squatter); err != nil || string(got) != "not ours\n" {
+		t.Fatalf("the file at the temporary name is now %q, err %v", got, err)
+	}
+	if _, err := root.Stat("known_hosts"); err == nil {
+		t.Fatal("a known_hosts was written")
 	}
 }
 
