@@ -82,6 +82,10 @@ branch per batch, reviewed before it lands.
   - restart-request: `restartlib_test.go` (the library), `restarthandler_test.go` (the launcher's
     own handler lifted out and driven with stubs and the built front) and `restartwiring_test.go`
     (the launcher's parser, prompt gates and call sites).
+  - sessions-take-over: `takeover_test.go` (the tmux-session library and the real picker under a
+    fake tmux and fake fzf).
+  - agent-browser-session-guard: `browserguard_test.go` (the real guard against a fake
+    agent-browser, and the Dockerfile wiring).
   - Blocked: tmux-targets drives a real tmux server, and tmux is not installed where this was
     worked, so a port could not be run or proved red there; take it where tmux is installed.
   - Not yet: the rest of the list above.
