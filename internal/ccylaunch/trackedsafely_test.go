@@ -35,6 +35,7 @@ func TestTrackedSafelyIsEmptyOnlyForFilesAProjectMayTrack(t *testing.T) {
 		"session data in a folder":         {[]string{".claude/ccy/sessions/one"}, mustNot},
 		"a name that only starts safe":     {[]string{".claude/ccy/ccy.env.local.dist.bak"}, mustNot},
 		"a name that starts like one":      {[]string{".claude/ccy/claude-history"}, mustNot},
+		"a name that only contains one":    {[]string{".claude/ccy/old-claude-supervise.py"}, mustNot},
 		"a safe file, then session data":   {[]string{".claude/ccy/ccy.env", ".claude/ccy/history.jsonl"}, mustNot},
 		"session data, then a safe file":   {[]string{".claude/ccy/history.jsonl", ".claude/ccy/ccy.env"}, mustNot},
 		"a path git quotes":                {[]string{".claude/ccy/café/README.md"}, quoted},
