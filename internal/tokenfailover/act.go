@@ -259,6 +259,10 @@ func (r *runner) noRoom(v *view) outcome {
 		detail += "; the earliest reset is " + time.Unix(earliest, 0).UTC().Format(time.RFC3339)
 
 		if !r.cfg.DryRun {
+			if err := r.tellCoordinator(v, earliest); err != nil {
+				return failure("%v", err)
+			}
+
 			if err := r.st.setWaiting(v.l.name, earliest); err != nil {
 				return failure("%v", err)
 			}
@@ -266,6 +270,30 @@ func (r *runner) noRoom(v *view) outcome {
 	}
 
 	return outcome{state: stateNoRoom, detail: detail, code: exitNoHeadroom}
+}
+
+// tellCoordinator sends the team's coordinator one message for an episode of an empty range: the
+// session, the tokens of its list by name and the earliest reset, never a value. The episode is
+// marked only once the message went, so a failed send is tried again on the next run.
+func (r *runner) tellCoordinator(v *view, earliest int64) error {
+	if r.st.alerted(v.l.name) {
+		return nil
+	}
+
+	text := fmt.Sprintf("WARN token range empty: session %s is limited on %s and no listed token has headroom\ntokens: %s\nearliest reset: %s\n",
+		v.l.name, v.token, strings.Join(v.l.tokens, ", "), time.Unix(earliest, 0).UTC().Format(time.RFC3339))
+
+	_, err := r.deps.Runner.Run(r.ctx, execx.Cmd{Name: "teamchat", Args: []string{"say", "--to-coordinator"}, Stdin: strings.NewReader(text)})
+	if err != nil {
+		var exit *execx.ExitError
+		if errors.As(err, &exit) {
+			return fmt.Errorf("cannot tell the coordinator: %w: %s", err, strings.TrimSpace(exit.Stderr))
+		}
+
+		return fmt.Errorf("cannot tell the coordinator: %w", err)
+	}
+
+	return r.st.setAlerted(v.l.name)
 }
 
 // refusal is E15: why a limited session is not moved, or "".

@@ -24,9 +24,9 @@ func (s state) path(parts ...string) string {
 	return filepath.Join(append([]string{s.dir}, parts...)...)
 }
 
-// ensure makes the directory and its four folders, private to the user.
+// ensure makes the directory and its five folders, private to the user.
 func (s state) ensure() error {
-	for _, dir := range []string{s.dir, s.path("exhausted"), s.path("cooldown"), s.path("moved"), s.path("waiting")} {
+	for _, dir := range []string{s.dir, s.path("exhausted"), s.path("cooldown"), s.path("moved"), s.path("waiting"), s.path("alerted")} {
 		if err := os.MkdirAll(dir, 0o700); err != nil {
 			return fmt.Errorf("cannot make %s: %w", dir, err)
 		}
@@ -174,7 +174,20 @@ func (s state) setWaiting(session string, until int64) error {
 	return rootfs.WriteFile(s.path("waiting", session), []byte(strconv.FormatInt(until, 10)+"\n"), 0o600)
 }
 
-func (s state) clearWaiting(session string) error { return s.remove(s.path("waiting", session)) }
+// clearWaiting ends a session's episode: the wait for a reset and the mark that its message went.
+func (s state) clearWaiting(session string) error {
+	return errors.Join(s.remove(s.path("waiting", session)), s.remove(s.path("alerted", session)))
+}
+
+func (s state) alerted(session string) bool {
+	_, err := os.Stat(s.path("alerted", session))
+
+	return err == nil
+}
+
+func (s state) setAlerted(session string) error {
+	return rootfs.WriteFile(s.path("alerted", session), []byte("1\n"), 0o600)
+}
 
 // moved is the copy of a session's record kept across a move (E17).
 func (s state) moved(session string) ([]byte, bool, error) {

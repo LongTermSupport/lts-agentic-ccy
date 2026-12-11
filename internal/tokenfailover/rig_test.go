@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 	"slices"
@@ -53,6 +54,8 @@ type rig struct {
 	restores   []bool
 	declares   [][]string
 	sleeps     []time.Duration
+	alerts     []string // the text of each message sent to the team's coordinator
+	alertFails bool     // teamchat refuses the message
 }
 
 func newRig(t *testing.T) *rig {
@@ -265,6 +268,20 @@ func (r *rig) script() {
 		if r.onRestore != nil {
 			r.onRestore()
 		}
+
+		return execx.Result{}, nil
+	})
+	r.fake.OnFunc([]string{"teamchat", "say", "--to-coordinator"}, func(c execx.Cmd) (execx.Result, error) {
+		if r.alertFails {
+			return execx.Result{ExitCode: 4, Stderr: []byte("homeserver unreachable")}, &execx.ExitError{Code: 4, Stderr: "homeserver unreachable"}
+		}
+
+		text, err := io.ReadAll(c.Stdin)
+		if err != nil {
+			r.t.Fatal(err)
+		}
+
+		r.alerts = append(r.alerts, string(text))
 
 		return execx.Result{}, nil
 	})

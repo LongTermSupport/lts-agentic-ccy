@@ -58,12 +58,12 @@ Defence Before Fix, the coverage floor of 90 and the full gate in a fresh clone 
 
 ### Phase 2: an empty range waits for a reset and says so
 
-- [ ] ⬜ **Task 2.1**: The engine, with no token of a session's list under the limit, works out the
+- [x] ✅ **Task 2.1**: The engine, with no token of a session's list under the limit, works out the
   earliest reset from the exhaustion times it already keeps (`state.go`, `noteExhausted`), records
   "waiting until T" for the session, does not try again before T and moves the session at T.
   - Acceptance: tests with a fake clock: all tokens used up records the wait and exits as today;
     a run before T does nothing; a run after T moves.
-- [ ] ⬜ **Task 2.2**: One teamchat message to the team's coordinator per episode, naming the session,
+- [x] ✅ **Task 2.2**: One teamchat message to the team's coordinator per episode, naming the session,
   the tokens by name and the reset time, never a value; a state mark keeps a second run from
   repeating it, and a new episode (a move happened between) sends again.
   - Acceptance: tests with a fake channel for one message across several runs, and a second after a
