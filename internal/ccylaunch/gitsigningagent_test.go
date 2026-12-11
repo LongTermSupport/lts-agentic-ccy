@@ -74,17 +74,24 @@ func startSigningAgent(t *testing.T) string {
 		}
 	})
 
+	waitForSigningSocket(t, sock)
+
+	return sock
+}
+
+// waitForSigningSocket polls for a unix socket a program is about to open.
+func waitForSigningSocket(t *testing.T, sock string) {
+	t.Helper()
+
 	for range signingAgentPolls {
 		if info, err := os.Stat(sock); err == nil && info.Mode()&os.ModeSocket != 0 {
-			return sock
+			return
 		}
 
 		time.Sleep(signingAgentPoll)
 	}
 
-	t.Fatalf("the ssh-agent never opened %s", sock)
-
-	return ""
+	t.Fatalf("nothing opened the socket %s", sock)
 }
 
 // publicHalf is the "type base64" of a public key line, as ssh-add -L and a key:: literal carry it.
