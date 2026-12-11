@@ -98,8 +98,40 @@ func TestTheCommandTakesNoArguments(t *testing.T) {
 	var out, errOut bytes.Buffer
 
 	code := Run([]string{"--json"}, env("work", true), &out, &errOut)
-	if code == 0 || out.Len() != 0 || !strings.Contains(errOut.String(), "takes no arguments") {
+	if code != 64 || out.Len() != 0 || errOut.String() != usageText {
 		t.Errorf("code %d, stdout %q, stderr %q", code, out.String(), errOut.String())
+	}
+}
+
+const usageText = "ccy-session-token-name: takes no arguments\n"
+
+// The argument is where a person might paste a credential, so the refusal never echoes it.
+func TestTheUsageErrorNeverEchoesAnArgument(t *testing.T) {
+	for _, arg := range []string{anthropicShaped, githubShaped, patShaped, "work"} {
+		var out, errOut bytes.Buffer
+
+		code := Run([]string{arg}, env("work", true), &out, &errOut)
+		if code != 64 || out.Len() != 0 || errOut.String() != usageText {
+			t.Errorf("code %d, stdout %q, stderr %q", code, out.String(), errOut.String())
+		}
+	}
+}
+
+// The charset is what keeps a path out of the name.
+func TestAPathShapedNameIsNoSource(t *testing.T) {
+	for _, value := range []string{"a/b", "/", "work/", "..", "../work", "..work", ".work", "~", "~work", "~/work", `a\b`, "work."} {
+		if got, err := Name(env(value, true)); !errors.Is(err, ErrNoSource) || got != "" {
+			t.Errorf("%q: %q, %v", value, got, err)
+		}
+	}
+}
+
+// Every credential prefix, so a dropped one is red.
+func TestEveryCredentialPrefixIsNoSource(t *testing.T) {
+	for _, prefix := range []string{"sk-", "ghp_", "gho_", "ghu_", "ghs_", "ghr_", "github_pat_", "glpat-"} {
+		if got, err := Name(env(prefix+"abc123", true)); !errors.Is(err, ErrNoSource) || got != "" {
+			t.Errorf("%q: %q, %v", prefix, got, err)
+		}
 	}
 }
 
