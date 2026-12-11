@@ -99,7 +99,8 @@ if [ "$1 $2" = "describe-seats --block" ]; then
     printf 'This session is on teams (fake block): %s\n' "$3"
     exit "${FAKE_BLOCK_RC:-0}"
 fi
-exit 70
+[ "${FAKE_CHOOSE_TEAMS_RC:-0}" -eq 0 ] || exit "$FAKE_CHOOSE_TEAMS_RC"
+[ -z "${FAKE_CHOOSE_TEAMS-x}" ] || printf '%s\n' "${FAKE_CHOOSE_TEAMS-2@team-a}"
 `
 
 const seatsFakePingbus = `#!/usr/bin/env bash
