@@ -242,12 +242,29 @@ func TestAnythingThatOperatesOnAProjectStillNeedsARepositoryRoot(t *testing.T) {
 func TestTheFrontHandsOverToTheBashBesideItAndNamesItWhenItIsGone(t *testing.T) {
 	w := newInfoWorld(t)
 
+	// The release front answers --version with its tag even under CCY_LEGACY, and -v is always the
+	// bash's, so neither proves the hand-over. --token-usage does: only the front answers it, and
+	// the bash it is handed to refuses it, saying so.
 	got := w.ccy([]string{"CCY_LEGACY=1"}, w.frontPath, "-v")
 	if got.code != 0 {
 		t.Fatalf("CCY_LEGACY=1 ccy -v: exit %d, stderr %q", got.code, got.err)
 	}
 
 	mustSayAll(t, "CCY_LEGACY=1 ccy -v", got.out, "ccy version "+w.version)
+
+	for _, legacy := range []string{"CCY_LEGACY=1", "CCY_LEGACY=yes"} {
+		got = w.ccy([]string{legacy}, w.frontPath, "--token-usage")
+		if got.code != 1 || !strings.Contains(got.err, "ccy --token-usage is answered by the Go front") || !strings.Contains(got.err, "run it without CCY_LEGACY") {
+			t.Errorf("%s ccy --token-usage is not handed to the bash that refuses it: exit %d, stderr %q", legacy, got.code, got.err)
+		}
+	}
+
+	for _, off := range []string{"CCY_LEGACY=", "CCY_LEGACY=0"} {
+		got = w.ccy([]string{off}, w.frontPath, "--token-usage")
+		if strings.Contains(got.err, "is answered by the Go front") {
+			t.Errorf("%s is read as legacy: stderr %q", off, got.err)
+		}
+	}
 
 	bash := filepath.Join(w.frontDir, "claude-yolo.bash")
 	if err := os.Remove(bash); err != nil {

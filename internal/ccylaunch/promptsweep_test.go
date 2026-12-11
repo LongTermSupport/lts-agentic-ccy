@@ -251,3 +251,44 @@ env -u CCY_STATE_DIR -u XDG_STATE_HOME "${@:2}" bash -c 'source "$0/common-pure.
 		t.Errorf("a relative CCY_STATE_DIR was accepted: %q", res.stdout)
 	}
 }
+
+// verify-restore reports a waiting session by the name of its prompt, so the names are a contract:
+// each is registered once, with a text, and none vanishes or is renamed without this list saying so.
+var knownPromptNames = []string{
+	"migration", "quick-launch", "ssh-key", "ssh-no-key", "ssh-passphrase", "ssh-passphrase-retry", "github-443",
+	"token-expired", "token-none", "token-replace", "token-select", "token-recovery", "zombie-containers",
+	"existing-containers", "network-continue", "network-connect", "network-pick", "network-select",
+	"network-container", "network-engine-conflict", "relabel-fix", "network-prune", "compose-start",
+	"compose-start-saved", "compose-stop", "token-setup",
+}
+
+func TestEveryKnownPromptIsRegisteredOnceByNameWithAText(t *testing.T) {
+	lib := filepath.Join(launcherDir(t), "lib", "common-pure.bash")
+
+	res := runBash(t, `source "$1"; ccy_known_prompts`, lib)
+	if res.code != 0 {
+		t.Fatalf("ccy_known_prompts: exit %d\n%s", res.code, res.stderr)
+	}
+
+	var names []string
+
+	seen := map[string]bool{}
+
+	for _, line := range strings.Split(strings.TrimSuffix(res.stdout, "\n"), "\n") {
+		name, text, found := strings.Cut(line, "\t")
+		if !found || text == "" {
+			t.Errorf("a prompt with no text: %q", line)
+		}
+
+		if seen[name] {
+			t.Errorf("the prompt name %q is registered twice", name)
+		}
+
+		seen[name] = true
+		names = append(names, name)
+	}
+
+	if strings.Join(names, " ") != strings.Join(knownPromptNames, " ") {
+		t.Errorf("the registered prompt names changed:\n got %v\nwant %v", names, knownPromptNames)
+	}
+}
