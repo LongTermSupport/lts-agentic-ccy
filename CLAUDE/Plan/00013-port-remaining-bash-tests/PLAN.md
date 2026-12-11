@@ -75,6 +75,10 @@ branch per batch, reviewed before it lands.
   - token-usage-command: the Go front's tests (`tokenusage_test.go`) already carry its figures,
     JSON, cache, shadow and option cases; the bash-only remainder, the launcher's shadow warning
     and the menu's cache priming, is `tokenusagecache_test.go`.
+  - session-registry: the registry, restore manifest, replay filter, transcript and prompt-table
+    cases already have Go tests with bash parity (`internal/registry`, `internal/restore`,
+    `internal/ccyguards`, `internal/screen`); the remainder, the every-prompt-is-registered sweep,
+    `ccy_registry_wants_restore` and the bash registry directory, is `promptsweep_test.go`.
   - Blocked: tmux-targets drives a real tmux server, and tmux is not installed where this was
     worked, so a port could not be run or proved red there; take it where tmux is installed.
   - Not yet: the rest of the list above.
