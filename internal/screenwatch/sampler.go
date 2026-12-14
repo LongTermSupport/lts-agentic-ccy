@@ -98,7 +98,6 @@ func read(ctx context.Context, screens Screens, seat Seat, now time.Time) (Readi
 	if active, clientErr := screens.ClientActive(ctx, seat.session()); clientErr == nil {
 		r.Sample.ClientActiveAt = active
 	}
-	r.Detail.Excerpt = screen.NewExcerpt(r.Sample.Class, pane)
 	if r.Sample.Class == screen.UsageLimit {
 		r.Detail.Reset = screen.LimitReset(pane)
 	}

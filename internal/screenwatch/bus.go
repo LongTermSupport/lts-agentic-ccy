@@ -30,15 +30,21 @@ const (
 const (
 	maxNoticeLines = 8
 	maxNoticeBytes = 1024
+	// maxDigestSeats and maxDigestBytes bound a digest: a count line and up to this many seat
+	// handles, which teamchat checks against the roster.
+	maxDigestSeats = 40
+	maxDigestBytes = 4096
 )
 
 // Notice is a fact for teamchat to post about a seat: it is a fact from a host process, never a
 // message as the seat. Seat is the full seat ID, "" for a digest or a mismatch; Team is the team
-// the notice is about.
+// the notice is about. Id names the episode a notice belongs to, so a retry of it is not a second
+// notice; it is "" for a kind that has no episode.
 type Notice struct {
 	Kind  NoticeKind
 	Seat  string
 	Team  string
+	ID    string
 	Lines []string
 }
 
@@ -50,133 +56,127 @@ type Bus interface {
 	Notify(ctx context.Context, n Notice) error
 }
 
-// Detail is what a notice carries about the seat's screen beyond the message itself. The Excerpt
-// can only be built by screen.NewExcerpt, so no raw pane reaches a notice; Reset is the usage-limit
-// screen's reset time as the screen shows it ("" when it does not show one).
+// Detail is what a notice carries about the seat's screen beyond the message itself: the
+// usage-limit screen's reset time as the screen shows it, in the shape screen.LimitReset allows
+// ("" when it does not show one). No other text of a screen leaves the machine.
 type Detail struct {
-	Excerpt screen.Excerpt
-	Reset   string
+	Reset string
 }
 
-// Format is a message as a notice: key: value lines, no markup, within the notice limits.
+// classOf is the screen class a seat is on while it counts as stuck for cause.
+func classOf(c Cause) screen.Class {
+	switch c {
+	case CauseUnreadable:
+		return "unreadable"
+	case CausePrompt:
+		return screen.LauncherPrompt
+	case CauseUsageLimit:
+		return screen.UsageLimit
+	case CauseStalled:
+		return screen.Normal
+	}
+	return screen.Abnormal
+}
+
+// Format is a message as a notice: the key: value lines of the grammar teamchat's notice verb
+// holds each kind to, and nothing else.
 func Format(m Message, now time.Time, d Detail) Notice {
 	n := Notice{Team: m.To, Seat: m.SeatID}
 	switch m.Kind {
 	case MsgRaise, MsgRemind:
 		n.Kind = NoticeStuck
+		n.Lines = []string{"cause: " + string(m.Cause), "class: " + string(classOf(m.Cause)), "since: " + sinceText(m.Since, now)}
 		if m.Cause == CauseUsageLimit {
 			n.Kind = NoticeUsageLimit
+			n.Lines = []string{"class: " + string(screen.UsageLimit), "since: " + sinceText(m.Since, now)}
+			if d.Reset != "" {
+				n.Lines = append(n.Lines, "reset: "+d.Reset)
+			}
 		}
-		n.Lines = raiseLines(m, now, d)
+		n.ID = episodeID(m)
 	case MsgClear:
 		n.Kind = NoticeCleared
-		now := "back on a normal screen"
+		back := string(screen.Normal)
 		if m.Ended {
-			now = "session ended"
+			back = string(screen.Ended)
 		}
-		n.Lines = []string{"now: " + now, "was: " + string(m.Cause), "since: " + m.Since.UTC().Format(time.RFC3339)}
+		n.Lines = []string{"cause: " + string(m.Cause), "now: " + back, "was: " + string(classOf(m.Cause)), "since: " + sinceText(m.Since, now)}
 	case MsgDigest:
 		n.Kind, n.Seat = NoticeDigest, ""
 		n.Lines = digestLines(m.Seats)
 	case MsgMismatch:
 		n.Kind, n.Seat = NoticeMismatch, ""
-		n.Lines = []string{"claude-code: " + versionOrUnknown(m.Version), "per-seat notices: held", "action: capture a golden for this Claude Code version"}
+		n.Lines = []string{"class: " + string(screen.Abnormal)}
+		if versionShape.MatchString(m.Version) {
+			n.Lines = append(n.Lines, "version: "+m.Version)
+		}
 	}
 	return n
 }
 
-func versionOrUnknown(v string) string {
-	if v == "" {
-		return "unknown (several seats left the normal screens at once)"
+// versionShape is the only Claude Code version text a notice carries: digits and dots.
+var versionShape = regexp.MustCompile(`^[0-9.]{1,20}$`)
+
+// idUnsafe is what an episode id may not hold: teamchat takes letters, digits and . _ - only.
+var idUnsafe = regexp.MustCompile(`[^A-Za-z0-9._-]`)
+
+// episodeID is one token for a seat's episode, from its seat and when the episode began, so a
+// resend of the same notice is the same notice. It is at most 80 characters of letters, digits and
+// . _ - .
+func episodeID(m Message) string {
+	id := idUnsafe.ReplaceAllString(m.SeatID, "-") + "-" + strconv.FormatInt(m.Since.Unix(), 10)
+	if len(id) > 80 {
+		id = id[len(id)-80:]
 	}
-	return v
+	return id
 }
 
-func raiseLines(m Message, now time.Time, d Detail) []string {
-	lines := []string{"cause: " + string(m.Cause)}
-	if m.Cause == CauseUsageLimit {
-		lines = append(lines, "reset: "+resetTime(d.Reset, now))
-	} else {
-		lines = append(lines, "held: "+heldFor(m.Since, now))
-	}
-	lines = append(lines, "since: "+m.Since.UTC().Format(time.RFC3339))
-	if m.Kind == MsgRemind {
-		lines = append(lines, "reminder: yes")
-	}
-	if ex := d.Excerpt.String(); ex != "" {
-		lines = append(lines, "screen: "+ex)
-	}
-	if m.Unproven {
-		lines = append(lines, "classifier: unproven for this Claude Code")
-	}
-	return lines
-}
-
-// digestLines are the count and as many seats as fit the notice limits, then how many were left
-// out: a digest never grows past what teamchat accepts, and never hides that it is cut short.
+// digestLines are the true count of raised seats, then up to maxDigestSeats of their handles: a
+// digest never grows past what teamchat accepts, and its count never hides that it is cut short.
 func digestLines(seats []SeatLine) []string {
-	lines := []string{fmt.Sprintf("seats: %d", len(seats))}
-	listed := 0
+	lines := []string{fmt.Sprintf("count: %d", len(seats))}
+	size := len(lines[0]) + 1
 	for _, s := range seats {
-		next := append(slicesClone(lines), s.Seat+": "+string(s.Cause))
-		if len(next)+1 > maxNoticeLines || len(strings.Join(next, "\n"))+len("\nmore: 999\n") > maxNoticeBytes {
+		line := "seat: " + s.Seat
+		if len(lines)-1 >= maxDigestSeats || size+len(line)+1 > maxDigestBytes {
 			break
 		}
-		lines = next
-		listed++
-	}
-	if listed < len(seats) {
-		lines = append(lines, fmt.Sprintf("more: %d", len(seats)-listed))
+		lines = append(lines, line)
+		size += len(line) + 1
 	}
 	return lines
 }
 
-func slicesClone(in []string) []string { return append([]string(nil), in...) }
-
-var resetClock = regexp.MustCompile(`(?i)^(\d{1,2})(?::(\d{2}))?\s*(am|pm)\s*\(UTC\)$`)
-
-// resetTime is the reset as an RFC 3339 UTC time when the screen gave a time of day in UTC, the
-// next one at or after now; anything else is "unknown", never a guess.
-func resetTime(shown string, now time.Time) string {
-	m := resetClock.FindStringSubmatch(strings.TrimSpace(shown))
-	if m == nil {
-		return "unknown"
+// sinceText is how long a seat has been off the normal screen as teamchat's duration grammar has
+// it: digits and one unit, seconds under a minute, minutes under an hour, then hours.
+func sinceText(since, now time.Time) string {
+	if since.IsZero() {
+		return "0s"
 	}
-	hour, err := strconv.Atoi(m[1])
-	if err != nil || hour < 1 || hour > 12 {
-		return "unknown"
+	d := max(now.Sub(since), 0)
+	switch {
+	case d < time.Minute:
+		return fmt.Sprintf("%ds", int(d/time.Second))
+	case d < time.Hour:
+		return fmt.Sprintf("%dm", int(d/time.Minute))
 	}
-	minute := 0
-	if m[2] != "" {
-		if minute, err = strconv.Atoi(m[2]); err != nil || minute > 59 {
-			return "unknown"
-		}
-	}
-	hour %= 12
-	if strings.EqualFold(m[3], "pm") {
-		hour += 12
-	}
-	at := time.Date(now.UTC().Year(), now.UTC().Month(), now.UTC().Day(), hour, minute, 0, 0, time.UTC)
-	if !at.After(now) {
-		at = at.AddDate(0, 0, 1)
-	}
-	return at.Format(time.RFC3339)
+	return fmt.Sprintf("%dh", int(d/time.Hour))
 }
 
-// heldFor is how long, in whole minutes, a seat has been off the normal screen.
-func heldFor(since, now time.Time) string {
-	mins := max(int(now.Sub(since)/time.Minute), 1)
-	if mins >= 60 {
-		return fmt.Sprintf("%dh%02dm", mins/60, mins%60)
+// limits are the line and byte bounds a notice of this kind is held to.
+func limits(k NoticeKind) (lines, bytes int) {
+	if k == NoticeDigest {
+		return maxDigestSeats + 1, maxDigestBytes
 	}
-	return fmt.Sprintf("%dm", mins)
+	return maxNoticeLines, maxNoticeBytes
 }
 
 // Deliver formats a message and hands it to the bus. A send that fails is an error for the caller,
 // never a skip.
 func Deliver(ctx context.Context, bus Bus, m Message, now time.Time, d Detail) error {
 	n := Format(m, now, d)
-	if len(n.Lines) > maxNoticeLines || len(n.Text()) > maxNoticeBytes {
+	maxLines, maxBytes := limits(n.Kind)
+	if len(n.Lines) > maxLines || len(n.Text()) > maxBytes {
 		return fmt.Errorf("the %s notice for %q is over the notice limits (%d lines, %d bytes)", m.Kind, m.Seat, len(n.Lines), len(n.Text()))
 	}
 	if err := bus.Notify(ctx, n); err != nil {

@@ -251,7 +251,8 @@ func (r *Router) digest(now time.Time, coordinator string) Message {
 	delete(r.pending, coordinator)
 	var seats []SeatLine
 	for seat, cause := range r.raised[coordinator] {
-		seats = append(seats, SeatLine{seat, cause})
+		// The digest names a seat by the handle teamchat checks against its roster.
+		seats = append(seats, SeatLine{r.ids[seat], cause})
 		// A seat the digest names has been told of, so its recovery is told too.
 		r.announced[seat] = true
 	}

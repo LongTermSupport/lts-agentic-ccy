@@ -64,6 +64,21 @@ func TestADetectorDownNoticeIsOneWhyCodeWithNoSeat(t *testing.T) {
 	}
 }
 
+func TestAnEpisodeNoticeCarriesItsIdSoARetryIsNotASecondNotice(t *testing.T) {
+	fake := okFake()
+	n := stuckNotice()
+	n.ID = "worker.7-host-1797249600"
+
+	if err := NewTeamchatBus(fake).Notify(context.Background(), n); err != nil {
+		t.Fatal(err)
+	}
+
+	want := "notice --kind stuck --seat worker.7+host --team team-a --id worker.7-host-1797249600"
+	if got := strings.Join(fake.Calls()[0].Args, " "); got != want {
+		t.Fatalf("args %q, want %q", got, want)
+	}
+}
+
 func TestADigestHasNoSeatArgument(t *testing.T) {
 	fake := okFake()
 	n := Notice{Kind: NoticeDigest, Team: "team-a", Lines: []string{"seats: 2"}}

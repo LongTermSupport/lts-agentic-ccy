@@ -3,11 +3,10 @@ package screenwatch
 import (
 	"context"
 	"errors"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
-
-	"github.com/LongTermSupport/lts-agentic-ccy/internal/screen"
 )
 
 type fakeBus struct {
@@ -32,89 +31,98 @@ func hasLine(n Notice, line string) bool {
 	return false
 }
 
-func TestAStuckSeatIsOneNoticeOfKeyValueLinesWithItsExcerpt(t *testing.T) {
+func lines(n Notice) string { return strings.Join(n.Lines, "|") }
+
+func TestAStuckSeatIsOneNoticeOfTheKeysTheVerbTakesAndNothingFromTheScreen(t *testing.T) {
 	m := Message{Kind: MsgRaise, To: "team-a", SeatID: "worker.7+host", Seat: "seat-a", Cause: CauseAbnormal, Since: t0}
-	n := Format(m, at(12*time.Minute), Detail{Excerpt: screen.NewExcerpt(screen.Abnormal, "Do you want to proceed?\n")})
+	n := Format(m, at(12*time.Minute), Detail{})
 	if n.Kind != NoticeStuck || n.Seat != "worker.7+host" || n.Team != "team-a" {
 		t.Fatalf("notice %+v", n)
 	}
-	for _, want := range []string{"cause: abnormal", "held: 12m", "since: 2026-12-14T12:00:00Z", "screen: abnormal: Do you want to proceed?"} {
-		if !hasLine(n, want) {
-			t.Errorf("missing %q in %q", want, n.Lines)
+	if got := lines(n); got != "cause: abnormal|class: abnormal|since: 12m" {
+		t.Fatalf("lines %q", got)
+	}
+	if n.ID != "worker.7-host-"+strconv.FormatInt(t0.Unix(), 10) {
+		t.Fatalf("episode id %q: one token per seat and episode, in letters digits . _ -", n.ID)
+	}
+}
+
+func TestAReminderIsAnotherStuckOfTheSameEpisode(t *testing.T) {
+	raise := Format(Message{Kind: MsgRaise, To: "team-a", SeatID: "w", Cause: CauseAbnormal, Since: t0}, at(time.Hour), Detail{})
+	remind := Format(Message{Kind: MsgRemind, To: "team-a", SeatID: "w", Cause: CauseAbnormal, Since: t0, Unproven: true}, at(time.Hour), Detail{})
+	if lines(raise) != lines(remind) || raise.ID != remind.ID {
+		t.Fatalf("raise %q, reminder %q: a reminder and an unproven raise carry no key of their own", lines(raise), lines(remind))
+	}
+}
+
+func TestEachCauseIsTheScreenClassItCountsAs(t *testing.T) {
+	for cause, class := range map[Cause]string{
+		CauseUnreadable: "unreadable", CausePrompt: "launcher-prompt", CauseAbnormal: "abnormal", CauseStalled: "normal",
+	} {
+		n := Format(Message{Kind: MsgRaise, To: "t", SeatID: "w", Cause: cause, Since: t0}, at(time.Minute), Detail{})
+		if !hasLine(n, "class: "+class) || !hasLine(n, "cause: "+string(cause)) {
+			t.Errorf("%s: lines %q, want class %s", cause, lines(n), class)
 		}
 	}
-	if len(n.Lines) > 8 || len(n.Text()) > 1024 {
-		t.Fatalf("a notice is at most 8 lines and 1 KiB: %d lines, %d bytes", len(n.Lines), len(n.Text()))
-	}
 }
 
-func TestAReminderSaysSoAndAnUnprovenRaiseSaysSo(t *testing.T) {
-	m := Message{Kind: MsgRemind, To: "team-a", SeatID: "w", Cause: CauseAbnormal, Since: t0, Unproven: true}
-	n := Format(m, at(time.Hour), Detail{})
-	if !hasLine(n, "reminder: yes") || !hasLine(n, "classifier: unproven for this Claude Code") {
-		t.Fatalf("lines %q", n.Lines)
-	}
-}
-
-func TestAUsageLimitCarriesTheResetAsATimeOrSaysItIsNotKnown(t *testing.T) {
+func TestAUsageLimitCarriesTheResetAsTheScreenShowsItOrNone(t *testing.T) {
 	m := Message{Kind: MsgRaise, To: "team-a", SeatID: "w", Cause: CauseUsageLimit, Since: t0}
-	n := Format(m, at(time.Minute), Detail{Reset: "3pm (UTC)"})
-	if n.Kind != NoticeUsageLimit || !hasLine(n, "reset: 2026-12-14T15:00:00Z") {
-		t.Fatalf("notice %+v", n)
+	n := Format(m, at(2*time.Hour), Detail{Reset: "3pm (UTC)"})
+	if n.Kind != NoticeUsageLimit || lines(n) != "class: usage-limit|since: 2h|reset: 3pm (UTC)" {
+		t.Fatalf("notice %+v: the reset is not converted to a date", n)
 	}
-	if n := Format(m, at(time.Minute), Detail{}); !hasLine(n, "reset: unknown") {
-		t.Fatalf("an absent reset is not said so: %q", n.Lines)
-	}
-	if n := Format(m, at(time.Minute), Detail{Reset: "Mon 9:00am"}); !hasLine(n, "reset: unknown") {
-		t.Fatalf("a reset that is not a time of day must not be guessed: %q", n.Lines)
+	if n := Format(m, at(30*time.Second), Detail{}); lines(n) != "class: usage-limit|since: 30s" {
+		t.Fatalf("an absent reset is a missing line, not a word: %q", lines(n))
 	}
 }
 
-func TestAResetOfADayTimeAlreadyPastTodayIsTomorrow(t *testing.T) {
-	m := Message{Kind: MsgRaise, To: "t", SeatID: "w", Cause: CauseUsageLimit, Since: t0}
-	n := Format(m, at(0), Detail{Reset: "11am (UTC)"})
-	if !hasLine(n, "reset: 2026-12-15T11:00:00Z") {
-		t.Fatalf("lines %q", n.Lines)
-	}
-}
-
-func TestADigestAndAMismatchHaveNoSeat(t *testing.T) {
-	d := Message{Kind: MsgDigest, To: "team-a", Seats: []SeatLine{{"seat-a", CauseAbnormal}, {"seat-b", CauseUsageLimit}}}
+func TestADigestIsTheTrueCountAndAtMostFortyHandles(t *testing.T) {
+	d := Message{Kind: MsgDigest, To: "team-a", Seats: []SeatLine{{"worker.1+host", CauseAbnormal}, {"worker.2+host", CauseUsageLimit}}}
 	n := Format(d, at(0), Detail{})
-	if n.Kind != NoticeDigest || n.Seat != "" || !hasLine(n, "seats: 2") || !hasLine(n, "seat-a: abnormal") || !hasLine(n, "seat-b: usage-limit") {
+	if n.Kind != NoticeDigest || n.Seat != "" || lines(n) != "count: 2|seat: worker.1+host|seat: worker.2+host" {
 		t.Fatalf("digest %+v", n)
 	}
-	mm := Message{Kind: MsgMismatch, To: "team-a", Version: "9.9.9"}
-	n = Format(mm, at(0), Detail{})
-	if n.Kind != NoticeMismatch || n.Seat != "" || !hasLine(n, "claude-code: 9.9.9") {
-		t.Fatalf("mismatch %+v", n)
+
+	var many []SeatLine
+	for i := range 55 {
+		many = append(many, SeatLine{"worker." + strconv.Itoa(i) + "+host", CauseAbnormal})
+	}
+	n = Format(Message{Kind: MsgDigest, To: "t", Seats: many}, at(0), Detail{})
+	if !hasLine(n, "count: 55") || len(n.Lines) != 41 || len(n.Text()) > 4096 {
+		t.Fatalf("%d lines, %d bytes, want the count 55 and 40 handles within 4 KiB", len(n.Lines), len(n.Text()))
+	}
+	if err := Deliver(context.Background(), &fakeBus{}, Message{Kind: MsgDigest, To: "t", Seats: many}, at(0), Detail{}); err != nil {
+		t.Fatalf("a full digest is within its own limits: %v", err)
 	}
 }
 
-func TestADigestOfManySeatsStaysInsideTheNoticeLimits(t *testing.T) {
-	var seats []SeatLine
-	for i := range 40 {
-		seats = append(seats, SeatLine{strings.Repeat("s", 20) + string(rune('a'+i%26)), CauseAbnormal})
+func TestAMismatchNamesTheVersionOnlyWhenItIsDigitsAndDots(t *testing.T) {
+	n := Format(Message{Kind: MsgMismatch, To: "team-a", Version: "9.9.9"}, at(0), Detail{})
+	if n.Kind != NoticeMismatch || n.Seat != "" || lines(n) != "class: abnormal|version: 9.9.9" {
+		t.Fatalf("mismatch %+v", n)
 	}
-	n := Format(Message{Kind: MsgDigest, To: "t", Seats: seats}, at(0), Detail{})
-	if len(n.Lines) > 8 || len(n.Text()) > 1024 {
-		t.Fatalf("%d lines, %d bytes", len(n.Lines), len(n.Text()))
-	}
-	if !hasLine(n, "seats: 40") {
-		t.Fatalf("the count is not kept: %q", n.Lines)
+	for _, v := range []string{"", "9.9.9 (build x)", "v1.0", "1.2.3\nseat: x"} {
+		if got := lines(Format(Message{Kind: MsgMismatch, To: "t", Version: v}, at(0), Detail{})); got != "class: abnormal" {
+			t.Errorf("version %q gave %q: only digits and dots ride", v, got)
+		}
 	}
 }
 
 func TestAClearOfASessionThatEndedSaysItEndedNotThatItIsBack(t *testing.T) {
 	n := Format(Message{Kind: MsgClear, To: "t", SeatID: "w", Cause: CauseAbnormal, Since: t0, Ended: true}, at(time.Minute), Detail{})
-	if !hasLine(n, "now: session ended") || hasLine(n, "now: back on a normal screen") {
-		t.Fatalf("lines %q", n.Lines)
+	if lines(n) != "cause: abnormal|now: ended|was: abnormal|since: 1m" {
+		t.Fatalf("lines %q", lines(n))
+	}
+	back := Format(Message{Kind: MsgClear, To: "t", SeatID: "w", Cause: CauseAbnormal, Since: t0}, at(time.Minute), Detail{})
+	if !hasLine(back, "now: normal") {
+		t.Fatalf("lines %q", lines(back))
 	}
 }
 
 func TestAClearIsTheClearedKind(t *testing.T) {
 	n := Format(Message{Kind: MsgClear, To: "team-a", SeatID: "w", Cause: CauseAbnormal, Since: t0}, at(time.Minute), Detail{})
-	if n.Kind != NoticeCleared || n.Seat != "w" || !hasLine(n, "was: abnormal") {
+	if n.Kind != NoticeCleared || n.Seat != "w" {
 		t.Fatalf("clear %+v", n)
 	}
 }

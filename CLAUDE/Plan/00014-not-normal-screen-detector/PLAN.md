@@ -44,7 +44,11 @@ read (go-qa-ci, 11:13Z) found twelve points; each is answered below by the task 
 
 ## Design decisions (from the first read)
 
-01. **Excerpt.** The raise carries the class and, when a golden recognises one, the dialog's own
+01. **Excerpt (withdrawn: no screen text is sent).** Teamchat's notice verb takes closed keys only
+    (cause, class, since, reset, version, count, seat), so a notice carries no excerpt of any screen,
+    and `Excerpt`/`NewExcerpt` were deleted as unused. The reset time is the one pane-derived value,
+    held to a closed pattern (`screen.ResetShapeText`) that teamchat pins too. What follows is the
+    first design, kept as the reasoning it was: the raise carries the class and, when a golden recognises one, the dialog's own
     header line (static text). No free pane text by default; more only behind an explicit config key.
     `Excerpt` is a type constructible only through `NewExcerpt(class, pane)`, and the raise builder
     takes an `Excerpt`, never a pane. It fails closed to the class name when a line is over 120 columns,

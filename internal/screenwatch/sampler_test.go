@@ -66,8 +66,8 @@ func TestTakeBuildsASamplePerSeatWithItsClassTeamAndID(t *testing.T) {
 	if b.Sample.Class != screen.Abnormal || b.Sample.ClientActiveAt != at(-30*time.Second) {
 		t.Fatalf("seat-b: %+v", b)
 	}
-	if b.Detail.Excerpt.String() != "abnormal: selection menu" && b.Detail.Excerpt.String() != "abnormal: Do you want to proceed?" {
-		t.Fatalf("excerpt %q is not the class and a golden header", b.Detail.Excerpt.String())
+	if b.Detail != (Detail{}) {
+		t.Fatalf("detail %+v: no text of an abnormal screen is carried", b.Detail)
 	}
 }
 

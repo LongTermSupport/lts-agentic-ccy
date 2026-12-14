@@ -42,8 +42,8 @@ func TestAStuckSeatIsRaisedToItsCoordinatorWithAnExcerptAndStamped(t *testing.T)
 	if len(bus.notices) != 1 || bus.notices[0].Kind != NoticeStuck || bus.notices[0].Seat != "worker.7+host" || bus.notices[0].Team != "team-a" {
 		t.Fatalf("notices %+v", bus.notices)
 	}
-	if !strings.Contains(bus.notices[0].Text(), "screen: abnormal") {
-		t.Fatalf("no excerpt in\n%s", bus.notices[0].Text())
+	if got := bus.notices[0].Text(); got != "cause: abnormal\nclass: abnormal\nsince: 1m\n" {
+		t.Fatalf("the notice is the cause, class and duration of the verb's grammar, no screen text:\n%s", got)
 	}
 	if len(stamp.at) != 4 {
 		t.Fatalf("%d heartbeat stamps, want one per step", len(stamp.at))

@@ -180,7 +180,7 @@ func TestASeatMissingFromOneRegistryReadIsNotForgotten(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	if len(bus.notices) != 2 || bus.notices[1].Kind != NoticeCleared || !hasLine(bus.notices[1], "now: session ended") {
+	if len(bus.notices) != 2 || bus.notices[1].Kind != NoticeCleared || !hasLine(bus.notices[1], "now: ended") {
 		t.Fatalf("two absent reads in a row: %+v, want the seat cleared as ended", bus.notices)
 	}
 }

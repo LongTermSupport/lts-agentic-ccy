@@ -35,6 +35,9 @@ func (b *TeamchatBus) Notify(ctx context.Context, n Notice) error {
 		args = append(args, "--seat", n.Seat)
 	}
 	args = append(args, "--team", n.Team)
+	if n.ID != "" {
+		args = append(args, "--id", n.ID)
+	}
 	_, err := b.runner.Run(ctx, execx.Cmd{Name: "teamchat", Args: args, Stdin: strings.NewReader(n.Text())})
 	if err == nil {
 		return nil
