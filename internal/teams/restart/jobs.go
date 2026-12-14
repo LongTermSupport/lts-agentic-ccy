@@ -351,7 +351,10 @@ func (r *Restart) askToRestart(ctx context.Context, j *job) {
 // start starts the stopped session on ccy's tmux, as ccy-sessions restore does.
 func (r *Restart) start(ctx context.Context, j *job) {
 	command := append([]string{"env", "CCY_SESSION_RESTORE=1", j.launcher}, j.args...)
-	spec := tmuxccy.StartSpec{Name: j.name, Dir: j.rec.Dir, Command: command, RecordPath: j.file, Prefix: j.rec.Prefix}
+	spec := tmuxccy.StartSpec{
+		Name: j.name, Dir: j.rec.Dir, Command: command, RecordPath: j.file, Prefix: j.rec.Prefix,
+		Path: tmuxccy.LauncherPath(r.Getenv),
+	}
 	if err := r.Tmux.StartDetached(ctx, spec); err != nil {
 		j.done(resultFailed, "could not start it: "+err.Error())
 	}
