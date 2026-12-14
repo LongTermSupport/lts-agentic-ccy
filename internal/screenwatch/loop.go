@@ -58,7 +58,8 @@ func (l *Loop) Step(ctx context.Context, now time.Time) error {
 	version := l.deps.Version.Version(ctx)
 	for _, r := range readings {
 		for _, ev := range l.machine.Observe(r.Sample) {
-			for _, m := range l.router.Route(now, r.Coordinator, ev, version) {
+			ev.ID = r.SeatID
+			for _, m := range l.router.Route(now, r.Team, ev, version) {
 				l.outbox = append(l.outbox, queued{m, r.Detail})
 			}
 		}

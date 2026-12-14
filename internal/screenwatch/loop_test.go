@@ -19,7 +19,7 @@ func (f *fakeStamp) Stamp(now time.Time) error { f.at = append(f.at, now); retur
 func newLoop(t *testing.T, scr fakeScreens, bus *fakeBus, stamp *fakeStamp) *Loop {
 	t.Helper()
 	return NewLoop(Deps{
-		Seats:   fakeSeats{seats: []Seat{{Name: "seat-a", Coordinator: "coord", StartedAt: t0.Add(-time.Hour)}}},
+		Seats:   fakeSeats{seats: []Seat{{Name: "seat-a", Team: "team-a", ID: "worker.7+host", StartedAt: t0.Add(-time.Hour)}}},
 		Screens: scr,
 		Bus:     bus,
 		Version: fakeVersion{},
@@ -37,11 +37,11 @@ func TestAStuckSeatIsRaisedToItsCoordinatorWithAnExcerptAndStamped(t *testing.T)
 			t.Fatal(err)
 		}
 	}
-	if len(bus.said) != 1 || bus.said[0].to != "coord" || !strings.HasPrefix(bus.said[0].text, "WARN seat-a: not on a normal screen") {
-		t.Fatalf("said %+v", bus.said)
+	if len(bus.notices) != 1 || bus.notices[0].Kind != NoticeStuck || bus.notices[0].Seat != "worker.7+host" || bus.notices[0].Team != "team-a" {
+		t.Fatalf("notices %+v", bus.notices)
 	}
-	if !strings.Contains(bus.said[0].text, "screen: abnormal") {
-		t.Fatalf("no excerpt in\n%s", bus.said[0].text)
+	if !strings.Contains(bus.notices[0].Text(), "screen: abnormal") {
+		t.Fatalf("no excerpt in\n%s", bus.notices[0].Text())
 	}
 	if len(stamp.at) != 4 {
 		t.Fatalf("%d heartbeat stamps, want one per step", len(stamp.at))
@@ -65,8 +65,8 @@ func TestAFailedDeliveryIsReturnedAndRetriedNotLost(t *testing.T) {
 	if err := l.Step(context.Background(), at(80*time.Second)); err != nil {
 		t.Fatal(err)
 	}
-	if len(bus.said) != 1 {
-		t.Fatalf("said %+v, want the raise delivered once after the retry", bus.said)
+	if len(bus.notices) != 1 {
+		t.Fatalf("notices %+v, want the raise delivered once after the retry", bus.notices)
 	}
 }
 
@@ -85,8 +85,8 @@ func TestAClearIsDeliveredWhenTheSeatReturnsToANormalScreen(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	if len(bus.said) != 2 || !strings.HasPrefix(bus.said[1].text, "INFO seat-a: back on a normal screen") {
-		t.Fatalf("said %+v", bus.said)
+	if len(bus.notices) != 2 || bus.notices[1].Kind != NoticeCleared || bus.notices[1].Seat != "worker.7+host" {
+		t.Fatalf("notices %+v", bus.notices)
 	}
 }
 

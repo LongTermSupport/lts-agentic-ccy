@@ -62,8 +62,10 @@ const (
 
 // Event is one thing for the caller to send: a raise, a reminder or a clear for a seat.
 type Event struct {
-	Kind  EventKind
-	Seat  string
+	Kind EventKind
+	Seat string
+	// ID is the seat's full ID, which the caller sets from the registry; the machine knows sessions by name.
+	ID    string
 	Cause Cause
 	// Since is when the screen was first seen not normal, in this episode.
 	Since time.Time

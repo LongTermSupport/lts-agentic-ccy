@@ -40,10 +40,10 @@ func box(above ...string) string {
 	return strings.Join(append(above, rule, "❯ ", rule, ""), "\n")
 }
 
-func TestTakeBuildsASamplePerSeatWithItsClassAndCoordinator(t *testing.T) {
+func TestTakeBuildsASamplePerSeatWithItsClassTeamAndID(t *testing.T) {
 	seats := fakeSeats{seats: []Seat{
-		{Name: "seat-a", Coordinator: "coord", StartedAt: t0.Add(-time.Hour)},
-		{Name: "seat-b", Coordinator: "coord", StartedAt: t0.Add(-time.Hour)},
+		{Name: "seat-a", Team: "team-a", ID: "id-a", StartedAt: t0.Add(-time.Hour)},
+		{Name: "seat-b", Team: "team-a", ID: "id-b", StartedAt: t0.Add(-time.Hour)},
 	}}
 	scr := fakeScreens{
 		panes: map[string]string{
@@ -60,7 +60,7 @@ func TestTakeBuildsASamplePerSeatWithItsClassAndCoordinator(t *testing.T) {
 		t.Fatalf("%d readings, want 2", len(got))
 	}
 	a, b := got[0], got[1]
-	if a.Sample.Class != screen.Normal || !a.Sample.Readable || a.Coordinator != "coord" {
+	if a.Sample.Class != screen.Normal || !a.Sample.Readable || a.Team != "team-a" || a.SeatID != "id-a" {
 		t.Fatalf("seat-a: %+v", a)
 	}
 	if b.Sample.Class != screen.Abnormal || b.Sample.ClientActiveAt != at(-30*time.Second) {

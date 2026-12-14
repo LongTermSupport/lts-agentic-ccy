@@ -11,8 +11,10 @@ import (
 	"github.com/LongTermSupport/lts-agentic-go-kit/execx"
 )
 
-const record1 = `{"v":1,"team":"t","seat":"worker.7+host.podman","reason":"bounced","at_ms":1000000,"item":"i-1"}`
-const record2 = `{"v":1,"team":"t","seat":"worker.8+host.podman","reason":"no-receipt","at_ms":1000500,"item":"i-2"}`
+const (
+	record1 = `{"v":1,"team":"t","seat":"worker.7+host.podman","reason":"bounced","at_ms":1000000,"item":"i-1"}`
+	record2 = `{"v":1,"team":"t","seat":"worker.8+host.podman","reason":"no-receipt","at_ms":1000500,"item":"i-2"}`
+)
 
 func sessionOf(seat string) (string, bool) {
 	switch seat {

@@ -42,15 +42,18 @@ type SeatLine struct {
 	Cause Cause
 }
 
-// Message is one thing to send. To is the seat's coordinator, or ReportsRoom is true when the stuck
-// seat is its own coordinator or has none.
+// Message is one thing to send. To names the group a ceiling counts against, the seat's team;
+// teamchat finds the coordinator from the roster. ReportsRoom is true when the stuck seat is its own
+// coordinator or has none, which teamchat settles again.
 type Message struct {
 	Kind        MessageKind
 	To          string
 	ReportsRoom bool
 	Seat        string
-	Cause       Cause
-	Since       time.Time
+	// SeatID is the seat's full ID, the name teamchat knows it by.
+	SeatID string
+	Cause  Cause
+	Since  time.Time
 	// Unproven marks a raise sent while the classifier is known not to fit this Claude Code.
 	Unproven bool
 	// Version is the Claude Code version a mismatch names.
@@ -146,7 +149,7 @@ func (r *Router) clear(coordinator string, ev Event) []Message {
 	}
 	delete(r.announced, ev.Seat)
 	to, room := r.address(coordinator, ev.Seat)
-	return []Message{{Kind: MsgClear, To: to, ReportsRoom: room, Seat: ev.Seat, Cause: ev.Cause, Since: ev.Since}}
+	return []Message{{Kind: MsgClear, To: to, ReportsRoom: room, Seat: ev.Seat, SeatID: ev.ID, Cause: ev.Cause, Since: ev.Since}}
 }
 
 func (r *Router) raise(now time.Time, coordinator string, ev Event, v Version) []Message {
@@ -206,7 +209,7 @@ func (r *Router) send(now time.Time, coordinator string, ev Event, kind MessageK
 	r.sent[coordinator] = append(r.sent[coordinator], now)
 	r.announced[ev.Seat] = true
 	to, room := r.address(coordinator, ev.Seat)
-	return []Message{{Kind: kind, To: to, ReportsRoom: room, Seat: ev.Seat, Cause: ev.Cause, Since: ev.Since}}
+	return []Message{{Kind: kind, To: to, ReportsRoom: room, Seat: ev.Seat, SeatID: ev.ID, Cause: ev.Cause, Since: ev.Since}}
 }
 
 func (r *Router) digest(now time.Time, coordinator string) Message {
