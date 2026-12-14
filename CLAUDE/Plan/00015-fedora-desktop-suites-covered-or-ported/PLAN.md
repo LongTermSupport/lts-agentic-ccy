@@ -83,11 +83,12 @@ this repository's merger reviews, runs the gate and lands them.
 - [x] ✅ **Task 4.4**: `test-ccy-token-usage-command`: 32 COVERED and 1 SUPERSEDED, the fourteen gaps closed
   by `tokenusagegaps_test.go` and one test in `internal/cctoken/app_test.go`.
 - [ ] ⬜ **Task 4.5**: `test-ccy-tmux-targets` (a real tmux server: it cannot run where tmux is absent).
-  Five of 14 COVERED: the bash library's readers (`ccy_tmux_list`, `_ccy_tmux_clients`,
+  Eleven of 14 COVERED: the bash library's readers (`ccy_tmux_list`, `_ccy_tmux_clients`,
   `ccy_tmux_current_session`) and the registry trampoline are tested against a stub that answers in
-  real tmux's wording, mutation-checked. Eight rows stay PARTIAL until a host with tmux writes and
-  runs the real-server tests (the remaining targets, `--list` and `verify-restore` end to end);
-  CI installs tmux, so such tests run there once written.
+  real tmux's wording, mutation-checked; the targets, the bare-form wording and an attached client
+  are tested on a real server in `internal/tmuxccy/realtargets_test.go`, which only CI can run (it
+  installs tmux). Two rows stay PARTIAL: the Go binary's `--list` and `verify-restore` / `set-going`
+  end to end over a real server. The task is ticked when they are closed.
 
 ### Phase 5: Large Go test trees, last
 
@@ -121,7 +122,7 @@ this repository's merger reviews, runs the gate and lands them.
 | token-mode             |    30 |      30 |       0 |       0 |          0 |       0 |
 | network-version-probes |     9 |       4 |       4 |       1 |          0 |       0 |
 | token-usage-command    |    33 |      32 |       0 |       0 |          1 |       0 |
-| tmux-targets           |    14 |       5 |       8 |       0 |          1 |       0 |
+| tmux-targets           |    14 |      11 |       2 |       0 |          1 |       0 |
 | sessions-take-over     |    14 |      11 |       0 |       0 |          3 |       0 |
 | sessions-reboot        |    73 |      65 |       0 |       0 |          0 |       8 |
 | restore-askpass        |    30 |      27 |       1 |       0 |          1 |       1 |
