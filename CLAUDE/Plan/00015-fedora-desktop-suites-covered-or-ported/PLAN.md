@@ -63,10 +63,12 @@ this repository's merger reviews, runs the gate and lands them.
 ### Phase 3: Partly covered
 
 - [ ] ⬜ **Task 3.1**: `test-ccy-image-build-lock` (18 Go tests against 124 checks).
-- [ ] ⬜ **Task 3.2**: `test-ccy-restore-askpass` (one Go table test against 87 checks). Four slices
-  written (stage, helper, passphrase take, probe with a real agent, container stage, entrypoint,
-  mount-path agreement), three on main as 29daab9; the launcher wiring cases remain, and the
-  table's MISSING rows are updated when the task closes.
+- [x] ✅ **Task 3.2**: `test-ccy-restore-askpass`: 27 COVERED, each row naming its test. The last
+  slice adds the probe killed mid-ssh-add (the launcher's guard, and the same run unguarded to show
+  the hazard), the unusable-file refusals, an ordinary launch's ssh-add given no askpass, the
+  entrypoint unlocking a real key, and the launcher and entrypoint wiring and order. Five
+  mutations killed. One row stays PARTIAL, tmux and its server not inheriting the file: it needs a
+  real tmux and is closed with Task 4.5.
 
 ### Phase 4: Covered at subject level, to prove case by case
 
@@ -105,7 +107,7 @@ this repository's merger reviews, runs the gate and lands them.
 | tmux-targets           |    14 |       3 |       9 |       1 |          1 |       0 |
 | sessions-take-over     |    14 |       6 |       3 |       2 |          3 |       0 |
 | sessions-reboot        |    73 |      56 |       9 |       0 |          0 |       8 |
-| restore-askpass        |    30 |       3 |       2 |      23 |          1 |       1 |
+| restore-askpass        |    30 |      27 |       1 |       0 |          1 |       1 |
 | teams-command          |    82 |      52 |      11 |       0 |         17 |       2 |
 | image-build-lock       |    44 |       9 |       6 |      21 |          8 |       0 |
 | compose-restore        |    43 |      43 |       0 |       0 |          0 |       0 |
