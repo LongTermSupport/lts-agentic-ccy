@@ -65,7 +65,8 @@ this repository's merger reviews, runs the gate and lands them.
 ### Phase 4: Covered at subject level, to prove case by case
 
 - [x] ✅ **Task 4.1**: `test-ccy-gitignore-safety`: all 6 cases COVERED, nothing to port.
-- [ ] ⬜ **Task 4.2**: `test-ccy-network-version-probes`.
+- [x] ✅ **Task 4.2**: `test-ccy-network-version-probes`: nine cases covered; the launcher's reaction to
+  the front's answers is tested in `networkprobes_test.go`.
 - [x] ✅ **Task 4.3**: `test-ccy-token-mode`: all 30 cases COVERED, nothing to port.
 - [ ] ⬜ **Task 4.4**: `test-ccy-token-usage-command`.
 - [ ] ⬜ **Task 4.5**: `test-ccy-tmux-targets` (a real tmux server: it cannot run where tmux is absent).
