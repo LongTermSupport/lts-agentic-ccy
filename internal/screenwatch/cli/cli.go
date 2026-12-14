@@ -77,16 +77,76 @@ func Main(ctx context.Context, deps Deps, args []string) int {
 		sd.Failures = &screenwatch.FeedAll{Seats: deps.Seats, New: deps.Failures}
 	}
 	loop := screenwatch.NewLoop(sd, cfg, screenwatch.DefaultRouteConfig())
-	// A state that cannot be read is exit 78, which the unit does not restart: the unit stays
-	// failed, where `screen-watch status` shows it, rather than crash-looping unseen.
-	if err := loop.Resume(); err != nil {
+	if err := resume(ctx, deps, loop); err != nil {
 		fmt.Fprintf(deps.Stderr, "ccy-session-screen-watch: %v\n", err)
-		return exitEnvironment
+		// A state that is there and cannot be used will not mend, so it is exit 78, which the unit
+		// does not restart, and each team is told that nothing is being watched. A read that
+		// failed is exit 1, which the unit restarts.
+		if errors.Is(err, screenwatch.ErrStateUnusable) {
+			tellTeams(ctx, deps)
+
+			return exitEnvironment
+		}
+
+		return exitFailed
 	}
 	if *once {
 		return cycle(ctx, deps, loop)
 	}
 	return run(ctx, deps, loop, cfg.Interval)
+}
+
+const (
+	resumeTries = 3
+	resumeWait  = 2 * time.Second
+)
+
+// resume loads the detector's state. A read that failed is tried again, since a busy disk or a
+// permission blip passes; a state that cannot be used is returned at once.
+func resume(ctx context.Context, deps Deps, loop *screenwatch.Loop) error {
+	var err error
+
+	for try := 1; try <= resumeTries; try++ {
+		err = loop.Resume()
+		if err == nil || errors.Is(err, screenwatch.ErrStateUnusable) || try == resumeTries {
+			return err
+		}
+
+		if serr := deps.Sleep(ctx, resumeWait); serr != nil {
+			return errors.Join(err, serr)
+		}
+	}
+
+	return err
+}
+
+// tellTeams says to each team the host's seats sit on that nothing is being watched, since a
+// detector that is down says nothing itself. The reason is fixed text: a notice carries no path.
+func tellTeams(ctx context.Context, deps Deps) {
+	seats, err := deps.Seats.Seats(ctx)
+	if err != nil {
+		fmt.Fprintf(deps.Stderr, "ccy-session-screen-watch: no team could be told the detector is down: %v\n", err)
+
+		return
+	}
+
+	told := map[string]bool{}
+
+	for _, seat := range seats {
+		if seat.Team == "" || told[seat.Team] {
+			continue
+		}
+
+		told[seat.Team] = true
+
+		notice := screenwatch.Notice{Kind: screenwatch.NoticeDetectorDown, Team: seat.Team, Lines: []string{
+			"now: the not-normal-screen detector is not running, so no seat is being watched",
+			"why: its state file is not one this version can use; deleting it starts fresh, and raises any open episode again",
+		}}
+		if err := deps.Bus.Notify(ctx, notice); err != nil {
+			fmt.Fprintf(deps.Stderr, "ccy-session-screen-watch: team %s could not be told the detector is down: %v\n", seat.Team, err)
+		}
+	}
 }
 
 // cycle runs one cycle and says what went wrong with it; 1 when something did. A cycle cut short

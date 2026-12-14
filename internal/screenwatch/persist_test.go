@@ -2,6 +2,7 @@ package screenwatch
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -88,6 +89,19 @@ func TestAStateFileOfAnotherVersionIsRefusedNotLoadedAsZeroValues(t *testing.T) 
 	_, found, err := (FileState{Path: path}).Load()
 	if err == nil || found || !strings.Contains(err.Error(), "version 7") {
 		t.Fatalf("found %v, err %v: a layout this does not read must be said, not taken as an empty state", found, err)
+	}
+	if !errors.Is(err, ErrStateUnusable) {
+		t.Fatalf("err %v: another layout is unusable, which trying again will not change", err)
+	}
+	bad := filepath.Join(t.TempDir(), "bad.json")
+	if err := os.WriteFile(bad, []byte("{no"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if _, _, err := (FileState{Path: bad}).Load(); !errors.Is(err, ErrStateUnusable) {
+		t.Fatalf("err %v: a state that is not JSON is unusable", err)
+	}
+	if _, _, err := (FileState{Path: t.TempDir()}).Load(); err == nil || errors.Is(err, ErrStateUnusable) {
+		t.Fatalf("err %v: a read that failed is not an unusable state, it may pass on a retry", err)
 	}
 	old := filepath.Join(t.TempDir(), "old.json")
 	if err := os.WriteFile(old, []byte(`{"Episodes":{}}`), 0o600); err != nil {

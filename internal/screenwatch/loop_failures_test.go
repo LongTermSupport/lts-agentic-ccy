@@ -80,6 +80,22 @@ func TestAFeedThatFailsIsAnErrorButTheSeatsAreStillRead(t *testing.T) {
 	}
 }
 
+func TestAFeedThatReportsAFailureAndAnErrorKeepsTheFailureAndSaysTheError(t *testing.T) {
+	bus, w := &fakeBus{}, &warnings{}
+	failures := &fakeFailures{
+		polled: Polled{Failures: []SeatFailure{{Session: "seat-a", Item: "i-1"}}},
+		err:    errors.New("team team-b: verb hung"),
+	}
+	l := loopWithFailures(t, map[string]string{"seat-a": dialogPane}, failures, w, bus)
+	err := l.Step(context.Background(), at(0))
+	if err == nil || !strings.Contains(err.Error(), "team-b") {
+		t.Fatalf("err %v, want the failing team said", err)
+	}
+	if len(bus.notices) != 1 || bus.notices[0].Kind != NoticeStuck {
+		t.Fatalf("notices %+v: one broken team's feed must not discard what the healthy teams reported", bus.notices)
+	}
+}
+
 func TestRejectedAndUnmappedRecordsAreSaidNotSwallowed(t *testing.T) {
 	bus, w := &fakeBus{}, &warnings{}
 	failures := &fakeFailures{polled: Polled{Rejected: 2, Unmapped: []string{"guest.3+host.lxc"}}}

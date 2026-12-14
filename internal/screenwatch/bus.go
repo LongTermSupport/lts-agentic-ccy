@@ -22,6 +22,8 @@ const (
 	NoticeMismatch   NoticeKind = "classifier-mismatch"
 	NoticeDigest     NoticeKind = "digest"
 	NoticeCleared    NoticeKind = "cleared"
+	// NoticeDetectorDown says the detector itself is not running, so no seat is being watched.
+	NoticeDetectorDown NoticeKind = "detector-down"
 )
 
 // Notice limits teamchat holds a notice to: at most this many key: value lines, in this many bytes.

@@ -195,6 +195,36 @@ func TestAStateFileThatCannotBeReadStopsTheStart(t *testing.T) {
 	if code := cli.Main(context.Background(), r.deps, []string{"--once"}); code != 78 || !strings.Contains(r.errs.String(), "state") {
 		t.Fatalf("exit %d, stderr %q: 78 is the one the unit does not restart", code, r.errs.String())
 	}
+
+	if r.sleeps != 0 {
+		t.Fatalf("%d waits: a state that is not JSON will not mend on a retry", r.sleeps)
+	}
+
+	if len(r.bus.got) != 1 || r.bus.got[0].Kind != screenwatch.NoticeDetectorDown || r.bus.got[0].Team != "team-a" {
+		t.Fatalf("notices %+v, want one detector-down to the team the seats sit on", r.bus.got)
+	}
+
+	text := r.bus.got[0].Text()
+	if !strings.Contains(text, "not running") || strings.Contains(text, r.state) {
+		t.Fatalf("notice %q: it says the detector is down, with no path of this host", text)
+	}
+}
+
+func TestAStateReadThatFailsIsTriedThreeTimesThenTheUnitRestartsIt(t *testing.T) {
+	r := newRig(t)
+	dir := filepath.Join(r.state, "ccy", "screenwatch", "state.json")
+
+	if err := os.MkdirAll(dir, 0o700); err != nil {
+		t.Fatal(err)
+	}
+
+	if code := cli.Main(context.Background(), r.deps, []string{"--once"}); code != 1 {
+		t.Fatalf("exit %d, stderr %q: a read that failed exits 1, which the unit restarts", code, r.errs.String())
+	}
+
+	if r.sleeps != 2 || len(r.bus.got) != 0 {
+		t.Fatalf("%d waits and notices %+v, want 3 tries (2 waits) and no notice: it may be a blip", r.sleeps, r.bus.got)
+	}
 }
 
 func TestACycleCutShortByTheStopIsNotSaidAsAFailure(t *testing.T) {

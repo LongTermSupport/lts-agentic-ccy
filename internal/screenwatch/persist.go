@@ -55,6 +55,10 @@ type RouterState struct {
 	Held          map[string]HeldState
 }
 
+// ErrStateUnusable is a state file that was read and cannot be used: not JSON, or of another
+// layout. Trying again will not change it, which tells it from a read that failed.
+var ErrStateUnusable = errors.New("the state file is not one this version can use")
+
 // stateVersion is the one layout of State this reads; any other is refused, so a changed layout
 // never loads as zero values that forget every open episode.
 const stateVersion = 1
@@ -154,10 +158,10 @@ func (f FileState) Load() (State, bool, error) {
 	}
 	var s State
 	if err := json.Unmarshal(raw, &s); err != nil {
-		return State{}, false, fmt.Errorf("the detector's state %s is not readable, and starting fresh would raise every open episode again: %w", f.Path, err)
+		return State{}, false, fmt.Errorf("the detector's state %s is not readable, and starting fresh would raise every open episode again: %w", f.Path, errors.Join(ErrStateUnusable, err))
 	}
 	if s.V != stateVersion {
-		return State{}, false, fmt.Errorf("the detector's state %s is version %d, this reads version %d only; delete it to start fresh, which raises every open episode again", f.Path, s.V, stateVersion)
+		return State{}, false, fmt.Errorf("the detector's state %s is version %d, this reads version %d only; delete it to start fresh, which raises every open episode again: %w", f.Path, s.V, stateVersion, ErrStateUnusable)
 	}
 	return s, true, nil
 }

@@ -255,7 +255,8 @@ coordinator. Three samples over 60 s raise it, two normal ones clear it, and a r
 after 15 minutes, then hourly, four at most. Each coordinator gets at most six notices an hour and
 then one digest, and when several sessions leave their normal screens together the detector says
 the classifier may no longer fit this Claude Code and holds the per-session notices for 30 minutes.
-A notice carries the session's handle, how long, and the class of screen, never pane text.
+A notice carries the session's handle, how long, and the class of screen. It has no pane text
+except the reset time of a limit screen, which is checked to be a time before it is sent.
 
 The notice is sent by `teamchat notice`. The detector never types into a session. Its open
 episodes and counters live in a state file under the state home (`ccy/screenwatch/state.json`), so
@@ -263,8 +264,9 @@ a restart raises nothing again, and a heartbeat file beside it shows it is sampl
 `ccy-sessions screen-watch enable` writes the one user service (`Restart=always`) under
 `~/.config/systemd/user` and starts it, with the same enable, disable and status as the failover.
 `--feed` makes it look at a session at once when a delivery to it fails, for every team its
-sessions sit on; it is off until teamchat's failed-delivery record ships. A start it cannot make
-(an unreadable state file) leaves the service failed, which `ccy-sessions screen-watch status` shows. `ccy-sessions verify-restore` judges a restored session by the same classifier, so a
+sessions sit on; it is off until teamchat's failed-delivery record ships. A state file it cannot use
+(not JSON, or of another layout) leaves the service failed, shown by `ccy-sessions screen-watch status`, and tells each team that nothing is being watched; a read that merely failed is tried three
+times and then left to the unit to restart. `ccy-sessions verify-restore` judges a restored session by the same classifier, so a
 restored pane stuck on a dialog reads as waiting rather than OK.
 
 `ccy-teams` (a Go binary built from `src-go/cmd/ccy-teams` by `play-claude-yolo.yml`) is the same picker for agent teams: each team on this machine, its members,

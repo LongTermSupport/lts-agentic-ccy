@@ -65,8 +65,8 @@ func TestEnableWritesReloadsAndStartsTheNamedUnitThenIsIdempotent(t *testing.T) 
 		t.Fatalf("second run changed %v, err %v", changed, err)
 	}
 
-	if got := strings.Join(ran(f2), "|"); got != "systemctl --user enable --now x.service" {
-		t.Fatalf("second run ran %q: no reload when nothing was written", got)
+	if got := strings.Join(ran(f2), "|"); got != "systemctl --user try-restart x.service|systemctl --user enable --now x.service" {
+		t.Fatalf("second run ran %q: no reload when nothing was written, but a restart so a new binary takes effect", got)
 	}
 }
 

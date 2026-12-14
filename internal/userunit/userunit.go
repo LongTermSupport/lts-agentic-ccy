@@ -91,12 +91,13 @@ func (i Installer) Enable(ctx context.Context) (bool, error) {
 		if err := i.systemctl(ctx, "daemon-reload"); err != nil {
 			return changed, err
 		}
+	}
 
-		// enable --now leaves a unit that is already running as it is, so a running process would
-		// carry on with the old text; a unit that is not running is left for enable to start.
-		if err := i.systemctl(ctx, "try-restart", i.Main); err != nil {
-			return changed, err
-		}
+	// enable --now leaves a unit that is already running as it is, so a running process would carry
+	// on with the old text, or the old binary after an upgrade; a unit that is not running is left
+	// for enable to start.
+	if err := i.systemctl(ctx, "try-restart", i.Main); err != nil {
+		return changed, err
 	}
 
 	return changed, i.systemctl(ctx, "enable", "--now", i.Main)

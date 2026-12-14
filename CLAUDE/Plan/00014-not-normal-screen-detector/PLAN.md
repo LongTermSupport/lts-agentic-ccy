@@ -150,11 +150,13 @@ point 2.
   verify-restore reports a pane that has drawn no prompt yet (a banner only, or still resuming)
   as waiting, which `--wait` polls past. Decisions from the independent read: `enable` restarts a
   running unit it rewrote (a new binary with unchanged unit text needs `enable` again or a
-  restart) and refuses when the binary is not installed; a start that cannot go on (no state home,
-  an unreadable state file) exits 78, which the unit does not restart, so the unit stays failed and
-  `screen-watch status` shows it, because no coordinator can be told while the detector is down and
-  nothing reads the heartbeat file yet; a session's placement is read at most once in five
-  minutes. The failed-delivery feed is `--feed`, one feed per team the host's seats sit on; the
+  restart) and refuses when the binary is not installed; `enable` restarts a running unit every
+  time, so a new binary takes effect; a state file that is there and cannot be used (not JSON,
+  another layout) exits 78, which the unit does not restart, the unit stays failed for
+  `screen-watch status`, and each team the seats sit on is sent a `detector-down` notice (a kind
+  teamchat's notice verb has to accept); a read that failed is tried three times and exits 1, which
+  the unit restarts; nothing reads the heartbeat file yet; a session's placement is read at most
+  once in five minutes. The failed-delivery feed is `--feed`, one feed per team the host's seats sit on; the
   unit's `ExecStart` carries `--feed` in the change that lands once `teamchat failures` ships
   (teamchat#131), because a feed switched on before then fails every cycle. Open: that unit
   change, and the landing.

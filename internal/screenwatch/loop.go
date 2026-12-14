@@ -131,10 +131,9 @@ func (l *Loop) failed(ctx context.Context, now time.Time) (map[string]bool, erro
 	if l.deps.Failures == nil {
 		return nil, nil
 	}
-	polled, err := l.deps.Failures.Poll(ctx, now)
-	if err != nil {
-		return nil, err
-	}
+	// A feed that read some teams and failed on one hands back both: what it read is used, and the
+	// error is still returned for the caller to say.
+	polled, pollErr := l.deps.Failures.Poll(ctx, now)
 	if polled.Rejected > 0 {
 		l.deps.Warn(fmt.Sprintf("%d failed-delivery records were refused: not JSON, of another version or team, with no seat or item, or from the future", polled.Rejected))
 	}
@@ -145,7 +144,7 @@ func (l *Loop) failed(ctx context.Context, now time.Time) (map[string]bool, erro
 	for _, f := range polled.Failures {
 		urgent[f.Session] = true
 	}
-	return urgent, nil
+	return urgent, pollErr
 }
 
 // forgetGone drops every seat the machine knows that this cycle's registry did not list or whose
