@@ -165,7 +165,7 @@ point 2.
   once in five minutes. The failed-delivery feed is `--feed`, one feed per team the host's seats sit on; the
   unit's `ExecStart` carries `--feed` in the change that lands once `teamchat failures` ships
   (teamchat#131), because a feed switched on before then fails every cycle. Open: that unit
-  change, and the landing.
+  change; the landing is done (2685639).
 - [ ] ⬜ **Task 3.3**: Limit-screen notice and failover hand-off; the failed-delivery consumer of
   point 11, behind its off-by-default switch. Built: the consumer's poll, bounded against a forged
   time, another team's records and a bad line; the loop polls it when one is set (nil while off) and
@@ -181,8 +181,8 @@ point 2.
   fixture panes that stood for a running session are the shared `screentest.Ready`.
 - [x] ✅ **Task 4.2**: Docs and changelog; launcher and container versions bump together if image
   paths change (they do not: no image path changed); the gate runs in CI, the local gate cannot run.
-- [ ] ⬜ **Task 4.3**: Independent review of the branch, findings fixed on the topic, then the signed
-  landing merge, CI green, main moved.
+- [x] ✅ **Task 4.3**: Independent review of the branch, findings fixed on the topic, then the signed
+  landing merge, CI green, main moved. Landed as 2685639 (all 16 checks green), released in 0.1.31.
 
 ## Success Criteria
 
