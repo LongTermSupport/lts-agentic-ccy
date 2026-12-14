@@ -22,6 +22,7 @@ const service = `[Unit]
 Description=Tell a team's coordinator of a ccy session left on a screen that is not a normal one
 
 [Service]
+Environment=PATH=%h/.local/bin:/usr/local/bin:/usr/bin
 ExecStart=%h/` + Binary + `
 Restart=always
 RestartSec=30

@@ -13,6 +13,7 @@ func TestTheUnitIsOneLongRunningServiceThatRestartsAndStartsWithTheUserManager(t
 
 	for _, want := range []string{
 		"[Service]\n",
+		"Environment=PATH=%h/.local/bin:/usr/local/bin:/usr/bin\n",
 		"ExecStart=%h/.local/bin/_ccy-session-screen-watch\n",
 		"Restart=always\n",
 		"RestartSec=30\n",

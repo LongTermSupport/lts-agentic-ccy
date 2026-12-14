@@ -26,6 +26,15 @@ Two version numbers move independently — see
   installer with the failover timer. `verify-restore` no longer reports a pane stuck on a dialog as
   OK. The launcher and the image are unchanged.
 
+- **The user units ccy writes put `~/.local/bin` on their PATH.** The seat sweep, the token
+  failover and the detector start from a user manager that boot-time linger starts with systemd's
+  default PATH, so what they ran by bare name could not find the user's commands (the same defect
+  stopped a restored session from coming back). Each now sets
+  `Environment=PATH=%h/.local/bin:/usr/local/bin:/usr/bin`, and a QA rule,
+  `project_unit_local_bin_path`, fails any unit text that runs a command from `~/.local/bin`
+  without it. The failover unit also runs `_ccy-session-token-failover`, the name the play
+  installs, and the detector runs `_ccy-session-screen-watch`. Re-run `ccy-sessions failover enable` to rewrite the failover units on a host; the launcher and the image are unchanged.
+
 - **A session can read the name of its token** (launcher 0.1.31, container 2.84.727). The launcher
   hands the session `CCY_SESSION_TOKEN_NAME`, and the image ships `ccy-session-token-name`, which
   prints that name and never a value. The container version moves, so the image rebuilds once.
