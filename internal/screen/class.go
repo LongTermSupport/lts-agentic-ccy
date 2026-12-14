@@ -85,6 +85,21 @@ func LimitReset(pane string) string {
 	return ""
 }
 
+// progressLines is how many lines above the box Progress reads: where a turn's spinner and timer
+// are drawn.
+const progressLines = 12
+
+// Progress is the text above the input box as shown ("" when no framed box is drawn). A turn that
+// advances changes it every second through its timer and spinner, so two samples of a turn that
+// has stopped advancing are equal.
+func Progress(pane string) string {
+	_, plain, i := inputBox(pane)
+	if i < 0 {
+		return ""
+	}
+	return strings.Join(plain[max(i-progressLines, 0):i], "\n")
+}
+
 // LauncherExited is whether the pane shows the trampoline's line for a launcher that exited with a
 // status, held on EndedText: the screen of a session that ended, not of one that is stuck.
 func LauncherExited(pane string) bool {

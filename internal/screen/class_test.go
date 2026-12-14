@@ -109,3 +109,17 @@ func TestLauncherExitedNeedsTheExitLineAndTheHeldLine(t *testing.T) {
 		}
 	}
 }
+
+func TestProgressIsTheTextAboveTheBoxAndChangesWithTheTimer(t *testing.T) {
+	at12 := lines("✻ Working… (12s · esc to interrupt)", "", rule, "❯ ", rule)
+	at32 := lines("✻ Working… (32s · esc to interrupt)", "", rule, "❯ ", rule)
+	if Progress(at12) == "" || Progress(at12) == Progress(at32) {
+		t.Fatalf("progress %q and %q must be set and differ", Progress(at12), Progress(at32))
+	}
+	if Progress(at12) != Progress(at12) {
+		t.Fatal("the same screen gave two progress texts")
+	}
+	if got := Progress(lines("Do you want to proceed?")); got != "" {
+		t.Fatalf("no box drawn: progress %q, want none", got)
+	}
+}
