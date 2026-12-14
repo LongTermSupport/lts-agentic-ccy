@@ -88,11 +88,15 @@ this repository's merger reviews, runs the gate and lands them.
 | tmux-targets           |    14 |       3 |       9 |       1 |          1 |       0 |
 | sessions-take-over     |    14 |       6 |       3 |       2 |          3 |       0 |
 | sessions-reboot        |    73 |      56 |       9 |       0 |          0 |       8 |
+| restore-askpass        |    30 |       3 |       2 |      23 |          1 |       1 |
 | teams-command          |    82 |      52 |      11 |       0 |         17 |       2 |
 | image-build-lock       |    44 |       9 |       6 |      21 |          8 |       0 |
 | compose-restore        |    43 |       1 |       9 |      33 |          0 |       0 |
 | network-disconnect     |    48 |       1 |       4 |      43 |          0 |       0 |
 
-- The two suites with no ccy test at all are network-disconnect and compose-restore; their ports are
-  the largest. The 8 UNKNOWN of sessions-reboot are the reboot-with-update scripts and their sudoers
-  rule, which are not in this repository: a decision for the coordinator on whether they belong here.
+- The four large ports are network-disconnect (43 MISSING), compose-restore (33), restore-askpass
+  (23) and image-build-lock (21). The 8 UNKNOWN of sessions-reboot (the reboot-with-update scripts and
+  their sudoers rule) are the desktop host's own code, not ccy's: they are not a port and stay in
+  that repository as its own test (ruled by the coordinator, confirmed by the repository's owner).
+- Every SUPERSEDED case is confirmed in `suites/superseded-confirmed.md`, with the commit or decision
+  that changed it. A case that cannot be tied to one is a lost assertion and becomes a port.
