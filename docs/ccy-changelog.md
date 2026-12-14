@@ -19,9 +19,17 @@ Two version numbers move independently — see
 
 ## Unreleased
 
+- **A session left on a screen that is not a normal one is raised to its coordinator** (issue 188).
+  The new `ccy-session-screen-watch` samples each team session, and tells each team's coordinator
+  once through `teamchat notice` when one has sat on a dialog, a prompt or a limit screen.
+  `ccy-sessions screen-watch enable|disable|status` installs its user service, which shares one
+  installer with the failover timer. `verify-restore` no longer reports a pane stuck on a dialog as
+  OK. The launcher and the image are unchanged.
+
 - **A session can read the name of its token** (launcher 0.1.31, container 2.84.727). The launcher
   hands the session `CCY_SESSION_TOKEN_NAME`, and the image ships `ccy-session-token-name`, which
   prints that name and never a value. The container version moves, so the image rebuilds once.
+
 - **ccy owns the token failover timer** (issue 176). `ccy-sessions failover enable|disable|status`
   writes, removes and reports the service and timer units, and a real `ccy-sessions restore`
   enables the timer on a host that has token lists. A session with no token that has room now waits

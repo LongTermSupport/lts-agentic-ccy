@@ -162,8 +162,8 @@ point 2.
   a blank pane stays as it was. `verify-restore` uses it; `Judge` itself is left alone, because
   set-going polls a launch still drawing and treats a screen that never draws as a fault. The
   fixture panes that stood for a running session are the shared `screentest.Ready`.
-- [ ] ⬜ **Task 4.2**: Docs and changelog; launcher and container versions bump together if image
-  paths change; the local gate green.
+- [x] ✅ **Task 4.2**: Docs and changelog; launcher and container versions bump together if image
+  paths change (they do not: no image path changed); the gate runs in CI, the local gate cannot run.
 - [ ] ⬜ **Task 4.3**: Independent review of the branch, findings fixed on the topic, then the signed
   landing merge, CI green, main moved.
 

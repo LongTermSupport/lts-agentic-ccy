@@ -245,6 +245,27 @@ of such an episode sends one message to the team's coordinator with `teamchat sa
 naming the session, its tokens by name and the reset time, never a value. A failed send fails the
 run and is tried again on the next one; a move ends the episode, so a later empty range tells again.
 
+### Not-normal-screen detector
+
+`ccy-session-screen-watch` (machine-only) samples every tmux session that sits on a teamchat team
+every 20 s and tells that team's coordinator, once, when a session has stayed on a screen that is
+not a normal Claude Code one: a dialog nobody taught ccy, a prompt, a usage-limit screen, or a
+turn that has not moved for ten minutes. A session on several teams is told once to each team's
+coordinator. Three samples over 60 s raise it, two normal ones clear it, and a reminder follows
+after 15 minutes, then hourly, four at most. Each coordinator gets at most six notices an hour and
+then one digest, and when several sessions leave their normal screens together the detector says
+the classifier may no longer fit this Claude Code and holds the per-session notices for 30 minutes.
+A notice carries the session's handle, how long, and the class of screen, never pane text.
+
+The notice is sent by `teamchat notice`. The detector never types into a session. Its open
+episodes and counters live in a state file under the state home (`ccy/screenwatch/state.json`), so
+a restart raises nothing again, and a heartbeat file beside it shows it is sampling.
+`ccy-sessions screen-watch enable` writes the one user service (`Restart=always`) under
+`~/.config/systemd/user` and starts it, with the same enable, disable and status as the failover.
+`--feed-team TEAM` makes it look at a session at once when a delivery to it fails; it is off until
+named. `ccy-sessions verify-restore` judges a restored session by the same classifier, so a
+restored pane stuck on a dialog reads as waiting rather than OK.
+
 `ccy-teams` (a Go binary built from `src-go/cmd/ccy-teams` by `play-claude-yolo.yml`) is the same picker for agent teams: each team on this machine, its members,
 and the `ccy --teams` sessions in its seats, with keys to attach, start a session in a
 seat, keep a session out of the reboot restore, and open the team in its Matrix client
