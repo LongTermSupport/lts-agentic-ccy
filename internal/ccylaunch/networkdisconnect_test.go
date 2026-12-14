@@ -24,7 +24,11 @@ case "$1 $2" in
     "ps --format")
         if [ -e "$STUB_STATE/ps.fail" ]; then echo "engine: cannot list" >&2; exit 125; fi
         cat "$STUB_STATE/ps" ;;
-    "container inspect") cat "$STUB_STATE/nets-$3" ;;
+    "container inspect")
+        case "$*" in
+            *NetworkMode*) cat "$STUB_STATE/mode-$3" ;;
+            *) cat "$STUB_STATE/nets-$3" ;;
+        esac ;;
     "network disconnect")
         if [ -e "$STUB_STATE/disconnect.fail" ]; then echo "engine: refused $3 $4" >&2; exit 125; fi ;;
     "network ls")
@@ -46,6 +50,7 @@ exit 0
 // own container name. It prints the return code, the engine's calls and the saved default.
 const disconnectCall = `source "$1/lib/common-pure.bash" || exit 90
 source "$1/lib/session-registry.bash" || exit 91
+source "$1/lib/network-policy.bash" || exit 92
 source "$1/lib/network-management.bash" || exit 93
 container_cmd() { podman "$@"; }
 CONTAINER_ENGINE=podman
@@ -62,10 +67,18 @@ saved=$1; wanted=$2; shift 2
 for spec in "$@"; do
     name="${project}${spec%%=*}"
     echo "$name" >>"$state/ps"
-    echo "${spec#*=}" >"$STUB_STATE/nets-$name"
+    nets=${spec#*=}
+    mode=bridge
+    case "$nets" in *@*) mode=${nets#*@}; nets=${nets%@*} ;; esac
+    echo "$nets" >"$STUB_STATE/nets-$name"
+    echo "$mode" >"$STUB_STATE/mode-$name"
 done
 : >"$STUB_STATE/calls"
-disconnect_from_network "$wanted" _yolo ccy <"$state/answers"
+if [ "${STUB_VERB:-disconnect}" = connect ]; then
+    connect_to_network "$wanted" _yolo ccy <"$state/answers"
+else
+    disconnect_from_network "$wanted" _yolo ccy <"$state/answers"
+fi
 rc=$?
 printf 'rc=%s\n' "$rc"
 printf 'calls=[%s]\n' "$(grep -v -E '^(ps|container inspect)' "$STUB_STATE/calls" | tr '\n' '|')"
@@ -76,6 +89,7 @@ type disconnectWorld struct {
 	*sshWorld
 	state   string
 	project string
+	verb    string // "connect", or "disconnect" when empty
 }
 
 func newDisconnectWorld(t *testing.T) *disconnectWorld {
@@ -119,7 +133,7 @@ func (w *disconnectWorld) disconnectAnswered(answers, saved, wanted string, cont
 
 	words := append([]string{w.state, w.project, saved, wanted}, containers...)
 
-	return w.run(disconnectCall, nil, words...)
+	return w.run(disconnectCall, []string{"STUB_VERB=" + w.verb}, words...)
 }
 
 func TestDisconnectDetachesTheNamedNetworkFromEveryContainerThatHasIt(t *testing.T) {
@@ -189,6 +203,8 @@ type disconnectCase struct {
 	name        string
 	marker      string
 	tty         *string // the terminal's answers; nil is no terminal at all
+	networks    string  // the engine's network list, one per line
+	verb        string  // "connect", or "disconnect" when empty
 	answers     string
 	saved       string
 	wanted      string
@@ -214,6 +230,8 @@ func (w *disconnectWorld) stage(tc disconnectCase) {
 		files["tty"] = *tc.tty
 	}
 
+	files["networks"] = tc.networks
+
 	for name, body := range files {
 		if err := rootfs.WriteFile(filepath.Join(w.state, name), []byte(body), 0o600); err != nil {
 			w.t.Fatal(err)
@@ -227,6 +245,7 @@ func runDisconnectCases(t *testing.T, cases []disconnectCase) {
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			w := newDisconnectWorld(t)
+			w.verb = tc.verb
 			w.stage(tc)
 
 			res := w.disconnectAnswered(tc.answers, tc.saved, tc.wanted, tc.containers...)
@@ -375,6 +394,55 @@ func TestDisconnectWithNoRunningContainerClearsWhatIsSavedOnlyWhenTheUserSaidSo(
 			name:  "named, and not the saved default: refused, the default kept",
 			saved: "net-B", wanted: "net-A",
 			want: []string{"rc=1\n", "No running containers found for project", "saved=[net-B]"},
+		},
+	})
+}
+
+func TestConnectSavesTheDefaultAndSaysHowToUndoItAndNeverMistakesAnEngineFailureForAMissingNetwork(t *testing.T) {
+	runDisconnectCases(t, []disconnectCase{
+		{
+			name: "a connect saves the default, says every plain launch reconnects and names the undo", verb: "connect",
+			networks: "bridge\nnet-A\n", wanted: "net-A", containers: []string{"_yolo=bridge"},
+			want: []string{"rc=0\n", "Connected successfully", "Saved as this project's default network: net-A", "every plain ccy launch in this project connects to it", "Undo with: ccy --disconnect net-A", "saved=[net-A]"},
+		},
+		{
+			name: "an engine that cannot list containers fails, saves no default and connects nothing", verb: "connect",
+			marker: "ps.fail", networks: "bridge\nnet-A\n", wanted: "net-A", containers: []string{"_yolo=bridge"},
+			want: []string{"rc=1\n", "could not list the running containers", "saved=[none]"}, wantNot: []string{"Connecting", "Connected successfully"},
+		},
+		{
+			name: "a named connect when the engine cannot list networks fails and does not say not found", verb: "connect",
+			marker: "netls.fail", wanted: "net-A", containers: []string{"_yolo=bridge"},
+			want:    []string{"rc=1\n", "could not list its networks", "saved=[none]"},
+			wantNot: []string{"Network not found", "Connecting", "Connected successfully"},
+		},
+		{
+			name: "a bare connect with a saved default, when the engine cannot list networks, does not say it no longer exists", verb: "connect",
+			marker: "netls.fail", saved: "net-A", wanted: "", containers: []string{"_yolo=bridge"},
+			want:    []string{"rc=1\n", "could not list its networks", "saved=[net-A]"},
+			wantNot: []string{"no longer exists"},
+		},
+		{
+			name: "a bare connect with no saved default, when the engine cannot list networks, does not say there are none", verb: "connect",
+			marker: "netls.fail", wanted: "", containers: []string{"_yolo=bridge"},
+			want:    []string{"rc=1\n", "could not list its networks", "saved=[none]"},
+			wantNot: []string{"No user-defined networks found"},
+		},
+	})
+}
+
+func TestConnectNeverJoinsASessionThatWasStartedWithoutANetwork(t *testing.T) {
+	runDisconnectCases(t, []disconnectCase{
+		{
+			name: "a pasta session fails plainly, names the way out, saves nothing and connects nothing", verb: "connect",
+			networks: "bridge\nnet-A\n", wanted: "net-A", containers: []string{"_yolo=bridge@pasta"},
+			want:    []string{"rc=1\n", "was started without a network (pasta)", "Relaunch it with --network net-A", "saved=[none]"},
+			wantNot: []string{"Connected successfully"},
+		},
+		{
+			name: "among several containers the pasta one counts as an error and the bridge one is still connected", verb: "connect",
+			networks: "bridge\nnet-A\n", wanted: "net-A", containers: []string{"_yolo=bridge@pasta", "_yolo-2=bridge"},
+			want: []string{"Connected: 1", "Errors: 1", "saved=[net-A]"},
 		},
 	})
 }
