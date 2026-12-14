@@ -3,6 +3,7 @@ package screenwatch
 import (
 	"context"
 	"errors"
+	"slices"
 	"strconv"
 	"strings"
 	"testing"
@@ -42,8 +43,12 @@ func TestAStuckSeatIsOneNoticeOfTheKeysTheVerbTakesAndNothingFromTheScreen(t *te
 	if got := lines(n); got != "cause: abnormal|class: abnormal|since: 12m" {
 		t.Fatalf("lines %q", got)
 	}
-	if n.ID != "worker.7-host-"+strconv.FormatInt(t0.Unix(), 10) {
-		t.Fatalf("episode id %q: one token per seat and episode, in letters digits . _ -", n.ID)
+	if want := "stuck-" + strconv.FormatInt(t0.Unix(), 10) + "-team-a-worker.7-host"; n.ID != want {
+		t.Fatalf("episode id %q, want %q: scoped by kind and team, then the seat, in letters digits . _ -", n.ID, want)
+	}
+	long := Format(Message{Kind: MsgRaise, To: "team-a", SeatID: strings.Repeat("h", 120), Cause: CauseAbnormal, Since: t0}, at(time.Minute), Detail{})
+	if len(long.ID) != 80 {
+		t.Fatalf("id %q is %d characters, want it cut to 80", long.ID, len(long.ID))
 	}
 }
 
@@ -55,12 +60,65 @@ func TestAReminderIsAnotherStuckOfTheSameEpisode(t *testing.T) {
 	}
 }
 
+// The closed sets of teamchat's notice verb (its Plan 00019): copied here, so that a value Format
+// can emit outside them fails a test and not a notice, which the verb would refuse whole.
+var (
+	verbCauses  = []string{"unreadable", "prompt", "usage-limit", "abnormal", "stalled"}
+	verbClasses = []string{"normal", "abnormal", "usage-limit", "ended", "launcher-prompt", "unreadable"}
+)
+
+func TestEveryCauseAndClassFormatCanEmitIsInTheVerbsClosedSets(t *testing.T) {
+	for _, cause := range []Cause{CauseUnreadable, CausePrompt, CauseUsageLimit, CauseAbnormal, CauseStalled} {
+		for _, kind := range []MessageKind{MsgRaise, MsgRemind, MsgClear} {
+			for _, ended := range []bool{false, true} {
+				n := Format(Message{Kind: kind, To: "t", SeatID: "w", Cause: cause, Since: t0, Ended: ended}, at(time.Minute), Detail{})
+				for _, line := range n.Lines {
+					key, value, found := strings.Cut(line, ": ")
+					if !found {
+						t.Fatalf("line %q is not key: value", line)
+					}
+					switch key {
+					case "cause":
+						if !slices.Contains(verbCauses, value) {
+							t.Errorf("%s %s: cause %q is not in the verb's set", kind, cause, value)
+						}
+					case "class", "now", "was":
+						if !slices.Contains(verbClasses, value) {
+							t.Errorf("%s %s: %s %q is not in the verb's set", kind, cause, key, value)
+						}
+					}
+				}
+			}
+		}
+	}
+}
+
+func TestADigestNamesOnlySeatsWithAHandleAndCountsThemAll(t *testing.T) {
+	n := Format(Message{Kind: MsgDigest, To: "t", Seats: []SeatLine{{"", CauseAbnormal}, {"worker.2+host", CauseAbnormal}}}, at(0), Detail{})
+	if lines(n) != "count: 2|seat: worker.2+host" {
+		t.Fatalf("digest %q: a seat with no handle is counted, never a blank seat line", lines(n))
+	}
+}
+
+func TestAResetThatIsNotATimeIsLeftOutWhateverTheCaller(t *testing.T) {
+	m := Message{Kind: MsgRaise, To: "t", SeatID: "w", Cause: CauseUsageLimit, Since: t0}
+	for _, bad := range []string{"tomorrow-ish", "3pm (Europe)", strings.Repeat("a", 41), "3pm\nseat: x"} {
+		if got := lines(Format(m, at(time.Minute), Detail{Reset: bad})); got != "class: usage-limit|since: 1m" {
+			t.Errorf("reset %q gave %q: only a time in the shared pattern rides", bad, got)
+		}
+	}
+}
+
 func TestEachCauseIsTheScreenClassItCountsAs(t *testing.T) {
 	for cause, class := range map[Cause]string{
 		CauseUnreadable: "unreadable", CausePrompt: "launcher-prompt", CauseAbnormal: "abnormal", CauseStalled: "normal",
 	} {
 		n := Format(Message{Kind: MsgRaise, To: "t", SeatID: "w", Cause: cause, Since: t0}, at(time.Minute), Detail{})
-		if !hasLine(n, "class: "+class) || !hasLine(n, "cause: "+string(cause)) {
+		want := string(cause)
+		if cause == CausePrompt {
+			want = "prompt"
+		}
+		if !hasLine(n, "class: "+class) || !hasLine(n, "cause: "+want) {
 			t.Errorf("%s: lines %q, want class %s", cause, lines(n), class)
 		}
 	}

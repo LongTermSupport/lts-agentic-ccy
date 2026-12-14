@@ -104,6 +104,10 @@ const ResetShapeText = `(?i)^(?:(?:monday|mon|tuesday|tues|tue|wednesday|wed|thu
 
 var resetShape = regexp.MustCompile(ResetShapeText)
 
+// IsResetTime says whether s is a reset time a notice may carry: the shape and the length bound
+// LimitReset holds a screen's reset to.
+func IsResetTime(s string) bool { return len(s) <= maxResetLen && resetShape.MatchString(s) }
+
 // progressLines is how many lines above the box Progress reads: where a turn's spinner and timer
 // are drawn.
 const progressLines = 12

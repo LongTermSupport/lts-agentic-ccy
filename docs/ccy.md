@@ -255,8 +255,9 @@ coordinator. Three samples over 60 s raise it, two normal ones clear it, and a r
 after 15 minutes, then hourly, four at most. Each coordinator gets at most six notices an hour and
 then one digest, and when several sessions leave their normal screens together the detector says
 the classifier may no longer fit this Claude Code and holds the per-session notices for 30 minutes.
-A notice carries the session's handle, how long, and the class of screen. It has no pane text
-except the reset time of a limit screen, which is checked to be a time before it is sent.
+A notice carries the session's handle, why it counts as stuck, the class of screen and how long. On
+a recovery the length is how long the episode ran. It has no pane text except the reset time of a
+limit screen, which is checked to be a time before it is sent.
 
 The notice is sent by `teamchat notice`. The detector never types into a session. Its open
 episodes and counters live in a state file under the state home (`ccy/screenwatch/state.json`), so

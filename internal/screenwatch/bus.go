@@ -85,22 +85,23 @@ func Format(m Message, now time.Time, d Detail) Notice {
 	switch m.Kind {
 	case MsgRaise, MsgRemind:
 		n.Kind = NoticeStuck
-		n.Lines = []string{"cause: " + string(m.Cause), "class: " + string(classOf(m.Cause)), "since: " + sinceText(m.Since, now)}
+		n.Lines = []string{"cause: " + causeWord(m.Cause), "class: " + string(classOf(m.Cause)), "since: " + sinceText(m.Since, now)}
 		if m.Cause == CauseUsageLimit {
 			n.Kind = NoticeUsageLimit
 			n.Lines = []string{"class: " + string(screen.UsageLimit), "since: " + sinceText(m.Since, now)}
-			if d.Reset != "" {
+			// Checked again here, as the last step before the verb, so no caller can send pane text.
+			if screen.IsResetTime(d.Reset) {
 				n.Lines = append(n.Lines, "reset: "+d.Reset)
 			}
 		}
-		n.ID = episodeID(m)
+		n.ID = episodeID(n.Kind, m)
 	case MsgClear:
 		n.Kind = NoticeCleared
 		back := string(screen.Normal)
 		if m.Ended {
 			back = string(screen.Ended)
 		}
-		n.Lines = []string{"cause: " + string(m.Cause), "now: " + back, "was: " + string(classOf(m.Cause)), "since: " + sinceText(m.Since, now)}
+		n.Lines = []string{"cause: " + causeWord(m.Cause), "now: " + back, "was: " + string(classOf(m.Cause)), "since: " + sinceText(m.Since, now)}
 	case MsgDigest:
 		n.Kind, n.Seat = NoticeDigest, ""
 		n.Lines = digestLines(m.Seats)
@@ -123,12 +124,21 @@ var idUnsafe = regexp.MustCompile(`[^A-Za-z0-9._-]`)
 // episodeID is one token for a seat's episode, from its seat and when the episode began, so a
 // resend of the same notice is the same notice. It is at most 80 characters of letters, digits and
 // . _ - .
-func episodeID(m Message) string {
-	id := idUnsafe.ReplaceAllString(m.SeatID, "-") + "-" + strconv.FormatInt(m.Since.Unix(), 10)
+func episodeID(kind NoticeKind, m Message) string {
+	id := string(kind) + "-" + strconv.FormatInt(m.Since.Unix(), 10) + "-" + idUnsafe.ReplaceAllString(m.To+"-"+m.SeatID, "-")
 	if len(id) > 80 {
-		id = id[len(id)-80:]
+		id = id[:80]
 	}
 	return id
+}
+
+// causeWord is a cause as teamchat's closed set of causes spells it: the launcher prompt is
+// "prompt" there.
+func causeWord(c Cause) string {
+	if c == CausePrompt {
+		return "prompt"
+	}
+	return string(c)
 }
 
 // digestLines are the true count of raised seats, then up to maxDigestSeats of their handles: a
@@ -137,6 +147,11 @@ func digestLines(seats []SeatLine) []string {
 	lines := []string{fmt.Sprintf("count: %d", len(seats))}
 	size := len(lines[0]) + 1
 	for _, s := range seats {
+		// A seat whose handle is not known cannot be named, and a blank line would refuse the whole
+		// digest; it stays in the count.
+		if s.Seat == "" {
+			continue
+		}
 		line := "seat: " + s.Seat
 		if len(lines)-1 >= maxDigestSeats || size+len(line)+1 > maxDigestBytes {
 			break
