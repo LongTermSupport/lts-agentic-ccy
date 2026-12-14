@@ -96,7 +96,7 @@ this repository's merger reviews, runs the gate and lands them.
 | gitignore-safety       |     6 |       6 |       0 |       0 |          0 |       0 |
 | token-mode             |    30 |      30 |       0 |       0 |          0 |       0 |
 | network-version-probes |     9 |       4 |       4 |       1 |          0 |       0 |
-| token-usage-command    |    33 |      18 |      13 |       1 |          1 |       0 |
+| token-usage-command    |    33 |      32 |       0 |       0 |          1 |       0 |
 | tmux-targets           |    14 |       3 |       9 |       1 |          1 |       0 |
 | sessions-take-over     |    14 |       6 |       3 |       2 |          3 |       0 |
 | sessions-reboot        |    73 |      56 |       9 |       0 |          0 |       8 |
