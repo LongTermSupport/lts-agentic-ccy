@@ -55,6 +55,7 @@ var Exemptions = []Exemption{
 	{"CLAUDE/Plan/Completed/", "completed plans' scaffolding, kept as history", false, false},
 	{"CLAUDE/Plan/Cancelled/", "cancelled plans' scaffolding, kept as history", false, false},
 	{".claude/hooks/*", "daemon-generated hook scripts (one per event, and status-line), replaced on every hooks-daemon upgrade; the project handlers under .claude/hooks/handlers/ are Python and not matched", false, true},
+	{".claude/ccy/", "the session supervisor the hooks daemon deploys (claude-supervise), replaced on every hooks-daemon upgrade; qa/trees.tsv keeps the same tree out of every gate (the owner's decision of 2026-11-09)", false, true},
 	{".claude/skills/hooks-daemon/", daemonSkillReason, false, true},
 	{".claude/skills/docs-qa/", daemonSkillReason, false, true},
 	{".claude/skills/docs-optimise/", daemonSkillReason, false, true},

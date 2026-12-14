@@ -613,6 +613,10 @@ A session left alone is one of two things:
 
 If the restore wrote no manifest for the boot, set-going says so and fails rather than guess.
 
+The host's tmux must be 3.2 or newer: a restore, and a team restart, start each pane with
+`new-session -e PATH=…` so the session finds `~/.local/bin`, and tmux before 3.2 has no `-e` there
+(`tmux -V` shows the version; a current Fedora has it).
+
 Check with `ccy-sessions verify-restore [--wait SECONDS]`. It reads the manifest the boot's
 restore wrote (`~/.local/state/ccy/last-restore`) and prints one line per session: `OK`,
 `STARTING`, `SETTING-GOING`, `NOT-SET-GOING <reason>`, `WAITING-AT-PROMPT <prompt>`,
@@ -634,7 +638,9 @@ the word; declare a ccy session again, or launch a cc session again without it. 
 launch) is `WAITING-AT-PROMPT thread-picker`. `NOT-SET-GOING` is a session left alone, or one whose transcript shows no
 input within two minutes of the keys being typed (`continue-not-started`). It exits non-zero unless every session is `OK`. `--wait` polls
 until the restore has settled: nothing `STARTING` or `SETTING-GOING`, and the same answer
-twice running. It also stops when the time runs out. For a session still `SETTING-GOING`
+twice running. It also stops when the time runs out. A pane that has only drawn its banner reads
+as `WAITING-AT-PROMPT` `not-a-normal-screen` until it settles, so a run right after a restore
+without `--wait` reads every starting session as waiting: that is deliberate, not a fault. For a session still `SETTING-GOING`
 that set-going has not typed into, it says on stderr whether a `ccy-sessions set-going` is
 running to do it, or that none is and `ccy-sessions set-going` is the command to run once the
 boot's own `ccy-sessions-set-going` unit has ended.

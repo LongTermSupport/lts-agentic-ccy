@@ -26,6 +26,11 @@ Two version numbers move independently — see
   installer with the failover timer. `verify-restore` no longer reports a pane stuck on a dialog as
   OK. The launcher and the image are unchanged.
 
+- **A restored session starts with `~/.local/bin` on its PATH.** A restore and a team restart pass
+  the PATH to the pane with `tmux new-session -e`, which needs **tmux 3.2 or newer** on the host
+  (`tmux -V`). `verify-restore` reads a pane that has only drawn its banner as
+  `WAITING-AT-PROMPT` `not-a-normal-screen` until it settles; use `--wait`.
+
 - **The user units ccy writes put `~/.local/bin` on their PATH.** The seat sweep, the token
   failover and the detector start from a user manager that boot-time linger starts with systemd's
   default PATH, so what they ran by bare name could not find the user's commands (the same defect
