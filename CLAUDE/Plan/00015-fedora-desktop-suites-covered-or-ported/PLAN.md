@@ -48,7 +48,7 @@ this repository's merger reviews, runs the gate and lands them.
   arguments, the key checks against a real agent and the launcher's restart handler.
 - [x] ✅ **Task 1.4**: `test-ccy-teams` (`--teams <seat>@<team>` and the headless Quick Launch): three layers
   in `teamsseats_test.go`, `teamslauncher_test.go` and the four Quick Launch and wiring files; on main as
-  311e7fb. Two wiring cases about fedora-desktop's own pin and play stay in that repository.
+  12092bb (seats), db756df (launcher) and d3a0d5a (Quick Launch and wiring). Two wiring cases about fedora-desktop's own pin and play stay in that repository.
 - [ ] ⬜ **Task 1.5**: `test-cc-teams` (the agent team bus library `cc-teams.bash`).
 
 ### Phase 2: Probably ports
@@ -58,15 +58,21 @@ this repository's merger reviews, runs the gate and lands them.
   `composerestore_ssh_test.go` (a pseudo-terminal for the person's answers, the launcher's own
   argument loop lifted, source-shape checks including every question's guard); none MISSING.
 - [x] ✅ **Task 2.2**: `test-ccy-network-disconnect` (`--disconnect` and the saved default network):
-  48 cases, fourteen Go tests in `networkdisconnect_test.go`, none MISSING after the port.
+  48 cases, each row of `suites/test-ccy-network-disconnect.md` naming its Go test, none MISSING
+  after the port.
 
 ### Phase 3: Partly covered
 
-- [ ] ⬜ **Task 3.1**: `test-ccy-image-build-lock` (18 Go tests against 124 checks).
-- [ ] ⬜ **Task 3.2**: `test-ccy-restore-askpass` (one Go table test against 87 checks). Four slices
-  written (stage, helper, passphrase take, probe with a real agent, container stage, entrypoint,
-  mount-path agreement), three on main as 29daab9; the launcher wiring cases remain, and the
-  table's MISSING rows are updated when the task closes.
+- [x] ✅ **Task 3.1**: `test-ccy-image-build-lock`: 36 COVERED and 8 SUPERSEDED of 44 cases (the
+  harness and build-the-binary rows `go test` replaces). Ported by fd.7 in three layers
+  (`imagebuildlock_test.go`, `imagebuildlaunch_test.go`, `imagebuildstop_test.go` over the shared
+  `imagebuildworld_test.go`), reviewed here: vet, the ImageBuild tests and lint clean.
+- [x] ✅ **Task 3.2**: `test-ccy-restore-askpass`: 27 COVERED, each row naming its test. The last
+  slice adds the probe killed mid-ssh-add (the launcher's guard, and the same run unguarded to show
+  the hazard), the unusable-file refusals, an ordinary launch's ssh-add given no askpass, the
+  entrypoint unlocking a real key, and the launcher and entrypoint wiring and order. Five
+  mutations killed. One row stays PARTIAL, tmux and its server not inheriting the file: it needs a
+  real tmux and is closed with Task 4.5.
 
 ### Phase 4: Covered at subject level, to prove case by case
 
@@ -93,7 +99,8 @@ this repository's merger reviews, runs the gate and lands them.
 ## Delivery & Milestones
 
 - First-pass triage sent to the coordinator; the ruling split the work as above.
-- Round one of the reads (tables in `suites/`), cases by verdict:
+- Round one of the reads (tables in `suites/`), cases by verdict before any port; each suite's own
+  table in `suites/` carries its current count:
 
 | Suite                  | Cases | COVERED | PARTIAL | MISSING | SUPERSEDED | UNKNOWN |
 | ---------------------- | ----: | ------: | ------: | ------: | ---------: | ------: |
@@ -104,14 +111,14 @@ this repository's merger reviews, runs the gate and lands them.
 | tmux-targets           |    14 |       3 |       9 |       1 |          1 |       0 |
 | sessions-take-over     |    14 |       6 |       3 |       2 |          3 |       0 |
 | sessions-reboot        |    73 |      56 |       9 |       0 |          0 |       8 |
-| restore-askpass        |    30 |       3 |       2 |      23 |          1 |       1 |
+| restore-askpass        |    30 |      27 |       1 |       0 |          1 |       1 |
 | teams-command          |    82 |      52 |      11 |       0 |         17 |       2 |
 | image-build-lock       |    44 |       9 |       6 |      21 |          8 |       0 |
 | compose-restore        |    43 |      43 |       0 |       0 |          0 |       0 |
 | network-disconnect     |    48 |       1 |       4 |      43 |          0 |       0 |
 
-- The four large ports are network-disconnect (43 MISSING), compose-restore (33), restore-askpass
-  (23) and image-build-lock (21). The 8 UNKNOWN of sessions-reboot (the reboot-with-update scripts and
+- The four large ports, by their round-one MISSING count, were network-disconnect (43), compose-restore
+  (33), restore-askpass (23) and image-build-lock (21). The 8 UNKNOWN of sessions-reboot (the reboot-with-update scripts and
   their sudoers rule) are the desktop host's own code, not ccy's: they are not a port and stay in
   that repository as its own test (ruled by the coordinator, confirmed by the repository's owner).
 - Every SUPERSEDED case is confirmed in `suites/superseded-confirmed.md`, with the commit or decision
