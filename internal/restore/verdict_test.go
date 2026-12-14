@@ -47,6 +47,8 @@ func TestVerdictGoldenCases(t *testing.T) {
 		{"prompt outranks not-set-going", "cc", true, "Select token [0-2]: ", ContainerNone, GoingOutcome{OutcomeFailed, "waiting-at-prompt-token-select-after-1200s"}, "WAITING-AT-PROMPT token-select"},
 		{"blank trailing lines with whitespace", "ccy", true, "Select token [0-2]: \n   \n\t\n", ContainerNone, none, "WAITING-AT-PROMPT token-select"},
 		{"empty screen is ok for cc", "cc", true, "", ContainerNone, none, "OK"},
+		{"a banner with no prompt drawn yet is not settled; verify-restore --wait polls until it is", "cc", true, "╭────────────────────╮\n│ ✻ Welcome to Claude Code! │\n╰────────────────────╯\n\n", ContainerNone, none, "WAITING-AT-PROMPT not-a-normal-screen"},
+		{"a restored pane still resuming is not settled either", "ccy", true, "Claude Code v2.1.0\nResuming conversation…\n", ContainerUp, none, "WAITING-AT-PROMPT not-a-normal-screen"},
 	}
 	for _, c := range cases {
 		got := Settled(Judge(c.prefix, c.live, c.screen, c.container, c.going), c.screen)
