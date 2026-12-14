@@ -267,7 +267,7 @@ func (a *App) stateOf(ctx context.Context, e restore.Entry, view hostView) (stri
 		return "", err
 	}
 	going := restore.GoingState(e.Going, at, e.Detail, a.Now().Unix(), int64(a.cfg.StartWindow.Seconds()), took)
-	verdict, err := a.stopped(e.Name, restore.Judge(e.Prefix, live, pane, container, going))
+	verdict, err := a.stopped(e.Name, restore.Settled(restore.Judge(e.Prefix, live, pane, container, going), pane))
 	if err != nil {
 		return "", err
 	}

@@ -44,6 +44,7 @@ func TestHelpVerbsAreTheRoutedVerbs(t *testing.T) {
 		{"forget"},
 		{"retire-conversation"},
 		{"failover"},
+		{"screen-watch"},
 	}
 	if got := HelpVerbs(); !slices.EqualFunc(got, want, slices.Equal[[]string]) {
 		t.Fatalf("HelpVerbs() = %q, want %q", got, want)

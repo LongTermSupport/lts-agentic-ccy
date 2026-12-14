@@ -103,6 +103,13 @@ const (
 	DetailUnattendedStop = "unattended-stop"
 )
 
+// The details of a pane waiting where the reader knows no prompt for it: a screen it has not been
+// taught (a dialog, a redraw), and the usage-limit screen.
+const (
+	DetailNotNormalScreen = "not-a-normal-screen"
+	DetailUsageLimit      = "usage-limit"
+)
+
 // Ended is whether the verdict is a pane whose launcher has returned and that is held on the
 // trampoline's line: DEAD launcher-exited, or NOT-STARTED unattended-stop.
 func (v Verdict) Ended() bool {
@@ -162,6 +169,35 @@ func Judge(prefix string, live bool, pane string, container ContainerState, goin
 		return Verdict{StateDead, "unknown-launcher-" + prefix}
 	}
 	return goingVerdict(going)
+}
+
+// Settled is a verdict from Judge held to the standard of a session that should be running: an OK
+// whose screen is not a normal one is not OK, so a dialog or limit screen the reader has never
+// seen is not read as fine (#21). Judge alone leaves it, for the callers that poll a launch still
+// drawing (set-going waits for the box and treats a screen that never draws as a fault). A pane
+// with nothing on it is a launch that has drawn nothing yet, not a stuck one.
+func Settled(v Verdict, pane string) Verdict {
+	if v.State != StateOK {
+		return v
+	}
+	if stuck, found := notNormal(pane); found {
+		return stuck
+	}
+	return v
+}
+
+func notNormal(pane string) (Verdict, bool) {
+	if strings.TrimSpace(pane) == "" {
+		return Verdict{}, false
+	}
+	switch screen.Classify(pane) {
+	case screen.Abnormal:
+		return Verdict{StateWaitingAtPrompt, DetailNotNormalScreen}, true
+	case screen.UsageLimit:
+		return Verdict{StateWaitingAtPrompt, DetailUsageLimit}, true
+	case screen.Normal, screen.Ended, screen.LauncherPrompt:
+	}
+	return Verdict{}, false
 }
 
 func goingVerdict(going GoingOutcome) Verdict {

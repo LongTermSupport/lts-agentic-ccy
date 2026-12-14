@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/screen"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/screen/screentest"
 )
 
 func TestVerdictGoldenCases(t *testing.T) {
@@ -31,22 +32,26 @@ func TestVerdictGoldenCases(t *testing.T) {
 		{"ssh passphrase with key after", "ccy", true, "Enter passphrase for /k/id_ed25519: ", ContainerNone, none, "WAITING-AT-PROMPT ssh-passphrase"},
 		{"ssh key menu", "ccy", true, "SSH Key Selection for Claude YOLO\n  1) id_one\nSelect SSH key [0-1, a] (default: 1): ", ContainerNone, none, "WAITING-AT-PROMPT ssh-key"},
 		{"running container menu, indented", "ccy", true, "  Choice [c/s/m/q]: ", ContainerStarting, none, "WAITING-AT-PROMPT existing-containers"},
-		{"a prompt higher up does not count", "ccy", true, "Select token [0-2]: 1\nclaude is running\n", ContainerUp, none, "OK"},
+		{"a prompt higher up does not count", "ccy", true, "Select token [0-2]: 1\n" + screentest.Ready, ContainerUp, none, "OK"},
 		{"ccy with no container is starting", "ccy", true, "Building image...", ContainerNone, none, "STARTING"},
 		{"ccy with client but no listed container", "ccy", true, "", ContainerStarting, none, "STARTING"},
-		{"ccy with container up", "ccy", true, "claude", ContainerUp, none, "OK"},
-		{"cc past its prompts", "cc", true, "claude", ContainerNone, none, "OK"},
+		{"ccy with container up", "ccy", true, screentest.Ready, ContainerUp, none, "OK"},
+		{"cc past its prompts", "cc", true, screentest.Ready, ContainerNone, none, "OK"},
+		{"a dialog nobody taught the reader waits", "cc", true, "Do you want to proceed?\n❯ 1. Yes\n  2. No\n", ContainerNone, none, "WAITING-AT-PROMPT not-a-normal-screen"},
+		{"the usage-limit screen waits", "cc", true, "5-hour limit reached ∙ resets 3pm (UTC)\n", ContainerNone, none, "WAITING-AT-PROMPT usage-limit"},
 		{"unknown launcher", "zz", true, "", ContainerUp, none, "DEAD unknown-launcher-zz"},
-		{"set going and taken", "ccy", true, "claude", ContainerUp, started, "OK"},
-		{"not yet set going", "cc", true, "claude", ContainerNone, setting, "SETTING-GOING"},
-		{"left alone", "ccy", true, "claude", ContainerUp, GoingOutcome{OutcomeFailed, "busy-before-set-going"}, "NOT-SET-GOING busy-before-set-going"},
+		{"set going and taken", "ccy", true, screentest.Ready, ContainerUp, started, "OK"},
+		{"not yet set going", "cc", true, screentest.Ready, ContainerNone, setting, "SETTING-GOING"},
+		{"left alone", "ccy", true, screentest.Ready, ContainerUp, GoingOutcome{OutcomeFailed, "busy-before-set-going"}, "NOT-SET-GOING busy-before-set-going"},
 		{"starting outranks setting-going", "ccy", true, "", ContainerStarting, setting, "STARTING"},
 		{"prompt outranks not-set-going", "cc", true, "Select token [0-2]: ", ContainerNone, GoingOutcome{OutcomeFailed, "waiting-at-prompt-token-select-after-1200s"}, "WAITING-AT-PROMPT token-select"},
 		{"blank trailing lines with whitespace", "ccy", true, "Select token [0-2]: \n   \n\t\n", ContainerNone, none, "WAITING-AT-PROMPT token-select"},
 		{"empty screen is ok for cc", "cc", true, "", ContainerNone, none, "OK"},
+		{"a banner with no prompt drawn yet is not settled; verify-restore --wait polls until it is", "cc", true, "╭────────────────────╮\n│ ✻ Welcome to Claude Code! │\n╰────────────────────╯\n\n", ContainerNone, none, "WAITING-AT-PROMPT not-a-normal-screen"},
+		{"a restored pane still resuming is not settled either", "ccy", true, "Claude Code v2.1.0\nResuming conversation…\n", ContainerUp, none, "WAITING-AT-PROMPT not-a-normal-screen"},
 	}
 	for _, c := range cases {
-		got := Judge(c.prefix, c.live, c.screen, c.container, c.going)
+		got := Settled(Judge(c.prefix, c.live, c.screen, c.container, c.going), c.screen)
 		if got.String() != c.want {
 			t.Errorf("%s: got %q, want %q", c.name, got.String(), c.want)
 		}
@@ -102,7 +107,7 @@ func TestASessionTheRestoreNeverStartedIsNotStarted(t *testing.T) {
 		prefix string
 		live   bool
 	}{{"ccy", false}, {"ccy", true}, {"cc", false}, {"", false}} {
-		if got := Judge(c.prefix, c.live, "claude", ContainerUp, never).String(); got != "NOT-STARTED no-conversation" {
+		if got := Judge(c.prefix, c.live, screentest.Ready, ContainerUp, never).String(); got != "NOT-STARTED no-conversation" {
 			t.Errorf("%+v: got %q", c, got)
 		}
 	}
