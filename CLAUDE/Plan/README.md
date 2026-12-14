@@ -18,6 +18,8 @@ folder (e.g. `00001-feature-name/`) with a `PLAN.md` file.
 
 - [00012: seat token ranges and automatic failover](00012-seat-token-ranges-and-automatic-failover/PLAN.md) - In Progress: ccy runs the token failover by itself and an empty range waits for a reset and tells the team (issue 176)
 
+- [00014: not normal screen detector](00014-not-normal-screen-detector/PLAN.md) - In Progress: flag any session whose screen is not a known normal one, to its coordinator, for container and host sessions (issue 188)
+
 ## Completed Plans
 
 - [00002: seat floors and models](Completed/00002-seat-floors-and-models/PLAN.md) - Complete: the launcher's half of teamchat's team policy, delivered in v0.1.5 (fba2575)
