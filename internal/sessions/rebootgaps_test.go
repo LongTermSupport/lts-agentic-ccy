@@ -55,6 +55,12 @@ func TestACcyOnlyListNamesNoCcSessionAndAWithdrawalNamesNone(t *testing.T) {
 		h.fake.On([]string{"podman", "exec"}, execx.Result{})
 		exitCodeIs(t, h.run(args...), 0, h)
 		lacks(t, strings.Join(args, " "), h.stderr(), "not shown", "Not shown the warning")
+
+		// Naming nothing is only meaningful if the container was told: a command that warned
+		// nobody would also name nothing.
+		if signalled := h.count("podman exec c_yolo /workspace/.claude/hooks-daemon/bin/hooks-daemon signal " + args[1]); signalled != 1 {
+			t.Fatalf("%s: the container is signalled once, got %d: %v", strings.Join(args, " "), signalled, h.ran())
+		}
 	}
 }
 
@@ -166,8 +172,6 @@ func TestVerifyRestoreNamesTheSecondSessionOfASharedConversationAndWhy(t *testin
 	}
 }
 
-// The cells of a --list row by the heading's own column starts, so a state of two words or a
-// directory with a space cannot shift them.
 func TestListShowsACpuPercentForTheCcyRowAndDashesForTheCcRowsTokenAndKey(t *testing.T) {
 	h := newHarness(t)
 	probeTables(h, h.env["HOME"])
@@ -178,6 +182,8 @@ func TestListShowsACpuPercentForTheCcyRowAndDashesForTheCcRowsTokenAndKey(t *tes
 		t.Fatalf("heading and two rows, got %q", h.stdout())
 	}
 
+	// A cell is read by the heading's own column starts, so a state of two words or a directory
+	// with a space cannot shift the others.
 	cell := func(row, from, to string) string {
 		start := strings.Index(lines[0], from)
 		end := strings.Index(lines[0], to)
