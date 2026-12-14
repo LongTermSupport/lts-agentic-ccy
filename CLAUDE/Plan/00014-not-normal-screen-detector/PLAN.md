@@ -143,12 +143,11 @@ point 2.
 
 ### Phase 4: Wire in and release
 
-- [ ] ⬜ **Task 4.1**: `restore.Judge` consults `Classify` (closes #21). A first try (an Abnormal
-  screen reads WAITING-AT-PROMPT, a usage-limit screen likewise) failed 17 restore, set-going and
-  verify tests, whose fixture panes are plain text with no drawn input box, so `Classify` calls
-  them abnormal. Done after the detector lands, with those fixtures rewritten as the realistic
-  panes (idle, mid-turn, held) the goldens hold; a blank or still-drawing pane must stay
-  `Starting`, never WAITING.
+- [x] ✅ **Task 4.1**: `restore.Settled` holds a `Judge` verdict of OK to the normal-screen
+  standard (closes #21): an Abnormal screen reads WAITING-AT-PROMPT, a usage-limit screen likewise,
+  a blank pane stays as it was. `verify-restore` uses it; `Judge` itself is left alone, because
+  set-going polls a launch still drawing and treats a screen that never draws as a fault. The
+  fixture panes that stood for a running session are the shared `screentest.Ready`.
 - [ ] ⬜ **Task 4.2**: Docs and changelog; launcher and container versions bump together if image
   paths change; the local gate green.
 - [ ] ⬜ **Task 4.3**: Independent review of the branch, findings fixed on the topic, then the signed
