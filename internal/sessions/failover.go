@@ -7,6 +7,7 @@ import (
 
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/rootfs"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/tokenfailover"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/userunit"
 	"github.com/LongTermSupport/lts-agentic-go-kit/term"
 )
 
@@ -47,18 +48,33 @@ func (a *App) ensureFailover(ctx context.Context, registryDir string) {
 // the units' text (tokenfailover.Units), so a host never carries its own copy. enable is
 // idempotent: a second run writes and reloads nothing. One line on stdout.
 func (a *App) failover(ctx context.Context, args []string) term.ExitCode {
+	return a.unitVerb(ctx, args, cmdFailover, func(home string) unitInstaller {
+		return tokenfailover.Installer{Home: home, Runner: a.Runner}
+	})
+}
+
+// unitInstaller is what enable, disable and status of a ccy user unit ask of its installer.
+type unitInstaller interface {
+	Enable(ctx context.Context) (bool, error)
+	Disable(ctx context.Context) (bool, error)
+	Status(ctx context.Context) (userunit.Status, error)
+}
+
+// unitVerb is the enable, disable and status of one ccy user unit, its one line of stdout led by
+// label.
+func (a *App) unitVerb(ctx context.Context, args []string, label string, installer func(home string) unitInstaller) term.ExitCode {
 	if len(args) != 1 || (args[0] != "enable" && args[0] != "disable" && args[0] != "status") {
-		return a.usageError(cmdFailover + " takes one of enable, disable or status.")
+		return a.usageError(label + " takes one of enable, disable or status.")
 	}
 
 	home := a.Getenv("HOME")
 	if home == "" {
-		a.fail("HOME is not set, so there is no user unit directory to put the failover timer in.")
+		a.fail("HOME is not set, so there is no user unit directory to put the " + label + " unit in.")
 
 		return term.ExitFailure
 	}
 
-	in := tokenfailover.Installer{Home: home, Runner: a.Runner}
+	in := installer(home)
 
 	switch args[0] {
 	case "enable":
@@ -68,9 +84,9 @@ func (a *App) failover(ctx context.Context, args []string) term.ExitCode {
 		}
 
 		if changed {
-			a.out("failover ENABLED (units written)\n")
+			a.out(label + " ENABLED (units written)\n")
 		} else {
-			a.out("failover ENABLED (already installed)\n")
+			a.out(label + " ENABLED (already installed)\n")
 		}
 	case "disable":
 		removed, err := in.Disable(ctx)
@@ -79,9 +95,9 @@ func (a *App) failover(ctx context.Context, args []string) term.ExitCode {
 		}
 
 		if removed {
-			a.out("failover DISABLED\n")
+			a.out(label + " DISABLED\n")
 		} else {
-			a.out("failover nothing to remove\n")
+			a.out(label + " nothing to remove\n")
 		}
 	default:
 		st, err := in.Status(ctx)
@@ -94,7 +110,7 @@ func (a *App) failover(ctx context.Context, args []string) term.ExitCode {
 			installed = "yes"
 		}
 
-		a.out("failover installed=" + installed + " enabled=" + st.Enabled + " active=" + st.Active + "\n")
+		a.out(label + " installed=" + installed + " enabled=" + st.Enabled + " active=" + st.Active + "\n")
 	}
 
 	return term.ExitOK

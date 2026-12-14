@@ -1,0 +1,10 @@
+ ☐ Pick one
+
+Hold the sweep until the review lands?
+
+❯ 1. Hold
+  2. Release
+  3. Hold and notify
+  4. Type something else
+
+↑/↓ to navigate · enter to select · esc to cancel
