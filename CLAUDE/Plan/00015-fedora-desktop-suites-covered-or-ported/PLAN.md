@@ -38,7 +38,8 @@ this repository's merger reviews, runs the gate and lands them.
 
 ### Phase 1: Confirmed ports (the code exists here and nothing tests it)
 
-- [ ] ⬜ **Task 1.1**: `test-ccy-container-menus` (the container menus of `lib/docker-health.bash`).
+- [x] ✅ **Task 1.1**: `test-ccy-container-menus` (the container menus of `lib/docker-health.bash`):
+  36 cases, six Go tests, none MISSING after the port; on main as 623201f.
 - [ ] ⬜ **Task 1.2**: `test-ccy-lifecycle` (`--max-age`, `--run-for`, `--until`; `lib/session-lifecycle.bash`).
 - [ ] ⬜ **Task 1.3**: `test-ccy-restart-request` (`lib/restart-request.bash`, the supervisor's restart contract).
 - [ ] ⬜ **Task 1.4**: `test-ccy-teams` (`--teams <seat>@<team>` and the headless Quick Launch).
