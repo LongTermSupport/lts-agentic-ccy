@@ -1,0 +1,363 @@
+package ccylaunch
+
+import (
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/rootfs"
+)
+
+// Ports scripts/test-ccy-compose-restore.bash: the questions that would start a project's compose
+// services, in lib/network-management.bash (_do_compose_start, ccy_compose_answer, ccy_compose_up).
+// The real libraries run through bash against stubs on PATH: a compose command that fails a set
+// number of times and logs each `up -d`, the checkout-pin helper, and a sleep that does not wait.
+
+// composeStubs are the programs the compose code calls, keyed by name. podman-compose logs each
+// `up -d` and fails the first STUB_UP_FAILS of them; the engine says how many containers a network
+// holds (none until an `up -d` has happened, then STUB_CONTAINERS, default one).
+var composeStubs = map[string]string{
+	"podman-compose": `#!/usr/bin/env bash
+if [ "$1" = ps ]; then [ -z "${STUB_PS:-}" ] || echo "$STUB_PS"; exit 0; fi
+echo "$*" >>"$STUB_STATE/ups"
+n=$(wc -l <"$STUB_STATE/ups")
+[ "$n" -gt "${STUB_UP_FAILS:-0}" ] || { echo "compose: could not start" >&2; exit 1; }
+`,
+	"ccy-teams": `#!/usr/bin/env bash
+case "$3" in
+    compose) [ -z "${STUB_PIN_REFUSE:-}" ] || { echo "pin: the compose files changed since they were approved" >&2; exit 1; } ;;
+    compose-files) : >"$5/args" ;;
+esac
+`,
+	"sleep": "#!/usr/bin/env bash\nexit 0\n",
+	"podman": `#!/usr/bin/env bash
+case "$1 $2" in
+    "network inspect")
+        if [ -s "$STUB_STATE/ups" ]; then echo "${STUB_CONTAINERS:-1}"; else echo "${STUB_RUNNING:-0}"; fi ;;
+    "network ls") cat "$STUB_STATE/networks" 2>/dev/null ;;
+    "inspect "*)
+        case "$*" in *State.Running*) echo true ;; *) echo "net-A " ;; esac ;;
+esac
+`,
+}
+
+// composeCall runs _do_compose_start in a subshell, as many times as STUB_CALLS says, with the
+// answers on its stdin. A call that ends the launch (exit) leaves only its exit status, printed as
+// exit=. $2 is the state directory; the person is a terminal answering when TEST_PERSON is set.
+const composeCall = `source "$1/lib/common-pure.bash" || exit 90
+source "$1/lib/unattended-stop.bash" || exit 91
+source "$1/lib/session-registry.bash" || exit 92
+source "$1/lib/network-policy.bash" || exit 93
+source "$1/lib/network-management.bash" || exit 94
+container_cmd() { podman "$@"; }
+export STUB_STATE=$2 CONTAINER_ENGINE=podman CONFIG_TEMP=$2/tmp CCY_UNATTENDED_STOP_FILE=$2/stopfile
+mkdir -p "$CONFIG_TEMP" "$2/project" && cd "$2/project" || exit 95
+[ -n "${NO_COMPOSE_FILE:-}" ] || : >compose.yml
+: >"$2/ups"
+if [ -n "${TEST_PERSON:-}" ]; then ccy_nobody_to_ask() { [[ "${HEADLESS_MODE:-false}" == true ]]; }; fi
+(
+    for _ in $(seq "${STUB_CALLS:-1}"); do
+        case "${VERB:-start}" in
+            check) check_and_start_compose_services net-A project-A ;;
+            offer) offer_compose_start net-A project-A ;;
+            *) _do_compose_start net-A project-A ;;
+        esac
+        printf 'rc=%s outcome=[%s]\n' "$?" "${CCY_COMPOSE_OUTCOME:-}"
+    done
+) <"$2/answers"
+printf 'exit=%s\n' "$?"
+printf 'ups=%s\n' "$(wc -l <"$2/ups")"
+if [ -e "$2/stopfile" ]; then printf 'stop=[%s]\n' "$(cat "$2/stopfile")"; fi
+`
+
+type composeWorld struct {
+	*sshWorld
+	state string
+}
+
+func newComposeWorld(t *testing.T) *composeWorld {
+	t.Helper()
+
+	w := &composeWorld{sshWorld: newSSHWorld(t)}
+	w.state = filepath.Join(w.scratch, "state")
+
+	if err := os.MkdirAll(w.state, 0o700); err != nil {
+		t.Fatal(err)
+	}
+
+	for name, body := range composeStubs {
+		if err := rootfs.WriteFile(filepath.Join(w.bin, name), []byte(body), 0o700); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	return w
+}
+
+// composeCase is one run of the call: the environment (COMPOSE_MODE and the rest), what a person
+// types, and what must and must not be in the output.
+type composeCase struct {
+	name    string
+	env     []string
+	answers string
+	want    []string
+	wantNot []string
+}
+
+func runComposeCases(t *testing.T, cases []composeCase) {
+	t.Helper()
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			w := newComposeWorld(t)
+
+			if err := rootfs.WriteFile(filepath.Join(w.state, "answers"), []byte(tc.answers), 0o600); err != nil {
+				t.Fatal(err)
+			}
+
+			res := w.run(composeCall, tc.env, w.state)
+			if res.code != 0 {
+				t.Fatalf("the harness failed: rc %d: %s%s", res.code, res.stdout, res.stderr)
+			}
+
+			expectText(t, res.stdout+res.stderr, tc.want, tc.wantNot)
+		})
+	}
+}
+
+func TestComposeStartWithNobodyToAskStartsOnceAndSaysWhyItDidNotAsk(t *testing.T) {
+	runComposeCases(t, []composeCase{
+		{
+			name: "no terminal: one up, started, the reason said, no question",
+			env:  []string{"COMPOSE_MODE=start"},
+			want: []string{"Starting the compose services without asking (--compose start)", "rc=0 outcome=[started]", "exit=0", "ups=1"},
+			// A question would be printed by read -p only on a terminal; its absence is the exit being 0.
+		},
+		{
+			name: "a fresh launch whose stack will not start ends with the reason, after one try",
+			env:  []string{"COMPOSE_MODE=start", "STUB_UP_FAILS=99"},
+			want: []string{"could not be started", "--compose start", "exit=1", "ups=1"},
+			// The call never returns: no rc= line.
+			wantNot: []string{"rc="},
+		},
+	})
+}
+
+func TestComposeStartInARestoreTriesAgainAndThenAsksInThePane(t *testing.T) {
+	person := []string{"COMPOSE_MODE=start", "SESSION_RESTORE=true", "CCY_COMPOSE_UP_RETRY_SECONDS=0", "TEST_PERSON=yes"}
+
+	runComposeCases(t, []composeCase{
+		{
+			name: "failures that pass are retried until it starts, three tries, nothing asked",
+			env:  append(append([]string{}, person...), "STUB_UP_FAILS=2"),
+			want: []string{"rc=0 outcome=[started]", "ups=3", "try 1 of 3", "try 2 of 3"},
+			wantNot: []string{
+				"holds no compose answer", "did not start after",
+			},
+		},
+		{
+			name:    "a stack that keeps failing carries on, asks in the pane, and a no records nothing",
+			env:     append(append([]string{}, person...), "STUB_UP_FAILS=99"),
+			answers: "n\n",
+			want:    []string{"rc=1 outcome=[]", "exit=0", "ups=3", "The compose services did not start after 3 tries", "Skipping compose startup"},
+		},
+		{
+			name:    "a yes at the pane's question after failures tries again and reports started",
+			env:     append(append([]string{}, person...), "STUB_UP_FAILS=3"),
+			answers: "y\n",
+			want:    []string{"rc=0 outcome=[started]", "ups=4", "Compose services started"},
+		},
+	})
+}
+
+func TestComposeAnswersAreTakenAsTheModeOrThePersonGivesThem(t *testing.T) {
+	person := "TEST_PERSON=yes"
+
+	runComposeCases(t, []composeCase{
+		{
+			name: "skip leaves the services stopped and records declined",
+			env:  []string{"COMPOSE_MODE=skip"},
+			want: []string{"Not starting the compose services (--compose skip)", "rc=1 outcome=[declined]", "ups=0"},
+		},
+		{
+			name: "ask with no terminal stops the launch by name and starts nothing",
+			env:  []string{"COMPOSE_MODE=ask"},
+			want: []string{"compose-start", "--compose start", "exit=88", "ups=0"},
+		},
+		{
+			name: "ask with --headless on a terminal is refused too",
+			env:  []string{"COMPOSE_MODE=ask", "HEADLESS_MODE=true", person},
+			want: []string{"compose-start", "exit=88", "ups=0"},
+		},
+		{
+			name:    "a person's y starts it",
+			env:     []string{person},
+			answers: "y\n",
+			want:    []string{"rc=0 outcome=[started]", "ups=1"},
+		},
+		{
+			name:    "Enter takes the default yes",
+			env:     []string{person},
+			answers: "\n",
+			want:    []string{"rc=0 outcome=[started]", "ups=1"},
+		},
+		{
+			name:    "a person's n declines, starts nothing and records declined",
+			env:     []string{person},
+			answers: "n\n",
+			want:    []string{"rc=1 outcome=[declined]", "ups=0"},
+		},
+		{
+			name:    "a typo is asked again, never taken",
+			env:     []string{person},
+			answers: "maybe\ny\n",
+			want:    []string{"Invalid choice", "rc=0 outcome=[started]", "ups=1"},
+		},
+		{
+			name: "an answer that is none of start, skip or ask is refused and nothing starts",
+			env:  []string{"COMPOSE_MODE=maybe"},
+			want: []string{"takes start, skip or ask", "exit=1", "ups=0"},
+		},
+		{
+			name:    "a no is asked once per launch: the second offer is answered N unasked",
+			env:     []string{person, "STUB_CALLS=2"},
+			answers: "n\n",
+			want:    []string{"Not asking again", "ups=0"},
+		},
+	})
+}
+
+func TestComposeARestoreWithNoRecordedAnswerSaysWhyBeforeItAsks(t *testing.T) {
+	person := []string{"TEST_PERSON=yes", "SESSION_RESTORE=true"}
+
+	runComposeCases(t, []composeCase{
+		{
+			name:    "it says the record holds no compose answer and why, once, then asks",
+			env:     person,
+			answers: "y\n",
+			want:    []string{"holds no compose answer", "older than 3.89.1", "rc=0 outcome=[started]"},
+		},
+		{
+			name:    "a provisioned record's pane names that, not the version",
+			env:     append(append([]string{}, person...), "CCY_RESTORE_NO_COMPOSE_WHY=provisioned-without-one"),
+			answers: "y\n",
+			want:    []string{"(provisioned-without-one)"},
+			wantNot: []string{"older than 3.89.1"},
+		},
+	})
+}
+
+func TestComposeTheSaidReasonAppearsOnce(t *testing.T) {
+	w := newComposeWorld(t)
+
+	if err := rootfs.WriteFile(filepath.Join(w.state, "answers"), []byte("y\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	res := w.run(composeCall, []string{"TEST_PERSON=yes", "SESSION_RESTORE=true"}, w.state)
+	if res.code != 0 {
+		t.Fatalf("the harness failed: rc %d: %s%s", res.code, res.stdout, res.stderr)
+	}
+
+	if got := strings.Count(res.stdout+res.stderr, "holds no compose answer"); got != 1 {
+		t.Errorf("the reason was said %d times, want once: %s", got, res.stdout+res.stderr)
+	}
+}
+
+func TestComposeServicesAlreadyUpAreNeverAskedAbout(t *testing.T) {
+	runComposeCases(t, []composeCase{
+		{
+			name: "containers up and a compose file: outcome running, nothing asked or started",
+			env:  []string{"VERB=check", "STUB_RUNNING=2"},
+			want: []string{"rc=0 outcome=[running]", "ups=0"},
+		},
+		{
+			name: "containers up and no compose file: no outcome",
+			env:  []string{"VERB=check", "STUB_RUNNING=2", "NO_COMPOSE_FILE=1"},
+			want: []string{"rc=0 outcome=[]", "ups=0"},
+		},
+		{
+			name: "containers down and --compose start: started without a question",
+			env:  []string{"VERB=check", "COMPOSE_MODE=start"},
+			want: []string{"Network exists but no containers are running", "Starting the compose services without asking", "rc=0 outcome=[started]", "ups=1"},
+		},
+		{
+			name: "a saved network that is gone but services up: running, nothing asked",
+			env:  []string{"VERB=offer", "STUB_PS=cid1"},
+			want: []string{"rc=0 outcome=[running]", "ups=0"},
+		},
+	})
+}
+
+func TestComposeAChangedComposeFileStopsARestoreUntilApprovedAgain(t *testing.T) {
+	runComposeCases(t, []composeCase{
+		{
+			name: "a restore whose compose file changed since approval stops 88, never runs up and says what to run",
+			env:  []string{"COMPOSE_MODE=start", "SESSION_RESTORE=true", "CCY_UNATTENDED_LAUNCH=true", "STUB_PIN_REFUSE=1"},
+			want: []string{"changed since they were approved", "stop=[compose-unapproved", "ccy-teams approve compose", "exit=88", "ups=0"},
+		},
+		{
+			name: "approved again, the same restore starts it with one up",
+			env:  []string{"COMPOSE_MODE=start", "SESSION_RESTORE=true", "CCY_UNATTENDED_LAUNCH=true"},
+			want: []string{"rc=0 outcome=[started]", "ups=1"},
+		},
+	})
+}
+
+// recordCall registers a session record for the project, sets the outcome, and runs
+// ccy_compose_record_outcome with ccy_tmux_current_session answering from $2/session. It prints the
+// call's status and what the record holds after.
+const recordCall = `source "$1/lib/common-pure.bash" || exit 90
+source "$1/lib/session-registry.bash" || exit 92
+source "$1/lib/network-management.bash" || exit 94
+export HOME=$2 CCY_STATE_DIR=$2/ccy
+mkdir -p "$2/project" && cd "$2/project" || exit 95
+ccy_tmux_current_session() { if [ -e "$2/session" ]; then cat "$2/session"; fi; }
+ccy_registry_write session-1 "$PWD" /launcher ccy yes --network net-A --token t1 || exit 96
+CCY_COMPOSE_OUTCOME=${OUTCOME:-}
+ccy_compose_record_outcome
+printf 'rc=%s\n' "$?"
+ccy_registry_read "$(ccy_registry_dir)/session-1"
+printf 'compose=[%s] args=[%s]\n' "$REC_COMPOSE" "${REC_ARGS[*]}"
+`
+
+func TestComposeTheOutcomeIsRecordedInThisSessionsRecordAndNowhereElse(t *testing.T) {
+	for _, tc := range []struct {
+		name    string
+		session string
+		env     []string
+		want    []string
+	}{
+		{
+			"an outcome goes into this session's record and leaves the args as they were",
+			"session-1\n",
+			[]string{"OUTCOME=started"},
+			[]string{"rc=0", "compose=[started]", "args=[--network net-A --token t1]", "Recorded compose=started for session session-1"},
+		},
+		{
+			"no outcome writes nothing", "session-1\n", nil,
+			[]string{"rc=0", "compose=[]"},
+		},
+		{
+			"no ccy session writes nothing and does not fail", "",
+			[]string{"OUTCOME=started"},
+			[]string{"rc=0", "compose=[]"},
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			w := newComposeWorld(t)
+
+			if err := rootfs.WriteFile(filepath.Join(w.state, "session"), []byte(tc.session), 0o600); err != nil {
+				t.Fatal(err)
+			}
+
+			res := w.run(strings.ReplaceAll(recordCall, `"$2/session"`, `"`+filepath.Join(w.state, "session")+`"`), tc.env, w.state)
+			if res.code != 0 {
+				t.Fatalf("the harness failed: rc %d: %s%s", res.code, res.stdout, res.stderr)
+			}
+
+			expectText(t, res.stdout+res.stderr, tc.want, nil)
+		})
+	}
+}
