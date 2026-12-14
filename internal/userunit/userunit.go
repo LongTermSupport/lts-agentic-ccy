@@ -37,6 +37,10 @@ type Installer struct {
 	// Binary is the path under Home of the program the units run; when set, Enable refuses to
 	// write units that would run nothing.
 	Binary string
+	// RestartRunning makes Enable restart Main if it is running, for a long-running service whose
+	// process must pick up a new binary. A timer is left off it: a restart re-arms its clock, and
+	// ccy-sessions restore enables the failover timer on every restore.
+	RestartRunning bool
 }
 
 // Status is what is known of the units: whether all are installed, and what systemd says of the
@@ -96,8 +100,10 @@ func (i Installer) Enable(ctx context.Context) (bool, error) {
 	// enable --now leaves a unit that is already running as it is, so a running process would carry
 	// on with the old text, or the old binary after an upgrade; a unit that is not running is left
 	// for enable to start.
-	if err := i.systemctl(ctx, "try-restart", i.Main); err != nil {
-		return changed, err
+	if i.RestartRunning {
+		if err := i.systemctl(ctx, "try-restart", i.Main); err != nil {
+			return changed, err
+		}
 	}
 
 	return changed, i.systemctl(ctx, "enable", "--now", i.Main)

@@ -205,8 +205,8 @@ func TestAStateFileThatCannotBeReadStopsTheStart(t *testing.T) {
 	}
 
 	text := r.bus.got[0].Text()
-	if !strings.Contains(text, "not running") || strings.Contains(text, r.state) {
-		t.Fatalf("notice %q: it says the detector is down, with no path of this host", text)
+	if text != "why: state-unusable\n" {
+		t.Fatalf("notice %q: the reason is one code from the closed set, with no text of this host", text)
 	}
 }
 

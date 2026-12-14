@@ -155,7 +155,9 @@ point 2.
   another layout) exits 78, which the unit does not restart, the unit stays failed for
   `screen-watch status`, and each team the seats sit on is sent a `detector-down` notice (a kind
   teamchat's notice verb has to accept); a read that failed is tried three times and exits 1, which
-  the unit restarts; nothing reads the heartbeat file yet; a session's placement is read at most
+  the unit restarts (a read that keeps failing, a permission fault, restarts every 30 s with no
+  notice, and only the journal says so: a rare fault, accepted); the notice is one `why` code,
+  `state-unusable`, from teamchat's closed set; nothing reads the heartbeat file yet; a session's placement is read at most
   once in five minutes. The failed-delivery feed is `--feed`, one feed per team the host's seats sit on; the
   unit's `ExecStart` carries `--feed` in the change that lands once `teamchat failures` ships
   (teamchat#131), because a feed switched on before then fails every cycle. Open: that unit

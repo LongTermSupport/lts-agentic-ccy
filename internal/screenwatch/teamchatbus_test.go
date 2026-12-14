@@ -45,6 +45,25 @@ func TestANoticeIsPostedByTheVerbWithItsKindSeatTeamAndTextOnStdin(t *testing.T)
 	}
 }
 
+func TestADetectorDownNoticeIsOneWhyCodeWithNoSeat(t *testing.T) {
+	fake := okFake()
+	n := Notice{Kind: NoticeDetectorDown, Team: "team-a", Lines: []string{"why: state-unusable"}}
+
+	if err := NewTeamchatBus(fake).Notify(context.Background(), n); err != nil {
+		t.Fatal(err)
+	}
+
+	call := fake.Calls()[0]
+	if got := strings.Join(call.Args, " "); got != "notice --kind detector-down --team team-a" {
+		t.Fatalf("args %q", got)
+	}
+
+	text, err := io.ReadAll(call.Stdin)
+	if err != nil || string(text) != "why: state-unusable\n" {
+		t.Fatalf("stdin %q, %v: the verb takes one why code from its closed set, nothing else", text, err)
+	}
+}
+
 func TestADigestHasNoSeatArgument(t *testing.T) {
 	fake := okFake()
 	n := Notice{Kind: NoticeDigest, Team: "team-a", Lines: []string{"seats: 2"}}

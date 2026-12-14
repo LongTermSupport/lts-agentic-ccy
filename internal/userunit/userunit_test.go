@@ -20,6 +20,8 @@ func installer(t *testing.T, f *execx.Fake) userunit.Installer {
 		Runner: f,
 		Units:  []userunit.Unit{{Name: "x.service", Path: ".config/systemd/user/x.service", Text: "[Service]\n"}},
 		Main:   "x.service",
+
+		RestartRunning: true,
 	}
 }
 
@@ -67,6 +69,20 @@ func TestEnableWritesReloadsAndStartsTheNamedUnitThenIsIdempotent(t *testing.T) 
 
 	if got := strings.Join(ran(f2), "|"); got != "systemctl --user try-restart x.service|systemctl --user enable --now x.service" {
 		t.Fatalf("second run ran %q: no reload when nothing was written, but a restart so a new binary takes effect", got)
+	}
+}
+
+func TestATimerIsNotRestartedByEnableSoItsClockIsNotReArmed(t *testing.T) {
+	f := systemd()
+	in := installer(t, f)
+	in.RestartRunning = false
+
+	if _, err := in.Enable(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+
+	if got := strings.Join(ran(f), "|"); got != "systemctl --user daemon-reload|systemctl --user enable --now x.service" {
+		t.Fatalf("ran %q: no restart unless the installer is told to", got)
 	}
 }
 

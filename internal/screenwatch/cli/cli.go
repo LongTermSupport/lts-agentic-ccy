@@ -96,6 +96,10 @@ func Main(ctx context.Context, deps Deps, args []string) int {
 	return run(ctx, deps, loop, cfg.Interval)
 }
 
+// whyStateUnusable is the code a detector-down notice carries: the notice's reason is one of a
+// closed set the verb knows, never a sentence, so it can carry no text of this host.
+const whyStateUnusable = "state-unusable"
+
 const (
 	resumeTries = 3
 	resumeWait  = 2 * time.Second
@@ -140,8 +144,7 @@ func tellTeams(ctx context.Context, deps Deps) {
 		told[seat.Team] = true
 
 		notice := screenwatch.Notice{Kind: screenwatch.NoticeDetectorDown, Team: seat.Team, Lines: []string{
-			"now: the not-normal-screen detector is not running, so no seat is being watched",
-			"why: its state file is not one this version can use; deleting it starts fresh, and raises any open episode again",
+			"why: " + whyStateUnusable,
 		}}
 		if err := deps.Bus.Notify(ctx, notice); err != nil {
 			fmt.Fprintf(deps.Stderr, "ccy-session-screen-watch: team %s could not be told the detector is down: %v\n", seat.Team, err)

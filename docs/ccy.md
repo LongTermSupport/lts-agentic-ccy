@@ -265,8 +265,9 @@ a restart raises nothing again, and a heartbeat file beside it shows it is sampl
 `~/.config/systemd/user` and starts it, with the same enable, disable and status as the failover.
 `--feed` makes it look at a session at once when a delivery to it fails, for every team its
 sessions sit on; it is off until teamchat's failed-delivery record ships. A state file it cannot use
-(not JSON, or of another layout) leaves the service failed, shown by `ccy-sessions screen-watch status`, and tells each team that nothing is being watched; a read that merely failed is tried three
-times and then left to the unit to restart. `ccy-sessions verify-restore` judges a restored session by the same classifier, so a
+(not JSON, or of another layout) leaves the service failed, shown by `ccy-sessions screen-watch status`, and tells each team that nothing is being watched (reason code `state-unusable`). Deleting
+`ccy/screenwatch/state.json` under the state home starts the detector fresh, which raises any open
+episode again. A read that merely failed is tried three times and then left to the unit to restart. `ccy-sessions verify-restore` judges a restored session by the same classifier, so a
 restored pane stuck on a dialog reads as waiting rather than OK.
 
 `ccy-teams` (a Go binary built from `src-go/cmd/ccy-teams` by `play-claude-yolo.yml`) is the same picker for agent teams: each team on this machine, its members,

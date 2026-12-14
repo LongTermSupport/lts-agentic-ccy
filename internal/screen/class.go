@@ -95,9 +95,14 @@ func LimitReset(pane string) string {
 // maxResetLen is the longest reset text a notice may carry.
 const maxResetLen = 40
 
-// resetShape is a time of day with an optional weekday and zone ("3pm (UTC)", "Mon 9:00am"), or
-// a span ("2 hours", "1 hour 30 minutes").
-var resetShape = regexp.MustCompile(`(?i)^(?:(?:mon|tue|wed|thu|fri|sat|sun)[a-z]*\s+)?\d{1,2}(?::\d{2})?\s*(?:am|pm)(?:\s*\([A-Za-z]{3,5}\))?$|^\d{1,3}\s*(?:hours?|hrs?|minutes?|mins?|days?)(?:\s+\d{1,2}\s*(?:minutes?|mins?))?$`)
+// ResetShapeText is the one pattern a reset time must match: a time of day with an optional weekday
+// and zone ("3pm (UTC)", "Mon 9:00am"), or a span ("2 hours", "1 hour 30 minutes"). The weekdays
+// and the zones are closed lists, so no caller-supplied word rides as one. teamchat's notice verb
+// holds the same text and a test on each side pins it; a zone a real limit screen shows that is
+// not on the list is added to both.
+const ResetShapeText = `(?i)^(?:(?:monday|mon|tuesday|tues|tue|wednesday|wed|thursday|thurs|thu|friday|fri|saturday|sat|sunday|sun)\s+)?\d{1,2}(?::\d{2})?\s*(?:am|pm)(?:\s*\((?:UTC|GMT|BST|CET|CEST|EST|EDT|CST|CDT|MST|MDT|PST|PDT)\))?$|^\d{1,3}\s*(?:hours?|hrs?|minutes?|mins?|days?)(?:\s+\d{1,2}\s*(?:minutes?|mins?))?$`
+
+var resetShape = regexp.MustCompile(ResetShapeText)
 
 // progressLines is how many lines above the box Progress reads: where a turn's spinner and timer
 // are drawn.

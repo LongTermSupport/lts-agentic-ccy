@@ -93,6 +93,37 @@ func TestLimitResetNamesTheTimeTheScreenShows(t *testing.T) {
 	}
 }
 
+// The pattern's text is pinned: teamchat's notice verb holds the same one, so a change here is a
+// change there, made on purpose and on both sides.
+func TestTheResetPatternIsTheTextBothSidesHold(t *testing.T) {
+	const want = `(?i)^(?:(?:monday|mon|tuesday|tues|tue|wednesday|wed|thursday|thurs|thu|friday|fri|saturday|sat|sunday|sun)\s+)?\d{1,2}(?::\d{2})?\s*(?:am|pm)(?:\s*\((?:UTC|GMT|BST|CET|CEST|EST|EDT|CST|CDT|MST|MDT|PST|PDT)\))?$|^\d{1,3}\s*(?:hours?|hrs?|minutes?|mins?|days?)(?:\s+\d{1,2}\s*(?:minutes?|mins?))?$`
+	if ResetShapeText != want {
+		t.Fatalf("the reset pattern changed:\n%s\nteamchat's copy and its test must change with it", ResetShapeText)
+	}
+}
+
+func TestOnlyAClosedListOfWeekdaysAndZonesIsATime(t *testing.T) {
+	for _, ok := range []string{"3pm", "3pm (UTC)", "Mon 9:00am", "Monday 9am (BST)", "Thurs 10pm (CEST)", "2 hours", "90 minutes", "1 hour 30 minutes", "3 days"} {
+		if got := LimitReset(lines("5-hour limit reached ∙ resets " + ok)); got != ok {
+			t.Errorf("%q gave %q, want it back", ok, got)
+		}
+	}
+
+	for _, bad := range []string{
+		"monxyzabcdefghijklmnop 3pm",
+		"Mon " + strings.Repeat("a", 30) + " 3pm",
+		"3pm (pass)",
+		"3pm (ABCDE)",
+		"3pm (Europe)",
+		"Funday 3pm",
+		"3pm tomorrow",
+	} {
+		if got := LimitReset(lines("5-hour limit reached ∙ resets " + bad)); got != "" {
+			t.Errorf("%q gave %q: a word the closed lists do not hold must not ride as a time", bad, got)
+		}
+	}
+}
+
 func TestLimitResetIsOnlyEverATimeFromTheLimitLine(t *testing.T) {
 	for _, secret := range secrets() {
 		for name, pane := range map[string]string{
@@ -112,7 +143,7 @@ func TestLimitResetIsOnlyEverATimeFromTheLimitLine(t *testing.T) {
 		t.Errorf("the line after the limit line gave %q, want its time", got)
 	}
 	if got := LimitReset(lines("5-hour limit reached ∙ resets 3pm (" + strings.Repeat("Z", 12) + ")")); got != "" {
-		t.Errorf("a 12-letter zone carried %q: only a zone of 3 to 5 letters may ride", got)
+		t.Errorf("a 12-letter zone carried %q: only a zone on the closed list may ride", got)
 	}
 	long := "5-hour limit reached ∙ resets 3pm (" + strings.Repeat("Z", 60) + ")"
 	if got := LimitReset(lines(long)); got != "" {

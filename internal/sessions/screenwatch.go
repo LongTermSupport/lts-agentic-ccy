@@ -15,6 +15,6 @@ const cmdScreenWatch = "screen-watch"
 // detector. ccy owns the unit's text (screenwatch.Units), so a host never carries its own copy.
 func (a *App) screenWatch(ctx context.Context, args []string) term.ExitCode {
 	return a.unitVerb(ctx, args, cmdScreenWatch, func(home string) unitInstaller {
-		return userunit.Installer{Home: home, Runner: a.Runner, Units: screenwatch.Units(), Main: screenwatch.ServiceName, Binary: screenwatch.Binary}
+		return userunit.Installer{Home: home, Runner: a.Runner, Units: screenwatch.Units(), Main: screenwatch.ServiceName, Binary: screenwatch.Binary, RestartRunning: true}
 	})
 }
