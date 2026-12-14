@@ -56,9 +56,9 @@ this repository's merger reviews, runs the gate and lands them.
 
 ### Phase 4: Covered at subject level, to prove case by case
 
-- [ ] ⬜ **Task 4.1**: `test-ccy-gitignore-safety`.
+- [x] ✅ **Task 4.1**: `test-ccy-gitignore-safety`: all 6 cases COVERED, nothing to port.
 - [ ] ⬜ **Task 4.2**: `test-ccy-network-version-probes`.
-- [ ] ⬜ **Task 4.3**: `test-ccy-token-mode`.
+- [x] ✅ **Task 4.3**: `test-ccy-token-mode`: all 30 cases COVERED, nothing to port.
 - [ ] ⬜ **Task 4.4**: `test-ccy-token-usage-command`.
 - [ ] ⬜ **Task 4.5**: `test-ccy-tmux-targets` (a real tmux server: it cannot run where tmux is absent).
 
@@ -77,3 +77,22 @@ this repository's merger reviews, runs the gate and lands them.
 ## Delivery & Milestones
 
 - First-pass triage sent to the coordinator; the ruling split the work as above.
+- Round one of the reads (tables in `suites/`), cases by verdict:
+
+| Suite                  | Cases | COVERED | PARTIAL | MISSING | SUPERSEDED | UNKNOWN |
+| ---------------------- | ----: | ------: | ------: | ------: | ---------: | ------: |
+| gitignore-safety       |     6 |       6 |       0 |       0 |          0 |       0 |
+| token-mode             |    30 |      30 |       0 |       0 |          0 |       0 |
+| network-version-probes |     9 |       4 |       4 |       1 |          0 |       0 |
+| token-usage-command    |    33 |      18 |      13 |       1 |          1 |       0 |
+| tmux-targets           |    14 |       3 |       9 |       1 |          1 |       0 |
+| sessions-take-over     |    14 |       6 |       3 |       2 |          3 |       0 |
+| sessions-reboot        |    73 |      56 |       9 |       0 |          0 |       8 |
+| teams-command          |    82 |      52 |      11 |       0 |         17 |       2 |
+| image-build-lock       |    44 |       9 |       6 |      21 |          8 |       0 |
+| compose-restore        |    43 |       1 |       9 |      33 |          0 |       0 |
+| network-disconnect     |    48 |       1 |       4 |      43 |          0 |       0 |
+
+- The two suites with no ccy test at all are network-disconnect and compose-restore; their ports are
+  the largest. The 8 UNKNOWN of sessions-reboot are the reboot-with-update scripts and their sudoers
+  rule, which are not in this repository: a decision for the coordinator on whether they belong here.
