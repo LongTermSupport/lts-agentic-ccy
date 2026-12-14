@@ -73,6 +73,7 @@ calls() (
 if [ -n "${TEST_TTY:-}" ]; then calls; else calls <"$2/answers"; fi
 printf 'exit=%s\n' "$?"
 printf 'ups=%s\n' "$(wc -l <"$2/ups")"
+printf 'tmpleft=[%s]\n' "$(ls -A "$CONFIG_TEMP")"
 if [ -e "$2/stopfile" ]; then printf 'stop=[%s]\n' "$(cat "$2/stopfile")"; fi
 `
 
@@ -126,7 +127,8 @@ func runComposeCases(t *testing.T, cases []composeCase) {
 				t.Fatalf("the harness failed: rc %d: %s%s", res.code, res.stdout, res.stderr)
 			}
 
-			expectText(t, res.stdout+res.stderr, tc.want, tc.wantNot)
+			// Every compose copy made in CONFIG_TEMP is removed again, whatever the answer.
+			expectText(t, res.stdout+res.stderr, append(append([]string{}, tc.want...), "tmpleft=[]"), tc.wantNot)
 		})
 	}
 }
@@ -558,6 +560,91 @@ func TestComposeAPersonOnATerminalIsAskedAndTheirAnswerTaken(t *testing.T) {
 			}
 
 			expectText(t, res.stdout, tc.want, nil)
+		})
+	}
+}
+
+// e2eCall seeds a session's restore record, runs the compose question as a launch does, then lets
+// ccy_compose_record_outcome write what it noted, and prints what the record holds.
+const e2eCall = `source "$1/lib/common-pure.bash" || exit 90
+source "$1/lib/unattended-stop.bash" || exit 91
+source "$1/lib/session-registry.bash" || exit 92
+source "$1/lib/network-policy.bash" || exit 93
+source "$1/lib/network-management.bash" || exit 94
+container_cmd() { podman "$@"; }
+export STUB_STATE=$2 CONTAINER_ENGINE=podman CONFIG_TEMP=$2/tmp HOME=$2 CCY_STATE_DIR=$2/ccy
+mkdir -p "$CONFIG_TEMP" "$2/project" && cd "$2/project" && : >compose.yml || exit 95
+: >"$2/ups"
+ccy_tmux_current_session() { echo session-1; }
+if [ -n "${TEST_PERSON:-}" ]; then ccy_nobody_to_ask() { [[ "${HEADLESS_MODE:-false}" == true ]]; }; fi
+ccy_registry_write --compose "${SEED_COMPOSE:-}" session-1 "$PWD" /launcher ccy yes --network net-A || exit 96
+(_do_compose_start net-A project-A) <"$2/answers"
+printf 'start-rc=%s\n' "$?"
+CCY_COMPOSE_OUTCOME=${NOTED:-}
+ccy_compose_record_outcome 2>/dev/null
+ccy_registry_read "$(ccy_registry_dir)/session-1"
+printf 'record compose=[%s]\n' "$REC_COMPOSE"
+`
+
+func TestComposeTheRecordHoldsWhatTheLaunchNotedAndAFailedRestoreLeavesItAlone(t *testing.T) {
+	for _, tc := range []struct {
+		name    string
+		env     []string
+		answers string
+		want    []string
+	}{
+		{
+			"a start noted by the compose code lands in the record",
+			[]string{"COMPOSE_MODE=start", "NOTED=started"},
+			"",
+			[]string{"start-rc=0", "record compose=[started]"},
+		},
+		{"a restore whose stack will not start leaves the record at started", []string{
+			"COMPOSE_MODE=start", "SESSION_RESTORE=true", "CCY_COMPOSE_UP_RETRY_SECONDS=0", "STUB_UP_FAILS=99",
+			"TEST_PERSON=yes", "SEED_COMPOSE=started",
+		}, "n\n", []string{"did not start after", "record compose=[started]"}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			w := newComposeWorld(t)
+
+			if err := rootfs.WriteFile(filepath.Join(w.state, "answers"), []byte(tc.answers), 0o600); err != nil {
+				t.Fatal(err)
+			}
+
+			res := w.run(e2eCall, tc.env, w.state)
+			if res.code != 0 {
+				t.Fatalf("the harness failed: rc %d: %s%s", res.code, res.stdout, res.stderr)
+			}
+
+			expectText(t, res.stdout+res.stderr, tc.want, nil)
+		})
+	}
+}
+
+func TestComposeTheSavedNetworkQuestionIsAskedOnceAndANoStartsNothing(t *testing.T) {
+	for _, tc := range []struct {
+		name    string
+		answers string
+		want    []string
+	}{
+		{"n", "n\n", []string{"rc=1 outcome=[declined]", "ups=0"}},
+		{"N", "N\n", []string{"rc=1 outcome=[declined]", "ups=0"}},
+		{"no", "no\n", []string{"rc=1 outcome=[declined]", "ups=0"}},
+		{"y starts it once", "y\n", []string{"rc=0 outcome=[started]", "ups=1"}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			w := newComposeWorld(t)
+
+			res := w.onTerminal(composeCall, tc.answers, []string{"TEST_TTY=1", "VERB=offer"}, w.state)
+			if res.code != 0 {
+				t.Fatalf("the harness failed: rc %d: %s", res.code, res.stdout)
+			}
+
+			expectText(t, res.stdout, tc.want, nil)
+
+			if got := strings.Count(res.stdout, "Start services with"); got != 1 {
+				t.Errorf("the question was asked %d times, want once: %s", got, res.stdout)
+			}
 		})
 	}
 }

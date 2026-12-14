@@ -53,7 +53,10 @@ this repository's merger reviews, runs the gate and lands them.
 
 ### Phase 2: Probably ports
 
-- [ ] ⬜ **Task 2.1**: `test-ccy-compose-restore` (the questions that would start a project's compose services).
+- [x] ✅ **Task 2.1**: `test-ccy-compose-restore` (the questions that would start a project's compose services):
+  43 cases, ported in `composerestore_test.go`, `composerestore_source_test.go` and
+  `composerestore_ssh_test.go` (a pseudo-terminal for the person's answers, the launcher's own
+  argument loop lifted, source-shape checks including every question's guard); none MISSING.
 - [x] ✅ **Task 2.2**: `test-ccy-network-disconnect` (`--disconnect` and the saved default network):
   48 cases, fourteen Go tests in `networkdisconnect_test.go`, none MISSING after the port.
 
@@ -71,7 +74,8 @@ this repository's merger reviews, runs the gate and lands them.
 - [x] ✅ **Task 4.2**: `test-ccy-network-version-probes`: nine cases covered; the launcher's reaction to
   the front's answers is tested in `networkprobes_test.go`.
 - [x] ✅ **Task 4.3**: `test-ccy-token-mode`: all 30 cases COVERED, nothing to port.
-- [ ] ⬜ **Task 4.4**: `test-ccy-token-usage-command`.
+- [x] ✅ **Task 4.4**: `test-ccy-token-usage-command`: 32 COVERED and 1 SUPERSEDED, the fourteen gaps closed
+  by `tokenusagegaps_test.go` and one test in `internal/cctoken/app_test.go`.
 - [ ] ⬜ **Task 4.5**: `test-ccy-tmux-targets` (a real tmux server: it cannot run where tmux is absent).
 
 ### Phase 5: Large Go test trees, last
@@ -103,7 +107,7 @@ this repository's merger reviews, runs the gate and lands them.
 | restore-askpass        |    30 |       3 |       2 |      23 |          1 |       1 |
 | teams-command          |    82 |      52 |      11 |       0 |         17 |       2 |
 | image-build-lock       |    44 |       9 |       6 |      21 |          8 |       0 |
-| compose-restore        |    43 |       1 |       9 |      33 |          0 |       0 |
+| compose-restore        |    43 |      43 |       0 |       0 |          0 |       0 |
 | network-disconnect     |    48 |       1 |       4 |      43 |          0 |       0 |
 
 - The four large ports are network-disconnect (43 MISSING), compose-restore (33), restore-askpass
