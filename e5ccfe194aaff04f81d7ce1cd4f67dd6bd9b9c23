@@ -12,3 +12,8 @@ Kept-Reason: worktree handed to a running agent; the coordinator holds branch hy
 Kept-Branch: ci/ci-runner
 Kept-By: dev
 Kept-At: 2026-12-14T11:09:50Z
+
+Unkept-Reason: the agent that held this worktree has ended and the coordinator directed the lift
+Unkept-Branch: ci/ci-runner
+Unkept-By: dev
+Unkept-At: 2026-12-14T17:40:30Z
