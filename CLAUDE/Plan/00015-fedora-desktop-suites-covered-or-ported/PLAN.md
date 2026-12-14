@@ -92,7 +92,12 @@ this repository's merger reviews, runs the gate and lands them.
 ### Phase 5: Large Go test trees, last
 
 - [ ] ⬜ **Task 5.1**: `test-ccy-teams-command` (the `ccy-teams` command, 1630 lines).
-- [ ] ⬜ **Task 5.2**: `test-ccy-sessions-reboot` (`ccy-sessions` notify, reboot, restore).
+- [x] ✅ **Task 5.2**: `test-ccy-sessions-reboot` (`ccy-sessions` notify, reboot, restore): 65
+  COVERED and 8 STAYS of 73 cases. The nine gaps are closed by eight Go tests in
+  `internal/sessions/rebootgaps_test.go` (the `--list` cell shapes, bare `going-down`, the dry runs
+  naming a cc session, a ccy-only list, a refused reboot for a missing or broken CLI, a dry run
+  with a missing CLI, a container's withdrawal, and the shared-conversation line of
+  `verify-restore`), two of them mutation-checked against the production code.
 - [x] ✅ **Task 5.3**: `test-ccy-sessions-take-over` (the Ctrl-T key of the picker): 11 COVERED and
   3 SUPERSEDED of 14 cases. The five gaps are closed by three picker tests (the menu's own
   take-over line, the detach before the attach, a key nothing offers) and two bash-function tests
@@ -118,7 +123,7 @@ this repository's merger reviews, runs the gate and lands them.
 | token-usage-command    |    33 |      32 |       0 |       0 |          1 |       0 |
 | tmux-targets           |    14 |       5 |       8 |       0 |          1 |       0 |
 | sessions-take-over     |    14 |      11 |       0 |       0 |          3 |       0 |
-| sessions-reboot        |    73 |      56 |       9 |       0 |          0 |       8 |
+| sessions-reboot        |    73 |      65 |       0 |       0 |          0 |       8 |
 | restore-askpass        |    30 |      27 |       1 |       0 |          1 |       1 |
 | teams-command          |    82 |      52 |      11 |       0 |         17 |       2 |
 | image-build-lock       |    44 |       9 |       6 |      21 |          8 |       0 |
