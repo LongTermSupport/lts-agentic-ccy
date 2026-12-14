@@ -1,6 +1,7 @@
 package screenwatch
 
 import (
+	"context"
 	"errors"
 	"strings"
 	"testing"
@@ -14,7 +15,7 @@ type fakeBus struct {
 	failWith error
 }
 
-func (b *fakeBus) Notify(n Notice) error {
+func (b *fakeBus) Notify(_ context.Context, n Notice) error {
 	if b.failWith != nil {
 		return b.failWith
 	}
@@ -113,14 +114,14 @@ func TestAClearIsTheClearedKind(t *testing.T) {
 
 func TestDeliverHandsTheNoticeToTheBusAndAFailureIsAnError(t *testing.T) {
 	bus := &fakeBus{}
-	if err := Deliver(bus, Message{Kind: MsgRaise, To: "team-a", SeatID: "w", Seat: "s", Since: t0}, at(time.Minute), Detail{}); err != nil {
+	if err := Deliver(context.Background(), bus, Message{Kind: MsgRaise, To: "team-a", SeatID: "w", Seat: "s", Since: t0}, at(time.Minute), Detail{}); err != nil {
 		t.Fatal(err)
 	}
 	if len(bus.notices) != 1 || bus.notices[0].Seat != "w" {
 		t.Fatalf("notices %+v", bus.notices)
 	}
 	bus.failWith = errors.New("bus down")
-	err := Deliver(bus, Message{Kind: MsgRaise, To: "team-a", SeatID: "w", Seat: "s", Since: t0}, at(time.Minute), Detail{})
+	err := Deliver(context.Background(), bus, Message{Kind: MsgRaise, To: "team-a", SeatID: "w", Seat: "s", Since: t0}, at(time.Minute), Detail{})
 	if err == nil || !strings.Contains(err.Error(), "bus down") {
 		t.Fatalf("err %v, want the bus error carried", err)
 	}

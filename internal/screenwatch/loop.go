@@ -50,7 +50,7 @@ func NewLoop(deps Deps, cfg Config, rcfg RouteConfig) *Loop {
 // sent stays queued for the next cycle and the cycle's error says so; the stamp is written only by
 // a cycle that read the registry.
 func (l *Loop) Step(ctx context.Context, now time.Time) error {
-	errs := l.drain(now)
+	errs := l.drain(ctx, now)
 	readings, err := Take(ctx, l.deps.Seats, l.deps.Screens, now)
 	if err != nil {
 		return errors.Join(append(errs, err)...)
@@ -67,7 +67,7 @@ func (l *Loop) Step(ctx context.Context, now time.Time) error {
 	for _, m := range l.router.Flush(now, version) {
 		l.outbox = append(l.outbox, queued{m, Detail{}})
 	}
-	errs = append(errs, l.drain(now)...)
+	errs = append(errs, l.drain(ctx, now)...)
 	if err := l.deps.Stamp.Stamp(now); err != nil {
 		errs = append(errs, fmt.Errorf("the heartbeat was not written: %w", err))
 	}
@@ -75,11 +75,11 @@ func (l *Loop) Step(ctx context.Context, now time.Time) error {
 }
 
 // drain sends the queue in order and keeps what could not be sent.
-func (l *Loop) drain(now time.Time) []error {
+func (l *Loop) drain(ctx context.Context, now time.Time) []error {
 	var errs []error
 	var kept []queued
 	for _, q := range l.outbox {
-		if err := Deliver(l.deps.Bus, q.msg, now, q.detail); err != nil {
+		if err := Deliver(ctx, l.deps.Bus, q.msg, now, q.detail); err != nil {
 			errs = append(errs, err)
 			kept = append(kept, q)
 		}

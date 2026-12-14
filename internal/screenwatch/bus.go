@@ -1,6 +1,7 @@
 package screenwatch
 
 import (
+	"context"
 	"fmt"
 	"regexp"
 	"strconv"
@@ -44,7 +45,7 @@ func (n Notice) Text() string { return strings.Join(n.Lines, "\n") + "\n" }
 
 // Bus is where notices go: teamchat's host-side notice verb in production and a fake in tests.
 type Bus interface {
-	Notify(n Notice) error
+	Notify(ctx context.Context, n Notice) error
 }
 
 // Detail is what a notice carries about the seat's screen beyond the message itself. The Excerpt
@@ -167,12 +168,12 @@ func heldFor(since, now time.Time) string {
 
 // Deliver formats a message and hands it to the bus. A send that fails is an error for the caller,
 // never a skip.
-func Deliver(bus Bus, m Message, now time.Time, d Detail) error {
+func Deliver(ctx context.Context, bus Bus, m Message, now time.Time, d Detail) error {
 	n := Format(m, now, d)
 	if len(n.Lines) > maxNoticeLines || len(n.Text()) > maxNoticeBytes {
 		return fmt.Errorf("the %s notice for %q is over the notice limits (%d lines, %d bytes)", m.Kind, m.Seat, len(n.Lines), len(n.Text()))
 	}
-	if err := bus.Notify(n); err != nil {
+	if err := bus.Notify(ctx, n); err != nil {
 		return fmt.Errorf("the %s notice for %q was not delivered: %w", m.Kind, m.Seat, err)
 	}
 	return nil
