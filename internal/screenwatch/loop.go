@@ -129,7 +129,7 @@ func (l *Loop) Step(ctx context.Context, now time.Time) error {
 // seat; what it refused or could not place is said, never swallowed.
 func (l *Loop) failed(ctx context.Context, now time.Time) (map[string]bool, error) {
 	if l.deps.Failures == nil {
-		return nil, nil
+		return map[string]bool{}, nil
 	}
 	// A feed that read some teams and failed on one hands back both: what it read is used, and the
 	// error is still returned for the caller to say.

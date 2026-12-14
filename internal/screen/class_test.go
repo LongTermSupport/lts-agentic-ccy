@@ -199,7 +199,8 @@ func TestProgressIsTheTextAboveTheBoxAndChangesWithTheTimer(t *testing.T) {
 	if Progress(at12) == "" || Progress(at12) == Progress(at32) {
 		t.Fatalf("progress %q and %q must be set and differ", Progress(at12), Progress(at32))
 	}
-	if Progress(at12) != Progress(at12) {
+	first, second := Progress(at12), Progress(at12)
+	if first != second {
 		t.Fatal("the same screen gave two progress texts")
 	}
 	if got := Progress(lines("Do you want to proceed?")); got != "" {

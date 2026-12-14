@@ -36,6 +36,35 @@ type Deps struct {
 	Stderr   io.Writer
 }
 
+// Diag is a writer for the command's own words that keeps the first write error it met, so a
+// command that could not say what it did is not exit 0.
+type Diag struct {
+	w   io.Writer
+	err error
+}
+
+// NewDiag is a Diag over w.
+func NewDiag(w io.Writer) *Diag { return &Diag{w: w} }
+
+// Printf writes one note; after a write has failed it writes nothing more.
+func (d *Diag) Printf(format string, args ...any) {
+	if d.err != nil {
+		return
+	}
+
+	if written, err := fmt.Fprintf(d.w, format, args...); err != nil {
+		d.err = fmt.Errorf("after %d bytes: %w", written, err)
+	}
+}
+
+// Err is the first write error, nil when every note was written.
+func (d *Diag) Err() error { return d.err }
+
+// say is a note of the command's own, in its name.
+func (d *Diag) say(format string, args ...any) {
+	d.Printf("ccy-session-screen-watch: "+format+"\n", args...)
+}
+
 // stateDir is where the detector keeps its state and heartbeat, under the owner's state home.
 func stateDir(getenv func(string) string) (string, error) {
 	base := getenv("XDG_STATE_HOME")
@@ -52,8 +81,20 @@ func stateDir(getenv func(string) string) (string, error) {
 	return filepath.Join(base, "ccy", "screenwatch"), nil
 }
 
-// Main is the command: its exit status.
+// Main is the command: its exit status. A command that ran well but could not say so on stderr is
+// exit 78, not 0.
 func Main(ctx context.Context, deps Deps, args []string) int {
+	d := NewDiag(deps.Stderr)
+	code := mainWith(ctx, deps, d, args)
+
+	if code == 0 && d.Err() != nil {
+		return exitEnvironment
+	}
+
+	return code
+}
+
+func mainWith(ctx context.Context, deps Deps, d *Diag, args []string) int {
 	fs := flag.NewFlagSet("ccy-session-screen-watch", flag.ContinueOnError)
 	fs.SetOutput(deps.Stderr)
 	once := fs.Bool("once", false, "run one cycle and exit")
@@ -63,7 +104,7 @@ func Main(ctx context.Context, deps Deps, args []string) int {
 	}
 	dir, err := stateDir(deps.Getenv)
 	if err != nil {
-		fmt.Fprintf(deps.Stderr, "ccy-session-screen-watch: %v\n", err)
+		d.say("%v", err)
 		return exitEnvironment
 	}
 	cfg := screenwatch.DefaultConfig()
@@ -71,19 +112,19 @@ func Main(ctx context.Context, deps Deps, args []string) int {
 		Seats: deps.Seats, Screens: deps.Screens, Bus: deps.Bus, Version: screenwatch.FleetFlipOnly{},
 		Stamp: screenwatch.FileStamp{Path: filepath.Join(dir, "heartbeat")},
 		State: screenwatch.FileState{Path: filepath.Join(dir, "state.json")},
-		Warn:  func(line string) { fmt.Fprintf(deps.Stderr, "ccy-session-screen-watch: %s\n", line) },
+		Warn:  func(line string) { d.say("%s", line) },
 	}
 	if *feed {
 		sd.Failures = &screenwatch.FeedAll{Seats: deps.Seats, New: deps.Failures}
 	}
 	loop := screenwatch.NewLoop(sd, cfg, screenwatch.DefaultRouteConfig())
 	if err := resume(ctx, deps, loop); err != nil {
-		fmt.Fprintf(deps.Stderr, "ccy-session-screen-watch: %v\n", err)
+		d.say("%v", err)
 		// A state that is there and cannot be used will not mend, so it is exit 78, which the unit
 		// does not restart, and each team is told that nothing is being watched. A read that
 		// failed is exit 1, which the unit restarts.
 		if errors.Is(err, screenwatch.ErrStateUnusable) {
-			tellTeams(ctx, deps)
+			tellTeams(ctx, deps, d)
 
 			return exitEnvironment
 		}
@@ -91,9 +132,9 @@ func Main(ctx context.Context, deps Deps, args []string) int {
 		return exitFailed
 	}
 	if *once {
-		return cycle(ctx, deps, loop)
+		return cycle(ctx, deps, d, loop)
 	}
-	return run(ctx, deps, loop, cfg.Interval)
+	return run(ctx, deps, d, loop, cfg.Interval)
 }
 
 // whyStateUnusable is the code a detector-down notice carries: the notice's reason is one of a
@@ -126,10 +167,10 @@ func resume(ctx context.Context, deps Deps, loop *screenwatch.Loop) error {
 
 // tellTeams says to each team the host's seats sit on that nothing is being watched, since a
 // detector that is down says nothing itself. The reason is fixed text: a notice carries no path.
-func tellTeams(ctx context.Context, deps Deps) {
+func tellTeams(ctx context.Context, deps Deps, d *Diag) {
 	seats, err := deps.Seats.Seats(ctx)
 	if err != nil {
-		fmt.Fprintf(deps.Stderr, "ccy-session-screen-watch: no team could be told the detector is down: %v\n", err)
+		d.say("no team could be told the detector is down: %v", err)
 
 		return
 	}
@@ -147,16 +188,16 @@ func tellTeams(ctx context.Context, deps Deps) {
 			"why: " + whyStateUnusable,
 		}}
 		if err := deps.Bus.Notify(ctx, notice); err != nil {
-			fmt.Fprintf(deps.Stderr, "ccy-session-screen-watch: team %s could not be told the detector is down: %v\n", seat.Team, err)
+			d.say("team %s could not be told the detector is down: %v", seat.Team, err)
 		}
 	}
 }
 
 // cycle runs one cycle and says what went wrong with it; 1 when something did. A cycle cut short
 // by the stop that ended the run is not a failure to say.
-func cycle(ctx context.Context, deps Deps, loop *screenwatch.Loop) int {
+func cycle(ctx context.Context, deps Deps, d *Diag, loop *screenwatch.Loop) int {
 	if err := loop.Step(ctx, deps.Now()); err != nil && ctx.Err() == nil {
-		fmt.Fprintf(deps.Stderr, "ccy-session-screen-watch: %v\n", err)
+		d.say("%v", err)
 		return exitFailed
 	}
 	return 0
@@ -165,14 +206,14 @@ func cycle(ctx context.Context, deps Deps, loop *screenwatch.Loop) int {
 // run is a cycle then a wait, until the wait is cancelled. A cycle that fails is said and the next
 // one is tried: the messages it could not send are queued, and a detector that exits on a bad
 // minute is blind for the next.
-func run(ctx context.Context, deps Deps, loop *screenwatch.Loop, interval time.Duration) int {
+func run(ctx context.Context, deps Deps, d *Diag, loop *screenwatch.Loop, interval time.Duration) int {
 	for {
-		cycle(ctx, deps, loop)
+		cycle(ctx, deps, d, loop)
 		if err := deps.Sleep(ctx, interval); err != nil {
 			if errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) {
 				return 0
 			}
-			fmt.Fprintf(deps.Stderr, "ccy-session-screen-watch: %v\n", err)
+			d.say("%v", err)
 			return exitFailed
 		}
 	}

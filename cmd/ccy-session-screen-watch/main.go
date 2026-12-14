@@ -9,7 +9,6 @@ package main
 import (
 	"context"
 	"errors"
-	"fmt"
 	"io"
 	"os"
 	"os/signal"
@@ -45,14 +44,19 @@ func main() {
 	os.Exit(code)
 }
 
+// exitEnvironment is the exit for a host that cannot be used as asked, which the unit does not
+// restart.
+const exitEnvironment = 78
+
 func run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 	runner := execx.OS{}
 	getenv := os.Getenv
 	tmux := &tmuxccy.Tmux{Runner: runner, Term: &term.Term{Err: stderr, IsTerminal: func(any) bool { return false }, Getenv: getenv}}
-	warn := func(line string) { fmt.Fprintf(stderr, "ccy-session-screen-watch: %s\n", line) }
+	diag := cli.NewDiag(stderr)
+	warn := func(line string) { diag.Printf("ccy-session-screen-watch: %s\n", line) }
 	seats := screenwatch.NewTmuxSeats(tmux, hostplace.Placer{Record: record(getenv), Running: running(getenv, stderr)}, warn)
 
-	return cli.Main(ctx, cli.Deps{
+	code := cli.Main(ctx, cli.Deps{
 		Getenv:  getenv,
 		Seats:   seats,
 		Screens: screenwatch.TmuxScreens{Tmux: tmux},
@@ -65,6 +69,13 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 		Stdout: stdout,
 		Stderr: stderr,
 	}, args)
+
+	// A run that went well but could not say what the placement warned of is not exit 0.
+	if code == 0 && diag.Err() != nil {
+		return exitEnvironment
+	}
+
+	return code
 }
 
 // record reads a session's registry record, found false for a session with none.

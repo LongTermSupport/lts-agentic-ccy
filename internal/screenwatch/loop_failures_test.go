@@ -70,7 +70,10 @@ func TestAFeedThatFailsIsAnErrorButTheSeatsAreStillRead(t *testing.T) {
 	bus, w := &fakeBus{}, &warnings{}
 	failures := &fakeFailures{err: errors.New("verb hung")}
 	l := loopWithFailures(t, map[string]string{"seat-a": dialogPane}, failures, w, bus)
-	stamp := l.deps.Stamp.(*fakeStamp)
+	stamp, isFake := l.deps.Stamp.(*fakeStamp)
+	if !isFake {
+		t.Fatalf("the loop's stamp is %T, want the fake", l.deps.Stamp)
+	}
 	err := l.Step(context.Background(), at(0))
 	if err == nil || !strings.Contains(err.Error(), "verb hung") {
 		t.Fatalf("err %v, want the feed failure", err)

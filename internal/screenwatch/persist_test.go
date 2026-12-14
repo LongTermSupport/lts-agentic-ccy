@@ -59,9 +59,9 @@ func TestARestoredRouterKeepsItsCeilingAndWhatWasAnnounced(t *testing.T) {
 	if count(got, MsgRaise) != 0 || count(got, MsgDigest) != 1 {
 		t.Fatalf("after a restart the ceiling was reset: %+v", got)
 	}
-	clear := back.Route(at(38*time.Minute), "coord", Event{Kind: Clear, Seat: "seat-0", Cause: CauseAbnormal, Since: t0}, Version{})
-	if len(clear) != 1 || clear[0].Kind != MsgClear {
-		t.Fatalf("a seat told of before the restart gets its clear after it: %+v", clear)
+	cleared := back.Route(at(38*time.Minute), "coord", Event{Kind: Clear, Seat: "seat-0", Cause: CauseAbnormal, Since: t0}, Version{})
+	if len(cleared) != 1 || cleared[0].Kind != MsgClear {
+		t.Fatalf("a seat told of before the restart gets its clear after it: %+v", cleared)
 	}
 }
 

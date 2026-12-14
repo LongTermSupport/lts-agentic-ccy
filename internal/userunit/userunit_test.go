@@ -125,7 +125,7 @@ func TestAUnitWhoseBinaryIsMissingIsRefusedBeforeAnythingIsWritten(t *testing.T)
 		t.Fatal(err)
 	}
 
-	if err := os.WriteFile(filepath.Join(in.Home, ".local/bin/prog"), []byte("x"), 0o700); err != nil {
+	if err := os.WriteFile(filepath.Join(in.Home, ".local/bin/prog"), []byte("x"), 0o600); err != nil {
 		t.Fatal(err)
 	}
 

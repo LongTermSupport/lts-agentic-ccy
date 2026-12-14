@@ -64,8 +64,8 @@ func TestANormalSampleBeforeTheRaiseRestartsTheHold(t *testing.T) {
 	m.Observe(abnormal("s", at(0)))
 	m.Observe(abnormal("s", at(20*time.Second)))
 	m.Observe(normal("s", at(40*time.Second)))
-	for _, d := range []time.Duration{60, 80, 100} {
-		if ev := m.Observe(abnormal("s", at(d*time.Second))); len(ev) != 0 {
+	for _, d := range []int{60, 80, 100} {
+		if ev := m.Observe(abnormal("s", at(time.Duration(d)*time.Second))); len(ev) != 0 {
 			t.Fatalf("at %vs: %+v, want nothing: the hold restarted at 60s", d, ev)
 		}
 	}

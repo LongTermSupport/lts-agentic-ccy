@@ -14,6 +14,45 @@ import (
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/screenwatch/cli"
 )
 
+type failingWriter struct{ writes int }
+
+func (w *failingWriter) Write([]byte) (int, error) {
+	w.writes++
+
+	return 0, errors.New("stderr closed")
+}
+
+func TestADiagKeepsItsFirstWriteErrorAndWritesNothingAfterIt(t *testing.T) {
+	w := &failingWriter{}
+	d := cli.NewDiag(w)
+
+	d.Printf("one\n")
+	d.Printf("two\n")
+
+	if d.Err() == nil || !strings.Contains(d.Err().Error(), "stderr closed") {
+		t.Fatalf("err %v, want the write error kept", d.Err())
+	}
+
+	if w.writes != 1 {
+		t.Fatalf("%d writes, want 1: nothing is written after one failed", w.writes)
+	}
+}
+
+func TestAnUnwritableStderrIsNotExitZeroForARunThatWentWell(t *testing.T) {
+	r := newRig(t)
+	r.deps.Stderr = &failingWriter{}
+	// A run that warns once, of a refused failure record, and otherwise went well: the warning has
+	// nowhere to go.
+	r.feed.rejected = 1
+
+	if code := cli.Main(context.Background(), r.deps, []string{"--once", "--feed"}); code != 78 {
+		t.Fatalf("exit %d, want 78: a run that could not say what it saw is not a success", code)
+	}
+}
+
+// testNow is the instant every test runs at, so no test reads the wall clock.
+var testNow = time.Date(2026, 12, 14, 12, 0, 0, 0, time.UTC)
+
 type seats struct {
 	list []screenwatch.Seat
 	err  error
@@ -34,11 +73,11 @@ func (b *bus) Notify(_ context.Context, n screenwatch.Notice) error {
 	return nil
 }
 
-type feed struct{ polls int }
+type feed struct{ polls, rejected int }
 
 func (f *feed) Poll(context.Context, time.Time) (screenwatch.Polled, error) {
 	f.polls++
-	return screenwatch.Polled{}, nil
+	return screenwatch.Polled{Rejected: f.rejected}, nil
 }
 
 type rig struct {
@@ -62,14 +101,14 @@ func newRig(t *testing.T) *rig {
 			}
 			return ""
 		},
-		Seats:   seats{list: []screenwatch.Seat{{Name: "seat-a@team-a", Session: "seat-a", Team: "team-a", ID: "worker.7+host.podman", StartedAt: time.Now().Add(-time.Hour)}}},
+		Seats:   seats{list: []screenwatch.Seat{{Name: "seat-a@team-a", Session: "seat-a", Team: "team-a", ID: "worker.7+host.podman", StartedAt: testNow.Add(-time.Hour)}}},
 		Screens: screens{pane: "● done\n\n" + strings.Repeat("─", 30) + "\n❯ \n" + strings.Repeat("─", 30) + "\n  ? for shortcuts\n"},
 		Bus:     r.bus,
 		Failures: func(team string) screenwatch.FailureSource {
 			r.feedFor = append(r.feedFor, team)
 			return r.feed
 		},
-		Now: time.Now,
+		Now: func() time.Time { return testNow },
 		Sleep: func(ctx context.Context, _ time.Duration) error {
 			r.sleeps++
 			if r.sleeps >= 3 {

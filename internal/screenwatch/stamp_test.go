@@ -18,7 +18,7 @@ func TestStampWritesTheTimeOfTheLastCycleAtomically(t *testing.T) {
 	if err := s.Stamp(at(20 * time.Second)); err != nil {
 		t.Fatal(err)
 	}
-	got, err := os.ReadFile(path)
+	got, err := os.ReadFile(filepath.Clean(path))
 	if err != nil || strings.TrimSpace(string(got)) != "2026-12-14T12:00:20Z" {
 		t.Fatalf("heartbeat %q, %v", got, err)
 	}

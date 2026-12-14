@@ -41,16 +41,15 @@ func TestASeatThatLeftTheRegistryIsClearedToItsCoordinatorAndDroppedFromDigests(
 
 func TestASeatOnlyInADigestGetsItsClear(t *testing.T) {
 	r := NewRouter(routeConfig())
-	var all []Message
 	for i := range 8 {
 		ev := raiseOf(fmt.Sprintf("seat-%d", i))
 		ev.ID = fmt.Sprintf("id-%d", i)
-		all = append(all, r.Route(at(time.Duration(i)*6*time.Minute), "coord", ev, Version{})...)
+		r.Route(at(time.Duration(i)*6*time.Minute), "coord", ev, Version{})
 	}
 	r.Flush(at(46*time.Minute), Version{})
-	clear := r.Route(at(50*time.Minute), "coord", Event{Kind: Clear, Seat: "seat-7", ID: "id-7", Cause: CauseAbnormal, Since: t0}, Version{})
-	if len(clear) != 1 || clear[0].Kind != MsgClear || clear[0].Seat != "seat-7" {
-		t.Fatalf("clear of a digested seat: %+v, want one clear", clear)
+	cleared := r.Route(at(50*time.Minute), "coord", Event{Kind: Clear, Seat: "seat-7", ID: "id-7", Cause: CauseAbnormal, Since: t0}, Version{})
+	if len(cleared) != 1 || cleared[0].Kind != MsgClear || cleared[0].Seat != "seat-7" {
+		t.Fatalf("clear of a digested seat: %+v, want one clear", cleared)
 	}
 }
 

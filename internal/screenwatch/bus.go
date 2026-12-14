@@ -76,6 +76,8 @@ func classOf(c Cause) screen.Class {
 		return screen.UsageLimit
 	case CauseStalled:
 		return screen.Normal
+	case CauseAbnormal:
+		return screen.Abnormal
 	}
 	return screen.Abnormal
 }

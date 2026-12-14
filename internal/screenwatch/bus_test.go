@@ -73,26 +73,32 @@ var (
 	verbClasses = []string{"normal", "abnormal", "usage-limit", "ended", "launcher-prompt", "unreadable"}
 )
 
+// outsideTheVerbsSets is what a notice's lines hold that the verb's closed sets do not.
+func outsideTheVerbsSets(n Notice) []string {
+	var outside []string
+
+	for _, line := range n.Lines {
+		key, value, found := strings.Cut(line, ": ")
+		switch {
+		case !found:
+			outside = append(outside, line)
+		case key == "cause" && !slices.Contains(verbCauses, value):
+			outside = append(outside, line)
+		case (key == "class" || key == "now" || key == "was") && !slices.Contains(verbClasses, value):
+			outside = append(outside, line)
+		}
+	}
+
+	return outside
+}
+
 func TestEveryCauseAndClassFormatCanEmitIsInTheVerbsClosedSets(t *testing.T) {
 	for _, cause := range []Cause{CauseUnreadable, CausePrompt, CauseUsageLimit, CauseAbnormal, CauseStalled} {
 		for _, kind := range []MessageKind{MsgRaise, MsgRemind, MsgClear} {
 			for _, ended := range []bool{false, true} {
 				n := Format(Message{Kind: kind, To: "t", SeatID: "w", Cause: cause, Since: t0, Ended: ended}, at(time.Minute), Detail{})
-				for _, line := range n.Lines {
-					key, value, found := strings.Cut(line, ": ")
-					if !found {
-						t.Fatalf("line %q is not key: value", line)
-					}
-					switch key {
-					case "cause":
-						if !slices.Contains(verbCauses, value) {
-							t.Errorf("%s %s: cause %q is not in the verb's set", kind, cause, value)
-						}
-					case "class", "now", "was":
-						if !slices.Contains(verbClasses, value) {
-							t.Errorf("%s %s: %s %q is not in the verb's set", kind, cause, key, value)
-						}
-					}
+				if outside := outsideTheVerbsSets(n); len(outside) != 0 {
+					t.Errorf("%s %s ended=%v: %q is not in the verb's sets", kind, cause, ended, outside)
 				}
 			}
 		}
