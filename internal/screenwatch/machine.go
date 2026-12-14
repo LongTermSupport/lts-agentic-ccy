@@ -91,6 +91,10 @@ type Sample struct {
 	ClientActiveAt time.Time
 	// StartedAt is when the session started, from its registry record.
 	StartedAt time.Time
+	// Urgent is set when a message to the seat has just failed to be delivered: a screen that is
+	// not a normal one is then raised on this sample, without the hold, since the failure is the
+	// evidence the hold waits for.
+	Urgent bool
 }
 
 type episode struct {
@@ -148,6 +152,9 @@ func (m *Machine) Observe(s Sample) []Event {
 	b, isBad := m.judge(ep, s)
 	if !isBad {
 		return m.good(ep, s)
+	}
+	if s.Urgent && !b.immediate && b.cause != CauseUnreadable {
+		b.immediate, b.since = true, s.At
 	}
 	if m.suppressed(s) {
 		ep.pendingCause, ep.pendingCount = "", 0

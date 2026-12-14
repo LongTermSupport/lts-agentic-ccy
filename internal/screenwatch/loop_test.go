@@ -25,6 +25,7 @@ func newLoop(t *testing.T, scr fakeScreens, bus *fakeBus, stamp *fakeStamp) *Loo
 		Version: fakeVersion{},
 		Stamp:   stamp,
 		State:   &memState{},
+		Warn:    func(string) {},
 	}, testConfig(), routeConfig())
 }
 

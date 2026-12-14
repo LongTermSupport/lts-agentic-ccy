@@ -26,6 +26,15 @@ type Deps struct {
 	Version Versions
 	Stamp   Stamper
 	State   StateStore
+	// Failures is the failed-delivery feed; nil while it is off, which it is until teamchat#131
+	// lands. Warn says what the cycle saw that is not an error but must not pass unsaid.
+	Failures FailureSource
+	Warn     func(line string)
+}
+
+// FailureSource is the failed deliveries since the last poll, as FailureWatch reads them.
+type FailureSource interface {
+	Poll(ctx context.Context, now time.Time) (Polled, error)
 }
 
 type queued struct {
@@ -83,7 +92,12 @@ func (l *Loop) Step(ctx context.Context, now time.Time) error {
 		return errors.Join(append(errs, err)...)
 	}
 	version := l.deps.Version.Version(ctx)
+	urgent, ferr := l.failed(ctx, now)
+	if ferr != nil {
+		errs = append(errs, ferr)
+	}
 	for _, r := range readings {
+		r.Sample.Urgent = urgent[r.Sample.Seat]
 		for _, ev := range l.machine.Observe(r.Sample) {
 			ev.ID = r.SeatID
 			for _, m := range l.router.Route(now, r.Team, ev, version) {
@@ -105,6 +119,30 @@ func (l *Loop) Step(ctx context.Context, now time.Time) error {
 		errs = append(errs, fmt.Errorf("the heartbeat was not written: %w", err))
 	}
 	return errors.Join(errs...)
+}
+
+// failed polls the failed-delivery feed, when there is one, and returns the sessions a message to
+// which just failed. A feed that cannot be read is an error of the cycle, which still reads every
+// seat; what it refused or could not place is said, never swallowed.
+func (l *Loop) failed(ctx context.Context, now time.Time) (map[string]bool, error) {
+	if l.deps.Failures == nil {
+		return nil, nil
+	}
+	polled, err := l.deps.Failures.Poll(ctx, now)
+	if err != nil {
+		return nil, err
+	}
+	if polled.Rejected > 0 {
+		l.deps.Warn(fmt.Sprintf("%d failed-delivery records were refused: not JSON, of another version or team, with no seat or item, or from the future", polled.Rejected))
+	}
+	for _, seat := range polled.Unmapped {
+		l.deps.Warn(fmt.Sprintf("a failed delivery to %s maps to no ccy session on this host, so its screen is not read", seat))
+	}
+	urgent := map[string]bool{}
+	for _, f := range polled.Failures {
+		urgent[f.Session] = true
+	}
+	return urgent, nil
 }
 
 // forgetGone drops every seat the machine knows that this cycle's registry did not list or whose

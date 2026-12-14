@@ -145,8 +145,9 @@ point 2.
   the hourly ceiling.
 - [ ] ⬜ **Task 3.3**: Limit-screen notice and failover hand-off; the failed-delivery consumer of
   point 11, behind its off-by-default switch. Built: the consumer's poll, bounded against a forged
-  time, another team's records and a bad line. Open: the loop does not yet consume it, so the
-  read-that-seat-at-once path is not wired.
+  time, another team's records and a bad line; the loop polls it when one is set (nil while off) and
+  a failed delivery to a seat on a not-normal screen raises on that sample, without the hold. Open:
+  the command's switch that turns the feed on, which stays off until teamchat#131 lands.
 
 ### Phase 4: Wire in and release
 
