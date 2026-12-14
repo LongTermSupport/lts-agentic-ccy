@@ -14,67 +14,122 @@ new Claude Code screen is a new miss. This plan inverts it: recognise the normal
 everything else after a hold time, to the seat's coordinator, for container sessions and host
 sessions alike. The case, the shape and the acceptance are in lts-agentic-ccy#188.
 
-The classifier is one Go package function used by the live detector and by `restore.Judge` (#21), so
-"normal" has one definition. The detector is a pure episode machine (samples in, raise or clear or
-nothing out) behind fakes for the screen source, the clock and the bus, so it is unit tested without
-tmux or teamchat.
+The classifier is one Go function in `internal/screen`, used by the live detector and by
+`restore.Judge` (#21), so "normal" has one definition. The detector is a pure episode machine
+(samples in, raise or clear or nothing out) behind fakes for the screen source, the clock, the bus
+and the teamchat failure record, so it is unit tested without tmux or teamchat. Its first design
+read (go-qa-ci, 11:13Z) found twelve points; each is answered below by the task that closes it.
 
 ## Goals
 
 - A screen is Normal only when it matches an allow-listed signature; every other screen, including
   one nobody has seen, is Abnormal by default.
-- An abnormal screen held for 3 samples over at least 60 s raises one scrubbed message to the seat's
-  coordinator; a return to normal clears it; reminders and a per-coordinator ceiling bound the volume.
+- An abnormal screen held for 3 samples over at least 60 s raises one message to the seat's
+  coordinator that carries no free pane text; a return to normal clears it; reminders and a
+  per-coordinator ceiling bound the volume without hiding a seat.
+- A Claude Code upgrade that makes the classifier miss raises one mismatch alert, never a fleet burst.
 - The usage-limit screen is its own class: an undeliverable message to a seat on it sends a notice
-  naming the seat and the reset time, hands to the token failover with its wait, and never relaunches.
-- A failed-delivery signal from teamchat triggers one immediate read of that seat's screen.
+  naming the seat and the reset time, hands to the token failover with its wait, never relaunches.
+- A failed-delivery record from teamchat (teamchat#131) triggers one immediate read of that seat's
+  screen; the consumer stays off until that half lands.
 - `restore.Judge` consults the same classifier, so an unknown screen is no longer read as fine.
 
 ## Non-Goals
 
 - No relaunch, no key sent to a stuck session, no shortening of the failover wait.
-- No change to teamchat itself (its half is its own issue, linked from #188).
+- No change to teamchat itself (its half is teamchat#131).
 - No new bash: all of it is Go.
+- A long-held Typed input (an unsent line sitting in the box) is deferred to a follow-up issue; it
+  is not a different screen, so it does not belong in `Classify`.
+
+## Design decisions (from the first read)
+
+01. **Excerpt.** The raise carries the class and, when a golden recognises one, the dialog's own
+    header line (static text). No free pane text by default; more only behind an explicit config key.
+    `Excerpt` is a type constructible only through `NewExcerpt(class, pane)`, and the raise builder
+    takes an `Excerpt`, never a pane. It fails closed to the class name when a line is over 120 columns,
+    a run of 40 or more non-space characters appears, or any secret-shaped pattern hits. Proven by a
+    corpus property test of secret-shaped strings, not one test per known pattern.
+02. **Upgrade defence.** If the installed Claude Code (`screen.ClaudeCodeVersion`) is newer than the
+    newest golden, or more than 3 seats on one host flip abnormal inside one window, raise ONE
+    "classifier mismatch for Claude Code <version>" and hold the per-seat raises (the episodes are
+    still recorded and listed in the digest).
+03. **Stalled, not unchanged.** Idle Ready never changes and stays Normal (a test pins it). The
+    stalled form is Busy whose spinner or timer line has not advanced across the window.
+04. **Legitimate non-normal screens.** `Classify` precedence is: ended line (class Ended, never
+    raised as stuck), known launcher prompt (class Prompt, named, raised only after a longer hold),
+    conversation picker, usage limit, then box state. A pane younger than the start-up grace read
+    from the registry record is Starting and is not raised. A tmux client attached to the session
+    (`session_attached > 0`) means a person is there: suppressed until detach, and the hold restarts.
+05. **Typed held long** is deferred (above) with a filed follow-up.
+06. **Restarts.** Episodes and the ceiling's counters are persisted in the registry directory; a
+    supervisor restart, reboot or upgrade resumes them, and a missing state file gives one full window
+    of start-up grace.
+07. **Hysteresis.** Clear after 2 consecutive normal samples. Sample interval 20 s, a config key;
+    raise latency is the hold plus one interval.
+08. **Digest.** The ceiling folds surplus raises into one digest that still lists every seat and its
+    class, names only; a test with 8 seats.
+09. **Target.** The seat's coordinator; when the stuck seat is the coordinator, or none exists, the
+    quiet report in the reports room. Tested.
+10. **Unreadable pane.** A pane that cannot be read counts as a missed sample and escalates after 3
+    misses as its own class (Unreadable). The detector writes a heartbeat stamp each cycle; the
+    sessions listing shows a stale stamp, so something watches the detector.
+11. **Delivery record.** teamchat#131 is not built: the consumer is built against a fake of the
+    assumed record (seat, reason bounced or no-receipt, at_ms), reads it through the
+    `teamchat failures --since <ms>` verb, and is off by default until that half lands.
+12. **State coverage.** An exhaustive-switch lint on `screen.State` (the switches already list all
+    four values) plus a counter file recording the class and Claude Code version of each
+    Abnormal-by-default screen, never its content, so it can be named later.
+
+Defence Before Fix detectors, red first: (a) an analyzer that forbids string matching on pane text
+outside `internal/screen` (the named-one-at-a-time regression behind #14, #50, #56, #152), swept
+over the repository before it is made blocking; (b) the `Excerpt` type; (c) the fleet-flip rule in
+point 2.
 
 ## Tasks
 
 ### Phase 1: Classifier
 
-- [ ] ⬜ **Task 1.1**: A failing test per known abnormal golden (Ask dialog, permission prompt,
-  conversation picker, trust screen, limit screen) and per normal golden (ready, busy, typed).
-- [ ] ⬜ **Task 1.2**: `screen.Classify(pane) Class` (Normal, Abnormal, UsageLimit) with Abnormal as
-  the default; a rule or test that a new `screen.State` value must be classified.
-- [ ] ⬜ **Task 1.3**: Usage-limit screen parse: the reset time when shown, an explicit unknown when not.
+- [x] ✅ **Task 1.1**: Goldens (ask dialog, permission prompt, limit screen, with the existing idle,
+  working and picker captures) and the failing tests first.
+- [ ] 🔄 **Task 1.2**: `screen.Classify(pane) Class` with Abnormal as the default and the precedence
+  of point 4; the exhaustive-switch lint of point 12.
+- [ ] ⬜ **Task 1.3**: Usage-limit reset parse, an explicit unknown when the screen does not say.
+- [ ] ⬜ **Task 1.4**: The analyzer (a): red on the defect, swept, then blocking in QA.
 
-### Phase 2: Scrub and episode machine
+### Phase 2: Excerpt and episode machine
 
-- [ ] ⬜ **Task 2.1**: `Scrub(excerpt)`: last 12 non-blank lines, tokens, key material, credentialed
-  URLs and environment values masked; a pane it cannot scrub yields the class name only. One test per pattern.
-- [ ] ⬜ **Task 2.2**: Pure episode machine: 3 samples over 60 s, one raise per episode, reminders at
-  15 min then hourly (max 4), a clear on recovery, a per-coordinator hourly ceiling folding surplus
-  into one digest; seats waiting on a human marked and raised once.
+- [ ] ⬜ **Task 2.1**: `Excerpt` and `NewExcerpt` (point 1) with the corpus property test.
+- [ ] ⬜ **Task 2.2**: Pure episode machine: 3 samples over 60 s, 20 s interval, hysteresis of 2,
+  stalled-Busy, one raise per episode, reminders at 15 min then hourly (max 4), start-up grace,
+  persistence, the attached-client suppression, the unreadable-pane miss count.
+- [ ] ⬜ **Task 2.3**: Per-coordinator ceiling and digest listing every seat; the fleet-flip and
+  version-mismatch hold (points 2 and 8).
 
 ### Phase 3: Raise and read
 
-- [ ] ⬜ **Task 3.1**: Bus raise through the existing teamchat path (`WARN <seat>: not on a normal screen for <T>` plus key: value lines), tested with a fake bus.
-- [ ] ⬜ **Task 3.2**: Readers: the supervisor pty source for container sessions and wrapped host
-  sessions; the registry-driven tmux `capture-pane` poll for the rest.
-- [ ] ⬜ **Task 3.3**: Limit-screen notice and failover hand-off; failed-delivery signal consumer
-  (one immediate read, no window wait).
+- [ ] ⬜ **Task 3.1**: Bus raise through the existing teamchat path with the target fallback of point
+  9, tested with a fake bus.
+- [ ] ⬜ **Task 3.2**: Readers: the host-side tmux `capture-pane` poll driven by the registry (a
+  container seat's window is a host pane too), plus the supervisor's own pty read where one wraps a
+  session; the heartbeat stamp.
+- [ ] ⬜ **Task 3.3**: Limit-screen notice and failover hand-off; the failed-delivery consumer of
+  point 11, behind its off-by-default switch.
 
 ### Phase 4: Wire in and release
 
 - [ ] ⬜ **Task 4.1**: `restore.Judge` consults `Classify` (closes #21).
-- [ ] ⬜ **Task 4.2**: Docs and changelog; launcher and container version bump together if image
+- [ ] ⬜ **Task 4.2**: Docs and changelog; launcher and container versions bump together if image
   paths change; the local gate green.
 - [ ] ⬜ **Task 4.3**: Independent review of the branch, findings fixed on the topic, then the signed
   landing merge, CI green, main moved.
 
 ## Success Criteria
 
-- [ ] Every acceptance item in #188 passes in a test; the end-to-end open-a-dialog check is run on
-  a container session and on a host session once the release is deployed.
-- [ ] An unknown screen is Abnormal, proven by a test.
+- [ ] Every acceptance item in #188 and in its two comments passes in a test; the end-to-end
+  open-a-dialog check is run on a container session and on a host session after the release is deployed.
+- [ ] An unknown screen is Abnormal, an idle Ready screen stays Normal, both proven by tests.
+- [ ] No raise carries free pane text unless the explicit config key is set.
 - [ ] The full gate is green and coverage holds at or above the repository's floor.
 
 ## Delivery & Milestones
