@@ -103,7 +103,7 @@ func (t *Tmux) StartDetached(ctx context.Context, spec StartSpec) error {
 	// several sessions from one process, and two scopes may not share a name.
 	var paneEnv []string
 	if spec.Path != "" {
-		paneEnv = []string{"-e", commandWord("PATH=" + spec.Path)}
+		paneEnv = []string{"-e", "PATH=" + spec.Path}
 	}
 	out, err := execx.Combined(ctx, t.Runner, execx.Cmd{Name: "systemd-run", Args: slices.Concat([]string{
 		"--user", "--scope", "--quiet", "--collect",
@@ -111,7 +111,8 @@ func (t *Tmux) StartDetached(ctx context.Context, spec StartSpec) error {
 		"--description", "CCY tmux session " + spec.Name,
 		"--", tmuxBinary, "-L", t.socket(),
 		"new-session", "-d", "-s", commandWord(spec.Name), "-c", commandWord(spec.Dir),
-	}, paneEnv, []string{"--",
+	}, commandWords(paneEnv), []string{
+		"--",
 		"bash", "-c", commandWord(registry.Trampoline(spec.RecordPath, spec.Name, spec.Prefix)), "ccy-tmux",
 	}, commandWords(spec.Command), []string{";", "set-hook", "-g", "client-attached", commandWord(SingleAttachHookFor(t.socket()))})})
 	if err != nil {
