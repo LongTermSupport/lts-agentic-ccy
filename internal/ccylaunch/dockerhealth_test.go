@@ -133,7 +133,14 @@ func (w *dockerMenuWorld) run(t *testing.T, script, input string, env ...string)
 	ctx, cancel := context.WithTimeout(t.Context(), allowedRunTimeout)
 	defer cancel()
 
-	cmd := exec.CommandContext(ctx, "bash", "-c", menuPrelude+script)
+	// Bash reads the script from a file and stdin stays the menu's answers, so the script is never a
+	// -c argument; bash needs no execute bit to run it.
+	scriptPath := filepath.Join(w.root, "case.bash")
+	if err := rootfs.WriteFile(scriptPath, []byte(menuPrelude+script), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	cmd := exec.CommandContext(ctx, "bash", scriptPath)
 	cmd.Stdin = strings.NewReader(input)
 	cmd.Dir = w.root
 	cmd.Env = append(slices.Clone(w.env), "LIB="+w.lib, "FRONT="+w.front, "FAKE_DOCKER_LOG="+w.dockerLog)
