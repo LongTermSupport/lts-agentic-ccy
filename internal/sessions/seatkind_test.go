@@ -30,7 +30,7 @@ func TestTheDefaultOpenerGivesACCSessionHostSeats(t *testing.T) {
 		t.Fatal(err)
 	}
 	h.write(strings.TrimPrefix(store.DesiredFile(d.Session), h.root+"/"), string(data))
-	open := teamchatSeats(func(k string) string { return h.env[k] }, io.Discard)
+	open := TeamchatSeats(func(k string) string { return h.env[k] }, io.Discard)
 	for kind, want := range map[string]string{membership.KindCC: "host", membership.KindCcy: "podman"} {
 		seats, found, err := open(checkout, longSession, kind)
 		if err != nil || !found {

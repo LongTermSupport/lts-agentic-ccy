@@ -72,6 +72,20 @@ func (s *TmuxSeats) Seats(ctx context.Context) ([]Seat, error) {
 	return out, nil
 }
 
+// SessionOf is the session a seat handle belongs to, from the last listing; false for a handle it
+// cannot place, which is never guessed at (an LXC guest's seat is one until its store is on the
+// host).
+func (s *TmuxSeats) SessionOf(handle string) (string, bool) {
+	for session, seats := range s.known {
+		for _, seat := range seats {
+			if seat.ID == handle {
+				return session, true
+			}
+		}
+	}
+	return "", false
+}
+
 // read is the seats of one session: none when it is on no team.
 func (s *TmuxSeats) read(ctx context.Context, b tmuxccy.Born) ([]Seat, error) {
 	places, err := s.placer.Place(ctx, b.Name)

@@ -114,6 +114,20 @@ func TestASessionWithAStartThatIsNotATimeIsSaidAndLeftOut(t *testing.T) {
 	}
 }
 
+func TestASeatHandleMapsToItsSessionAndAnUnknownOneToNone(t *testing.T) {
+	seats := NewTmuxSeats(fakeBorn{born: []tmuxccy.Born{{Name: "ccy-a", Created: "1797249000"}}},
+		fakePlacer{places: map[string][]Placement{"ccy-a": {{Team: "team-a", Handle: "worker.7+host.podman"}, {Team: "team-b", Handle: "worker.2+host.podman"}}}}, func(string) {})
+	if _, err := seats.Seats(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	if session, ok := seats.SessionOf("worker.2+host.podman"); !ok || session != "ccy-a" {
+		t.Fatalf("SessionOf = %q, %v", session, ok)
+	}
+	if session, ok := seats.SessionOf("guest.3+host.lxc"); ok || session != "" {
+		t.Fatalf("an unknown handle was guessed at: %q", session)
+	}
+}
+
 func TestAnUnreadableSessionListIsAnError(t *testing.T) {
 	seats := NewTmuxSeats(fakeBorn{err: errors.New("no tmux server")}, fakePlacer{}, func(string) {})
 	if _, err := seats.Seats(context.Background()); err == nil {

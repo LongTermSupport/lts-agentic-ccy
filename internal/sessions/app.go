@@ -380,7 +380,7 @@ func (a *App) wireTokens() {
 		a.Tokens = a.newLaunchTokens()
 	}
 	if a.Teams == nil {
-		a.Teams = lookupTeams{getenv: a.Getenv, lookup: hot.Lookup{Teamchat: teamchatSeats(a.Getenv, a.Stderr)}}
+		a.Teams = lookupTeams{getenv: a.Getenv, lookup: hot.Lookup{Teamchat: TeamchatSeats(a.Getenv, a.Stderr)}}
 	}
 }
 
