@@ -26,14 +26,10 @@ type TeamchatBus struct {
 // NewTeamchatBus is a bus that runs the verb through runner.
 func NewTeamchatBus(runner execx.Runner) *TeamchatBus { return &TeamchatBus{runner: runner} }
 
-// Notify posts n. A clear has no kind of its own in the verb: it goes as a stuck notice whose
-// lines say the seat is back, so the coordinator reads the end of the episode in the same room.
-// Any refusal is an error naming what the exit means, so the caller keeps the notice queued.
+// Notify posts n. Any refusal is an error naming what the exit means, so the caller keeps the
+// notice queued.
 func (b *TeamchatBus) Notify(ctx context.Context, n Notice) error {
 	kind := n.Kind
-	if kind == NoticeCleared {
-		kind = NoticeStuck
-	}
 	args := []string{"notice", "--kind", string(kind)}
 	if n.Seat != "" {
 		args = append(args, "--seat", n.Seat)

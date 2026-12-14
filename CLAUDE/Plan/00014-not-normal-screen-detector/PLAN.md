@@ -137,9 +137,16 @@ point 2.
   for its shape.
 - [ ] ⬜ **Task 3.2**: Readers: the host-side tmux `capture-pane` poll driven by the registry (a
   container seat's window is a host pane too), plus the supervisor's own pty read where one wraps a
-  session; the heartbeat stamp.
+  session; the heartbeat stamp. Built: the tmux reader, the sampler, the heartbeat stamp and the
+  `TeamchatBus` for the proposed `teamchat notice` verb (teamchat#132). Open: the registry seats
+  adapter (session to team and the seat handle teamchat takes, as `<name>.<n>+<host>.<runtime>`),
+  the command and the unit, and persistence of episodes and the ceiling's counters (design
+  decision 06), which is not built: until it is, a restart re-raises every open episode and resets
+  the hourly ceiling.
 - [ ] ⬜ **Task 3.3**: Limit-screen notice and failover hand-off; the failed-delivery consumer of
-  point 11, behind its off-by-default switch.
+  point 11, behind its off-by-default switch. Built: the consumer's poll, bounded against a forged
+  time, another team's records and a bad line. Open: the loop does not yet consume it, so the
+  read-that-seat-at-once path is not wired.
 
 ### Phase 4: Wire in and release
 

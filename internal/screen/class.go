@@ -73,17 +73,31 @@ func atUsageLimit(pane string) bool {
 // LimitReset is the reset time a usage-limit screen shows ("3pm (UTC)", "2 hours"), or "" when
 // the pane is not a limit screen or does not say.
 func LimitReset(pane string) string {
-	text := Plain(pane)
-	if !limitSign.MatchString(text) {
-		return ""
-	}
-	for line := range strings.SplitSeq(text, "\n") {
-		if m := limitReset.FindStringSubmatch(line); m != nil {
-			return strings.TrimSpace(m[1])
+	lines := strings.Split(Plain(pane), "\n")
+	for i, line := range lines {
+		if !limitSign.MatchString(line) {
+			continue
 		}
+		// The reset is on the limit line or the one after it, and only what is shaped like a time
+		// counts: the rest of a line is free text, which a notice never carries.
+		for _, candidate := range lines[i:min(i+2, len(lines))] {
+			if m := limitReset.FindStringSubmatch(candidate); m != nil {
+				if reset := strings.TrimSpace(m[1]); resetShape.MatchString(reset) && len(reset) <= maxResetLen {
+					return reset
+				}
+			}
+		}
+		return ""
 	}
 	return ""
 }
+
+// maxResetLen is the longest reset text a notice may carry.
+const maxResetLen = 40
+
+// resetShape is a time of day with an optional weekday and zone ("3pm (UTC)", "Mon 9:00am"), or
+// a span ("2 hours", "1 hour 30 minutes").
+var resetShape = regexp.MustCompile(`(?i)^(?:(?:mon|tue|wed|thu|fri|sat|sun)[a-z]*\s+)?\d{1,2}(?::\d{2})?\s*(?:am|pm)(?:\s*\([A-Za-z0-9/_+\-]{1,12}\))?$|^\d{1,3}\s*(?:hours?|hrs?|minutes?|mins?|days?)(?:\s+\d{1,2}\s*(?:minutes?|mins?))?$`)
 
 // progressLines is how many lines above the box Progress reads: where a turn's spinner and timer
 // are drawn.

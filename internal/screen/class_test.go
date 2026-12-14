@@ -3,6 +3,7 @@ package screen
 import (
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -89,6 +90,30 @@ func TestLimitResetNamesTheTimeTheScreenShows(t *testing.T) {
 		if got := LimitReset(c.pane); got != c.want {
 			t.Errorf("%s: LimitReset = %q, want %q", c.name, got, c.want)
 		}
+	}
+}
+
+func TestLimitResetIsOnlyEverATimeFromTheLimitLine(t *testing.T) {
+	for _, secret := range secrets() {
+		for name, pane := range map[string]string{
+			"another line of the pane": lines("5-hour limit reached", "The build resets "+secret+" tomorrow"),
+			"the limit line itself":    lines("5-hour limit reached ∙ resets " + secret),
+			"the line after":           lines("5-hour limit reached", "Your limit resets "+secret),
+		} {
+			if got := LimitReset(pane); got != "" {
+				t.Errorf("%s with %q: LimitReset = %q, want nothing: only a time is a reset", name, secret, got)
+			}
+		}
+	}
+	if got := LimitReset(lines("a quoted line: it resets 3pm (UTC)", "5-hour limit reached")); got != "" {
+		t.Errorf("a line before the limit line gave %q", got)
+	}
+	if got := LimitReset(lines("5-hour limit reached", "Your limit resets 3pm (UTC)")); got != "3pm (UTC)" {
+		t.Errorf("the line after the limit line gave %q, want its time", got)
+	}
+	long := "5-hour limit reached ∙ resets 3pm (" + strings.Repeat("Z", 60) + ")"
+	if got := LimitReset(lines(long)); got != "" {
+		t.Errorf("an over-long reset gave %q", got)
 	}
 }
 

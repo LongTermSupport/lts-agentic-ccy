@@ -105,6 +105,13 @@ func TestADigestOfManySeatsStaysInsideTheNoticeLimits(t *testing.T) {
 	}
 }
 
+func TestAClearOfASessionThatEndedSaysItEndedNotThatItIsBack(t *testing.T) {
+	n := Format(Message{Kind: MsgClear, To: "t", SeatID: "w", Cause: CauseAbnormal, Since: t0, Ended: true}, at(time.Minute), Detail{})
+	if !hasLine(n, "now: session ended") || hasLine(n, "now: back on a normal screen") {
+		t.Fatalf("lines %q", n.Lines)
+	}
+}
+
 func TestAClearIsTheClearedKind(t *testing.T) {
 	n := Format(Message{Kind: MsgClear, To: "team-a", SeatID: "w", Cause: CauseAbnormal, Since: t0}, at(time.Minute), Detail{})
 	if n.Kind != NoticeCleared || n.Seat != "w" || !hasLine(n, "was: abnormal") {

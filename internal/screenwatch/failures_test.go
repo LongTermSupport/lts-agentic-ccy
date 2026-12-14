@@ -84,6 +84,35 @@ func TestASeatThatMapsToNoSessionIsReportedNeverGuessed(t *testing.T) {
 	}
 }
 
+func TestARecordFromTheFutureOfAnotherTeamOrWithNoSeatIsRejectedAndNeverMovesTheCursor(t *testing.T) {
+	forged := `{"v":1,"team":"t","seat":"worker.7+host.podman","reason":"bounced","at_ms":99999999999999,"item":"i-9"}`
+	other := `{"v":1,"team":"other","seat":"worker.7+host.podman","reason":"bounced","at_ms":1000100,"item":"i-8"}`
+	noSeat := `{"v":1,"team":"t","seat":"","reason":"bounced","at_ms":1000100,"item":"i-7"}`
+	noItem := `{"v":1,"team":"t","seat":"worker.7+host.podman","reason":"bounced","at_ms":1000100,"item":""}`
+	f := &execx.Fake{}
+	f.On([]string{"teamchat", "failures"}, execx.Result{Stdout: []byte(strings.Join([]string{forged, other, noSeat, noItem, record1}, "\n") + "\n")})
+	w := watch(f)
+	got, err := w.Poll(context.Background(), time.UnixMilli(1001000))
+	if err != nil || len(got.Failures) != 1 || got.Failures[0].Item != "i-1" || got.Rejected != 4 {
+		t.Fatalf("got %+v, %v: want the one good record and four rejected", got, err)
+	}
+	if _, err := w.Poll(context.Background(), time.UnixMilli(1021000)); err != nil {
+		t.Fatal(err)
+	}
+	if line := f.Calls()[1].Line(); !strings.Contains(line, "--since 940000") {
+		t.Fatalf("second read %q: a forged record moved the cursor", line)
+	}
+}
+
+func TestALineThatIsNotJSONIsCountedAndTheRestAreStillRead(t *testing.T) {
+	f := &execx.Fake{}
+	f.On([]string{"teamchat", "failures"}, execx.Result{Stdout: []byte("not json\n" + record1 + "\n")})
+	got, err := watch(f).Poll(context.Background(), time.UnixMilli(1001000))
+	if err != nil || len(got.Failures) != 1 || got.Rejected != 1 {
+		t.Fatalf("got %+v, %v: one bad line must not blind the cycle", got, err)
+	}
+}
+
 func TestExitThreeIsPartialDataAndAHungVerbIsAMissedCycle(t *testing.T) {
 	f := &execx.Fake{}
 	f.On([]string{"teamchat", "failures"}, execx.Result{Stdout: []byte(record1 + "\n"), ExitCode: 3})

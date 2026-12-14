@@ -68,7 +68,11 @@ func Format(m Message, now time.Time, d Detail) Notice {
 		n.Lines = raiseLines(m, now, d)
 	case MsgClear:
 		n.Kind = NoticeCleared
-		n.Lines = []string{"was: " + string(m.Cause), "since: " + m.Since.UTC().Format(time.RFC3339)}
+		now := "back on a normal screen"
+		if m.Ended {
+			now = "session ended"
+		}
+		n.Lines = []string{"now: " + now, "was: " + string(m.Cause), "since: " + m.Since.UTC().Format(time.RFC3339)}
 	case MsgDigest:
 		n.Kind, n.Seat = NoticeDigest, ""
 		n.Lines = digestLines(m.Seats)

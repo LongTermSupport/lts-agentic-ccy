@@ -64,6 +64,9 @@ func (l *Loop) Step(ctx context.Context, now time.Time) error {
 			}
 		}
 	}
+	for _, m := range l.forgetGone(readings) {
+		l.outbox = append(l.outbox, queued{m, Detail{}})
+	}
 	for _, m := range l.router.Flush(now, version) {
 		l.outbox = append(l.outbox, queued{m, Detail{}})
 	}
@@ -72,6 +75,24 @@ func (l *Loop) Step(ctx context.Context, now time.Time) error {
 		errs = append(errs, fmt.Errorf("the heartbeat was not written: %w", err))
 	}
 	return errors.Join(errs...)
+}
+
+// forgetGone drops every seat the machine knows that this cycle's registry did not list or whose
+// session is gone, and returns what the router says of them.
+func (l *Loop) forgetGone(readings []Reading) []Message {
+	present := map[string]bool{}
+	for _, r := range readings {
+		present[r.Sample.Seat] = true
+	}
+	var out []Message
+	for _, seat := range l.machine.Seats() {
+		if present[seat] {
+			continue
+		}
+		l.machine.Forget(seat)
+		out = append(out, l.router.Forget(seat)...)
+	}
+	return out
 }
 
 // drain sends the queue in order and keeps what could not be sent.

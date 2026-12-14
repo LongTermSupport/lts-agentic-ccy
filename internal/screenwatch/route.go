@@ -56,6 +56,8 @@ type Message struct {
 	Since  time.Time
 	// Unproven marks a raise sent while the classifier is known not to fit this Claude Code.
 	Unproven bool
+	// Ended marks a clear whose session is over rather than back on a normal screen.
+	Ended bool
 	// Version is the Claude Code version a mismatch names.
 	Version string
 	// Seats is every seat raised to the coordinator, for a digest.
@@ -88,6 +90,7 @@ type Router struct {
 	sent      map[string][]time.Time
 	raised    map[string]map[string]Cause
 	announced map[string]bool
+	ids       map[string]string
 	digestAt  map[string]time.Time
 	pending   map[string]bool
 
@@ -105,6 +108,7 @@ func NewRouter(cfg RouteConfig) *Router {
 		sent:      map[string][]time.Time{},
 		raised:    map[string]map[string]Cause{},
 		announced: map[string]bool{},
+		ids:       map[string]string{},
 		digestAt:  map[string]time.Time{},
 		pending:   map[string]bool{},
 		held:      map[string]heldRaise{},
@@ -141,6 +145,27 @@ func (r *Router) Route(now time.Time, coordinator string, ev Event, v Version) [
 	return nil
 }
 
+// Forget drops a seat whose session is gone, and says so to the coordinator it was raised to when
+// it had been announced: its stuck notice must not stand forever, nor a digest name a dead seat.
+func (r *Router) Forget(seat string) []Message {
+	var out []Message
+	for _, coordinator := range slices.Sorted(maps.Keys(r.raised)) {
+		cause, raised := r.raised[coordinator][seat]
+		if !raised {
+			continue
+		}
+		delete(r.raised[coordinator], seat)
+		if r.announced[seat] {
+			to, room := r.address(coordinator, seat)
+			out = append(out, Message{Kind: MsgClear, To: to, ReportsRoom: room, Seat: seat, SeatID: r.ids[seat], Cause: cause})
+		}
+	}
+	delete(r.announced, seat)
+	delete(r.held, seat)
+	delete(r.ids, seat)
+	return out
+}
+
 func (r *Router) clear(coordinator string, ev Event) []Message {
 	delete(r.raised[coordinator], ev.Seat)
 	delete(r.held, ev.Seat)
@@ -148,14 +173,18 @@ func (r *Router) clear(coordinator string, ev Event) []Message {
 		return nil
 	}
 	delete(r.announced, ev.Seat)
+	delete(r.ids, ev.Seat)
 	to, room := r.address(coordinator, ev.Seat)
-	return []Message{{Kind: MsgClear, To: to, ReportsRoom: room, Seat: ev.Seat, SeatID: ev.ID, Cause: ev.Cause, Since: ev.Since}}
+	return []Message{{Kind: MsgClear, To: to, ReportsRoom: room, Seat: ev.Seat, SeatID: ev.ID, Cause: ev.Cause, Since: ev.Since, Ended: ev.Ended}}
 }
 
 func (r *Router) raise(now time.Time, coordinator string, ev Event, v Version) []Message {
 	r.markRaised(coordinator, ev.Seat, ev.Cause)
+	r.ids[ev.Seat] = ev.ID
 	var out []Message
-	if r.mismatchSince.IsZero() && (v.Mismatch || r.flipped(now, ev.Seat)) {
+	// Only an unknown screen is evidence of a new Claude Code: seats on one account reach the same
+	// usage limit together, and that notice is the one that must get through.
+	if r.mismatchSince.IsZero() && (v.Mismatch || (ev.Cause == CauseAbnormal && r.flipped(now, ev.Seat))) {
 		r.mismatchSince, r.lastMismatch = now, now
 		r.mismatchTo = coordinator
 		to, room := r.address(coordinator, "")
@@ -218,6 +247,8 @@ func (r *Router) digest(now time.Time, coordinator string) Message {
 	var seats []SeatLine
 	for seat, cause := range r.raised[coordinator] {
 		seats = append(seats, SeatLine{seat, cause})
+		// A seat the digest names has been told of, so its recovery is told too.
+		r.announced[seat] = true
 	}
 	slices.SortFunc(seats, func(a, b SeatLine) int {
 		switch {

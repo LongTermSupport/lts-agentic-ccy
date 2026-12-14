@@ -8,8 +8,9 @@ import (
 	"golang.org/x/tools/go/analysis"
 )
 
-// capturePaneName is the method that reads a pane's text.
-const capturePaneName = "CapturePane"
+// captureNames are the methods that read a pane's text: tmuxccy's CapturePane and the Capture of
+// the readers built on it.
+var captureNames = map[string]bool{"CapturePane": true, "Capture": true}
 
 // stringMatchers are the strings functions that ask what a text says.
 var stringMatchers = map[string]bool{
@@ -23,7 +24,7 @@ var PaneTextMatched = &analysis.Analyzer{
 	Name: "project_pane_text_matched",
 	Doc: `project_pane_text_matched flags, outside internal/screen and outside test files, a
 strings matcher (Contains, HasPrefix, Index, EqualFold, Cut, ...) or a regexp Match or Find call
-whose argument is a variable assigned from a CapturePane call.
+whose argument is a variable assigned from a CapturePane or Capture call.
 
 Claude Code draws many screens, and a consumer that names the one it knows (a dialog's words, a
 picker's footer) takes every other screen, one it has never seen included, as normal. Each fix so
@@ -75,7 +76,7 @@ func paneVariables(pass *analysis.Pass, f *ast.File) map[types.Object]bool {
 			return true
 		}
 		call, isCall := as.Rhs[0].(*ast.CallExpr)
-		if !isCall || calledName(pass, call) != capturePaneName {
+		if !isCall || !captureNames[calledName(pass, call)] {
 			return true
 		}
 		if id, isIdent := as.Lhs[0].(*ast.Ident); isIdent {

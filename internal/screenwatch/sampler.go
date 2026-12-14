@@ -76,8 +76,10 @@ func read(ctx context.Context, screens Screens, seat Seat, now time.Time) (Readi
 	}
 	r.Sample.Readable = true
 	r.Sample.Class = screen.Classify(pane)
-	if screen.ClaudeState(pane) == screen.Busy {
+	switch screen.ClaudeState(pane) {
+	case screen.Busy:
 		r.Sample.Busy, r.Sample.BusyLine = true, screen.Progress(pane)
+	case screen.Ready, screen.Typed, screen.NotDrawn:
 	}
 	if active, clientErr := screens.ClientActive(ctx, seat.Name); clientErr == nil {
 		r.Sample.ClientActiveAt = active

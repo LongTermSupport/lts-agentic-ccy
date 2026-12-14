@@ -4,6 +4,8 @@
 package screenwatch
 
 import (
+	"maps"
+	"slices"
 	"time"
 
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/screen"
@@ -69,6 +71,8 @@ type Event struct {
 	Cause Cause
 	// Since is when the screen was first seen not normal, in this episode.
 	Since time.Time
+	// Ended is set on a clear when the session is over, not back on a normal screen.
+	Ended bool
 }
 
 // Sample is one reading of a seat's pane.
@@ -102,6 +106,7 @@ type episode struct {
 	normals    int
 
 	misses    int
+	busySeen  bool
 	busyLine  string
 	busySince time.Time
 }
@@ -116,6 +121,13 @@ type Machine struct {
 func NewMachine(cfg Config) *Machine {
 	return &Machine{cfg: cfg, seats: map[string]*episode{}}
 }
+
+// Seats is the names of the seats the machine holds an episode for, in order.
+func (m *Machine) Seats() []string { return slices.Sorted(maps.Keys(m.seats)) }
+
+// Forget drops a seat's episode: its session is gone, so nothing of it carries over if the name
+// comes back.
+func (m *Machine) Forget(seat string) { delete(m.seats, seat) }
 
 // bad is a sample that counts against a seat: why, since when, and whether it raises on this
 // sample without waiting for a hold (its own window has already run).
@@ -160,7 +172,7 @@ func (m *Machine) judge(ep *episode, s Sample) (bad, bool) {
 	case screen.Normal:
 		return m.judgeDrawn(ep, s)
 	case screen.Ended:
-		ep.busyLine = ""
+		ep.busySeen, ep.busyLine = false, ""
 		return bad{}, false
 	case screen.LauncherPrompt:
 		return bad{cause: CausePrompt, hold: m.cfg.PromptHold}, true
@@ -177,11 +189,13 @@ func (m *Machine) judge(ep *episode, s Sample) (bad, bool) {
 // running is fine while its line advances.
 func (m *Machine) judgeDrawn(ep *episode, s Sample) (bad, bool) {
 	if !s.Busy {
-		ep.busyLine = ""
+		ep.busySeen, ep.busyLine = false, ""
 		return bad{}, false
 	}
-	if s.BusyLine != ep.busyLine {
-		ep.busyLine, ep.busySince = s.BusyLine, s.At
+	// busySeen, not an empty line, says a turn has been watched: a pane whose progress text is
+	// empty is still a turn that has just begun.
+	if !ep.busySeen || s.BusyLine != ep.busyLine {
+		ep.busySeen, ep.busyLine, ep.busySince = true, s.BusyLine, s.At
 		return bad{}, false
 	}
 	if s.At.Sub(ep.busySince) >= m.cfg.StalledHold {
@@ -210,8 +224,8 @@ func (m *Machine) good(ep *episode, s Sample) []Event {
 	if ep.normals < m.cfg.ClearAfter {
 		return nil
 	}
-	ev := Event{Kind: Clear, Seat: s.Seat, Cause: ep.cause, Since: ep.since}
-	*ep = episode{busyLine: ep.busyLine, busySince: ep.busySince}
+	ev := Event{Kind: Clear, Seat: s.Seat, Cause: ep.cause, Since: ep.since, Ended: s.Class == screen.Ended}
+	*ep = episode{busySeen: ep.busySeen, busyLine: ep.busyLine, busySince: ep.busySince}
 	return []Event{ev}
 }
 

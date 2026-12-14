@@ -52,6 +52,9 @@ type Polled struct {
 	Unmapped []string
 	// Partial is true when the verb said its answer was partial.
 	Partial bool
+	// Rejected counts the records and lines not used: not JSON, of another team, with no seat or
+	// item, or from the future. They are counted so a bad feed is loud, never silent.
+	Rejected int
 }
 
 // FailureWatch reads teamchat's failed-delivery record, once per sample cycle.
@@ -73,7 +76,7 @@ func NewFailureWatch(runner execx.Runner, team string, sessionOf func(string) (s
 
 // Poll runs the verb once. A verb that hangs or fails is an error and leaves the watch where it
 // was, so the cycle is missed and the next one reads the same span again.
-func (w *FailureWatch) Poll(ctx context.Context, _ time.Time) (Polled, error) {
+func (w *FailureWatch) Poll(ctx context.Context, now time.Time) (Polled, error) {
 	since := int64(0)
 	if w.newestMs > 0 {
 		since = max(w.newestMs-overlap.Milliseconds(), 0)
@@ -94,6 +97,10 @@ func (w *FailureWatch) Poll(ctx context.Context, _ time.Time) (Polled, error) {
 		return Polled{}, err
 	}
 	for _, r := range records {
+		if !w.plausible(r, now) {
+			polled.Rejected++
+			continue
+		}
 		w.newestMs = max(w.newestMs, r.AtMs)
 		key := r.Item + "|" + r.Seat
 		if _, dup := w.seen[key]; dup {
@@ -109,6 +116,20 @@ func (w *FailureWatch) Poll(ctx context.Context, _ time.Time) (Polled, error) {
 	}
 	w.forget(since)
 	return polled, nil
+}
+
+// unreadable marks a line that was not JSON, so plausible refuses it and it is counted.
+const unreadable = "\x00unreadable"
+
+// maxFuture is how far past now a record's time may be: a seat's directory is writable from a
+// container, so a forged time must not move the cursor out of reach of every later record.
+const maxFuture = time.Minute
+
+// plausible is whether a record is one this watch may act on: of its team, naming a seat and an
+// item, and not from the future. A record that is not is counted by the caller, never used.
+func (w *FailureWatch) plausible(r failureRecord, now time.Time) bool {
+	return r.Item != unreadable && r.Team == w.team && r.Seat != "" && r.Item != "" &&
+		r.AtMs <= now.Add(maxFuture).UnixMilli()
 }
 
 // forget drops the dedupe entries older than the span the next read starts from: nothing older is
@@ -133,7 +154,8 @@ func parseFailures(out []byte) ([]failureRecord, error) {
 		}
 		var r failureRecord
 		if err := json.Unmarshal(line, &r); err != nil {
-			return nil, fmt.Errorf("a failed-delivery record is not JSON: %w", err)
+			records = append(records, failureRecord{V: failureVersion, Item: unreadable})
+			continue
 		}
 		if r.V != failureVersion {
 			return nil, fmt.Errorf("a failed-delivery record is version %d, this reads version %d only", r.V, failureVersion)

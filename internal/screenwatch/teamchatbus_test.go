@@ -56,14 +56,14 @@ func TestADigestHasNoSeatArgument(t *testing.T) {
 	}
 }
 
-func TestAClearedNoticeIsNotSentAsAKindTheVerbDoesNotHave(t *testing.T) {
+func TestAClearedNoticeIsSentAsItsOwnKind(t *testing.T) {
 	n := Notice{Kind: NoticeCleared, Seat: "w", Team: "t", Lines: []string{"was: abnormal"}}
 	fake := okFake()
 	if err := NewTeamchatBus(fake).Notify(context.Background(), n); err != nil {
 		t.Fatal(err)
 	}
-	if got := strings.Join(fake.Calls()[0].Args, " "); got != "notice --kind stuck --seat w --team t" {
-		t.Fatalf("args %q: a clear is posted as a stuck notice whose first line says it is over", got)
+	if got := strings.Join(fake.Calls()[0].Args, " "); got != "notice --kind cleared --seat w --team t" {
+		t.Fatalf("args %q: a recovery is never posted as a stuck notice", got)
 	}
 }
 
