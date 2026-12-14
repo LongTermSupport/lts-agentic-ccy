@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 	"os/exec"
+	"path/filepath"
 	"slices"
 	"strings"
 
@@ -26,6 +27,25 @@ type StartSpec struct {
 	RecordPath string
 	Prefix     string
 	Pid        int
+	// Path, when set, is the PATH the pane runs with (new-session -e), where the server's own would
+	// lack the directory the launcher's helpers are in. LauncherPath makes it.
+	Path string
+}
+
+// LauncherPath is the PATH a restored session's pane needs: the user's install directory
+// (~/.local/bin, where ccy puts ccy-teams and the other commands the launcher calls) in front of
+// the caller's PATH. It is "" when the caller's PATH already has it, and when HOME or PATH is not
+// there to build it from, so a restore started by a unit with a bare PATH is the case it changes.
+func LauncherPath(getenv func(string) string) string {
+	home, path := getenv("HOME"), getenv("PATH")
+	if !filepath.IsAbs(home) || path == "" {
+		return ""
+	}
+	dir := filepath.Join(home, ".local", "bin")
+	if slices.Contains(filepath.SplitList(path), dir) {
+		return ""
+	}
+	return dir + string(os.PathListSeparator) + path
 }
 
 func (s StartSpec) validate() error {
@@ -81,12 +101,17 @@ func (t *Tmux) StartDetached(ctx context.Context, spec StartSpec) error {
 	}
 	// The unit name carries the session name (escaped) as well as the pid: a restore starts
 	// several sessions from one process, and two scopes may not share a name.
+	var paneEnv []string
+	if spec.Path != "" {
+		paneEnv = []string{"-e", commandWord("PATH=" + spec.Path)}
+	}
 	out, err := execx.Combined(ctx, t.Runner, execx.Cmd{Name: "systemd-run", Args: slices.Concat([]string{
 		"--user", "--scope", "--quiet", "--collect",
 		"--unit", fmt.Sprintf("ccy-tmux-%d-%s", pid, strings.TrimRight(escaped, "\n")),
 		"--description", "CCY tmux session " + spec.Name,
 		"--", tmuxBinary, "-L", t.socket(),
-		"new-session", "-d", "-s", commandWord(spec.Name), "-c", commandWord(spec.Dir), "--",
+		"new-session", "-d", "-s", commandWord(spec.Name), "-c", commandWord(spec.Dir),
+	}, paneEnv, []string{"--",
 		"bash", "-c", commandWord(registry.Trampoline(spec.RecordPath, spec.Name, spec.Prefix)), "ccy-tmux",
 	}, commandWords(spec.Command), []string{";", "set-hook", "-g", "client-attached", commandWord(SingleAttachHookFor(t.socket()))})})
 	if err != nil {
