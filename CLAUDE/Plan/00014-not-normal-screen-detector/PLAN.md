@@ -142,7 +142,10 @@ point 2.
   team of a session, so each team's coordinator hears of a stuck seat once; a session on no
   teamchat team is not watched), the placer that reads a session's team and seat handle from its
   record and membership, and persistence of episodes and the router's counters (a version-checked
-  state file). Open: the command and the unit.
+  state file), the command (`--once`, `--feed-team`, feed off unless a team is named) and its user
+  service, installed by `ccy-sessions screen-watch enable|disable|status` through the one
+  installer (`internal/userunit`) the token failover now shares. Open: docs, the check of
+  verify-restore on a freshly restored pane, and the landing.
 - [ ] ⬜ **Task 3.3**: Limit-screen notice and failover hand-off; the failed-delivery consumer of
   point 11, behind its off-by-default switch. Built: the consumer's poll, bounded against a forged
   time, another team's records and a bad line; the loop polls it when one is set (nil while off) and

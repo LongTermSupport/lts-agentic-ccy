@@ -249,6 +249,7 @@ var verbs = []verb{
 	{cmdForget, (*App).forget},
 	{cmdRetire, (*App).retireConversation},
 	{cmdFailover, (*App).failover},
+	{cmdScreenWatch, (*App).screenWatch},
 }
 
 // HelpVerbs is every verb path the dispatcher routes, each of which answers --help.

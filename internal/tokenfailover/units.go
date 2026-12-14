@@ -1,6 +1,10 @@
 package tokenfailover
 
-import "path/filepath"
+import (
+	"path/filepath"
+
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/userunit"
+)
 
 // The owner's two user units that run the failover (plan 00012). ccy owns their text, so no other
 // repository writes a copy of them.
@@ -13,9 +17,7 @@ const (
 const userUnitDir = ".config/systemd/user/"
 
 // Unit is one user unit: its name, its path under the owner's home and its text.
-type Unit struct {
-	Name, Path, Text string
-}
+type Unit = userunit.Unit
 
 // ListsPath is the file a host declares its sessions' token lists in: beside the session registry
 // directory, in the state directory the engine keeps its own state in.
@@ -54,7 +56,7 @@ WantedBy=timers.target
 // Units is both units, the service first.
 func Units() []Unit {
 	return []Unit{
-		{ServiceName, userUnitDir + ServiceName, service},
-		{TimerName, userUnitDir + TimerName, timer},
+		{Name: ServiceName, Path: userUnitDir + ServiceName, Text: service},
+		{Name: TimerName, Path: userUnitDir + TimerName, Text: timer},
 	}
 }
