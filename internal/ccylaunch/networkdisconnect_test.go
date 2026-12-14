@@ -73,7 +73,16 @@ for spec in "$@"; do
     echo "$nets" >"$STUB_STATE/nets-$name"
     echo "$mode" >"$STUB_STATE/mode-$name"
 done
-: >"$STUB_STATE/calls"
+reg=$(ccy_registry_dir)
+if [ -e "$state/records" ]; then
+    while IFS=$'\t' read -r rname rdir rprefix rargs; do
+        [ "$rdir" != . ] || rdir=$PWD
+        read -r -a rwords <<<"$rargs"
+        ccy_registry_write "$rname" "$rdir" /launcher "$rprefix" yes "${rwords[@]}" || exit 95
+    done <"$state/records"
+fi
+if [ -e "$state/bad-record" ]; then mkdir -p "$reg" && printf 'garbage\n' >"$reg/zz-bad"; fi
+: >"$STUB_STATE/calls" >"$state/forgot"
 if [ "${STUB_VERB:-disconnect}" = connect ]; then
     connect_to_network "$wanted" _yolo ccy <"$state/answers"
 else
@@ -83,6 +92,11 @@ rc=$?
 printf 'rc=%s\n' "$rc"
 printf 'calls=[%s]\n' "$(grep -v -E '^(ps|container inspect)' "$STUB_STATE/calls" | tr '\n' '|')"
 printf 'saved=[%s]\n' "$(load_network_preference || echo none)"
+printf 'forgot=[%s]\n' "$(tr '\n' '|' <"$state/forgot")"
+for f in "$reg"/*; do
+    [ -e "$f" ] || continue
+    if ccy_registry_read "$f" 2>/dev/null; then printf 'record %s=[%s]\n' "$REC_NAME" "${REC_ARGS[*]}"; fi
+done
 `
 
 type disconnectWorld struct {
@@ -202,9 +216,12 @@ func TestDisconnectDetachesTheNamedNetworkFromEveryContainerThatHasIt(t *testing
 type disconnectCase struct {
 	name        string
 	marker      string
-	tty         *string // the terminal's answers; nil is no terminal at all
-	networks    string  // the engine's network list, one per line
-	verb        string  // "connect", or "disconnect" when empty
+	tty         *string  // the terminal's answers; nil is no terminal at all
+	networks    string   // the engine's network list, one per line
+	quick       string   // the network the Quick Launch config names
+	records     []string // restore records: "name<TAB>dir<TAB>prefix<TAB>args", dir "." for this project
+	badRecord   bool     // a restore record that cannot be read sits in the registry
+	verb        string   // "connect", or "disconnect" when empty
 	answers     string
 	saved       string
 	wanted      string
@@ -231,6 +248,18 @@ func (w *disconnectWorld) stage(tc disconnectCase) {
 	}
 
 	files["networks"] = tc.networks
+
+	if tc.quick != "" {
+		files["quicklaunch"] = tc.quick + "\n"
+	}
+
+	if len(tc.records) > 0 {
+		files["records"] = strings.Join(tc.records, "\n") + "\n"
+	}
+
+	if tc.badRecord {
+		files["bad-record"] = ""
+	}
 
 	for name, body := range files {
 		if err := rootfs.WriteFile(filepath.Join(w.state, name), []byte(body), 0o600); err != nil {
@@ -445,4 +474,97 @@ func TestConnectNeverJoinsASessionThatWasStartedWithoutANetwork(t *testing.T) {
 			want: []string{"Connected: 1", "Errors: 1", "saved=[net-A]"},
 		},
 	})
+}
+
+func TestDisconnectClearsTheQuickLaunchNetworkOnlyWhenItNamesTheDetachedOne(t *testing.T) {
+	runDisconnectCases(t, []disconnectCase{
+		{
+			name:  "a refusal for a last network still asks Quick Launch to forget it and gives no stale default hint",
+			quick: "net-A", wanted: "net-A", containers: []string{"_yolo=net-A"},
+			want:    []string{"rc=1\n", "only network of", "--forget net-A|"},
+			wantNot: []string{"once no saved default"},
+		},
+		{
+			name:   "an engine refusal leaves Quick Launch and the restore records as they were",
+			marker: "disconnect.fail", quick: "net-A", wanted: "net-A", containers: []string{"_yolo=net-A net-B"}, disconnects: 1,
+			records: []string{"s1\t.\tccy\t--network net-A --token t1"},
+			want:    []string{"rc=1\n", "Nothing saved for later launches was changed", "forgot=[]", "record s1=[--network net-A --token t1]"},
+		},
+		{
+			name:  "with no container, a network only Quick Launch remembers is forgotten and the call succeeds",
+			quick: "net-A", wanted: "net-A",
+			want: []string{"rc=0\n", "--forget net-A|", "Nothing saved for this project names net-A now"},
+		},
+		{
+			name:  "with no container, no name and no default, the refusal names the Quick Launch network and changes nothing",
+			quick: "net-A",
+			want:  []string{"rc=1\n", "The Quick Launch configuration joins net-A", "ccy --disconnect net-A", "forgot=[]"},
+		},
+	})
+}
+
+func TestDisconnectRemovesOnlyThePairFromThisProjectsCcyRestoreRecords(t *testing.T) {
+	const two = "net-A net-B"
+
+	runDisconnectCases(t, []disconnectCase{
+		{
+			name: "a detach removes the pair from this project's record and names the record", wanted: "net-A",
+			containers: []string{"_yolo=" + two}, disconnects: 1,
+			records: []string{"s1\t.\tccy\t--network net-A --token t1"},
+			want:    []string{"rc=0\n", "Removed --network net-A from the restore record of session s1", "record s1=[--token t1]"},
+		},
+		{
+			name: "only the pair goes; every other flag and value stays in order", wanted: "net-A",
+			containers: []string{"_yolo=" + two}, disconnects: 1,
+			records: []string{"s1\t.\tccy\t--token t1 --network net-A --ssh-key k1 -c"},
+			want:    []string{"record s1=[--token t1 --ssh-key k1 -c]"},
+		},
+		{
+			name: "another network, another project, words after the double dash and a cc record are left alone", wanted: "net-A",
+			containers: []string{"_yolo=" + two}, disconnects: 1,
+			records: []string{
+				"o1\t.\tccy\t--network net-B",
+				"p2\t/elsewhere\tccy\t--network net-A",
+				"d1\t.\tccy\t-- --network net-A",
+				"c1\t.\tcc\t--network net-A",
+			},
+			want: []string{
+				"record o1=[--network net-B]", "record p2=[--network net-A]",
+				"record d1=[-- --network net-A]", "record c1=[--network net-A]",
+			},
+			wantNot: []string{"Removed --network net-A from the restore record of session o1"},
+		},
+		{
+			name: "a last-network refusal also removes the network from the record", wanted: "net-A",
+			containers: []string{"_yolo=net-A"},
+			records:    []string{"s1\t.\tccy\t--network net-A --token t1"},
+			want:       []string{"rc=1\n", "record s1=[--token t1]"},
+		},
+		{
+			name: "with no container, a network only a restore record remembers is forgotten and the call succeeds", wanted: "net-A",
+			records: []string{"s1\t.\tccy\t--network net-A"},
+			want:    []string{"rc=0\n", "Removed --network net-A from the restore record of session s1", "record s1=[]"},
+		},
+	})
+}
+
+func TestDisconnectWithAnUnreadableRecordFailsNamesItAndStillFixesTheReadableOne(t *testing.T) {
+	w := newDisconnectWorld(t)
+	w.stage(disconnectCase{records: []string{"s1\t.\tccy\t--network net-A --token t1"}, badRecord: true})
+
+	res := w.disconnectAnswered("", "", "net-A", "_yolo=net-A net-B")
+	if res.code != 0 {
+		t.Fatalf("the call failed: rc %d: %s%s", res.code, res.stdout, res.stderr)
+	}
+
+	expectText(t, res.stdout+res.stderr,
+		[]string{"rc=1\n", "zz-bad", "could not be read", "record s1=[--token t1]", "may still join net-A"}, nil)
+}
+
+func TestDisconnectWithNoNameAndTheEngineUnableToListContainersFailsAndKeepsTheDefault(t *testing.T) {
+	runDisconnectCases(t, []disconnectCase{{
+		name:   "a bare disconnect says the containers could not be listed and clears nothing",
+		marker: "ps.fail", saved: "net-A", wanted: "", containers: []string{"_yolo=net-A bridge"},
+		want: []string{"rc=1\n", "could not list the running containers", "saved=[net-A]"},
+	}})
 }
