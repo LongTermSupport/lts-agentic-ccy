@@ -89,13 +89,20 @@ read (go-qa-ci, 11:13Z) found twelve points; each is answered below by the task 
     agreed record (v, team, seat, reason bounced or no-receipt, at_ms, item), reads it through the
     verb `teamchat failures --since <ms> [--team T] --all-members` run from a plain host process,
     and is off by default until that half lands. The contract is written into teamchat#131 as the
-    requested shape, so the two sides agree.
+    requested shape, so the two sides agree. Consumer rules, each with a test: `at_ms` is the write
+    time, so it re-reads with `since = last_seen - 60 s` and dedupes by (item, seat); it passes
+    `--team` and refuses a record with `v` other than 1 loudly; the record's full seat ID maps to a
+    ccy session through the registry, and a seat it cannot map is logged and ignored, never
+    guessed (an LXC guest's seat is such a case until #129, its store not being on the host); the
+    verb call has a timeout and exit 3 means partial data, so a hung verb is one missed cycle and
+    never a stuck detector; the verb is called once per sample cycle, no streaming.
 12. **State coverage.** An exhaustive-switch lint on `screen.State` (the switches already list all
     four values) plus a counter file recording the class and Claude Code version of each
     Abnormal-by-default screen, never its content, so it can be named later.
 
 Defence Before Fix detectors, red first: (a) an analyzer that forbids string matching on pane text
-outside `internal/screen` (the named-one-at-a-time regression behind #14, #50, #56, #152), swept
+outside `internal/screen` (the named-one-at-a-time regression behind #14, #50, #56, #152) and
+refuses any read of teamchat's state directories, so the verb stays the only interface, swept
 over the repository before it is made blocking; (b) the `Excerpt` type; (c) the fleet-flip rule in
 point 2.
 
@@ -105,14 +112,14 @@ point 2.
 
 - [x] ✅ **Task 1.1**: Goldens (ask dialog, permission prompt, limit screen, with the existing idle,
   working and picker captures) and the failing tests first.
-- [ ] 🔄 **Task 1.2**: `screen.Classify(pane) Class` with Abnormal as the default and the precedence
+- [x] ✅ **Task 1.2**: `screen.Classify(pane) Class` with Abnormal as the default and the precedence
   of point 4; the exhaustive-switch lint of point 12.
-- [ ] ⬜ **Task 1.3**: Usage-limit reset parse, an explicit unknown when the screen does not say.
+- [x] ✅ **Task 1.3**: Usage-limit reset parse, an explicit unknown when the screen does not say.
 - [ ] ⬜ **Task 1.4**: The analyzer (a): red on the defect, swept, then blocking in QA.
 
 ### Phase 2: Excerpt and episode machine
 
-- [ ] ⬜ **Task 2.1**: `Excerpt` and `NewExcerpt` (point 1) with the corpus property test.
+- [x] ✅ **Task 2.1**: `Excerpt` and `NewExcerpt` (point 1) with the corpus property test.
 - [ ] ⬜ **Task 2.2**: Pure episode machine: 3 samples over 60 s, 20 s interval, hysteresis of 2,
   stalled-Busy, one raise per episode, reminders at 15 min then hourly (max 4), start-up grace,
   persistence, the attached-client suppression, the unreadable-pane miss count.
