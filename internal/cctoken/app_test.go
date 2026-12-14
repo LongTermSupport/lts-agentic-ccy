@@ -122,6 +122,35 @@ func TestFileRefusesAMissingOrExpiredToken(t *testing.T) {
 	}
 }
 
+// The launcher's --token NAME path prints the shadow warning where it picks the file: it is silent
+// for a name with one file, and names the other dated files of the name and the one in use, never
+// another name's.
+func TestFileWarnsOfTheNamesOtherFilesAndOnlyThose(t *testing.T) {
+	w := newWorld(t)
+	w.token("work.2030-06-01.token", goodValue)
+	w.token("workday.2030-05-01.token", goodValue)
+
+	if code := w.run("file", "work"); code != term.ExitOK || w.err.Len() != 0 {
+		t.Fatalf("one file of the name: exit %d, stderr %q, want silence", code, w.err.String())
+	}
+
+	w.token("work.2031-01-01.token", goodValue)
+
+	if code := w.run("file", "work"); code != term.ExitOK {
+		t.Fatalf("exit %d, stderr %q", code, w.err.String())
+	}
+
+	for _, want := range []string{"work.2031-01-01.token", "work.2030-06-01.token"} {
+		if !strings.Contains(w.err.String(), want) {
+			t.Errorf("the warning does not name %s: %q", want, w.err.String())
+		}
+	}
+
+	if strings.Contains(w.err.String(), "workday") {
+		t.Errorf("the warning names another name's file: %q", w.err.String())
+	}
+}
+
 // K6: the chosen file must hold a token; its value is never printed.
 func TestCheckJudgesTheFilesValue(t *testing.T) {
 	w := newWorld(t)
