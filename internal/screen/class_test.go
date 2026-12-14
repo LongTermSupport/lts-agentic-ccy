@@ -111,6 +111,9 @@ func TestLimitResetIsOnlyEverATimeFromTheLimitLine(t *testing.T) {
 	if got := LimitReset(lines("5-hour limit reached", "Your limit resets 3pm (UTC)")); got != "3pm (UTC)" {
 		t.Errorf("the line after the limit line gave %q, want its time", got)
 	}
+	if got := LimitReset(lines("5-hour limit reached ∙ resets 3pm (" + strings.Repeat("Z", 12) + ")")); got != "" {
+		t.Errorf("a 12-letter zone carried %q: only a zone of 3 to 5 letters may ride", got)
+	}
 	long := "5-hour limit reached ∙ resets 3pm (" + strings.Repeat("Z", 60) + ")"
 	if got := LimitReset(lines(long)); got != "" {
 		t.Errorf("an over-long reset gave %q", got)

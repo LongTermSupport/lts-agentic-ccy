@@ -158,7 +158,9 @@ func parseFailures(out []byte) ([]failureRecord, error) {
 			continue
 		}
 		if r.V != failureVersion {
-			return nil, fmt.Errorf("a failed-delivery record is version %d, this reads version %d only", r.V, failureVersion)
+			// One record of another version must not blind the feed: it is counted, and the rest read.
+			records = append(records, failureRecord{V: failureVersion, Item: unreadable})
+			continue
 		}
 		records = append(records, r)
 	}

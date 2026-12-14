@@ -157,7 +157,7 @@ func (r *Router) Forget(seat string) []Message {
 		delete(r.raised[coordinator], seat)
 		if r.announced[seat] {
 			to, room := r.address(coordinator, seat)
-			out = append(out, Message{Kind: MsgClear, To: to, ReportsRoom: room, Seat: seat, SeatID: r.ids[seat], Cause: cause})
+			out = append(out, Message{Kind: MsgClear, To: to, ReportsRoom: room, Seat: seat, SeatID: r.ids[seat], Cause: cause, Ended: true})
 		}
 	}
 	delete(r.announced, seat)

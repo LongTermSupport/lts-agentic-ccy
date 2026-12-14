@@ -28,7 +28,7 @@ func TestASeatThatLeftTheRegistryIsClearedToItsCoordinatorAndDroppedFromDigests(
 		t.Fatalf("raise: %+v", got)
 	}
 	gone := r.Forget("seat-a")
-	if len(gone) != 1 || gone[0].Kind != MsgClear || gone[0].SeatID != "id-a" || gone[0].To != "coord" {
+	if len(gone) != 1 || gone[0].Kind != MsgClear || gone[0].SeatID != "id-a" || gone[0].To != "coord" || !gone[0].Ended {
 		t.Fatalf("forget: %+v, want one clear to the coordinator", gone)
 	}
 	if left := r.raised["coord"]; len(left) != 0 {

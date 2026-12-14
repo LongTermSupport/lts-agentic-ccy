@@ -24,6 +24,7 @@ func newLoop(t *testing.T, scr fakeScreens, bus *fakeBus, stamp *fakeStamp) *Loo
 		Bus:     bus,
 		Version: fakeVersion{},
 		Stamp:   stamp,
+		State:   &memState{},
 	}, testConfig(), routeConfig())
 }
 
@@ -93,7 +94,7 @@ func TestAClearIsDeliveredWhenTheSeatReturnsToANormalScreen(t *testing.T) {
 func TestAStepFailsWhenTheRegistryCannotBeRead(t *testing.T) {
 	l := NewLoop(Deps{
 		Seats:   fakeSeats{err: errors.New("registry unreadable")},
-		Screens: fakeScreens{}, Bus: &fakeBus{}, Version: fakeVersion{}, Stamp: &fakeStamp{},
+		Screens: fakeScreens{}, Bus: &fakeBus{}, Version: fakeVersion{}, Stamp: &fakeStamp{}, State: &memState{},
 	}, testConfig(), routeConfig())
 	if err := l.Step(context.Background(), at(0)); err == nil || !strings.Contains(err.Error(), "registry unreadable") {
 		t.Fatalf("err %v", err)

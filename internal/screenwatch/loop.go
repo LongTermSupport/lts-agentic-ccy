@@ -25,6 +25,7 @@ type Deps struct {
 	Bus     Bus
 	Version Versions
 	Stamp   Stamper
+	State   StateStore
 }
 
 type queued struct {
@@ -38,11 +39,37 @@ type Loop struct {
 	machine *Machine
 	router  *Router
 	outbox  []queued
+	absent  map[string]int
 }
+
+// absentCycles is how many cycles in a row a seat must be missing before it is taken as gone.
+const absentCycles = 2
 
 // NewLoop is a detector that has seen nothing.
 func NewLoop(deps Deps, cfg Config, rcfg RouteConfig) *Loop {
-	return &Loop{deps: deps, machine: NewMachine(cfg), router: NewRouter(rcfg)}
+	return &Loop{deps: deps, machine: NewMachine(cfg), router: NewRouter(rcfg), absent: map[string]int{}}
+}
+
+// Resume takes up the state a run before this one kept, so a restart raises nothing again. It is
+// called once, before the first Step; a first run has nothing to take up.
+func (l *Loop) Resume() error {
+	s, found, err := l.deps.State.Load()
+	if err != nil || !found {
+		return err
+	}
+	l.machine.Restore(s.Episodes)
+	l.router.Restore(s.Router)
+	return nil
+}
+
+// keep saves the state, but only when nothing is waiting to be sent: a state saved with a raise
+// unsent would take it as told after a restart and never send it. A send repeated after a restart
+// is the lesser fault.
+func (l *Loop) keep() error {
+	if len(l.outbox) > 0 {
+		return nil
+	}
+	return l.deps.State.Save(State{Episodes: l.machine.Snapshot(), Router: l.router.Snapshot()})
 }
 
 // Step runs one sample cycle: it sends what an earlier cycle could not, reads every seat, sends
@@ -71,6 +98,9 @@ func (l *Loop) Step(ctx context.Context, now time.Time) error {
 		l.outbox = append(l.outbox, queued{m, Detail{}})
 	}
 	errs = append(errs, l.drain(ctx, now)...)
+	if err := l.keep(); err != nil {
+		errs = append(errs, err)
+	}
 	if err := l.deps.Stamp.Stamp(now); err != nil {
 		errs = append(errs, fmt.Errorf("the heartbeat was not written: %w", err))
 	}
@@ -87,8 +117,16 @@ func (l *Loop) forgetGone(readings []Reading) []Message {
 	var out []Message
 	for _, seat := range l.machine.Seats() {
 		if present[seat] {
+			delete(l.absent, seat)
 			continue
 		}
+		// A registry read that races a rewrite can come back short once; a seat is gone only when
+		// two cycles in a row did not list it.
+		l.absent[seat]++
+		if l.absent[seat] < absentCycles {
+			continue
+		}
+		delete(l.absent, seat)
 		l.machine.Forget(seat)
 		out = append(out, l.router.Forget(seat)...)
 	}

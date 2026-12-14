@@ -65,12 +65,12 @@ func TestTheNextReadOverlapsTheLastBySixtySecondsBecauseAtMsIsTheWriteTime(t *te
 	}
 }
 
-func TestARecordOfAnotherVersionIsRefusedLoudly(t *testing.T) {
+func TestARecordOfAnotherVersionIsCountedRejectedAndDoesNotBlindTheFeed(t *testing.T) {
 	f := &execx.Fake{}
-	f.On([]string{"teamchat", "failures"}, execx.Result{Stdout: []byte(`{"v":2,"team":"t","seat":"s","reason":"bounced","at_ms":1,"item":"x"}` + "\n")})
-	_, err := watch(f).Poll(context.Background(), time.UnixMilli(5))
-	if err == nil || !strings.Contains(err.Error(), "version 2") {
-		t.Fatalf("err %v, want the version refused", err)
+	f.On([]string{"teamchat", "failures"}, execx.Result{Stdout: []byte(`{"v":2,"team":"t","seat":"s","reason":"bounced","at_ms":1,"item":"x"}` + "\n" + record1 + "\n")})
+	got, err := watch(f).Poll(context.Background(), time.UnixMilli(1001000))
+	if err != nil || got.Rejected != 1 || len(got.Failures) != 1 {
+		t.Fatalf("got %+v, %v: a record of a version this does not read is counted, and the rest are read", got, err)
 	}
 }
 

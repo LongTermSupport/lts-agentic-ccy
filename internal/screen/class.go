@@ -97,7 +97,7 @@ const maxResetLen = 40
 
 // resetShape is a time of day with an optional weekday and zone ("3pm (UTC)", "Mon 9:00am"), or
 // a span ("2 hours", "1 hour 30 minutes").
-var resetShape = regexp.MustCompile(`(?i)^(?:(?:mon|tue|wed|thu|fri|sat|sun)[a-z]*\s+)?\d{1,2}(?::\d{2})?\s*(?:am|pm)(?:\s*\([A-Za-z0-9/_+\-]{1,12}\))?$|^\d{1,3}\s*(?:hours?|hrs?|minutes?|mins?|days?)(?:\s+\d{1,2}\s*(?:minutes?|mins?))?$`)
+var resetShape = regexp.MustCompile(`(?i)^(?:(?:mon|tue|wed|thu|fri|sat|sun)[a-z]*\s+)?\d{1,2}(?::\d{2})?\s*(?:am|pm)(?:\s*\([A-Za-z]{3,5}\))?$|^\d{1,3}\s*(?:hours?|hrs?|minutes?|mins?|days?)(?:\s+\d{1,2}\s*(?:minutes?|mins?))?$`)
 
 // progressLines is how many lines above the box Progress reads: where a turn's spinner and timer
 // are drawn.
