@@ -93,6 +93,37 @@ func TestRejectedAndUnmappedRecordsAreSaidNotSwallowed(t *testing.T) {
 	}
 }
 
+func TestAFeedWithNoWarnSinkDoesNotPanic(t *testing.T) {
+	failures := &fakeFailures{polled: Polled{Rejected: 1, Unmapped: []string{"guest.3+host.lxc"}}}
+	l := NewLoop(Deps{
+		Seats:    fakeSeats{seats: []Seat{{Name: "seat-a", Team: "team-a", ID: "id-a", StartedAt: t0.Add(-time.Hour)}}},
+		Screens:  fakeScreens{panes: map[string]string{"seat-a": box("● done")}},
+		Bus:      &fakeBus{},
+		Version:  fakeVersion{},
+		Stamp:    &fakeStamp{},
+		State:    &memState{},
+		Failures: failures,
+	}, testConfig(), routeConfig())
+	if err := l.Step(context.Background(), at(0)); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestAFailedDeliveryDuringALongTurnDoesNotRaiseAStalledSeat(t *testing.T) {
+	bus, w := &fakeBus{}, &warnings{}
+	failures := &fakeFailures{polled: Polled{Failures: []SeatFailure{{Session: "seat-a", Item: "i-1"}}}}
+	busy := "✻ Working… (5s · esc to interrupt)\n" + box("")
+	l := loopWithFailures(t, map[string]string{"seat-a": busy}, failures, w, bus)
+	for d := time.Duration(0); d < 5*time.Minute; d += 20 * time.Second {
+		if err := l.Step(context.Background(), at(d)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if len(bus.notices) != 0 {
+		t.Fatalf("notices %+v: a bounce in the middle of a turn is expected, and urgency must not shorten the stalled window", bus.notices)
+	}
+}
+
 func TestNoFeedMeansNoPoll(t *testing.T) {
 	bus := &fakeBus{}
 	l := newLoop(t, fakeScreens{panes: map[string]string{"seat-a": box("● done")}}, bus, &fakeStamp{})

@@ -55,8 +55,13 @@ type RouterState struct {
 	Held          map[string]HeldState
 }
 
+// stateVersion is the one layout of State this reads; any other is refused, so a changed layout
+// never loads as zero values that forget every open episode.
+const stateVersion = 1
+
 // State is everything the detector keeps between runs, so a restart re-raises nothing.
 type State struct {
+	V        int
 	Episodes map[string]EpisodeState
 	Router   RouterState
 }
@@ -151,11 +156,15 @@ func (f FileState) Load() (State, bool, error) {
 	if err := json.Unmarshal(raw, &s); err != nil {
 		return State{}, false, fmt.Errorf("the detector's state %s is not readable, and starting fresh would raise every open episode again: %w", f.Path, err)
 	}
+	if s.V != stateVersion {
+		return State{}, false, fmt.Errorf("the detector's state %s is version %d, this reads version %d only; delete it to start fresh, which raises every open episode again", f.Path, s.V, stateVersion)
+	}
 	return s, true, nil
 }
 
 // Save writes the state.
 func (f FileState) Save(s State) error {
+	s.V = stateVersion
 	raw, err := json.Marshal(s)
 	if err != nil {
 		return fmt.Errorf("the detector's state could not be encoded: %w", err)
@@ -169,8 +178,10 @@ func (f FileState) Save(s State) error {
 		return fmt.Errorf("the detector's state could not be written: %w", err)
 	}
 	_, werr := tmp.Write(raw)
+	// The bytes reach the disk before the rename, so a power loss cannot leave an empty state.
+	serr := tmp.Sync()
 	cerr := tmp.Close()
-	if err := firstError(werr, cerr); err != nil {
+	if err := firstError(werr, serr, cerr); err != nil {
 		return fmt.Errorf("the detector's state could not be written: %w", err)
 	}
 	if err := os.Rename(tmp.Name(), f.Path); err != nil {

@@ -3,6 +3,7 @@ package screenwatch
 import (
 	"maps"
 	"slices"
+	"strings"
 	"time"
 )
 
@@ -203,6 +204,10 @@ func (r *Router) raise(now time.Time, coordinator string, ev Event, v Version) [
 // flipped records a raise and says whether more than FlipSeats distinct seats raised inside
 // FlipWindow.
 func (r *Router) flipped(now time.Time, seat string) bool {
+	// A session on two teams is one session: its team suffix is not a second seat.
+	if session, _, hasTeam := strings.Cut(seat, "@"); hasTeam {
+		seat = session
+	}
 	r.flips = append(r.flips, flip{seat, now})
 	r.flips = slices.DeleteFunc(r.flips, func(f flip) bool { return now.Sub(f.at) > r.cfg.FlipWindow })
 	seats := map[string]bool{}

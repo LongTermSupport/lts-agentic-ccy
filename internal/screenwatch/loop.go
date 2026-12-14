@@ -56,6 +56,9 @@ const absentCycles = 2
 
 // NewLoop is a detector that has seen nothing.
 func NewLoop(deps Deps, cfg Config, rcfg RouteConfig) *Loop {
+	if deps.Warn == nil {
+		deps.Warn = func(string) {}
+	}
 	return &Loop{deps: deps, machine: NewMachine(cfg), router: NewRouter(rcfg), absent: map[string]int{}}
 }
 
@@ -97,7 +100,7 @@ func (l *Loop) Step(ctx context.Context, now time.Time) error {
 		errs = append(errs, ferr)
 	}
 	for _, r := range readings {
-		r.Sample.Urgent = urgent[r.Sample.Seat]
+		r.Sample.Urgent = urgent[r.Session]
 		for _, ev := range l.machine.Observe(r.Sample) {
 			ev.ID = r.SeatID
 			for _, m := range l.router.Route(now, r.Team, ev, version) {

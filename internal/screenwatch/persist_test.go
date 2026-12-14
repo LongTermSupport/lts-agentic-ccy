@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 )
@@ -76,6 +77,24 @@ func TestAStateFileIsWrittenWholeAndReadBack(t *testing.T) {
 	got, found, err := store.Load()
 	if err != nil || !found || !got.Episodes["seat-a"].Raised || got.Episodes["seat-a"].Reminders != 2 || !got.Episodes["seat-a"].Since.Equal(t0) {
 		t.Fatalf("got %+v, found %v, err %v", got, found, err)
+	}
+}
+
+func TestAStateFileOfAnotherVersionIsRefusedNotLoadedAsZeroValues(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "state.json")
+	if err := os.WriteFile(path, []byte(`{"V":7,"Episodes":{"seat-a":{"Raised":true}}}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	_, found, err := (FileState{Path: path}).Load()
+	if err == nil || found || !strings.Contains(err.Error(), "version 7") {
+		t.Fatalf("found %v, err %v: a layout this does not read must be said, not taken as an empty state", found, err)
+	}
+	old := filepath.Join(t.TempDir(), "old.json")
+	if err := os.WriteFile(old, []byte(`{"Episodes":{}}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if _, _, err := (FileState{Path: old}).Load(); err == nil {
+		t.Fatal("a state with no version loaded")
 	}
 }
 

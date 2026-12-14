@@ -16,10 +16,10 @@ type Placement struct {
 	Handle string
 }
 
-// Placer says where a session sits. found is false for a session on no team, which has no
-// coordinator to tell; an error is a placement that could not be read.
+// Placer says where a session sits: one placement per team. No placement is a session on no team,
+// which has no coordinator to tell; an error is a placement that could not be read.
 type Placer interface {
-	Place(ctx context.Context, session string) (Placement, bool, error)
+	Place(ctx context.Context, session string) ([]Placement, error)
 }
 
 // BornLister is the tmux sessions with the time each was created.
@@ -27,43 +27,68 @@ type BornLister interface {
 	Born(ctx context.Context) ([]tmuxccy.Born, error)
 }
 
-// TmuxSeats are the sessions to watch: the host's tmux sessions that sit on a team. A container
-// seat's window is a host session too, so one list holds both.
+// TmuxSeats are the sessions to watch: the host's tmux sessions that sit on a team, a seat for
+// each team of a session so each coordinator hears of it. A container seat's window is a host
+// session too, so one list holds both.
 type TmuxSeats struct {
 	born   BornLister
 	placer Placer
 	warn   func(string)
+	known  map[string][]Seat
 }
 
-// NewTmuxSeats is the seat source over a tmux and a placer; warn says each session left out.
+// NewTmuxSeats is the seat source over a tmux and a placer; warn says each read that failed.
 func NewTmuxSeats(born BornLister, placer Placer, warn func(string)) *TmuxSeats {
-	return &TmuxSeats{born: born, placer: placer, warn: warn}
+	return &TmuxSeats{born: born, placer: placer, warn: warn, known: map[string][]Seat{}}
 }
 
-// Seats lists the sessions on a team. A session whose placement or start cannot be read is said
-// and left out, so one broken session does not blind the watch of the rest; a session list that
-// cannot be read is an error.
+// Seats lists the sessions on a team. A session whose placement or start cannot be read is said,
+// and keeps the seats it had when last read: a read that failed (a file caught mid-rewrite) is not
+// a session that left, and must not look like one to whoever forgets what is absent. A session
+// never read has nothing to keep and is left out. A session list that cannot be read is an error.
 func (s *TmuxSeats) Seats(ctx context.Context) ([]Seat, error) {
 	born, err := s.born.Born(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("the tmux sessions could not be listed: %w", err)
 	}
 	var out []Seat
+	live := map[string]bool{}
 	for _, b := range born {
-		place, found, err := s.placer.Place(ctx, b.Name)
+		live[b.Name] = true
+		seats, err := s.read(ctx, b)
 		if err != nil {
-			s.warn(fmt.Sprintf("session %s is not watched: its team seat could not be read: %v", b.Name, err))
+			s.warn(fmt.Sprintf("session %s: %v", b.Name, err))
+			out = append(out, s.known[b.Name]...)
 			continue
 		}
-		if !found {
-			continue
+		s.known[b.Name] = seats
+		out = append(out, seats...)
+	}
+	for name := range s.known {
+		if !live[name] {
+			delete(s.known, name)
 		}
-		secs, err := strconv.ParseInt(b.Created, 10, 64)
-		if err != nil {
-			s.warn(fmt.Sprintf("session %s is not watched: its start %q is not a time, so its start-up grace is unknown", b.Name, b.Created))
-			continue
-		}
-		out = append(out, Seat{Name: b.Name, Team: place.Team, ID: place.Handle, StartedAt: time.Unix(secs, 0).UTC()})
 	}
 	return out, nil
+}
+
+// read is the seats of one session: none when it is on no team.
+func (s *TmuxSeats) read(ctx context.Context, b tmuxccy.Born) ([]Seat, error) {
+	places, err := s.placer.Place(ctx, b.Name)
+	if err != nil {
+		return nil, fmt.Errorf("its team seat could not be read: %w", err)
+	}
+	if len(places) == 0 {
+		return nil, nil
+	}
+	secs, err := strconv.ParseInt(b.Created, 10, 64)
+	if err != nil {
+		return nil, fmt.Errorf("its start %q is not a time, so its start-up grace is unknown", b.Created)
+	}
+	started := time.Unix(secs, 0).UTC()
+	seats := make([]Seat, 0, len(places))
+	for _, p := range places {
+		seats = append(seats, Seat{Name: b.Name + "@" + p.Team, Session: b.Name, Team: p.Team, ID: p.Handle, StartedAt: started})
+	}
+	return seats, nil
 }

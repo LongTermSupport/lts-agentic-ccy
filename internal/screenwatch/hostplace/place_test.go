@@ -51,12 +51,12 @@ func placer(rec *registry.Record, run hot.Running, runErr error) hostplace.Place
 	}
 }
 
-func TestATeamchatSessionIsPlacedByItsFirstTeamAndItsSeatHandle(t *testing.T) {
+func TestATeamchatSessionIsPlacedOnEachOfItsTeamsWithItsSeatHandle(t *testing.T) {
 	rec := &registry.Record{Name: "ccy-a"}
-	run := hot.Running{Bus: hot.BusV2, V2: seatsFake{desired: desiredIn(t, "alpha"), handle: "proj.1+local.podman"}}
-	got, found, err := placer(rec, run, nil).Place(context.Background(), "ccy-a")
-	if err != nil || !found || got.Team != "alpha" || got.Handle != "proj.1+local.podman" {
-		t.Fatalf("got %+v, found %v, err %v", got, found, err)
+	run := hot.Running{Bus: hot.BusV2, V2: seatsFake{desired: desiredIn(t, "alpha", "beta", "alpha"), handle: "proj.1+local.podman"}}
+	got, err := placer(rec, run, nil).Place(context.Background(), "ccy-a")
+	if err != nil || len(got) != 2 || got[0].Team != "alpha" || got[1].Team != "beta" || got[0].Handle != "proj.1+local.podman" {
+		t.Fatalf("got %+v, err %v, want alpha then beta, each once", got, err)
 	}
 }
 
@@ -70,19 +70,19 @@ func TestASessionWithNoRecordOrNoTeamchatSeatIsOnNoTeam(t *testing.T) {
 		"agent bus":   {&registry.Record{Name: "ccy-a"}, hot.Running{Bus: hot.BusV1}},
 		"no v2 seats": {&registry.Record{Name: "ccy-a"}, hot.Running{Bus: hot.BusV2, V2: seatsFake{}}},
 	} {
-		if got, found, err := placer(tc.rec, tc.run, nil).Place(context.Background(), "ccy-a"); err != nil || found {
-			t.Errorf("%s: got %+v, found %v, err %v, want not found", name, got, found, err)
+		if got, err := placer(tc.rec, tc.run, nil).Place(context.Background(), "ccy-a"); err != nil || len(got) != 0 {
+			t.Errorf("%s: got %+v, err %v, want no team", name, got, err)
 		}
 	}
 }
 
 func TestAMembershipThatCannotBeReadOrAHandleThatCannotBeFoundIsAnError(t *testing.T) {
 	rec := &registry.Record{Name: "ccy-a"}
-	if _, _, err := placer(rec, hot.Running{}, errors.New("membership unreadable")).Place(context.Background(), "ccy-a"); err == nil || !strings.Contains(err.Error(), "membership unreadable") {
+	if _, err := placer(rec, hot.Running{}, errors.New("membership unreadable")).Place(context.Background(), "ccy-a"); err == nil || !strings.Contains(err.Error(), "membership unreadable") {
 		t.Fatalf("err %v", err)
 	}
 	run := hot.Running{Bus: hot.BusV2, V2: seatsFake{desired: desiredIn(t, "alpha"), handleErr: errors.New("seat store down")}}
-	if _, _, err := placer(rec, run, nil).Place(context.Background(), "ccy-a"); err == nil || !strings.Contains(err.Error(), "seat store down") {
+	if _, err := placer(rec, run, nil).Place(context.Background(), "ccy-a"); err == nil || !strings.Contains(err.Error(), "seat store down") {
 		t.Fatalf("err %v", err)
 	}
 }
@@ -91,7 +91,7 @@ func TestARecordThatCannotBeReadIsAnError(t *testing.T) {
 	p := hostplace.Placer{Record: func(string) (registry.Record, bool, error) {
 		return registry.Record{}, false, errors.New("registry unreadable")
 	}}
-	if _, _, err := p.Place(context.Background(), "ccy-a"); err == nil {
+	if _, err := p.Place(context.Background(), "ccy-a"); err == nil {
 		t.Fatal("a record that could not be read was taken as no team")
 	}
 }
