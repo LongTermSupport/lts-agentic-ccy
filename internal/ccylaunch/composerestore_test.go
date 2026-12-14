@@ -1,8 +1,11 @@
 package ccylaunch
 
 import (
+	"bytes"
+	"errors"
 	"fmt"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -57,7 +60,7 @@ mkdir -p "$CONFIG_TEMP" "$2/project" && cd "$2/project" || exit 95
 [ -n "${NO_COMPOSE_FILE:-}" ] || : >compose.yml
 : >"$2/ups"
 if [ -n "${TEST_PERSON:-}" ]; then ccy_nobody_to_ask() { [[ "${HEADLESS_MODE:-false}" == true ]]; }; fi
-(
+calls() (
     for _ in $(seq "${STUB_CALLS:-1}"); do
         case "${VERB:-start}" in
             check) check_and_start_compose_services net-A project-A ;;
@@ -66,7 +69,8 @@ if [ -n "${TEST_PERSON:-}" ]; then ccy_nobody_to_ask() { [[ "${HEADLESS_MODE:-fa
         esac
         printf 'rc=%s outcome=[%s]\n' "$?" "${CCY_COMPOSE_OUTCOME:-}"
     done
-) <"$2/answers"
+)
+if [ -n "${TEST_TTY:-}" ]; then calls; else calls <"$2/answers"; fi
 printf 'exit=%s\n' "$?"
 printf 'ups=%s\n' "$(wc -l <"$2/ups")"
 if [ -e "$2/stopfile" ]; then printf 'stop=[%s]\n' "$(cat "$2/stopfile")"; fi
@@ -417,6 +421,143 @@ func TestComposeTheLaunchersFlagTakesStartSkipOrAskAndNothingElse(t *testing.T) 
 			}
 
 			expectText(t, res.stdout+res.stderr, tc.want, nil)
+		})
+	}
+}
+
+// onTerminal runs script as a file under a pseudo-terminal made by script(1), answers on its
+// input, in the world's environment: the one way a test can make stdin a terminal for real.
+func (w *sshWorld) onTerminal(script, answers string, extra []string, words ...string) bashResult {
+	w.t.Helper()
+
+	driver := filepath.Join(w.scratch, "driver.bash")
+	if err := rootfs.WriteFile(driver, []byte(script), 0o600); err != nil {
+		w.t.Fatal(err)
+	}
+
+	quoted := make([]string, 0, len(words)+2)
+	for _, word := range append([]string{driver, w.lib}, words...) {
+		quoted = append(quoted, "'"+strings.ReplaceAll(word, "'", `'\''`)+"'")
+	}
+
+	cmd := exec.CommandContext(w.t.Context(), "script", "-qefc", "bash "+strings.Join(quoted, " "), "/dev/null")
+	cmd.Stdin = strings.NewReader(answers)
+	cmd.Dir = w.scratch
+	cmd.Env = w.environ(append([]string{
+		"PATH=" + w.bin + ":" + os.Getenv("PATH"),
+		"HOME=" + w.scratch,
+	}, extra...)...)
+
+	var out bytes.Buffer
+	cmd.Stdout, cmd.Stderr = &out, &out
+
+	res := bashResult{}
+
+	if err := cmd.Run(); err != nil {
+		var exit *exec.ExitError
+		if !errors.As(err, &exit) {
+			w.t.Fatalf("script did not run: %v", err)
+		}
+
+		res.code = exit.ExitCode()
+	}
+
+	res.stdout = strings.ReplaceAll(out.String(), "\r", "")
+
+	return res
+}
+
+// whoCall prints, for each of the three questions, the answer the libraries give.
+const whoCall = `source "$1/lib/common-pure.bash" || exit 90
+print_error() { printf 'ERROR: %s\n' "$*" >&2; }
+ccy_nobody_to_ask && echo nobody=yes || echo nobody=no
+ccy_launch_unattended && echo unattended=yes || echo unattended=no
+ccy_prompt_refuse token-select "Launch with --token NAME."
+ccy_args_headless "${@:2}" && echo args-headless=yes || echo args-headless=no
+`
+
+func TestComposeWhoCanAnswerALaunchQuestion(t *testing.T) {
+	for _, tc := range []struct {
+		name     string
+		terminal bool
+		env      []string
+		words    []string
+		want     []string
+	}{
+		{
+			"stdin that is not a terminal is nobody", false, nil, nil,
+			[]string{"nobody=yes", "unattended=yes", "args-headless=no"},
+		},
+		{
+			"a terminal is someone, and a person's launch is attended", true, nil, nil,
+			[]string{"nobody=no", "unattended=no"},
+		},
+		{
+			"a --headless launch on a terminal is nobody: its input is the session's", true,
+			[]string{"HEADLESS_MODE=true"},
+			nil,
+			[]string{"nobody=yes", "unattended=yes"},
+		},
+		{
+			"a restore on a terminal has someone who may attach, yet the launch is unattended", true,
+			[]string{"CCY_UNATTENDED_LAUNCH=true"},
+			nil,
+			[]string{"nobody=no", "unattended=yes"},
+		},
+		{
+			"a refusal names the prompt and what to launch with instead", false, nil, nil,
+			[]string{"ccy stopped at its token-select question", "Launch with --token NAME."},
+		},
+		{
+			"--headless among the launcher's arguments is seen", false, nil,
+			[]string{"--network", "n", "--headless"},
+			[]string{"args-headless=yes"},
+		},
+		{
+			"after -- the word is claude's", false, nil,
+			[]string{"--", "--headless"},
+			[]string{"args-headless=no"},
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			w := newComposeWorld(t)
+
+			var res bashResult
+			if tc.terminal {
+				res = w.onTerminal(whoCall, "", tc.env, tc.words...)
+			} else {
+				res = w.run(whoCall, tc.env, tc.words...)
+			}
+
+			if res.code != 0 {
+				t.Fatalf("the harness failed: rc %d: %s%s", res.code, res.stdout, res.stderr)
+			}
+
+			expectText(t, res.stdout+res.stderr, tc.want, nil)
+		})
+	}
+}
+
+func TestComposeAPersonOnATerminalIsAskedAndTheirAnswerTaken(t *testing.T) {
+	for _, tc := range []struct {
+		name    string
+		answers string
+		want    []string
+	}{
+		{"y starts it after asking", "y\n", []string{"Start services with", "rc=0 outcome=[started]", "ups=1"}},
+		{"Enter takes the default yes", "\n", []string{"rc=0 outcome=[started]", "ups=1"}},
+		{"n declines and starts nothing", "n\n", []string{"rc=1 outcome=[declined]", "ups=0"}},
+		{"a typo is asked again", "maybe\ny\n", []string{"Invalid choice", "rc=0 outcome=[started]"}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			w := newComposeWorld(t)
+
+			res := w.onTerminal(composeCall, tc.answers, []string{"TEST_TTY=1"}, w.state)
+			if res.code != 0 {
+				t.Fatalf("the harness failed: rc %d: %s", res.code, res.stdout)
+			}
+
+			expectText(t, res.stdout, tc.want, nil)
 		})
 	}
 }
