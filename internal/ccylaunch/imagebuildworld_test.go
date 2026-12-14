@@ -1,6 +1,7 @@
 package ccylaunch
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"fmt"
@@ -282,6 +283,34 @@ func (w *iblWorld) build(command string) {
 	if raw, err := build.CombinedOutput(); err != nil {
 		w.t.Fatalf("go build %s: %v\n%s", command, err, raw)
 	}
+}
+
+// buildLock runs `ccy --build-lock` of the real Go front, built from this repository, answering the
+// question it asks with the given text; it gives the exit code and what the front printed.
+func (w *iblWorld) buildLock(answer string) (int, string) {
+	w.t.Helper()
+
+	if _, err := rootfs.Stat(filepath.Join(w.bin, "claude-yolo")); err != nil {
+		w.build("claude-yolo")
+	}
+
+	ctx, cancel := context.WithTimeout(w.t.Context(), iblLaunchWait)
+	defer cancel()
+
+	front := exec.CommandContext(ctx, filepath.Join(w.bin, "claude-yolo"), "--build-lock")
+	front.Env = w.env()
+	front.Stdin = strings.NewReader(answer)
+
+	var out, errOut bytes.Buffer
+
+	front.Stdout, front.Stderr = &out, &errOut
+
+	code := w.exitCode(front.Run())
+	if errOut.Len() > 0 {
+		w.t.Logf("ccy --build-lock said on stderr: %s", errOut.String())
+	}
+
+	return code, out.String()
 }
 
 // reset is a fresh world: no image, an empty log, the build context at the given version with the
