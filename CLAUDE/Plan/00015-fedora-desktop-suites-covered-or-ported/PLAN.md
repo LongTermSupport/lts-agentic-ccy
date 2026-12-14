@@ -52,7 +52,8 @@ this repository's merger reviews, runs the gate and lands them.
 ### Phase 2: Probably ports
 
 - [ ] ⬜ **Task 2.1**: `test-ccy-compose-restore` (the questions that would start a project's compose services).
-- [ ] ⬜ **Task 2.2**: `test-ccy-network-disconnect` (`--disconnect` and the saved default network).
+- [x] ✅ **Task 2.2**: `test-ccy-network-disconnect` (`--disconnect` and the saved default network):
+  48 cases, fourteen Go tests in `networkdisconnect_test.go`, none MISSING after the port.
 
 ### Phase 3: Partly covered
 

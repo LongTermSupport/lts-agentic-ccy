@@ -39,7 +39,12 @@ esac
 
 // disconnectFront is the Quick Launch front: --launch-network prints the network the config names.
 const disconnectFront = `#!/usr/bin/env bash
-if [ "${3:-}" = --forget ]; then echo "$*" >>"$STUB_STATE/forgot"; exit 0; fi
+if [ "${3:-}" = --forget ]; then
+    echo "$*" >>"$STUB_STATE/forgot"
+    [ ! -e "$STUB_STATE/forget.say" ] || cat "$STUB_STATE/forget.say"
+    [ ! -e "$STUB_STATE/forget.fail" ] || exit 1
+    exit 0
+fi
 cat "$STUB_STATE/quicklaunch" 2>/dev/null
 exit 0
 `
@@ -221,6 +226,7 @@ type disconnectCase struct {
 	quick       string   // the network the Quick Launch config names
 	records     []string // restore records: "name<TAB>dir<TAB>prefix<TAB>args", dir "." for this project
 	badRecord   bool     // a restore record that cannot be read sits in the registry
+	forgetSays  string   // what the Quick Launch front prints when asked to forget
 	verb        string   // "connect", or "disconnect" when empty
 	answers     string
 	saved       string
@@ -255,6 +261,10 @@ func (w *disconnectWorld) stage(tc disconnectCase) {
 
 	if len(tc.records) > 0 {
 		files["records"] = strings.Join(tc.records, "\n") + "\n"
+	}
+
+	if tc.forgetSays != "" {
+		files["forget.say"] = tc.forgetSays + "\n"
 	}
 
 	if tc.badRecord {
@@ -567,4 +577,27 @@ func TestDisconnectWithNoNameAndTheEngineUnableToListContainersFailsAndKeepsTheD
 		marker: "ps.fail", saved: "net-A", wanted: "", containers: []string{"_yolo=net-A bridge"},
 		want: []string{"rc=1\n", "could not list the running containers", "saved=[net-A]"},
 	}})
+}
+
+func TestDisconnectPassesTheQuickLaunchFrontsWordsOnAndNeverClaimsAForgetItFailed(t *testing.T) {
+	runDisconnectCases(t, []disconnectCase{
+		{
+			name:  "with no saved default Quick Launch is still asked to forget and the detach succeeds",
+			quick: "net-A", wanted: "net-A", containers: []string{"_yolo=net-A bridge"}, disconnects: 1,
+			want: []string{"rc=0\n", "No saved default network for this project", "--forget net-A|"},
+		},
+		{
+			name:  "what the front says about the config it removed reaches the user",
+			quick: "net-A", wanted: "net-A", containers: []string{"_yolo=net-A bridge"}, disconnects: 1,
+			forgetSays: "Removed the unapproved Quick Launch config naming net-A",
+			want:       []string{"rc=0\n", "Removed the unapproved Quick Launch config naming net-A"},
+		},
+		{
+			name:   "a front that fails to forget fails the command and never says nothing names the network now",
+			marker: "forget.fail", quick: "net-A", wanted: "net-A", containers: []string{"_yolo=net-A bridge"}, disconnects: 1,
+			forgetSays: "line 3 of the Quick Launch config is not a LAST_NETWORK line",
+			want:       []string{"rc=1\n", "line 3 of the Quick Launch config", "A later launch of this project may still join net-A"},
+			wantNot:    []string{"Nothing saved for this project names net-A now"},
+		},
+	})
 }
