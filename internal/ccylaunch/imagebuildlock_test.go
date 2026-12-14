@@ -219,7 +219,7 @@ func TestImageBuildLockARecordWhoseProcessHasGoneIsNamedStaleByTheWaiterAndIgnor
 	w := newIblWorld(t)
 	want := newWant(t)
 
-	gone := exec.Command("true")
+	gone := exec.CommandContext(t.Context(), "true")
 	if err := gone.Run(); err != nil {
 		t.Fatal(err)
 	}

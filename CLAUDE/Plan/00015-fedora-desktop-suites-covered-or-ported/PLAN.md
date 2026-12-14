@@ -58,11 +58,15 @@ this repository's merger reviews, runs the gate and lands them.
   `composerestore_ssh_test.go` (a pseudo-terminal for the person's answers, the launcher's own
   argument loop lifted, source-shape checks including every question's guard); none MISSING.
 - [x] ✅ **Task 2.2**: `test-ccy-network-disconnect` (`--disconnect` and the saved default network):
-  48 cases, fourteen Go tests in `networkdisconnect_test.go`, none MISSING after the port.
+  48 cases, each row of `suites/test-ccy-network-disconnect.md` naming its Go test, none MISSING
+  after the port.
 
 ### Phase 3: Partly covered
 
-- [ ] ⬜ **Task 3.1**: `test-ccy-image-build-lock` (18 Go tests against 124 checks).
+- [x] ✅ **Task 3.1**: `test-ccy-image-build-lock`: 36 COVERED and 8 SUPERSEDED of 44 cases (the
+  harness and build-the-binary rows `go test` replaces). Ported by fd.7 in three layers
+  (`imagebuildlock_test.go`, `imagebuildlaunch_test.go`, `imagebuildstop_test.go` over the shared
+  `imagebuildworld_test.go`), reviewed here: vet, the ImageBuild tests and lint clean.
 - [x] ✅ **Task 3.2**: `test-ccy-restore-askpass`: 27 COVERED, each row naming its test. The last
   slice adds the probe killed mid-ssh-add (the launcher's guard, and the same run unguarded to show
   the hazard), the unusable-file refusals, an ordinary launch's ssh-add given no askpass, the
