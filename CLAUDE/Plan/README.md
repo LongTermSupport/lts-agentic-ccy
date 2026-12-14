@@ -20,6 +20,8 @@ folder (e.g. `00001-feature-name/`) with a `PLAN.md` file.
 
 - [00014: not normal screen detector](00014-not-normal-screen-detector/PLAN.md) - In Progress: flag any session whose screen is not a known normal one, to its coordinator, for container and host sessions (issue 188)
 
+- [00015: fedora-desktop suites covered or ported](00015-fedora-desktop-suites-covered-or-ported/PLAN.md) - In Progress: each of the 17 fedora-desktop test suites ends COVERED by a named ccy test or PORTED to Go before the cut-over
+
 ## Completed Plans
 
 - [00002: seat floors and models](Completed/00002-seat-floors-and-models/PLAN.md) - Complete: the launcher's half of teamchat's team policy, delivered in v0.1.5 (fba2575)
