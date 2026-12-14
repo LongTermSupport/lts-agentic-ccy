@@ -8,7 +8,10 @@ import (
 
 // Ports scripts/test-ccy-restore-askpass.bash, "the wiring": each piece the other tests drive alone
 // is called where the production path runs, and in the order that keeps a passphrase from outliving
-// the step that needed it.
+// the step that needed it. These are text checks of the launcher's and entrypoint's own lines, as
+// the legacy suite's were: a line that stays but is dead, or moves into another branch, would not
+// fail them. The behaviour each line serves is run by the other restore tests of this package,
+// through the real libraries.
 
 // lineNumber is the 1-based number of the first line of text that is exactly line, or 0.
 func lineNumber(text, line string) int {

@@ -110,9 +110,16 @@ this repository's merger reviews, runs the gate and lands them.
 
 ## Success Criteria
 
-- [ ] All 17 suites have a committed table with no case unaccounted for.
-- [ ] Every MISSING case is a merged Go test, or SUPERSEDED with its reason confirmed.
-- [ ] The independent reviewer has read the ports, and the gate is green on each landing.
+- [x] All 17 suites have a committed table with no case unaccounted for.
+- [x] Every MISSING case is a merged Go test, or SUPERSEDED with its reason confirmed.
+- [x] The independent reviewer has read the ports, and the gate is green on each landing. The
+  review (the go-qa-ci reviewer, against main at 772f48f) found no MUST: each of the 18
+  teams-command SUPERSEDED rows cites a commit that removes the behaviour and a test that asserts
+  the refusal, and the ports it read can fail. Its three SHOULDs are applied: a start-up test for an
+  old path limit, a positive signal check in the ccy-only reboot test, and a note that the restore
+  wiring test is a text check; its two nits and the wizard-look note are applied too. It could not
+  run the real-tmux tests (no tmux in its sandbox) and did not read `imagebuildworld_test.go`; CI ran
+  the real-tmux tests green on every landing.
 
 ## Delivery & Milestones
 

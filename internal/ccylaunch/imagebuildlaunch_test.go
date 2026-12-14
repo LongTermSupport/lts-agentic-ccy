@@ -212,6 +212,11 @@ func TestImageBuildLockAFailedRebuildRemovesNothing(t *testing.T) {
 
 	want("the launch", "1", strconv.Itoa(w.launch("base.bash", []string{"TEST_BUILD_SLEEP=0"}, "force").code))
 	want("the images removed", "0", strconv.Itoa(len(w.removed())))
+
+	// An exit of 1 with nothing removed also holds if the rebuild never started.
+	if len(w.builds()) == 0 {
+		t.Error("the rebuild was never attempted")
+	}
 }
 
 func TestImageBuildLockASelfPruneThatFailsAfterTheBuildDoesNotFailTheLaunch(t *testing.T) {
