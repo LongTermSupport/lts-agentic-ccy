@@ -47,6 +47,10 @@ printf 'rc=%s age=%s run=%s until=%s dl=%s warn=%s' "$rc" "${CCY_LIFECYCLE_MAX_A
 
 const lcSessionID = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"
 
+// lcNow is the instant the handler is given: a request is fresh only within minutes of now, so the
+// handler's clock (a date on PATH) reads this constant, and the request is stamped with it.
+const lcNow = "1790000000"
+
 // lcDroppedPrefixes are the settings a case sets for itself: run inside a ccy session, the test would
 // inherit that session's agent-bus membership and lifecycle settings.
 var lcDroppedPrefixes = []string{
@@ -457,7 +461,7 @@ func (w *lifecycleWorld) relaunch(name, deadline string, origArgs ...string) lcR
 		}
 	}
 
-	now := strconv.FormatInt(time.Now().Unix(), 10)
+	now := lcNow
 	files := map[string]string{
 		filepath.Join(state, "restart-request.json"): fmt.Sprintf(`{"session_id": %q, "reason": "max age", "requested_at": %s}`, lcSessionID, now),
 		filepath.Join(state, "restarted.json"):       fmt.Sprintf(`{"session_id": %q, "requested_at": %s}`, lcSessionID, now),
@@ -476,6 +480,13 @@ func (w *lifecycleWorld) relaunch(name, deadline string, origArgs ...string) lcR
 			`[ "${1:-}" != --checkout-file ] || exec "` + w.front + `/claude-yolo" "$@"` + "\n" +
 			"{\n    printf 'argv=%s\\n' \"$*\"\n    printf 'deadline=%s\\n' \"${CCY_RELAUNCH_DEADLINE_EPOCH:-unset}\"\n} >\"$STUB_RECORD\"\n",
 		filepath.Join(bin, "ccy-teams"): "#!/usr/bin/env bash\ncat\n",
+		filepath.Join(bin, "date"): "#!/usr/bin/env bash\n" +
+			`[ "${1:-}" != "+%s" ] || { echo ` + lcNow + "; exit 0; }\n" + `exec "$REAL_DATE" "$@"` + "\n",
+	}
+
+	realDate, err := exec.LookPath("date")
+	if err != nil {
+		w.t.Fatal(err)
 	}
 
 	for path, text := range stubs {
@@ -494,7 +505,7 @@ source "$WORK/update-stub.bash"
 CCY_LIFECYCLE_DEADLINE_EPOCH="$DEADLINE" ccy_handle_restart_exit
 `
 	got := w.bashIn(lcPrelude+script, lifecycleEnv("PROJ="+proj, "WORK="+w.scratch, "CACHE="+cache, "RECORD="+record,
-		"NAME="+name, "DEADLINE="+deadline), append([]string{w.lib, w.front}, origArgs...)...)
+		"NAME="+name, "DEADLINE="+deadline, "REAL_DATE="+realDate), append([]string{w.lib, w.front}, origArgs...)...)
 
 	state1, state2 := "gone", "gone"
 	if _, err := os.Stat(filepath.Join(state, "restart-request.json")); err == nil {
