@@ -83,12 +83,20 @@ this repository's merger reviews, runs the gate and lands them.
 - [x] ✅ **Task 4.4**: `test-ccy-token-usage-command`: 32 COVERED and 1 SUPERSEDED, the fourteen gaps closed
   by `tokenusagegaps_test.go` and one test in `internal/cctoken/app_test.go`.
 - [ ] ⬜ **Task 4.5**: `test-ccy-tmux-targets` (a real tmux server: it cannot run where tmux is absent).
+  Five of 14 COVERED: the bash library's readers (`ccy_tmux_list`, `_ccy_tmux_clients`,
+  `ccy_tmux_current_session`) and the registry trampoline are tested against a stub that answers in
+  real tmux's wording, mutation-checked. Eight rows stay PARTIAL until a host with tmux writes and
+  runs the real-server tests (the remaining targets, `--list` and `verify-restore` end to end);
+  CI installs tmux, so such tests run there once written.
 
 ### Phase 5: Large Go test trees, last
 
 - [ ] ⬜ **Task 5.1**: `test-ccy-teams-command` (the `ccy-teams` command, 1630 lines).
 - [ ] ⬜ **Task 5.2**: `test-ccy-sessions-reboot` (`ccy-sessions` notify, reboot, restore).
-- [ ] ⬜ **Task 5.3**: `test-ccy-sessions-take-over` (the Ctrl-T key of the picker).
+- [x] ✅ **Task 5.3**: `test-ccy-sessions-take-over` (the Ctrl-T key of the picker): 11 COVERED and
+  3 SUPERSEDED of 14 cases. The five gaps are closed by three picker tests (the menu's own
+  take-over line, the detach before the attach, a key nothing offers) and two bash-function tests
+  (`ccy_tmux_current_session`, and `ccy_tmux_attach` returning 3), each mutation-checked.
 
 ## Success Criteria
 
@@ -108,8 +116,8 @@ this repository's merger reviews, runs the gate and lands them.
 | token-mode             |    30 |      30 |       0 |       0 |          0 |       0 |
 | network-version-probes |     9 |       4 |       4 |       1 |          0 |       0 |
 | token-usage-command    |    33 |      32 |       0 |       0 |          1 |       0 |
-| tmux-targets           |    14 |       3 |       9 |       1 |          1 |       0 |
-| sessions-take-over     |    14 |       6 |       3 |       2 |          3 |       0 |
+| tmux-targets           |    14 |       5 |       8 |       0 |          1 |       0 |
+| sessions-take-over     |    14 |      11 |       0 |       0 |          3 |       0 |
 | sessions-reboot        |    73 |      56 |       9 |       0 |          0 |       8 |
 | restore-askpass        |    30 |      27 |       1 |       0 |          1 |       1 |
 | teams-command          |    82 |      52 |      11 |       0 |         17 |       2 |
