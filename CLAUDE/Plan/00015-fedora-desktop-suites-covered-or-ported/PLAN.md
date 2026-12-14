@@ -46,7 +46,9 @@ this repository's merger reviews, runs the gate and lands them.
 - [x] ✅ **Task 1.3**: `test-ccy-restart-request` (`lib/restart-request.bash`, the supervisor's restart contract):
   every row is a Go test, none MISSING after the port; the reader, the budget, the relaunch
   arguments, the key checks against a real agent and the launcher's restart handler.
-- [ ] ⬜ **Task 1.4**: `test-ccy-teams` (`--teams <seat>@<team>` and the headless Quick Launch).
+- [x] ✅ **Task 1.4**: `test-ccy-teams` (`--teams <seat>@<team>` and the headless Quick Launch): three layers
+  in `teamsseats_test.go`, `teamslauncher_test.go` and the four Quick Launch and wiring files; on main as
+  311e7fb. Two wiring cases about fedora-desktop's own pin and play stay in that repository.
 - [ ] ⬜ **Task 1.5**: `test-cc-teams` (the agent team bus library `cc-teams.bash`).
 
 ### Phase 2: Probably ports
