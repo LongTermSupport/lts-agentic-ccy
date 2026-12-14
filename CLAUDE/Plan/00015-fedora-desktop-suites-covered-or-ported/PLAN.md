@@ -40,7 +40,9 @@ this repository's merger reviews, runs the gate and lands them.
 
 - [x] ✅ **Task 1.1**: `test-ccy-container-menus` (the container menus of `lib/docker-health.bash`):
   36 cases, six Go tests, none MISSING after the port; on main as 623201f.
-- [ ] ⬜ **Task 1.2**: `test-ccy-lifecycle` (`--max-age`, `--run-for`, `--until`; `lib/session-lifecycle.bash`).
+- [x] ✅ **Task 1.2**: `test-ccy-lifecycle` (`--max-age`, `--run-for`, `--until`; `lib/session-lifecycle.bash`):
+  ten Go tests, none MISSING after the port; on main as 29daab9. The suite's rows about
+  fedora-desktop's own play and release pin stay there.
 - [ ] ⬜ **Task 1.3**: `test-ccy-restart-request` (`lib/restart-request.bash`, the supervisor's restart contract).
 - [ ] ⬜ **Task 1.4**: `test-ccy-teams` (`--teams <seat>@<team>` and the headless Quick Launch).
 - [ ] ⬜ **Task 1.5**: `test-cc-teams` (the agent team bus library `cc-teams.bash`).
@@ -53,7 +55,10 @@ this repository's merger reviews, runs the gate and lands them.
 ### Phase 3: Partly covered
 
 - [ ] ⬜ **Task 3.1**: `test-ccy-image-build-lock` (18 Go tests against 124 checks).
-- [ ] ⬜ **Task 3.2**: `test-ccy-restore-askpass` (one Go table test against 87 checks).
+- [ ] ⬜ **Task 3.2**: `test-ccy-restore-askpass` (one Go table test against 87 checks). Four slices
+  written (stage, helper, passphrase take, probe with a real agent, container stage, entrypoint,
+  mount-path agreement), three on main as 29daab9; the launcher wiring cases remain, and the
+  table's MISSING rows are updated when the task closes.
 
 ### Phase 4: Covered at subject level, to prove case by case
 
