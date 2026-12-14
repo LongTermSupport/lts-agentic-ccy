@@ -67,12 +67,13 @@ this repository's merger reviews, runs the gate and lands them.
   harness and build-the-binary rows `go test` replaces). Ported by fd.7 in three layers
   (`imagebuildlock_test.go`, `imagebuildlaunch_test.go`, `imagebuildstop_test.go` over the shared
   `imagebuildworld_test.go`), reviewed here: vet, the ImageBuild tests and lint clean.
-- [x] ✅ **Task 3.2**: `test-ccy-restore-askpass`: 27 COVERED, each row naming its test. The last
-  slice adds the probe killed mid-ssh-add (the launcher's guard, and the same run unguarded to show
-  the hazard), the unusable-file refusals, an ordinary launch's ssh-add given no askpass, the
-  entrypoint unlocking a real key, and the launcher and entrypoint wiring and order. Five
-  mutations killed. One row stays PARTIAL, tmux and its server not inheriting the file: it needs a
-  real tmux and is closed with Task 4.5.
+- [x] ✅ **Task 3.2**: `test-ccy-restore-askpass`: 28 COVERED, 1 SUPERSEDED and 1 STAYS of 30 cases,
+  each row naming its test. The last slice adds the probe killed mid-ssh-add (the launcher's guard,
+  and the same run unguarded to show the hazard), the unusable-file refusals, an ordinary launch's
+  ssh-add given no askpass, the entrypoint unlocking a real key, the launcher and entrypoint wiring
+  and order, and the tmux server not inheriting the file (the real process environment read at
+  every tmux command of a restore). Six mutations killed. The play's wiring and the restore unit's
+  drop-in stay in fedora-desktop, which tests them there (the coordinator's ruling).
 
 ### Phase 4: Covered at subject level, to prove case by case
 
@@ -128,7 +129,7 @@ this repository's merger reviews, runs the gate and lands them.
 | tmux-targets           |    14 |      13 |       0 |       0 |          1 |       0 |
 | sessions-take-over     |    14 |      11 |       0 |       0 |          3 |       0 |
 | sessions-reboot        |    73 |      65 |       0 |       0 |          0 |       8 |
-| restore-askpass        |    30 |      27 |       1 |       0 |          1 |       1 |
+| restore-askpass        |    30 |      28 |       0 |       0 |          1 |       1 |
 | teams-command          |    82 |      52 |      11 |       0 |         17 |       2 |
 | image-build-lock       |    44 |       9 |       6 |      21 |          8 |       0 |
 | compose-restore        |    43 |      43 |       0 |       0 |          0 |       0 |
