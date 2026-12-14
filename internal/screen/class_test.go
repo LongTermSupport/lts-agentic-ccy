@@ -117,7 +117,7 @@ func TestResetTimeCorpus(t *testing.T) {
 
 	for _, bad := range []string{
 		"", "monxyzabcdefghijklmnop 3pm", "Mon " + strings.Repeat("a", 30) + " 3pm", "(pass)", "3pm (pass)",
-		"3pm (Europe)", "3pm (ABCDE)", "Funday 3pm", "3pm tomorrow", "3pm\n", "3pm (UTC)\n", "Mon\n9am",
+		"3pm (Europe)", "3pm (ABCDE)", "Funday 3pm", "3pm tomorrow", "3pm\n", "3pm (UTC)\n", "Mon\n9am", "3\tpm", "3pm\f(UTC)", "3pm\x7f", "3pm\x00",
 		"January 5 3pm", "3pm 2026", strings.Repeat("1", 41) + "pm",
 	} {
 		if IsResetTime(bad) {

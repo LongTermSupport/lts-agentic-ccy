@@ -3,6 +3,7 @@ package screen
 import (
 	"regexp"
 	"strings"
+	"unicode"
 )
 
 // Class says whether a pane shows a screen a session is healthy on.
@@ -105,10 +106,11 @@ const ResetShapeText = `(?i)^(?:(?:monday|mon|tuesday|tues|tue|wednesday|wed|thu
 var resetShape = regexp.MustCompile(ResetShapeText)
 
 // IsResetTime says whether s is a reset time a notice may carry: the shape and the length bound
-// LimitReset holds a screen's reset to, on one line. The shared pattern's \s would admit a line
-// break inside a value, which would make a second line of the notice.
+// LimitReset holds a screen's reset to, with no control character. The shared pattern's \s would
+// admit a line break, a tab or a form feed inside a value, and the verb refuses a notice whole for
+// one.
 func IsResetTime(s string) bool {
-	return len(s) <= maxResetLen && !strings.ContainsAny(s, "\r\n") && resetShape.MatchString(s)
+	return len(s) <= maxResetLen && strings.IndexFunc(s, unicode.IsControl) < 0 && resetShape.MatchString(s)
 }
 
 // progressLines is how many lines above the box Progress reads: where a turn's spinner and timer
