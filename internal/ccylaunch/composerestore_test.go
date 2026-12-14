@@ -1,6 +1,7 @@
 package ccylaunch
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -353,6 +354,64 @@ func TestComposeTheOutcomeIsRecordedInThisSessionsRecordAndNowhereElse(t *testin
 			}
 
 			res := w.run(strings.ReplaceAll(recordCall, `"$2/session"`, `"`+filepath.Join(w.state, "session")+`"`), tc.env, w.state)
+			if res.code != 0 {
+				t.Fatalf("the harness failed: rc %d: %s%s", res.code, res.stdout, res.stderr)
+			}
+
+			expectText(t, res.stdout+res.stderr, tc.want, nil)
+		})
+	}
+}
+
+// argsCall runs the launcher's own option state and argument loop (from FORCE_REBUILD to the
+// loop's end) and its check for a value-taking option left dangling, over the words after the
+// library root, and prints what --compose left in COMPOSE_MODE and what went on to claude.
+const argsCall = `print_error() { printf 'ERROR: %%s\n' "$*" >&2; }
+ccy_agent_arg() { return 1; }
+run() {
+` + "%s" + `
+` + "%s" + `
+}
+(run "${@:2}"; printf 'mode=%%s claude=[%%s]\n' "$COMPOSE_MODE" "${CLAUDE_ARGS[*]}")
+printf 'exit=%%s\n' "$?"
+`
+
+func TestComposeTheLaunchersFlagTakesStartSkipOrAskAndNothingElse(t *testing.T) {
+	text := launcherText(t)
+	loop := "FORCE_REBUILD=false\n" + launcherSpan(t, text, "FORCE_REBUILD=false\n", "\ndone\n") + "\ndone\n"
+	dangling := "for _ccy_dangling in " + launcherSpan(t, text, "for _ccy_dangling in ", "unset _ccy_dangling\n") + "unset _ccy_dangling\n"
+	script := fmt.Sprintf(argsCall, loop, dangling)
+
+	for _, tc := range []struct {
+		name  string
+		words []string
+		want  []string
+	}{
+		{"without the flag the answer is ask", nil, []string{"mode=ask", "exit=0"}},
+		{"start", []string{"--compose", "start"}, []string{"mode=start", "exit=0"}},
+		{"skip", []string{"--compose", "skip"}, []string{"mode=skip", "exit=0"}},
+		{"ask", []string{"--compose", "ask"}, []string{"mode=ask", "exit=0"}},
+		{"the last one given wins", []string{"--compose", "skip", "--compose", "start"}, []string{"mode=start", "exit=0"}},
+		{
+			"a value that is none of them is refused with 64 and says what it takes",
+			[]string{"--compose", "maybe"},
+			[]string{"--compose takes start, skip or ask, not 'maybe'", "exit=64"},
+		},
+		{
+			"the flag at the end of the line is refused for want of a value",
+			[]string{"--compose"},
+			[]string{"--compose needs a value", "exit=1"},
+		},
+		{
+			"after -- the flag is claude's, never ccy's",
+			[]string{"--", "--compose", "start"},
+			[]string{"mode=ask", "claude=[--compose start]", "exit=0"},
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			w := newComposeWorld(t)
+
+			res := w.run(script, nil, tc.words...)
 			if res.code != 0 {
 				t.Fatalf("the harness failed: rc %d: %s%s", res.code, res.stdout, res.stderr)
 			}
