@@ -100,13 +100,16 @@ const maxResetLen = 40
 // and the zones are closed lists, so no caller-supplied word rides as one. teamchat's notice verb
 // holds the same text and a test on each side pins it; a zone a real limit screen shows that is
 // not on the list is added to both.
-const ResetShapeText = `(?i)^(?:(?:monday|mon|tuesday|tues|tue|wednesday|wed|thursday|thurs|thu|friday|fri|saturday|sat|sunday|sun)\s+)?\d{1,2}(?::\d{2})?\s*(?:am|pm)(?:\s*\((?:UTC|GMT|BST|CET|CEST|EST|EDT|CST|CDT|MST|MDT|PST|PDT)\))?$|^\d{1,3}\s*(?:hours?|hrs?|minutes?|mins?|days?)(?:\s+\d{1,2}\s*(?:minutes?|mins?))?$`
+const ResetShapeText = `(?i)^(?:(?:monday|mon|tuesday|tues|tue|wednesday|wed|thursday|thurs|thu|friday|fri|saturday|sat|sunday|sun)\s+)?\d{1,2}(?::\d{2})?\s*(?:am|pm)(?:\s*\((?:utc|gmt|bst|cet|cest|est|edt|cst|cdt|mst|mdt|pst|pdt)\))?$|^\d{1,3}\s*(?:hours?|hrs?|minutes?|mins?|days?)(?:\s+\d{1,2}\s*(?:minutes?|mins?))?$`
 
 var resetShape = regexp.MustCompile(ResetShapeText)
 
 // IsResetTime says whether s is a reset time a notice may carry: the shape and the length bound
-// LimitReset holds a screen's reset to.
-func IsResetTime(s string) bool { return len(s) <= maxResetLen && resetShape.MatchString(s) }
+// LimitReset holds a screen's reset to, on one line. The shared pattern's \s would admit a line
+// break inside a value, which would make a second line of the notice.
+func IsResetTime(s string) bool {
+	return len(s) <= maxResetLen && !strings.ContainsAny(s, "\r\n") && resetShape.MatchString(s)
+}
 
 // progressLines is how many lines above the box Progress reads: where a turn's spinner and timer
 // are drawn.

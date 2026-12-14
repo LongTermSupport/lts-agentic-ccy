@@ -93,12 +93,36 @@ func TestLimitResetNamesTheTimeTheScreenShows(t *testing.T) {
 	}
 }
 
-// The pattern's text is pinned: teamchat's notice verb holds the same one, so a change here is a
-// change there, made on purpose and on both sides.
+// The pattern's text is pinned: teamchat's notice verb holds the same one, byte for byte (its
+// Plan 00019, the reset paragraph), so a change here is a change there, made on purpose and on both
+// sides. The two tests pin text, so the accept and refuse cases beside it pin behaviour as well.
 func TestTheResetPatternIsTheTextBothSidesHold(t *testing.T) {
-	const want = `(?i)^(?:(?:monday|mon|tuesday|tues|tue|wednesday|wed|thursday|thurs|thu|friday|fri|saturday|sat|sunday|sun)\s+)?\d{1,2}(?::\d{2})?\s*(?:am|pm)(?:\s*\((?:UTC|GMT|BST|CET|CEST|EST|EDT|CST|CDT|MST|MDT|PST|PDT)\))?$|^\d{1,3}\s*(?:hours?|hrs?|minutes?|mins?|days?)(?:\s+\d{1,2}\s*(?:minutes?|mins?))?$`
+	const want = `(?i)^(?:(?:monday|mon|tuesday|tues|tue|wednesday|wed|thursday|thurs|thu|friday|fri|saturday|sat|sunday|sun)\s+)?\d{1,2}(?::\d{2})?\s*(?:am|pm)(?:\s*\((?:utc|gmt|bst|cet|cest|est|edt|cst|cdt|mst|mdt|pst|pdt)\))?$|^\d{1,3}\s*(?:hours?|hrs?|minutes?|mins?|days?)(?:\s+\d{1,2}\s*(?:minutes?|mins?))?$`
 	if ResetShapeText != want {
 		t.Fatalf("the reset pattern changed:\n%s\nteamchat's copy and its test must change with it", ResetShapeText)
+	}
+}
+
+// TestResetTimeCorpus is the shared corpus: teamchat's notice verb holds the same accept and refuse
+// lists in its own test, so the two sides are pinned in behaviour as well as in the pattern text.
+func TestResetTimeCorpus(t *testing.T) {
+	for _, ok := range []string{
+		"3pm", "3pm (UTC)", "Mon 9:00am", "Monday 9am (BST)", "Thurs 10pm (CEST)", "2 hours", "90 minutes",
+		"1 hour 30 minutes", "3 days",
+	} {
+		if !IsResetTime(ok) {
+			t.Errorf("%q must be a reset time", ok)
+		}
+	}
+
+	for _, bad := range []string{
+		"", "monxyzabcdefghijklmnop 3pm", "Mon " + strings.Repeat("a", 30) + " 3pm", "(pass)", "3pm (pass)",
+		"3pm (Europe)", "3pm (ABCDE)", "Funday 3pm", "3pm tomorrow", "3pm\n", "3pm (UTC)\n", "Mon\n9am",
+		"January 5 3pm", "3pm 2026", strings.Repeat("1", 41) + "pm",
+	} {
+		if IsResetTime(bad) {
+			t.Errorf("%q must not be a reset time", bad)
+		}
 	}
 }
 

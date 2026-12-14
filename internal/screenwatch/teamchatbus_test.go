@@ -81,7 +81,7 @@ func TestAnEpisodeNoticeCarriesItsIdSoARetryIsNotASecondNotice(t *testing.T) {
 
 func TestADigestHasNoSeatArgument(t *testing.T) {
 	fake := okFake()
-	n := Notice{Kind: NoticeDigest, Team: "team-a", Lines: []string{"seats: 2"}}
+	n := Notice{Kind: NoticeDigest, Team: "team-a", Lines: []string{"count: 2", "seat: worker.1+host", "seat: worker.2+host"}}
 	if err := NewTeamchatBus(fake).Notify(context.Background(), n); err != nil {
 		t.Fatal(err)
 	}

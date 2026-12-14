@@ -31,7 +31,7 @@ func newLoop(t *testing.T, scr fakeScreens, bus *fakeBus, stamp *fakeStamp) *Loo
 
 const dialogPane = "Do you want to proceed?\n❯ 1. Yes\n  2. No\n"
 
-func TestAStuckSeatIsRaisedToItsCoordinatorWithAnExcerptAndStamped(t *testing.T) {
+func TestAStuckSeatIsRaisedToItsCoordinatorAsItsKeysAndStamped(t *testing.T) {
 	bus, stamp := &fakeBus{}, &fakeStamp{}
 	l := newLoop(t, fakeScreens{panes: map[string]string{"seat-a": dialogPane}}, bus, stamp)
 	for d := time.Duration(0); d <= 60*time.Second; d += 20 * time.Second {

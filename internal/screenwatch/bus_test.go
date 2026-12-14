@@ -50,6 +50,10 @@ func TestAStuckSeatIsOneNoticeOfTheKeysTheVerbTakesAndNothingFromTheScreen(t *te
 	if len(long.ID) != 80 {
 		t.Fatalf("id %q is %d characters, want it cut to 80", long.ID, len(long.ID))
 	}
+	other := Format(Message{Kind: MsgRaise, To: "team-a", SeatID: strings.Repeat("h", 119) + "x", Cause: CauseAbnormal, Since: t0}, at(time.Minute), Detail{})
+	if other.ID == long.ID {
+		t.Fatalf("two handles that differ only past the cut share the id %q", long.ID)
+	}
 }
 
 func TestAReminderIsAnotherStuckOfTheSameEpisode(t *testing.T) {
@@ -60,8 +64,10 @@ func TestAReminderIsAnotherStuckOfTheSameEpisode(t *testing.T) {
 	}
 }
 
-// The closed sets of teamchat's notice verb (its Plan 00019): copied here, so that a value Format
-// can emit outside them fails a test and not a notice, which the verb would refuse whole.
+// The closed sets of teamchat's notice verb, from its Plan 00019 (commit f8ad678 of the teamchat
+// repository, ci/plan-19-notice, key table): copied here, so that a value Format can emit outside
+// them fails a test and not a notice, which the verb would refuse whole. Check them again when
+// teamchat changes its sets.
 var (
 	verbCauses  = []string{"unreadable", "prompt", "usage-limit", "abnormal", "stalled"}
 	verbClasses = []string{"normal", "abnormal", "usage-limit", "ended", "launcher-prompt", "unreadable"}

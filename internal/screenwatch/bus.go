@@ -2,6 +2,8 @@ package screenwatch
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"fmt"
 	"regexp"
 	"strconv"
@@ -127,7 +129,9 @@ var idUnsafe = regexp.MustCompile(`[^A-Za-z0-9._-]`)
 func episodeID(kind NoticeKind, m Message) string {
 	id := string(kind) + "-" + strconv.FormatInt(m.Since.Unix(), 10) + "-" + idUnsafe.ReplaceAllString(m.To+"-"+m.SeatID, "-")
 	if len(id) > 80 {
-		id = id[:80]
+		// A cut id could collide with another; the hash of the whole keeps them apart.
+		sum := sha256.Sum256([]byte(id))
+		id = id[:71] + "-" + hex.EncodeToString(sum[:4])
 	}
 	return id
 }
