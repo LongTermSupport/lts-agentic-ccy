@@ -51,6 +51,7 @@ container_cmd() { podman "$@"; }
 CONTAINER_ENGINE=podman
 SCRIPT_DIR=$2/front
 export STUB_STATE=$2
+if [ -e "$2/tty" ]; then export CCY_TTY=$2/tty; else export CCY_TTY=$2/no-such-terminal; fi
 mkdir -p "$3" && cd "$3" || exit 94
 project=$(get_project_name)
 state=$2
@@ -187,12 +188,37 @@ func TestDisconnectDetachesTheNamedNetworkFromEveryContainerThatHasIt(t *testing
 type disconnectCase struct {
 	name        string
 	marker      string
+	tty         *string // the terminal's answers; nil is no terminal at all
 	answers     string
 	saved       string
 	wanted      string
 	containers  []string
 	disconnects int
 	want        []string
+	wantNot     []string
+}
+
+// terminal says what the terminal answers when the saved default is asked about.
+func terminal(answers string) *string { return &answers }
+
+// stage lays down the marker file that makes the engine fail and the terminal's answers.
+func (w *disconnectWorld) stage(tc disconnectCase) {
+	w.t.Helper()
+
+	files := map[string]string{}
+	if tc.marker != "" {
+		files[tc.marker] = ""
+	}
+
+	if tc.tty != nil {
+		files["tty"] = *tc.tty
+	}
+
+	for name, body := range files {
+		if err := rootfs.WriteFile(filepath.Join(w.state, name), []byte(body), 0o600); err != nil {
+			w.t.Fatal(err)
+		}
+	}
 }
 
 func runDisconnectCases(t *testing.T, cases []disconnectCase) {
@@ -201,19 +227,14 @@ func runDisconnectCases(t *testing.T, cases []disconnectCase) {
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			w := newDisconnectWorld(t)
-
-			if tc.marker != "" {
-				if err := rootfs.WriteFile(filepath.Join(w.state, tc.marker), nil, 0o600); err != nil {
-					t.Fatal(err)
-				}
-			}
+			w.stage(tc)
 
 			res := w.disconnectAnswered(tc.answers, tc.saved, tc.wanted, tc.containers...)
 			if res.code != 0 {
 				t.Fatalf("the call failed: rc %d: %s%s", res.code, res.stdout, res.stderr)
 			}
 
-			expectText(t, res.stdout+res.stderr, tc.want, nil)
+			expectText(t, res.stdout+res.stderr, tc.want, tc.wantNot)
 
 			if got := strings.Count(res.stdout, "network disconnect "); got != tc.disconnects {
 				t.Errorf("the engine was asked to detach %d times, want %d: %s", got, tc.disconnects, res.stdout)
@@ -303,6 +324,57 @@ func TestDisconnectPickerAnswersAreReadStrictly(t *testing.T) {
 			name:    "end of input cancels with nothing detached",
 			answers: "", saved: "net-A", wanted: "", containers: []string{"_yolo=net-A bridge"},
 			want: []string{"rc=1\n", "Cancelled, no input", "saved=[net-A]"},
+		},
+	})
+}
+
+func TestDisconnectWithNoRunningContainerClearsWhatIsSavedOnlyWhenTheUserSaidSo(t *testing.T) {
+	runDisconnectCases(t, []disconnectCase{
+		{
+			name:  "named, with the saved default naming it: the default is cleared and the engine is untouched",
+			saved: "net-A", wanted: "net-A",
+			want: []string{"rc=0\n", "No running container for project", "Cleared the saved default network: net-A", "saved=[none]"},
+		},
+		{
+			name:  "bare: a yes on the terminal clears the default and the question names it",
+			saved: "net-A", wanted: "", tty: terminal("y\n"),
+			want: []string{"rc=0\n", "The saved default network is net-A: every plain launch in this project joins it", "Cleared the saved default network: net-A", "saved=[none]"},
+		},
+		{
+			name:  "bare: a no keeps the default and fails",
+			saved: "net-A", wanted: "", tty: terminal("n\n"),
+			want: []string{"rc=1\n", "Kept the saved default network: net-A", "saved=[net-A]"},
+		},
+		{
+			name:  "bare: a bare Enter keeps the default and fails",
+			saved: "net-A", wanted: "", tty: terminal("\n"),
+			want: []string{"rc=1\n", "Kept the saved default network: net-A", "saved=[net-A]"},
+		},
+		{
+			name:  "bare: end of input keeps the default and fails",
+			saved: "net-A", wanted: "", tty: terminal(""),
+			want: []string{"rc=1\n", "No answer (end of input)", "saved=[net-A]"},
+		},
+		{
+			name:  "bare: a typo re-prompts and a later yes clears",
+			saved: "net-A", wanted: "", tty: terminal("x\ny\n"),
+			want: []string{"rc=0\n", "'x' is not y or n", "Cleared the saved default network: net-A", "saved=[none]"},
+		},
+		{
+			name:  "bare: three bad answers keep the default",
+			saved: "net-A", wanted: "", tty: terminal("x\ny2\nz\n"),
+			want: []string{"rc=1\n", "Giving up after 3 attempts", "saved=[net-A]"},
+		},
+		{
+			name:  "bare, with no terminal: the default is kept and the way to clear it without being asked is named",
+			saved: "net-A", wanted: "",
+			want:    []string{"rc=1\n", "There is no terminal to ask on", "ccy --disconnect net-A", "saved=[net-A]"},
+			wantNot: []string{"line ", "bash:"},
+		},
+		{
+			name:  "named, and not the saved default: refused, the default kept",
+			saved: "net-B", wanted: "net-A",
+			want: []string{"rc=1\n", "No running containers found for project", "saved=[net-B]"},
 		},
 	})
 }
