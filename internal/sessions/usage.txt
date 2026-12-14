@@ -265,8 +265,14 @@ Usage:
                                                   ~/.config/systemd/user, reloads systemd only
                                                   when it wrote, and enables and starts it: a
                                                   second run changes nothing. disable stops it
-                                                  and removes it. status prints installed,
-                                                  enabled and active. One line on stdout:
+                                                  and removes it. enable restarts a running
+                                                  service it rewrote and refuses when
+                                                  ~/.local/bin/ccy-session-screen-watch is not
+                                                  installed; after a new binary, run enable
+                                                  again or restart the service. status prints
+                                                  installed, enabled and active (a service that
+                                                  could not start reads active=failed). One
+                                                  line on stdout:
                                                   "screen-watch ENABLED (units written)",
                                                   "screen-watch ENABLED (already installed)",
                                                   "screen-watch DISABLED", "screen-watch nothing

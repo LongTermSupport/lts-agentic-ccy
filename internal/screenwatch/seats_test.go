@@ -77,11 +77,14 @@ func TestAPlacementThatFailsOnceKeepsTheSeatsItHadSoItIsNotTakenForGone(t *testi
 	var said []string
 	placer := &flakyPlacer{place: Placement{Team: "team-a", Handle: "worker.7+host.podman"}}
 	seats := NewTmuxSeats(fakeBorn{born: []tmuxccy.Born{{Name: "ccy-a", Created: "1797249000"}}}, placer, func(s string) { said = append(said, s) })
+	clock := t0
+	seats.Now = func() time.Time { return clock }
 	if got, err := seats.Seats(context.Background()); err != nil || len(got) != 1 {
 		t.Fatalf("first read: %+v, %v", got, err)
 	}
 	placer.fail = true
 	for range 3 {
+		clock = clock.Add(placeEvery)
 		got, err := seats.Seats(context.Background())
 		if err != nil || len(got) != 1 || got[0].ID != "worker.7+host.podman" {
 			t.Fatalf("a read that failed dropped the seat: %+v, %v", got, err)
@@ -111,6 +114,39 @@ func TestASessionWithAStartThatIsNotATimeIsSaidAndLeftOut(t *testing.T) {
 	got, err := seats.Seats(context.Background())
 	if err != nil || len(got) != 0 || len(said) != 1 {
 		t.Fatalf("got %+v, %v, said %q: no start means no start-up grace, so the seat is not watched blind", got, err, said)
+	}
+}
+
+type countingPlacer struct{ calls int }
+
+func (c *countingPlacer) Place(context.Context, string) ([]Placement, error) {
+	c.calls++
+
+	return []Placement{{Team: "team-a", Handle: "worker.7+host.podman"}}, nil
+}
+
+func TestAPlacementIsReadOncePerWindowNotOnEveryCycle(t *testing.T) {
+	placer := &countingPlacer{}
+	clock := t0
+	seats := NewTmuxSeats(fakeBorn{born: []tmuxccy.Born{{Name: "ccy-a", Created: "1797249000"}}}, placer, func(string) {})
+	seats.Now = func() time.Time { return clock }
+
+	for range 3 {
+		if got, err := seats.Seats(context.Background()); err != nil || len(got) != 1 {
+			t.Fatalf("got %+v, %v", got, err)
+		}
+
+		clock = clock.Add(20 * time.Second)
+	}
+
+	if placer.calls != 1 {
+		t.Fatalf("%d placement reads in a minute, want 1: the seat store is opened once per team each time", placer.calls)
+	}
+
+	clock = clock.Add(placeEvery)
+
+	if _, err := seats.Seats(context.Background()); err != nil || placer.calls != 2 {
+		t.Fatalf("%d placement reads after the window, err %v, want 2: a seat that moved team is found", placer.calls, err)
 	}
 }
 

@@ -148,7 +148,16 @@ point 2.
   tests: a seat whose team or start time cannot be read stays watched, on the seats last read,
   until its session leaves tmux (a read that failed is never taken for a seat that left); and
   verify-restore reports a pane that has drawn no prompt yet (a banner only, or still resuming)
-  as waiting, which `--wait` polls past. Open: docs and the landing.
+  as waiting, which `--wait` polls past. Decisions from the independent read: `enable` restarts a
+  running unit it rewrote (a new binary with unchanged unit text needs `enable` again or a
+  restart) and refuses when the binary is not installed; a start that cannot go on (no state home,
+  an unreadable state file) exits 78, which the unit does not restart, so the unit stays failed and
+  `screen-watch status` shows it, because no coordinator can be told while the detector is down and
+  nothing reads the heartbeat file yet; a session's placement is read at most once in five
+  minutes. The failed-delivery feed is `--feed`, one feed per team the host's seats sit on; the
+  unit's `ExecStart` carries `--feed` in the change that lands once `teamchat failures` ships
+  (teamchat#131), because a feed switched on before then fails every cycle. Open: that unit
+  change, and the landing.
 - [ ] ⬜ **Task 3.3**: Limit-screen notice and failover hand-off; the failed-delivery consumer of
   point 11, behind its off-by-default switch. Built: the consumer's poll, bounded against a forged
   time, another team's records and a bad line; the loop polls it when one is set (nil while off) and

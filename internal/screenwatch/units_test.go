@@ -16,6 +16,7 @@ func TestTheUnitIsOneLongRunningServiceThatRestartsAndStartsWithTheUserManager(t
 		"ExecStart=%h/.local/bin/ccy-session-screen-watch\n",
 		"Restart=always\n",
 		"RestartSec=30\n",
+		"RestartPreventExitStatus=78\n",
 		"NoNewPrivileges=yes\n",
 		"[Install]\nWantedBy=default.target\n",
 	} {

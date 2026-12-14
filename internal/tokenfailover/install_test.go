@@ -94,7 +94,7 @@ func TestEnableWritesBothUnitsPrivatelyAndStartsTheTimer(t *testing.T) {
 		}
 	}
 
-	want := "--user daemon-reload|--user enable --now " + timerArg
+	want := "--user daemon-reload|--user try-restart " + timerArg + "|--user enable --now " + timerArg
 	if got := strings.Join(systemctlCalls(r.fake), "|"); got != want {
 		t.Fatalf("systemctl ran %q, want %q in that order", got, want)
 	}
@@ -149,7 +149,7 @@ func TestEnableRewritesAUnitThatDiffersAndReloadsFirst(t *testing.T) {
 		t.Fatalf("the timer holds %q (%v), want the unit's text", got, err)
 	}
 
-	if calls := systemctlCalls(r.fake); len(calls) != 2 || calls[0] != "--user daemon-reload" {
+	if calls := systemctlCalls(r.fake); len(calls) != 3 || calls[0] != "--user daemon-reload" {
 		t.Fatalf("a changed unit must be reloaded first, ran %q", calls)
 	}
 }

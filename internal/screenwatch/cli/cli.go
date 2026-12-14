@@ -27,8 +27,8 @@ type Deps struct {
 	Seats   screenwatch.Seats
 	Screens screenwatch.Screens
 	Bus     screenwatch.Bus
-	// Failures builds the failed-delivery feed for a team; it is called only when --feed-team is
-	// given, and the feed stays off until then.
+	// Failures builds the failed-delivery feed of one team; it is called, once per team the seats
+	// sit on, only when --feed is given.
 	Failures func(team string) screenwatch.FailureSource
 	Now      func() time.Time
 	Sleep    func(ctx context.Context, d time.Duration) error
@@ -57,7 +57,7 @@ func Main(ctx context.Context, deps Deps, args []string) int {
 	fs := flag.NewFlagSet("ccy-session-screen-watch", flag.ContinueOnError)
 	fs.SetOutput(deps.Stderr)
 	once := fs.Bool("once", false, "run one cycle and exit")
-	feedTeam := fs.String("feed-team", "", "read this team's failed deliveries and look at a seat at once when one bounces; off when empty")
+	feed := fs.Bool("feed", false, "read each team's failed deliveries and look at a seat at once when one bounces")
 	if err := fs.Parse(args); err != nil {
 		return exitUsage
 	}
@@ -73,13 +73,15 @@ func Main(ctx context.Context, deps Deps, args []string) int {
 		State: screenwatch.FileState{Path: filepath.Join(dir, "state.json")},
 		Warn:  func(line string) { fmt.Fprintf(deps.Stderr, "ccy-session-screen-watch: %s\n", line) },
 	}
-	if *feedTeam != "" {
-		sd.Failures = deps.Failures(*feedTeam)
+	if *feed {
+		sd.Failures = &screenwatch.FeedAll{Seats: deps.Seats, New: deps.Failures}
 	}
 	loop := screenwatch.NewLoop(sd, cfg, screenwatch.DefaultRouteConfig())
+	// A state that cannot be read is exit 78, which the unit does not restart: the unit stays
+	// failed, where `screen-watch status` shows it, rather than crash-looping unseen.
 	if err := loop.Resume(); err != nil {
 		fmt.Fprintf(deps.Stderr, "ccy-session-screen-watch: %v\n", err)
-		return exitFailed
+		return exitEnvironment
 	}
 	if *once {
 		return cycle(ctx, deps, loop)
@@ -87,9 +89,10 @@ func Main(ctx context.Context, deps Deps, args []string) int {
 	return run(ctx, deps, loop, cfg.Interval)
 }
 
-// cycle runs one cycle and says what went wrong with it; 1 when something did.
+// cycle runs one cycle and says what went wrong with it; 1 when something did. A cycle cut short
+// by the stop that ended the run is not a failure to say.
 func cycle(ctx context.Context, deps Deps, loop *screenwatch.Loop) int {
-	if err := loop.Step(ctx, deps.Now()); err != nil {
+	if err := loop.Step(ctx, deps.Now()); err != nil && ctx.Err() == nil {
 		fmt.Fprintf(deps.Stderr, "ccy-session-screen-watch: %v\n", err)
 		return exitFailed
 	}

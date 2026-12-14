@@ -54,8 +54,8 @@ func TestEnableWritesReloadsAndStartsTheNamedUnitThenIsIdempotent(t *testing.T) 
 		t.Fatalf("unit not written 0600: %v %v", info, err)
 	}
 
-	if got := strings.Join(ran(f), "|"); got != "systemctl --user daemon-reload|systemctl --user enable --now x.service" {
-		t.Fatalf("ran %q", got)
+	if got := strings.Join(ran(f), "|"); got != "systemctl --user daemon-reload|systemctl --user try-restart x.service|systemctl --user enable --now x.service" {
+		t.Fatalf("ran %q: a running unit must be restarted onto the new text before enable", got)
 	}
 
 	f2 := systemd()
@@ -67,6 +67,36 @@ func TestEnableWritesReloadsAndStartsTheNamedUnitThenIsIdempotent(t *testing.T) 
 
 	if got := strings.Join(ran(f2), "|"); got != "systemctl --user enable --now x.service" {
 		t.Fatalf("second run ran %q: no reload when nothing was written", got)
+	}
+}
+
+func TestAUnitWhoseBinaryIsMissingIsRefusedBeforeAnythingIsWritten(t *testing.T) {
+	f := systemd()
+	in := installer(t, f)
+	in.Binary = ".local/bin/prog"
+
+	if _, err := in.Enable(context.Background()); err == nil || !strings.Contains(err.Error(), filepath.Join(in.Home, ".local/bin/prog")) {
+		t.Fatalf("err %v: the missing binary must be named by its path", err)
+	}
+
+	if _, err := os.Stat(filepath.Join(in.Home, in.Units[0].Path)); err == nil {
+		t.Fatal("a unit was written for a binary that is not there")
+	}
+
+	if len(f.Calls()) != 0 {
+		t.Fatalf("systemd was driven: %v", ran(f))
+	}
+
+	if err := os.MkdirAll(filepath.Join(in.Home, ".local/bin"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := os.WriteFile(filepath.Join(in.Home, ".local/bin/prog"), []byte("x"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+
+	if _, err := in.Enable(context.Background()); err != nil {
+		t.Fatalf("with the binary there: %v", err)
 	}
 }
 

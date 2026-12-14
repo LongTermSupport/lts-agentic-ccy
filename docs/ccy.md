@@ -262,8 +262,9 @@ episodes and counters live in a state file under the state home (`ccy/screenwatc
 a restart raises nothing again, and a heartbeat file beside it shows it is sampling.
 `ccy-sessions screen-watch enable` writes the one user service (`Restart=always`) under
 `~/.config/systemd/user` and starts it, with the same enable, disable and status as the failover.
-`--feed-team TEAM` makes it look at a session at once when a delivery to it fails; it is off until
-named. `ccy-sessions verify-restore` judges a restored session by the same classifier, so a
+`--feed` makes it look at a session at once when a delivery to it fails, for every team its
+sessions sit on; it is off until teamchat's failed-delivery record ships. A start it cannot make
+(an unreadable state file) leaves the service failed, which `ccy-sessions screen-watch status` shows. `ccy-sessions verify-restore` judges a restored session by the same classifier, so a
 restored pane stuck on a dialog reads as waiting rather than OK.
 
 `ccy-teams` (a Go binary built from `src-go/cmd/ccy-teams` by `play-claude-yolo.yml`) is the same picker for agent teams: each team on this machine, its members,

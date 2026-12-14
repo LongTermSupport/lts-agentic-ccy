@@ -31,15 +31,30 @@ type BornLister interface {
 // each team of a session so each coordinator hears of it. A container seat's window is a host
 // session too, so one list holds both.
 type TmuxSeats struct {
+	// Now is the clock the placement window is kept by.
+	Now    func() time.Time
 	born   BornLister
 	placer Placer
 	warn   func(string)
-	known  map[string][]Seat
+	known  map[string]placed
+}
+
+// placeEvery is how long a session's placement is trusted before it is read again. A read opens
+// the seat store once per team, which every 20 s cycle for every session would be a lot of; a seat
+// that joined or left a team is found within this window.
+const placeEvery = 5 * time.Minute
+
+// placed is what was read of one session: its seats, when, and the tmux start it was read for, so
+// a session that restarted under the same name is read again at once.
+type placed struct {
+	seats   []Seat
+	at      time.Time
+	created string
 }
 
 // NewTmuxSeats is the seat source over a tmux and a placer; warn says each read that failed.
 func NewTmuxSeats(born BornLister, placer Placer, warn func(string)) *TmuxSeats {
-	return &TmuxSeats{born: born, placer: placer, warn: warn, known: map[string][]Seat{}}
+	return &TmuxSeats{Now: time.Now, born: born, placer: placer, warn: warn, known: map[string]placed{}}
 }
 
 // Seats lists the sessions on a team. A session whose placement or start cannot be read is said,
@@ -53,15 +68,21 @@ func (s *TmuxSeats) Seats(ctx context.Context) ([]Seat, error) {
 	}
 	var out []Seat
 	live := map[string]bool{}
+	now := s.Now()
 	for _, b := range born {
 		live[b.Name] = true
+		have, seen := s.known[b.Name]
+		if seen && have.created == b.Created && now.Sub(have.at) < placeEvery {
+			out = append(out, have.seats...)
+			continue
+		}
 		seats, err := s.read(ctx, b)
 		if err != nil {
 			s.warn(fmt.Sprintf("session %s: %v", b.Name, err))
-			out = append(out, s.known[b.Name]...)
+			out = append(out, have.seats...)
 			continue
 		}
-		s.known[b.Name] = seats
+		s.known[b.Name] = placed{seats: seats, at: now, created: b.Created}
 		out = append(out, seats...)
 	}
 	for name := range s.known {
@@ -76,8 +97,8 @@ func (s *TmuxSeats) Seats(ctx context.Context) ([]Seat, error) {
 // cannot place, which is never guessed at (an LXC guest's seat is one until its store is on the
 // host).
 func (s *TmuxSeats) SessionOf(handle string) (string, bool) {
-	for session, seats := range s.known {
-		for _, seat := range seats {
+	for session, have := range s.known {
+		for _, seat := range have.seats {
 			if seat.ID == handle {
 				return session, true
 			}

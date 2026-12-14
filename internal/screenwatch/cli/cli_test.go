@@ -10,7 +10,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/LongTermSupport/lts-agentic-ccy/internal/screen"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/screenwatch"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/screenwatch/cli"
 )
@@ -109,9 +108,9 @@ func TestTheLoopRunsEachCycleThenStopsCleanlyWhenTheWaitIsCancelled(t *testing.T
 	}
 }
 
-func TestTheFeedIsBuiltOnlyWhenItsTeamIsNamed(t *testing.T) {
+func TestTheFeedIsBuiltForEachTeamOfTheSeatsOnlyWhenAskedFor(t *testing.T) {
 	r := newRig(t)
-	if code := cli.Main(context.Background(), r.deps, []string{"--once", "--feed-team", "team-a"}); code != 0 {
+	if code := cli.Main(context.Background(), r.deps, []string{"--once", "--feed"}); code != 0 {
 		t.Fatalf("exit %d, stderr %q", code, r.errs.String())
 	}
 	if len(r.feedFor) != 1 || r.feedFor[0] != "team-a" || r.feed.polls != 1 {
@@ -193,8 +192,18 @@ func TestAStateFileThatCannotBeReadStopsTheStart(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(dir, "state.json"), []byte("{no"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	if code := cli.Main(context.Background(), r.deps, []string{"--once"}); code != 1 || !strings.Contains(r.errs.String(), "state") {
+	if code := cli.Main(context.Background(), r.deps, []string{"--once"}); code != 78 || !strings.Contains(r.errs.String(), "state") {
+		t.Fatalf("exit %d, stderr %q: 78 is the one the unit does not restart", code, r.errs.String())
+	}
+}
+
+func TestACycleCutShortByTheStopIsNotSaidAsAFailure(t *testing.T) {
+	r := newRig(t)
+	r.deps.Seats = seats{err: errors.New("no tmux server")}
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+
+	if code := cli.Main(ctx, r.deps, []string{"--once"}); code != 0 || r.errs.Len() != 0 {
 		t.Fatalf("exit %d, stderr %q", code, r.errs.String())
 	}
-	_ = screen.Normal
 }

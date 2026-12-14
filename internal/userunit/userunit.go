@@ -34,6 +34,9 @@ type Installer struct {
 	Runner execx.Runner
 	Units  []Unit
 	Main   string
+	// Binary is the path under Home of the program the units run; when set, Enable refuses to
+	// write units that would run nothing.
+	Binary string
 }
 
 // Status is what is known of the units: whether all are installed, and what systemd says of the
@@ -60,6 +63,13 @@ func (i Installer) Enable(ctx context.Context) (bool, error) {
 		return false, err
 	}
 
+	if i.Binary != "" {
+		path := filepath.Join(i.Home, i.Binary)
+		if _, err := rootfs.Stat(path); err != nil {
+			return false, fmt.Errorf("the unit would run %s, which cannot be found (%w): install it first, or the unit fails every restart", path, err)
+		}
+	}
+
 	for _, u := range i.Units {
 		if err := os.MkdirAll(filepath.Dir(filepath.Join(i.Home, u.Path)), 0o700); err != nil {
 			return false, fmt.Errorf("make the directory of %s: %w", u.Path, err)
@@ -79,6 +89,12 @@ func (i Installer) Enable(ctx context.Context) (bool, error) {
 
 	if changed {
 		if err := i.systemctl(ctx, "daemon-reload"); err != nil {
+			return changed, err
+		}
+
+		// enable --now leaves a unit that is already running as it is, so a running process would
+		// carry on with the old text; a unit that is not running is left for enable to start.
+		if err := i.systemctl(ctx, "try-restart", i.Main); err != nil {
 			return changed, err
 		}
 	}
