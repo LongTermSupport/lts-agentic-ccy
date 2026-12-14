@@ -43,7 +43,9 @@ this repository's merger reviews, runs the gate and lands them.
 - [x] ✅ **Task 1.2**: `test-ccy-lifecycle` (`--max-age`, `--run-for`, `--until`; `lib/session-lifecycle.bash`):
   ten Go tests, none MISSING after the port; on main as 29daab9. The suite's rows about
   fedora-desktop's own play and release pin stay there.
-- [ ] ⬜ **Task 1.3**: `test-ccy-restart-request` (`lib/restart-request.bash`, the supervisor's restart contract).
+- [x] ✅ **Task 1.3**: `test-ccy-restart-request` (`lib/restart-request.bash`, the supervisor's restart contract):
+  every row is a Go test, none MISSING after the port; the reader, the budget, the relaunch
+  arguments, the key checks against a real agent and the launcher's restart handler.
 - [ ] ⬜ **Task 1.4**: `test-ccy-teams` (`--teams <seat>@<team>` and the headless Quick Launch).
 - [ ] ⬜ **Task 1.5**: `test-cc-teams` (the agent team bus library `cc-teams.bash`).
 
