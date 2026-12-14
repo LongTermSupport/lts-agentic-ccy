@@ -7,7 +7,8 @@
 //
 // Intended behaviour, each held by a test:
 //
-//   - F1. `--version` or `-v` as the first argument prints `ccy version <V>` and
+//   - F1. `-v`, or `--version` followed by more arguments, as the first argument prints
+//     `ccy version <V>` and
 //     `Hash: <H>`: V is the version the build was given (-X main.Version, from the bash
 //     launcher's CCY_VERSION), H the bash launcher's integrity hash (IntegrityHash), so a Quick
 //     Launch file the bash wrote holds the hash the front prints. Further arguments are ignored,
