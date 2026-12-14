@@ -115,7 +115,7 @@ point 2.
 - [x] ✅ **Task 1.2**: `screen.Classify(pane) Class` with Abnormal as the default and the precedence
   of point 4; the exhaustive-switch lint of point 12.
 - [x] ✅ **Task 1.3**: Usage-limit reset parse, an explicit unknown when the screen does not say.
-- [ ] ⬜ **Task 1.4**: The analyzer (a): red on the defect, swept, then blocking in QA.
+- [x] ✅ **Task 1.4**: The analyzer (a): red on the defect, swept, then blocking in QA.
 
 ### Phase 2: Excerpt and episode machine
 

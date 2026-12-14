@@ -84,3 +84,10 @@ func LimitReset(pane string) string {
 	}
 	return ""
 }
+
+// LauncherExited is whether the pane shows the trampoline's line for a launcher that exited with a
+// status, held on EndedText: the screen of a session that ended, not of one that is stuck.
+func LauncherExited(pane string) bool {
+	text := Plain(pane)
+	return strings.Contains(text, "exited with status") && strings.Contains(text, EndedText)
+}

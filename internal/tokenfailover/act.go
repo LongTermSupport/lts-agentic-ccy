@@ -749,7 +749,7 @@ func (r *runner) lostRecord(v *view) outcome {
 		return unknown(err.Error())
 	}
 
-	if !strings.Contains(pane, "exited with status") || !strings.Contains(pane, screen.EndedText) {
+	if !screen.LauncherExited(pane) {
 		return unknown("it has no record, and its pane does not show a launcher that exited")
 	}
 

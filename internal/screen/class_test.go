@@ -91,3 +91,21 @@ func TestLimitResetNamesTheTimeTheScreenShows(t *testing.T) {
 		}
 	}
 }
+
+func TestLauncherExitedNeedsTheExitLineAndTheHeldLine(t *testing.T) {
+	cases := []struct {
+		name string
+		pane string
+		want bool
+	}{
+		{"a launcher that failed", lines("ccy exited with status 1. " + EndedText), true},
+		{"the held line alone", lines(EndedText), false},
+		{"an exit line with no held line", lines("ccy exited with status 1."), false},
+		{"a drawn box", lines("❯ "), false},
+	}
+	for _, c := range cases {
+		if got := LauncherExited(c.pane); got != c.want {
+			t.Errorf("%s: LauncherExited = %v, want %v", c.name, got, c.want)
+		}
+	}
+}
