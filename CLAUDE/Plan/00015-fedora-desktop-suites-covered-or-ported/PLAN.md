@@ -48,7 +48,7 @@ this repository's merger reviews, runs the gate and lands them.
   arguments, the key checks against a real agent and the launcher's restart handler.
 - [x] ✅ **Task 1.4**: `test-ccy-teams` (`--teams <seat>@<team>` and the headless Quick Launch): three layers
   in `teamsseats_test.go`, `teamslauncher_test.go` and the four Quick Launch and wiring files; on main as
-  311e7fb. Two wiring cases about fedora-desktop's own pin and play stay in that repository.
+  12092bb (seats), db756df (launcher) and d3a0d5a (Quick Launch and wiring). Two wiring cases about fedora-desktop's own pin and play stay in that repository.
 - [ ] ⬜ **Task 1.5**: `test-cc-teams` (the agent team bus library `cc-teams.bash`).
 
 ### Phase 2: Probably ports
@@ -89,7 +89,8 @@ this repository's merger reviews, runs the gate and lands them.
 ## Delivery & Milestones
 
 - First-pass triage sent to the coordinator; the ruling split the work as above.
-- Round one of the reads (tables in `suites/`), cases by verdict:
+- Round one of the reads (tables in `suites/`), cases by verdict before any port; each suite's own
+  table in `suites/` carries its current count:
 
 | Suite                  | Cases | COVERED | PARTIAL | MISSING | SUPERSEDED | UNKNOWN |
 | ---------------------- | ----: | ------: | ------: | ------: | ---------: | ------: |
@@ -106,8 +107,8 @@ this repository's merger reviews, runs the gate and lands them.
 | compose-restore        |    43 |       1 |       9 |      33 |          0 |       0 |
 | network-disconnect     |    48 |       1 |       4 |      43 |          0 |       0 |
 
-- The four large ports are network-disconnect (43 MISSING), compose-restore (33), restore-askpass
-  (23) and image-build-lock (21). The 8 UNKNOWN of sessions-reboot (the reboot-with-update scripts and
+- The four large ports, by their round-one MISSING count, were network-disconnect (43), compose-restore
+  (33), restore-askpass (23) and image-build-lock (21). The 8 UNKNOWN of sessions-reboot (the reboot-with-update scripts and
   their sudoers rule) are the desktop host's own code, not ccy's: they are not a port and stay in
   that repository as its own test (ruled by the coordinator, confirmed by the repository's owner).
 - Every SUPERSEDED case is confirmed in `suites/superseded-confirmed.md`, with the commit or decision
