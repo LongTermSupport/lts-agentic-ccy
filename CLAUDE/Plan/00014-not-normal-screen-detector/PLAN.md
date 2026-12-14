@@ -138,7 +138,12 @@ point 2.
 
 ### Phase 4: Wire in and release
 
-- [ ] ⬜ **Task 4.1**: `restore.Judge` consults `Classify` (closes #21).
+- [ ] ⬜ **Task 4.1**: `restore.Judge` consults `Classify` (closes #21). A first try (an Abnormal
+  screen reads WAITING-AT-PROMPT, a usage-limit screen likewise) failed 17 restore, set-going and
+  verify tests, whose fixture panes are plain text with no drawn input box, so `Classify` calls
+  them abnormal. Done after the detector lands, with those fixtures rewritten as the realistic
+  panes (idle, mid-turn, held) the goldens hold; a blank or still-drawing pane must stay
+  `Starting`, never WAITING.
 - [ ] ⬜ **Task 4.2**: Docs and changelog; launcher and container versions bump together if image
   paths change; the local gate green.
 - [ ] ⬜ **Task 4.3**: Independent review of the branch, findings fixed on the topic, then the signed
