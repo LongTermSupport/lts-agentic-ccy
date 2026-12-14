@@ -128,8 +128,13 @@ point 2.
 
 ### Phase 3: Raise and read
 
-- [ ] ⬜ **Task 3.1**: Bus raise through the existing teamchat path with the target fallback of point
-  9, tested with a fake bus.
+- [x] ✅ **Task 3.1**: Message format, routing and delivery through a `Bus` interface with the
+  target fallback of point 9, tested with a fake bus. The sender is a teamchat fact, not a message
+  as the watched seat (the coordinator's ruling: a hung container or a dead seat has no identity to
+  send as): the production `Bus` is a host-side teamchat verb that posts a NOTICE about a seat to
+  its coordinator, which teamchat resolves from the roster. That verb is asked of the teamchat
+  owner and is built as a sibling of teamchat#131; the registry seat adapter and the command wait
+  for its shape.
 - [ ] ⬜ **Task 3.2**: Readers: the host-side tmux `capture-pane` poll driven by the registry (a
   container seat's window is a host pane too), plus the supervisor's own pty read where one wraps a
   session; the heartbeat stamp.
