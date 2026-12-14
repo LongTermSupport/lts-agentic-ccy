@@ -22,7 +22,7 @@ func screenWatchHost(t *testing.T) *harness {
 		t.Fatal(err)
 	}
 
-	if err := os.WriteFile(filepath.Join(bin, "ccy-session-screen-watch"), []byte("x"), 0o600); err != nil {
+	if err := os.WriteFile(filepath.Join(bin, "_ccy-session-screen-watch"), []byte("x"), 0o600); err != nil {
 		t.Fatal(err)
 	}
 

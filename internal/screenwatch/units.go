@@ -6,8 +6,9 @@ import "github.com/LongTermSupport/lts-agentic-ccy/internal/userunit"
 // repository writes a copy of it.
 const ServiceName = "ccy-session-screen-watch.service"
 
-// Binary is the program the unit runs, under the owner's home.
-const Binary = ".local/bin/ccy-session-screen-watch"
+// Binary is the program the unit runs, under the owner's home: a machine-only command is installed
+// under its _ccy- name (issue 96).
+const Binary = ".local/bin/_ccy-session-screen-watch"
 
 // userUnitDir is where the unit goes, under the owner's home.
 const userUnitDir = ".config/systemd/user/"

@@ -247,7 +247,7 @@ run and is tried again on the next one; a move ends the episode, so a later empt
 
 ### Not-normal-screen detector
 
-`ccy-session-screen-watch` (machine-only) samples every tmux session that sits on a teamchat team
+`ccy-session-screen-watch` (machine-only, installed as `_ccy-session-screen-watch`) samples every tmux session that sits on a teamchat team
 every 20 s and tells that team's coordinator, once, when a session has stayed on a screen that is
 not a normal Claude Code one: a dialog nobody taught ccy, a prompt, a usage-limit screen, or a
 turn that has not moved for ten minutes. A session on several teams is told once to each team's

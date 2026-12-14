@@ -267,7 +267,7 @@ Usage:
                                                   second run changes nothing. disable stops it
                                                   and removes it. enable restarts a running
                                                   service it rewrote and refuses when
-                                                  ~/.local/bin/ccy-session-screen-watch is not
+                                                  ~/.local/bin/_ccy-session-screen-watch is not
                                                   installed; after a new binary, run enable
                                                   again or restart the service. status prints
                                                   installed, enabled and active (a service that
