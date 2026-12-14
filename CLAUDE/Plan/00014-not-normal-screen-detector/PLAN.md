@@ -120,10 +120,10 @@ point 2.
 ### Phase 2: Excerpt and episode machine
 
 - [x] ✅ **Task 2.1**: `Excerpt` and `NewExcerpt` (point 1) with the corpus property test.
-- [ ] ⬜ **Task 2.2**: Pure episode machine: 3 samples over 60 s, 20 s interval, hysteresis of 2,
+- [x] ✅ **Task 2.2**: Pure episode machine: 3 samples over 60 s, 20 s interval, hysteresis of 2,
   stalled-Busy, one raise per episode, reminders at 15 min then hourly (max 4), start-up grace,
   persistence, the attached-client suppression, the unreadable-pane miss count.
-- [ ] ⬜ **Task 2.3**: Per-coordinator ceiling and digest listing every seat; the fleet-flip and
+- [x] ✅ **Task 2.3**: Per-coordinator ceiling and digest listing every seat; the fleet-flip and
   version-mismatch hold (points 2 and 8).
 
 ### Phase 3: Raise and read
