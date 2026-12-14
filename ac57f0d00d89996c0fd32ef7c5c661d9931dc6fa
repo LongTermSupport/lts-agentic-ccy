@@ -7,3 +7,8 @@ Unkept-Reason: owner ruled merged branches need no human gate (Q103), verified
 Unkept-Branch: ci/rootless-assert-2
 Unkept-By: dev
 Unkept-At: 2026-12-10T15:17:39Z
+
+Kept-Reason: worktree handed to a running agent; the coordinator holds branch hygiene for the Monday phase
+Kept-Branch: ci/rootless-assert-2
+Kept-By: dev
+Kept-At: 2026-12-14T11:10:06Z
