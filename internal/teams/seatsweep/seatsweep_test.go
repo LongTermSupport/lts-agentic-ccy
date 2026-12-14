@@ -291,6 +291,7 @@ func TestUnitsPrintIsTheDesignsText(t *testing.T) {
 		"teamchat-seats.timer": {"[Timer]\nOnActiveSec=30s\nOnUnitActiveSec=60s\nAccuracySec=5s\n", "[Install]\nWantedBy=timers.target\n"},
 		"teamchat-seats.service": {
 			"ConditionPathIsDirectory=" + pool + "\n", "Type=oneshot\n",
+			"Environment=PATH=%h/.local/bin:/usr/local/bin:/usr/bin\n",
 			"ExecStart=%h/.local/bin/ccy-teams seats sweep\n", "TimeoutStartSec=120\n",
 		},
 	} {

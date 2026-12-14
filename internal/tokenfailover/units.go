@@ -36,7 +36,8 @@ ConditionPathExists=` + listsCondition + `
 
 [Service]
 Type=oneshot
-ExecStart=%h/.local/bin/ccy-session-token-failover
+Environment=PATH=%h/.local/bin:/usr/local/bin:/usr/bin
+ExecStart=%h/.local/bin/_ccy-session-token-failover
 NoNewPrivileges=yes
 `
 
