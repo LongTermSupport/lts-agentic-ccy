@@ -7,3 +7,8 @@ Unkept-Reason: owner ruled merged branches need no human gate (Q103), verified
 Unkept-Branch: ci/ci-runner
 Unkept-By: dev
 Unkept-At: 2026-12-10T15:17:43Z
+
+Kept-Reason: worktree handed to a running agent; the coordinator holds branch hygiene for the Monday phase
+Kept-Branch: ci/ci-runner
+Kept-By: dev
+Kept-At: 2026-12-14T11:09:50Z
