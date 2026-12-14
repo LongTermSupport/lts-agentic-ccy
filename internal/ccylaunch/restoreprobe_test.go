@@ -36,6 +36,41 @@ printf 'rc=%s\nstage-left=%s\n' "$rc" "$(find "$2" -maxdepth 1 -name 'ccy-askpas
 printf 'probe=[%s]\n' "$(cat "$2/probe.out")"
 `
 
+// containerStageCall stages the container's copy ($3 names the passphrase file, $4 the SELinux
+// mode) and says what went into the engine's options and the environment.
+const containerStageCall = restoreSourcing + `export XDG_RUNTIME_DIR=$2
+CCY_SELINUX_MODE=$4
+SSH_RUN_OPTS=(-v /keep/this:/mount)
+ccy_restore_askpass_container "$3" || exit 92
+printf 'opts=%s\n' "${SSH_RUN_OPTS[*]}"
+printf 'dir-is-staged=%s\n' "$([ -x "$CCY_RESTORE_ASKPASS_DIR/askpass" ] && echo yes || echo no)"
+printf 'exported=%s\n' "$(env | grep -c -E 'SSH_ASKPASS|CCY_RESTORE_PP_FILE')"
+printf 'opts-hold-passphrase=%s\n' "$(printf '%s' "${SSH_RUN_OPTS[*]}" | grep -c -F -- "$(cat "$3")")"
+`
+
+func TestTheContainerStageIsMountedAloneKeepsTheOtherOptionsAndExportsNothing(t *testing.T) {
+	for _, tc := range []struct {
+		name, selinux string
+		want          []string
+	}{
+		{"without SELinux the mount has no relabel", "off", []string{"/run/ccy/restore-askpass\n"}},
+		{"with SELinux the mount is relabelled", "on", []string{"/run/ccy/restore-askpass:Z\n"}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			f := newAskpassFixture(t)
+
+			res := f.world.run(containerStageCall, nil, f.xdg, f.phrase, tc.selinux)
+			if res.code != 0 {
+				t.Fatalf("the call failed: rc %d: %s%s", res.code, res.stdout, res.stderr)
+			}
+
+			expectText(t, res.stdout,
+				append(tc.want, "opts=-v /keep/this:/mount -v ", "dir-is-staged=yes\n", "exported=0\n", "opts-hold-passphrase=0\n"),
+				[]string{askpassPassphrase})
+		})
+	}
+}
+
 // lockedKey is an encrypted key in the fixture's scratch directory.
 func lockedKey(t *testing.T, dir, name, passphrase string) string {
 	t.Helper()
