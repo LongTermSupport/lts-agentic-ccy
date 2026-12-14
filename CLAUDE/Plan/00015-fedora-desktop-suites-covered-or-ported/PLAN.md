@@ -86,7 +86,10 @@ this repository's merger reviews, runs the gate and lands them.
 
 ### Phase 5: Large Go test trees, last
 
-- [ ] ⬜ **Task 5.1**: `test-ccy-teams-command` (the `ccy-teams` command, 1630 lines).
+- [x] ✅ **Task 5.1**: `test-ccy-teams-command` (the `ccy-teams` command, 1630 lines): 82 cases, 63 COVERED,
+  18 SUPERSEDED (the v1 teams surface switched off, Plan 00282) and 1 STAYS (the sudoers template, not in
+  this repository); the sudo, credential, restore-list and Element-log cases are Go tests in
+  `internal/teams/{board,picker,seats,login}`, none PARTIAL or MISSING.
 - [ ] ⬜ **Task 5.2**: `test-ccy-sessions-reboot` (`ccy-sessions` notify, reboot, restore).
 - [ ] ⬜ **Task 5.3**: `test-ccy-sessions-take-over` (the Ctrl-T key of the picker).
 
