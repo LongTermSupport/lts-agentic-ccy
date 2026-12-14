@@ -17,7 +17,7 @@ Two version numbers move independently — see
 
 ---
 
-## Unreleased
+## 0.1.31 — container 2.84.727
 
 - **A session left on a screen that is not a normal one is raised to its coordinator** (issue 188).
   The new `ccy-session-screen-watch` samples each team session, and tells each team's coordinator
