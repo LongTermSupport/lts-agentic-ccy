@@ -41,6 +41,9 @@ type Installer struct {
 	// process must pick up a new binary. A timer is left off it: a restart re-arms its clock, and
 	// ccy-sessions restore enables the failover timer on every restore.
 	RestartRunning bool
+	// Requires, when set, is asked before anything is written: a service that cannot work without
+	// something else on the host is refused with the reason, not installed to fail every restart.
+	Requires func(ctx context.Context) error
 }
 
 // Status is what is known of the units: whether all are installed, and what systemd says of the
@@ -65,6 +68,12 @@ func (i Installer) check() error {
 func (i Installer) Enable(ctx context.Context) (bool, error) {
 	if err := i.check(); err != nil {
 		return false, err
+	}
+
+	if i.Requires != nil {
+		if err := i.Requires(ctx); err != nil {
+			return false, err
+		}
 	}
 
 	if i.Binary != "" {

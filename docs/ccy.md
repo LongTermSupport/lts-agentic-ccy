@@ -264,6 +264,8 @@ episodes and counters live in a state file under the state home (`ccy/screenwatc
 a restart raises nothing again, and a heartbeat file beside it shows it is sampling.
 `ccy-sessions screen-watch enable` writes the one user service (`Restart=always`) under
 `~/.config/systemd/user` and starts it, with the same enable, disable and status as the failover.
+It refuses, naming the verb, on a host whose teamchat has no `teamchat notice`, since every notice
+would fail there.
 `--feed` makes it look at a session at once when a delivery to it fails, for every team its
 sessions sit on; it is off until teamchat's failed-delivery record ships. A state file it cannot use
 (not JSON, or of another layout) leaves the service failed, shown by `ccy-sessions screen-watch status`, and tells each team that nothing is being watched (reason code `state-unusable`). Deleting

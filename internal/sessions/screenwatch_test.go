@@ -1,16 +1,21 @@
 package sessions
 
 import (
+	"errors"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/LongTermSupport/lts-agentic-go-kit/execx"
 )
 
-// screenWatchHost is a failover host that also has the detector's binary installed.
+// screenWatchHost is a failover host that also has the detector's binary installed and a teamchat
+// that has the notice verb.
 func screenWatchHost(t *testing.T) *harness {
 	t.Helper()
 	h := failoverHost(t)
+	h.fake.On([]string{"teamchat", "help", "notice"}, execx.Result{})
 	bin := filepath.Join(h.env["HOME"], ".local", "bin")
 
 	if err := os.MkdirAll(bin, 0o700); err != nil {
@@ -46,8 +51,27 @@ func TestScreenWatchEnableInstallsTheServiceAndStartsIt(t *testing.T) {
 	}
 }
 
+func TestScreenWatchEnableRefusesWhenTeamchatHasNoNoticeVerb(t *testing.T) {
+	h := screenWatchHost(t)
+	h.fake.OnError([]string{"teamchat", "help", "notice"}, errors.New("exit 64"))
+	exitCodeIs(t, h.run("screen-watch", "enable"), 1, h)
+
+	if !strings.Contains(h.stderr(), "teamchat notice") {
+		t.Fatalf("stderr %q does not name the verb it needs", h.stderr())
+	}
+
+	if _, err := os.Stat(h.failoverUnit("ccy-session-screen-watch.service")); err == nil {
+		t.Fatal("a unit was written for a host that cannot send its notices")
+	}
+
+	if h.fake.Called("systemctl --user enable --now ccy-session-screen-watch.service") {
+		t.Fatal("the service was started on a host that cannot send its notices")
+	}
+}
+
 func TestScreenWatchEnableRefusesWhenTheBinaryIsNotInstalled(t *testing.T) {
 	h := failoverHost(t)
+	h.fake.On([]string{"teamchat", "help", "notice"}, execx.Result{})
 	exitCodeIs(t, h.run("screen-watch", "enable"), 1, h)
 
 	if !strings.Contains(h.stderr(), "ccy-session-screen-watch") {

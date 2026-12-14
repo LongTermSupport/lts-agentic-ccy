@@ -72,6 +72,24 @@ func TestEnableWritesReloadsAndStartsTheNamedUnitThenIsIdempotent(t *testing.T) 
 	}
 }
 
+func TestAnUnmetRequirementRefusesBeforeAnythingIsWritten(t *testing.T) {
+	f := systemd()
+	in := installer(t, f)
+	in.Requires = func(context.Context) error { return errors.New("needs the notice verb") }
+
+	if _, err := in.Enable(context.Background()); err == nil || !strings.Contains(err.Error(), "needs the notice verb") {
+		t.Fatalf("err %v, want the requirement's reason", err)
+	}
+
+	if len(ran(f)) != 0 {
+		t.Fatalf("ran %v: nothing is run for a service that cannot work", ran(f))
+	}
+
+	if _, err := os.Stat(filepath.Join(in.Home, in.Units[0].Path)); err == nil {
+		t.Fatal("a unit was written")
+	}
+}
+
 func TestATimerIsNotRestartedByEnableSoItsClockIsNotReArmed(t *testing.T) {
 	f := systemd()
 	in := installer(t, f)
