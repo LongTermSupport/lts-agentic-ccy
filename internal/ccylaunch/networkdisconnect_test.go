@@ -1,0 +1,308 @@
+package ccylaunch
+
+import (
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/rootfs"
+)
+
+// Ports scripts/test-ccy-network-disconnect.bash, the container side: `ccy --disconnect` detaches
+// a network from the project's running containers through disconnect_from_network
+// (lib/network-management.bash), and clears what would bring it back on a later launch. The
+// engine is a stub on PATH that answers from files and logs every call; the Quick Launch front is
+// a stub too (its own tests are in launchconfig_test.go).
+
+// disconnectEngine is the stub engine. ps lists the names in $STUB_STATE/ps; container inspect
+// prints the networks in $STUB_STATE/nets-<name>; network disconnect logs the call and fails when
+// $STUB_STATE/disconnect.fail exists. Every call is appended to $STUB_STATE/calls.
+const disconnectEngine = `#!/usr/bin/env bash
+echo "$*" >>"$STUB_STATE/calls"
+case "$1 $2" in
+    "ps --format")
+        if [ -e "$STUB_STATE/ps.fail" ]; then echo "engine: cannot list" >&2; exit 125; fi
+        cat "$STUB_STATE/ps" ;;
+    "container inspect") cat "$STUB_STATE/nets-$3" ;;
+    "network disconnect")
+        if [ -e "$STUB_STATE/disconnect.fail" ]; then echo "engine: refused $3 $4" >&2; exit 125; fi ;;
+    "network ls")
+        if [ -e "$STUB_STATE/netls.fail" ]; then echo "engine: cannot list networks" >&2; exit 125; fi
+        cat "$STUB_STATE/networks" ;;
+esac
+`
+
+// disconnectFront is the Quick Launch front: --launch-network prints the network the config names.
+const disconnectFront = `#!/usr/bin/env bash
+if [ "${3:-}" = --forget ]; then echo "$*" >>"$STUB_STATE/forgot"; exit 0; fi
+cat "$STUB_STATE/quicklaunch" 2>/dev/null
+exit 0
+`
+
+// disconnectCall runs disconnect_from_network in a project of its own. $2 is the stub state
+// directory, $3 the project directory, $4 the saved default ("" for none), $5 the network named
+// ("" for the picker), and the rest the containers, each "<suffix>=<net> <net>" under the project's
+// own container name. It prints the return code, the engine's calls and the saved default.
+const disconnectCall = `source "$1/lib/common-pure.bash" || exit 90
+source "$1/lib/session-registry.bash" || exit 91
+source "$1/lib/network-management.bash" || exit 93
+container_cmd() { podman "$@"; }
+CONTAINER_ENGINE=podman
+SCRIPT_DIR=$2/front
+export STUB_STATE=$2
+mkdir -p "$3" && cd "$3" || exit 94
+project=$(get_project_name)
+state=$2
+: >"$state/ps"
+shift 3
+saved=$1; wanted=$2; shift 2
+[ -z "$saved" ] || save_network_preference "$saved"
+for spec in "$@"; do
+    name="${project}${spec%%=*}"
+    echo "$name" >>"$state/ps"
+    echo "${spec#*=}" >"$STUB_STATE/nets-$name"
+done
+: >"$STUB_STATE/calls"
+disconnect_from_network "$wanted" _yolo ccy <"$state/answers"
+rc=$?
+printf 'rc=%s\n' "$rc"
+printf 'calls=[%s]\n' "$(grep -v -E '^(ps|container inspect)' "$STUB_STATE/calls" | tr '\n' '|')"
+printf 'saved=[%s]\n' "$(load_network_preference || echo none)"
+`
+
+type disconnectWorld struct {
+	*sshWorld
+	state   string
+	project string
+}
+
+func newDisconnectWorld(t *testing.T) *disconnectWorld {
+	t.Helper()
+
+	w := &disconnectWorld{sshWorld: newSSHWorld(t)}
+	w.state = filepath.Join(w.scratch, "engine-state")
+	w.project = filepath.Join(w.scratch, "projects", "project-A")
+
+	if err := os.MkdirAll(filepath.Join(w.state, "front"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+
+	for path, body := range map[string]string{
+		filepath.Join(w.bin, "podman"):                 disconnectEngine,
+		filepath.Join(w.state, "front", "claude-yolo"): disconnectFront,
+	} {
+		if err := rootfs.WriteFile(path, []byte(body), 0o700); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	return w
+}
+
+// disconnect runs the call; saved is the saved default, wanted the network named, and containers
+// the "<suffix>=<nets>" specs. Nobody answers the picker.
+func (w *disconnectWorld) disconnect(saved, wanted string, containers ...string) bashResult {
+	w.t.Helper()
+
+	return w.disconnectAnswered("", saved, wanted, containers...)
+}
+
+// disconnectAnswered is disconnect with the picker's answers, one per line, on its stdin.
+func (w *disconnectWorld) disconnectAnswered(answers, saved, wanted string, containers ...string) bashResult {
+	w.t.Helper()
+
+	if err := rootfs.WriteFile(filepath.Join(w.state, "answers"), []byte(answers), 0o600); err != nil {
+		w.t.Fatal(err)
+	}
+
+	words := append([]string{w.state, w.project, saved, wanted}, containers...)
+
+	return w.run(disconnectCall, nil, words...)
+}
+
+func TestDisconnectDetachesTheNamedNetworkFromEveryContainerThatHasIt(t *testing.T) {
+	for _, tc := range []struct {
+		name        string
+		saved       string
+		wanted      string
+		containers  []string
+		disconnects int
+		want        []string
+	}{
+		{
+			"a named attached network is detached once and the default naming it is cleared",
+			"net-A", "net-A",
+			[]string{"_yolo=net-A bridge"},
+			1,
+			[]string{"rc=0\n", "Disconnected", "Cleared the saved default network: net-A", "saved=[none]"},
+		},
+		{
+			"another network saved as the default stays, and the output names it",
+			"net-B", "net-A",
+			[]string{"_yolo=net-A bridge"},
+			1,
+			[]string{"rc=0\n", "The saved default network stays: net-B (it is not net-A)", "saved=[net-B]"},
+		},
+		{
+			"with no saved default the detach still happens and the output says there is none",
+			"", "net-A",
+			[]string{"_yolo=net-A bridge"},
+			1,
+			[]string{"rc=0\n", "No saved default network for this project"},
+		},
+		{
+			"every container on the network is detached",
+			"net-A", "net-A",
+			[]string{"_yolo=net-A bridge", "_yolo-2=net-A bridge"},
+			2,
+			[]string{"rc=0\n"},
+		},
+		{
+			"a container not on the network is left alone",
+			"net-A", "net-A",
+			[]string{"_yolo=net-A bridge", "_yolo-2=bridge"},
+			1,
+			[]string{"rc=0\n"},
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			w := newDisconnectWorld(t)
+
+			res := w.disconnect(tc.saved, tc.wanted, tc.containers...)
+			if res.code != 0 {
+				t.Fatalf("the call failed: rc %d: %s%s", res.code, res.stdout, res.stderr)
+			}
+
+			expectText(t, res.stdout+res.stderr, tc.want, nil)
+
+			if got := strings.Count(res.stdout, "network disconnect net-A "); got != tc.disconnects {
+				t.Errorf("the engine was asked to detach %d times, want %d: %s", got, tc.disconnects, res.stdout)
+			}
+		})
+	}
+}
+
+// disconnectCase is one run of disconnect_from_network and what it must say and do.
+type disconnectCase struct {
+	name        string
+	marker      string
+	answers     string
+	saved       string
+	wanted      string
+	containers  []string
+	disconnects int
+	want        []string
+}
+
+func runDisconnectCases(t *testing.T, cases []disconnectCase) {
+	t.Helper()
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			w := newDisconnectWorld(t)
+
+			if tc.marker != "" {
+				if err := rootfs.WriteFile(filepath.Join(w.state, tc.marker), nil, 0o600); err != nil {
+					t.Fatal(err)
+				}
+			}
+
+			res := w.disconnectAnswered(tc.answers, tc.saved, tc.wanted, tc.containers...)
+			if res.code != 0 {
+				t.Fatalf("the call failed: rc %d: %s%s", res.code, res.stdout, res.stderr)
+			}
+
+			expectText(t, res.stdout+res.stderr, tc.want, nil)
+
+			if got := strings.Count(res.stdout, "network disconnect "); got != tc.disconnects {
+				t.Errorf("the engine was asked to detach %d times, want %d: %s", got, tc.disconnects, res.stdout)
+			}
+		})
+	}
+}
+
+func TestDisconnectRefusesWhatItMustAndLeavesTheSavedDefaultAlone(t *testing.T) {
+	runDisconnectCases(t, []disconnectCase{
+		{
+			name:  "a named network the container is not on is refused and the attached ones are listed",
+			saved: "net-B", wanted: "net-A", containers: []string{"_yolo=net-C bridge"},
+			want: []string{"rc=1\n", "net-A is not attached to any running container", "Attached: net-C bridge", "saved=[net-B]"},
+		},
+		{
+			name:   "an engine that refuses the disconnect fails and does not clear the saved default",
+			marker: "disconnect.fail", saved: "net-A", wanted: "net-A", containers: []string{"_yolo=net-A bridge"}, disconnects: 1,
+			want: []string{"rc=1\n", "refused to disconnect", "engine: refused net-A", "saved=[net-A]"},
+		},
+		{
+			name:  "a container on no project network has nothing to pick and exits 0",
+			saved: "", wanted: "", containers: []string{"_yolo=bridge"},
+			want: []string{"rc=0\n", "on no project network to disconnect", "No saved default network"},
+		},
+		{
+			name:  "no running container and nothing saved is refused and says so",
+			saved: "", wanted: "net-A",
+			want: []string{"rc=1\n", "No running containers found for project"},
+		},
+		{
+			name:   "an engine that cannot list the containers fails and changes nothing",
+			marker: "ps.fail", saved: "net-A", wanted: "net-A", containers: []string{"_yolo=net-A bridge"},
+			want: []string{"rc=1\n", "could not list the running containers", "saved=[net-A]"},
+		},
+	})
+}
+
+func TestDisconnectNeverDetachesAContainersLastNetwork(t *testing.T) {
+	runDisconnectCases(t, []disconnectCase{
+		{
+			name:  "a last network is refused, the engine is untouched and the saved default naming it is still cleared",
+			saved: "net-A", wanted: "net-A", containers: []string{"_yolo=net-A"},
+			want: []string{"rc=1\n", "it is the only network of", "--no-network", "saved=[none]"},
+		},
+		{
+			name:  "a last network with another default saved keeps that default",
+			saved: "net-B", wanted: "net-A", containers: []string{"_yolo=net-A"},
+			want: []string{"rc=1\n", "it is the only network of", "saved=[net-B]"},
+		},
+		{
+			name:  "one of several containers that would be stranded stops them all",
+			saved: "net-A", wanted: "net-A", containers: []string{"_yolo=net-A bridge", "_yolo-2=net-A"},
+			want: []string{"rc=1\n", "it is the only network of"},
+		},
+		{
+			name:    "a last network chosen from the picker is refused too",
+			answers: "1\n", saved: "", wanted: "", containers: []string{"_yolo=net-A"},
+			want: []string{"rc=1\n", "it is the only network of"},
+		},
+	})
+}
+
+func TestDisconnectPickerAnswersAreReadStrictly(t *testing.T) {
+	runDisconnectCases(t, []disconnectCase{
+		{
+			name:    "with one project network choice 1 detaches it and the engine's own default is never offered",
+			answers: "1\n", saved: "", wanted: "", containers: []string{"_yolo=net-A bridge"}, disconnects: 1,
+			want: []string{"rc=0\n", "1) net-A", "Disconnecting"},
+		},
+		{
+			name:    "with several networks choice 2 detaches the second",
+			answers: "2\n", saved: "", wanted: "", containers: []string{"_yolo=net-A net-B bridge"}, disconnects: 1,
+			want: []string{"rc=0\n", "1) net-A", "2) net-B", "network disconnect net-B"},
+		},
+		{
+			name:    "a typo and an out-of-range number re-prompt, naming the typo, then a good choice works",
+			answers: "x\n9\n1\n", saved: "", wanted: "", containers: []string{"_yolo=net-A bridge"}, disconnects: 1,
+			want: []string{"rc=0\n", "'x' is not a choice", "'9' is not a choice"},
+		},
+		{
+			name:    "three bad answers give up with nothing detached",
+			answers: "x\ny\nz\n", saved: "net-A", wanted: "", containers: []string{"_yolo=net-A bridge"},
+			want: []string{"rc=1\n", "Giving up after 3 attempts", "saved=[net-A]"},
+		},
+		{
+			name:    "end of input cancels with nothing detached",
+			answers: "", saved: "net-A", wanted: "", containers: []string{"_yolo=net-A bridge"},
+			want: []string{"rc=1\n", "Cancelled, no input", "saved=[net-A]"},
+		},
+	})
+}
