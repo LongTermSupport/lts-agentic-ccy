@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"io"
+	"os"
 	"os/exec"
 	"strings"
 	"testing"
@@ -26,14 +27,25 @@ func realServer(t *testing.T) *tmuxccy.Tmux {
 		t.Fatalf("tmux is required, a real server is what these tests prove against: %v", err)
 	}
 
-	t.Setenv("TMUX_TMPDIR", t.TempDir())
+	// The socket path must fit sockaddr_un's 108 bytes, which t.TempDir's test-named directory
+	// does not for these descriptive names.
+	short, err := os.MkdirTemp("", "ccy")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	t.Setenv("TMUX_TMPDIR", short)
 	t.Setenv("TMUX", "")
 
 	tm := newTmux(execx.OS{})
 	tm.Socket = "ccy-targets-test"
 	t.Cleanup(func() {
-		if _, err := tm.Run(context.Background(), "kill-server"); err != nil && !strings.Contains(err.Error(), "no server running") {
-			t.Logf("kill-server: %v", err)
+		if _, killErr := tm.Run(context.Background(), "kill-server"); killErr != nil && !strings.Contains(killErr.Error(), "no server running") {
+			t.Logf("kill-server: %v", killErr)
+		}
+
+		if rmErr := os.RemoveAll(short); rmErr != nil {
+			t.Logf("removing %s: %v", short, rmErr)
 		}
 	})
 
