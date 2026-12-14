@@ -49,19 +49,30 @@ read (go-qa-ci, 11:13Z) found twelve points; each is answered below by the task 
     `Excerpt` is a type constructible only through `NewExcerpt(class, pane)`, and the raise builder
     takes an `Excerpt`, never a pane. It fails closed to the class name when a line is over 120 columns,
     a run of 40 or more non-space characters appears, or any secret-shaped pattern hits. Proven by a
-    corpus property test of secret-shaped strings, not one test per known pattern.
+    corpus property test of secret-shaped strings, not one test per known pattern. The header text
+    is the golden table's own stored string, never the pane's matching line, so a pane whose header
+    line carries extra text after the recognised prefix leaks none of it; a test pins that with a
+    secret after the prefix.
 02. **Upgrade defence.** If the installed Claude Code (`screen.ClaudeCodeVersion`) is newer than the
     newest golden, or more than 3 seats on one host flip abnormal inside one window, raise ONE
     "classifier mismatch for Claude Code <version>" and hold the per-seat raises (the episodes are
-    still recorded and listed in the digest).
+    still recorded and listed in the digest). The hold ends 30 minutes after the first mismatch
+    alert: per-seat raises then resume, each marked "classifier unproven for <version>", and the
+    mismatch alert repeats hourly until a golden for that version lands. A test covers hold, then resume.
 03. **Stalled, not unchanged.** Idle Ready never changes and stays Normal (a test pins it). The
-    stalled form is Busy whose spinner or timer line has not advanced across the window.
+    stalled form is Busy whose spinner or timer line has not advanced across its own window, longer
+    than the abnormal hold (10 minutes, a config key), so a slow retry or a long compaction display
+    is not raised after a minute; a spinner advancing every 5 minutes stays Normal in a test.
 04. **Legitimate non-normal screens.** `Classify` precedence is: ended line (class Ended, never
-    raised as stuck), known launcher prompt (class Prompt, named, raised only after a longer hold),
+    raised as stuck), known launcher prompt (class LauncherPrompt, named, raised only after a longer hold),
     conversation picker, usage limit, then box state. A pane younger than the start-up grace read
-    from the registry record is Starting and is not raised. A tmux client attached to the session
-    (`session_attached > 0`) means a person is there: suppressed until detach, and the hold restarts.
-05. **Typed held long** is deferred (above) with a filed follow-up.
+    from the registry record is Starting and is not raised. A person at the seat is read from client
+    activity, not from `session_attached` (an owner's terminal left attached for hours would hide
+    the very case in #188): raises are suppressed only while a client attached to that session has
+    been active in the last 2 minutes (tmux `client_activity`), or the pane is the active pane of the
+    active window of a recently active client; the hold restarts when that ends. A test with an
+    attached but idle client must raise.
+05. **Typed held long** is deferred (above) to lts-agentic-ccy#189.
 06. **Restarts.** Episodes and the ceiling's counters are persisted in the registry directory; a
     supervisor restart, reboot or upgrade resumes them, and a missing state file gives one full window
     of start-up grace.
@@ -75,8 +86,10 @@ read (go-qa-ci, 11:13Z) found twelve points; each is answered below by the task 
     misses as its own class (Unreadable). The detector writes a heartbeat stamp each cycle; the
     sessions listing shows a stale stamp, so something watches the detector.
 11. **Delivery record.** teamchat#131 is not built: the consumer is built against a fake of the
-    assumed record (seat, reason bounced or no-receipt, at_ms), reads it through the
-    `teamchat failures --since <ms>` verb, and is off by default until that half lands.
+    agreed record (v, team, seat, reason bounced or no-receipt, at_ms, item), reads it through the
+    verb `teamchat failures --since <ms> [--team T] --all-members` run from a plain host process,
+    and is off by default until that half lands. The contract is written into teamchat#131 as the
+    requested shape, so the two sides agree.
 12. **State coverage.** An exhaustive-switch lint on `screen.State` (the switches already list all
     four values) plus a counter file recording the class and Claude Code version of each
     Abnormal-by-default screen, never its content, so it can be named later.

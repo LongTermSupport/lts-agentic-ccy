@@ -1,0 +1,86 @@
+package screen
+
+import (
+	"regexp"
+	"strings"
+)
+
+// Class says whether a pane shows a screen a session is healthy on.
+type Class string
+
+// The classes of a screen. Only Normal is healthy; a screen no rule knows is Abnormal, so a
+// Claude Code screen nobody has captured yet is flagged rather than read as fine (#188).
+const (
+	// Normal is a drawn input box, whatever it holds or is doing: idle, working or typed into.
+	Normal Class = "normal"
+	// Abnormal is any other screen: a dialog, a permission prompt, a menu, a launcher prompt, an
+	// empty pane. It is the default, never a list.
+	Abnormal Class = "abnormal"
+	// UsageLimit is the screen Claude Code stops at when the account's usage limit is reached.
+	UsageLimit Class = "usage-limit"
+	// Ended is a pane held on the trampoline's line: the session is over, not stuck.
+	Ended Class = "ended"
+	// LauncherPrompt is a launcher prompt waiting for a person (KnownPrompts): legitimate for a
+	// while, so it is told apart from a Claude Code dialog and held longer before it is raised.
+	LauncherPrompt Class = "launcher-prompt"
+)
+
+// Classify says which class of screen a pane shows. The order is: the ended line, a launcher
+// prompt on the last line, then the box state. The normal screens are the three drawn-box states
+// of ClaudeState; every state added to State must be placed here on purpose, because the switch
+// names them all and an unnamed one falls to Abnormal.
+func Classify(pane string) Class {
+	last := LastLine(pane)
+	if strings.Contains(last, EndedText) {
+		return Ended
+	}
+	if atKnownPrompt(last) {
+		return LauncherPrompt
+	}
+	switch ClaudeState(pane) {
+	case Ready, Busy, Typed:
+		return Normal
+	case NotDrawn:
+	}
+	if atUsageLimit(pane) {
+		return UsageLimit
+	}
+	return Abnormal
+}
+
+// limitSign is what Claude Code's usage-limit screen says: "5-hour limit reached", "Usage limit
+// reached", "You've hit your weekly limit". It is searched only on a pane with no drawn input
+// box, so a conversation that quotes it does not make a working session a limit screen.
+var limitSign = regexp.MustCompile(`(?i)limit reached|(?:hit|reached) your (?:\w+ )?limit`)
+
+// limitReset is the time a limit screen gives for its reset: the text after "resets", "resets
+// at" or "resets in" to the end of the line.
+var limitReset = regexp.MustCompile(`(?i)\bresets?\b(?:\s+(?:at|in)\b)?\s+(\S.*)$`)
+
+func atKnownPrompt(last string) bool {
+	for _, p := range KnownPrompts() {
+		if strings.HasPrefix(last, p.Text) {
+			return true
+		}
+	}
+	return false
+}
+
+func atUsageLimit(pane string) bool {
+	return limitSign.MatchString(Plain(pane))
+}
+
+// LimitReset is the reset time a usage-limit screen shows ("3pm (UTC)", "2 hours"), or "" when
+// the pane is not a limit screen or does not say.
+func LimitReset(pane string) string {
+	text := Plain(pane)
+	if !limitSign.MatchString(text) {
+		return ""
+	}
+	for line := range strings.SplitSeq(text, "\n") {
+		if m := limitReset.FindStringSubmatch(line); m != nil {
+			return strings.TrimSpace(m[1])
+		}
+	}
+	return ""
+}
