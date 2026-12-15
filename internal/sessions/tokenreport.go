@@ -128,42 +128,15 @@ func buildTokenReport(doc usageDoc, rows []tableRow, declared map[string][]strin
 		rep.Flags.Unreadable = append(rep.Flags.Unreadable, "the usage lists no token")
 	}
 
-	known := map[string]bool{}
-
-	for _, t := range doc.Tokens {
-		known[t.Name] = true
-		row := tokenRow{
-			Name: t.Name, Status: t.Status, FiveHourPct: t.FiveHourPct, SevenDayPct: t.SevenDayPct,
-			SevenReset: t.Resets.SevenDay, Sessions: []string{},
-		}
-
-		for _, r := range rows {
-			if r.Token == t.Name {
-				row.Sessions = append(row.Sessions, r.Name)
-			}
-		}
-
-		rep.Tokens = append(rep.Tokens, row)
-	}
+	rep.Tokens = tokenRows(doc, rows)
 
 	for _, row := range rep.Tokens {
-		switch {
-		case !row.readable():
-			rep.Flags.Unreadable = append(rep.Flags.Unreadable, fmt.Sprintf("%s (%s)", row.Name, row.unreadableWhy()))
-		case row.SevenReset != nil && !validInstant(*row.SevenReset):
-			rep.Flags.Unreadable = append(rep.Flags.Unreadable, row.Name+" (reset time not readable)")
-		}
+		rep.flagToken(row, declared)
+	}
 
-		if over(row.FiveHourPct, rep.MaxUsage) || over(row.SevenDayPct, rep.MaxUsage) {
-			rep.Flags.Above = append(rep.Flags.Above, row.Name)
-		}
-
-		for _, s := range row.Sessions {
-			if list, has := declared[s]; has && !slices.Contains(list, row.Name) {
-				rep.Flags.NotPermitted = append(rep.Flags.NotPermitted,
-					fmt.Sprintf("%s on %s (declared: %s)", s, row.Name, strings.Join(list, " ")))
-			}
-		}
+	known := map[string]bool{}
+	for _, row := range rep.Tokens {
+		known[row.Name] = true
 	}
 
 	for _, r := range rows {
@@ -175,6 +148,50 @@ func buildTokenReport(doc usageDoc, rows []tableRow, declared map[string][]strin
 	rep.Flags.LaterReset = laterReset(rep)
 
 	return rep
+}
+
+// tokenRows is a row per token of the usage, with the sessions that run on it.
+func tokenRows(doc usageDoc, rows []tableRow) []tokenRow {
+	out := make([]tokenRow, 0, len(doc.Tokens))
+
+	for _, t := range doc.Tokens {
+		row := tokenRow{
+			Name: t.Name, Status: t.Status, FiveHourPct: t.FiveHourPct, SevenDayPct: t.SevenDayPct,
+			SevenReset: t.Resets.SevenDay, Sessions: []string{},
+		}
+
+		for _, r := range rows {
+			if r.Token == t.Name {
+				row.Sessions = append(row.Sessions, r.Name)
+			}
+		}
+
+		out = append(out, row)
+	}
+
+	return out
+}
+
+// flagToken adds what is wrong with one token: it could not be read, it is above the limit, or a
+// session on it is not permitted to be.
+func (r *tokenReportDoc) flagToken(row tokenRow, declared map[string][]string) {
+	switch {
+	case !row.readable():
+		r.Flags.Unreadable = append(r.Flags.Unreadable, fmt.Sprintf("%s (%s)", row.Name, row.unreadableWhy()))
+	case row.SevenReset != nil && !validInstant(*row.SevenReset):
+		r.Flags.Unreadable = append(r.Flags.Unreadable, row.Name+" (reset time not readable)")
+	}
+
+	if over(row.FiveHourPct, r.MaxUsage) || over(row.SevenDayPct, r.MaxUsage) {
+		r.Flags.Above = append(r.Flags.Above, row.Name)
+	}
+
+	for _, s := range row.Sessions {
+		if list, has := declared[s]; has && !slices.Contains(list, row.Name) {
+			r.Flags.NotPermitted = append(r.Flags.NotPermitted,
+				fmt.Sprintf("%s on %s (declared: %s)", s, row.Name, strings.Join(list, " ")))
+		}
+	}
 }
 
 // noToken is what the session list shows for a session with no ccy token (a cc session).

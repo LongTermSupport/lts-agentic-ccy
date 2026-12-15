@@ -163,7 +163,7 @@ func TestTokenReportThatReadNothingIsNotCleanButUnreadable(t *testing.T) {
 	} {
 		t.Run(name, func(t *testing.T) {
 			h := tokenReportHost(t, doc)
-			writeLists(t, h,"ccy-a work\n")
+			writeLists(t, h, "ccy-a work\n")
 			exitCodeIs(t, h.run("token-report"), term.ExitFailure, h)
 			contains(t, name, h.stdout(), "UNREADABLE")
 		})
@@ -187,7 +187,7 @@ func TestTokenReportJSONPrintsEmptyListsAsEmptyNotNull(t *testing.T) {
 
 func TestTokenReportNamesTheStatusOfAnUnreadableToken(t *testing.T) {
 	h := tokenReportHost(t, usageOf(tokenJSON("work", "ok", "10", "20", ""), tokenJSON("spare", "unavailable", "", "", "")))
-	writeLists(t, h,"ccy-a work\n")
+	writeLists(t, h, "ccy-a work\n")
 	exitCodeIs(t, h.run("token-report"), term.ExitFailure, h)
 	contains(t, "the status", h.stdout(), "UNREADABLE: spare (unavailable)")
 }
@@ -196,7 +196,7 @@ func TestTokenReportDoesNotCountAnUnusableTokenAsHeadroom(t *testing.T) {
 	h := tokenReportHost(t, usageOf(
 		tokenJSON("work", "ok", "10", "20", "2026-12-18T00:00:00Z"),
 		tokenJSON("spare", "unavailable", "", "", "2026-12-16T00:00:00Z")))
-	writeLists(t, h,"ccy-a work\n")
+	writeLists(t, h, "ccy-a work\n")
 	exitCodeIs(t, h.run("token-report"), term.ExitFailure, h)
 	lacks(t, "an unusable sooner token", h.stdout(), "LATER RESET")
 }
@@ -206,7 +206,7 @@ func TestTokenReportComparesResetTimesAsInstantsNotAsText(t *testing.T) {
 	h := tokenReportHost(t, usageOf(
 		tokenJSON("work", "ok", "10", "20", "2026-12-17T23:30:00Z"),
 		tokenJSON("spare", "ok", "10", "20", "2026-12-18T01:00:00+02:00")))
-	writeLists(t, h,"ccy-a work spare\n")
+	writeLists(t, h, "ccy-a work spare\n")
 	exitCodeIs(t, h.run("token-report"), term.ExitFailure, h)
 	contains(t, "the sooner instant", h.stdout(), "LATER RESET: ccy-a on work")
 }
@@ -215,21 +215,21 @@ func TestTokenReportEqualResetsAreNotFlagged(t *testing.T) {
 	h := tokenReportHost(t, usageOf(
 		tokenJSON("work", "ok", "10", "20", "2026-12-18T00:00:00Z"),
 		tokenJSON("spare", "ok", "10", "20", "2026-12-18T00:00:00Z")))
-	writeLists(t, h,"ccy-a work spare\n")
+	writeLists(t, h, "ccy-a work spare\n")
 	exitCodeIs(t, h.run("token-report"), term.ExitOK, h)
 	lacks(t, "equal resets", h.stdout(), "LATER RESET")
 }
 
 func TestTokenReportFlagsAResetTimeItCannotRead(t *testing.T) {
 	h := tokenReportHost(t, usageOf(tokenJSON("work", "ok", "10", "20", "next tuesday")))
-	writeLists(t, h,"ccy-a work\n")
+	writeLists(t, h, "ccy-a work\n")
 	exitCodeIs(t, h.run("token-report"), term.ExitFailure, h)
 	contains(t, "the unreadable reset", h.stdout(), "UNREADABLE: work (reset time not readable)")
 }
 
 func TestTokenReportNamesASessionOnATokenWithNoUsageLine(t *testing.T) {
 	h := tokenReportHost(t, usageOf(tokenJSON("spare", "ok", "10", "20", "")))
-	writeLists(t, h,"ccy-a spare\n")
+	writeLists(t, h, "ccy-a spare\n")
 	exitCodeIs(t, h.run("token-report"), term.ExitFailure, h)
 	contains(t, "the unread token", h.stdout(), "NO USAGE LINE: ccy-a on work")
 	lacks(t, "a cc session has no token", h.stdout(), "cc-b on")
@@ -237,7 +237,7 @@ func TestTokenReportNamesASessionOnATokenWithNoUsageLine(t *testing.T) {
 
 func TestTokenReportFlagsOnTheFiveHourWindowAloneButNotAtTheLimit(t *testing.T) {
 	h := tokenReportHost(t, usageOf(tokenJSON("work", "ok", "80", "10", ""), tokenJSON("spare", "ok", "70", "70", "")))
-	writeLists(t, h,"ccy-a work\n")
+	writeLists(t, h, "ccy-a work\n")
 	exitCodeIs(t, h.run("token-report"), term.ExitFailure, h)
 	contains(t, "five-hour only", h.stdout(), "ABOVE 70%: work")
 	lacks(t, "exactly at the limit is not above it", h.stdout(), "ABOVE 70%: work spare", "ABOVE 70%: spare")
@@ -245,7 +245,7 @@ func TestTokenReportFlagsOnTheFiveHourWindowAloneButNotAtTheLimit(t *testing.T) 
 
 func TestTokenReportDoesNotFlagASessionWithNoLine(t *testing.T) {
 	h := tokenReportHost(t, usageOf(tokenJSON("work", "ok", "10", "20", "")))
-	writeLists(t, h,"ccy-z spare\n")
+	writeLists(t, h, "ccy-z spare\n")
 	exitCodeIs(t, h.run("token-report"), term.ExitOK, h)
 	lacks(t, "no declaration", h.stdout(), "NOT PERMITTED")
 }
