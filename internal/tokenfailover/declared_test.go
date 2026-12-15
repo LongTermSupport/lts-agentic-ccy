@@ -5,14 +5,29 @@ import (
 	"testing"
 )
 
-func TestDeclaredReadsEachSessionsPermittedTokensInOrder(t *testing.T) {
-	got, err := Declared([]byte("# a comment\nccy-a work spare\n\nccy-b spare\n"))
+func TestDeclaredReadsEachSessionsPermittedTokensInOrderAsTiers(t *testing.T) {
+	got, err := Declared([]byte("# a comment\nccy-a work spare\n\nccy-b spare,reserve work\n"))
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := map[string][]string{"ccy-a": {"work", "spare"}, "ccy-b": {"spare"}}
+	want := map[string][][]string{"ccy-a": {{"work"}, {"spare"}}, "ccy-b": {{"spare", "reserve"}, {"work"}}}
 	if !reflect.DeepEqual(got, want) {
 		t.Fatalf("got %v, want %v", got, want)
+	}
+}
+
+func TestATierListsItsTokensFlatInTheOrderOfTheLine(t *testing.T) {
+	got := Tokens([][]string{{"spare", "reserve"}, {"work"}})
+	if !reflect.DeepEqual(got, []string{"spare", "reserve", "work"}) {
+		t.Fatalf("got %v", got)
+	}
+}
+
+func TestDeclaredRefusesATierWithAnEmptyMember(t *testing.T) {
+	for _, line := range []string{"ccy-a work,\n", "ccy-a ,work\n", "ccy-a work,,spare\n"} {
+		if _, err := Declared([]byte(line)); err == nil {
+			t.Errorf("%q is accepted", line)
+		}
 	}
 }
 

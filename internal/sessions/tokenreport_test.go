@@ -108,8 +108,67 @@ func TestTokenReportFlagsASessionOnALaterResettingTokenWhileASoonerOneHasHeadroo
 	doc := strings.ReplaceAll(usageDocument, `"five_hour": "2026-12-15T11:00:00Z", "seven_day": "2026-12-18T00:00:00Z"`,
 		`"five_hour": "2026-12-15T11:00:00Z", "seven_day": "2026-12-16T00:00:00Z"`)
 	h := tokenReportHost(t, doc)
+	writeLists(t, h, "ccy-a work,spare\n")
 	exitCodeIs(t, h.run("token-report"), term.ExitFailure, h)
 	contains(t, "the later-resetting token", h.stdout(), "LATER RESET: ccy-a on work (resets 2026-12-18T00:00:00Z) while spare resets sooner (2026-12-16T00:00:00Z) with headroom")
+}
+
+// The failover moves a session by tier, so the report judges it by tier: a session on its first
+// tier's token is where the list wants it, however much sooner a later tier's token resets, and the
+// failover would never move it.
+func TestTokenReportDoesNotFlagASessionOnAnEarlierTierForALaterTiersSoonerReset(t *testing.T) {
+	for name, lists := range map[string]string{
+		"two tiers":                  "ccy-a work spare\n",
+		"the session in a later one": "ccy-a spare work\n",
+	} {
+		t.Run(name, func(t *testing.T) {
+			h := tokenReportHost(t, usageOf(
+				tokenJSON("work", "ok", "10", "20", "2026-12-18T00:00:00Z"),
+				tokenJSON("spare", "ok", "10", "20", "2026-12-16T00:00:00Z")))
+			writeLists(t, h, lists)
+			exitCodeIs(t, h.run("token-report"), term.ExitOK, h)
+			lacks(t, "a different tier", h.stdout(), "LATER RESET")
+		})
+	}
+}
+
+// Within one tier the sooner reset is the failover's pick, so a session on the later one is flagged.
+func TestTokenReportFlagsASessionOnTheLaterResetOfItsOwnTier(t *testing.T) {
+	h := tokenReportHost(t, usageOf(
+		tokenJSON("work", "ok", "10", "20", "2026-12-18T00:00:00Z"),
+		tokenJSON("spare", "ok", "10", "20", "2026-12-16T00:00:00Z"),
+		tokenJSON("reserve", "ok", "10", "20", "2026-12-15T12:00:00Z")))
+	writeLists(t, h, "ccy-a work,spare reserve\n")
+	exitCodeIs(t, h.run("token-report"), term.ExitFailure, h)
+	contains(t, "its own tier's sooner token", h.stdout(), "LATER RESET: ccy-a on work (resets 2026-12-18T00:00:00Z) while spare resets sooner")
+	lacks(t, "a token of another tier is not a comparison", h.stdout(), "while reserve resets sooner")
+}
+
+// A session with no line has no tier, and one on a token its line does not permit is flagged as not
+// permitted already, so neither is judged on reset times.
+func TestTokenReportDoesNotJudgeResetTimesForASessionWithNoTierOfItsToken(t *testing.T) {
+	for name, lists := range map[string]string{
+		"no line":             "ccy-z work,spare\n",
+		"not in its own line": "ccy-a spare,other\n",
+	} {
+		t.Run(name, func(t *testing.T) {
+			h := tokenReportHost(t, usageOf(
+				tokenJSON("work", "ok", "10", "20", "2026-12-18T00:00:00Z"),
+				tokenJSON("spare", "ok", "10", "20", "2026-12-16T00:00:00Z")))
+			writeLists(t, h, lists)
+			h.run("token-report")
+			lacks(t, "no tier", h.stdout(), "LATER RESET")
+		})
+	}
+}
+
+// The daily reader sees the list as the file wrote it, tiers and all, so why a move went where it
+// did is on the page.
+func TestTokenReportShowsTheDeclaredTiersAsTheFileWritesThem(t *testing.T) {
+	h := tokenReportHost(t, usageDocument)
+	writeLists(t, h, "ccy-a spare,gamma delta\n")
+	exitCodeIs(t, h.run("token-report"), term.ExitFailure, h)
+	contains(t, "the tiers", h.stdout(), "NOT PERMITTED: ccy-a on work (declared: spare,gamma delta)")
 }
 
 func TestTokenReportRefusesAnArgumentItDoesNotKnow(t *testing.T) {
@@ -206,7 +265,7 @@ func TestTokenReportComparesResetTimesAsInstantsNotAsText(t *testing.T) {
 	h := tokenReportHost(t, usageOf(
 		tokenJSON("work", "ok", "10", "20", "2026-12-17T23:30:00Z"),
 		tokenJSON("spare", "ok", "10", "20", "2026-12-18T01:00:00+02:00")))
-	writeLists(t, h, "ccy-a work spare\n")
+	writeLists(t, h, "ccy-a work,spare\n")
 	exitCodeIs(t, h.run("token-report"), term.ExitFailure, h)
 	contains(t, "the sooner instant", h.stdout(), "LATER RESET: ccy-a on work")
 }
@@ -215,7 +274,7 @@ func TestTokenReportEqualResetsAreNotFlagged(t *testing.T) {
 	h := tokenReportHost(t, usageOf(
 		tokenJSON("work", "ok", "10", "20", "2026-12-18T00:00:00Z"),
 		tokenJSON("spare", "ok", "10", "20", "2026-12-18T00:00:00Z")))
-	writeLists(t, h, "ccy-a work spare\n")
+	writeLists(t, h, "ccy-a work,spare\n")
 	exitCodeIs(t, h.run("token-report"), term.ExitOK, h)
 	lacks(t, "equal resets", h.stdout(), "LATER RESET")
 }

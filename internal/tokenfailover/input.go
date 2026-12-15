@@ -267,10 +267,7 @@ func parseLists(data []byte) ([]listed, error) {
 // comma reads exactly as it did before tiers, a tier per token. It returns the tiers and the tokens
 // flat, both in the line's order.
 func parseTiers(words []string, line int) ([][]string, []string, error) {
-	var (
-		tiers  [][]string
-		tokens []string
-	)
+	var tiers [][]string
 
 	for _, word := range words {
 		tier := strings.Split(word, ",")
@@ -282,10 +279,9 @@ func parseTiers(words []string, line int) ([][]string, []string, error) {
 		}
 
 		tiers = append(tiers, tier)
-		tokens = append(tokens, tier...)
 	}
 
-	return tiers, tokens, nil
+	return tiers, Tokens(tiers), nil
 }
 
 // declaration is what the sessions play declared for one session (E23).
