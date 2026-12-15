@@ -14,6 +14,7 @@ import (
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/screen/screentest"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/tmuxccy"
 	"github.com/LongTermSupport/lts-agentic-go-kit/execx"
+	"github.com/LongTermSupport/lts-agentic-go-kit/term"
 )
 
 // Ports the cases of scripts/test-ccy-tmux-targets.bash that a fake tmux cannot prove for the
@@ -228,7 +229,7 @@ func TestVerifyRestoreNamesASessionFromTheScreenOfARealPane(t *testing.T) {
 
 	h.fake.On([]string{"ps"}, execx.Result{Stdout: []byte(fmt.Sprintf("%d 1 bash -c trampoline\n", panes[0].PID))})
 
-	if report, code := verifyReport(h); code != 1 || report != "cc-c SETTING-GOING" {
+	if report, code := verifyReport(h); code != term.ExitBusy || report != "cc-c SETTING-GOING" {
 		t.Fatalf("%d %q (stderr %q)", code, report, h.stderr())
 	}
 }
