@@ -18,6 +18,8 @@ folder (e.g. `00001-feature-name/`) with a `PLAN.md` file.
 
 - [00012: seat token ranges and automatic failover](00012-seat-token-ranges-and-automatic-failover/PLAN.md) - In Progress: ccy runs the token failover by itself and an empty range waits for a reset and tells the team (issue 176)
 
+- [00013: port remaining bash tests](00013-port-remaining-bash-tests/PLAN.md) - In Progress: the fedora-desktop bash tests that exercise ccy are ported to Go here before that repository deletes its copies; Plan 00015 covered or ported the 17 suites, the open boxes still need ticking against it
+
 - [00014: not normal screen detector](00014-not-normal-screen-detector/PLAN.md) - In Progress: flag any session whose screen is not a known normal one, to its coordinator, for container and host sessions (issue 188)
 
 ## Completed Plans
