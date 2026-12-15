@@ -38,10 +38,12 @@ const (
 	stateWouldMove = "WOULD-MOVE"
 	stateFailed    = "FAILED"
 	stateUnsure    = "UNCONFIRMED"
-	stateRetarget  = "RETARGETED"
-	stateWouldRet  = "WOULD-RETARGET"
-	stateRecreated = "RECREATED"
-	stateWouldRec  = "WOULD-RECREATE"
+	// stateNotCompacted is a move that did not start because the session could not be compacted.
+	stateNotCompacted = "NOT-COMPACTED"
+	stateRetarget     = "RETARGETED"
+	stateWouldRet     = "WOULD-RETARGET"
+	stateRecreated    = "RECREATED"
+	stateWouldRec     = "WOULD-RECREATE"
 )
 
 // outcome is one session's line.
