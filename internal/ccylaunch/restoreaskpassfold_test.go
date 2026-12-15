@@ -279,7 +279,6 @@ func (w *raWorld) shimCalls(substr string) int {
 	return strings.Count(fileText(w.t, w.shimLog), substr)
 }
 
-
 // The askpass helper answers ssh-add's first question with the passphrase, and nothing else.
 
 // The restore path unlocks the probe agent through askpass, unattended, and the passphrase reaches

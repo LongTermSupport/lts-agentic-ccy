@@ -181,4 +181,3 @@ func TestTheNetworkCheckSaysWhatFailed(t *testing.T) {
 	out, rc = network("FAKE_NET_EXIT=127", "FAKE_NET_ERR=wget: not found")
 	expect(t, "no wget in the image: an image fault, never no internet", 1, rc, out, []string{"could not be checked"}, "no internet")
 }
-
