@@ -221,9 +221,52 @@ func TestACcySessionWhoseContainerIsNotUpIsStartingAndWaitGivesUpAtTheDeadline(t
 	h.sessions("ccy-b 0 /srv/b")
 	showScreen(h, "ccy-b", "Building image...\n")
 	report, code := verifyReport(h, "--wait", "0")
-	if code != 1 || report != "ccy-b STARTING" {
+	if code != term.ExitBusy || report != "ccy-b STARTING" {
 		t.Fatalf("%d %q", code, report)
 	}
+}
+
+// A restore that leaves a session SETTING-GOING, or a container not yet up, is not a failure
+// the infra check can treat as one: it is still waiting, and says so with its own exit code
+// (lts-agentic-ccy#194). Any session that has failed outranks one that is waiting.
+func TestVerifyRestoreExitsWaitingNotFailedForSessionsLeftSettingGoingOrStarting(t *testing.T) {
+	h := verifyHost(t)
+	writeEntries(t, h, kept("ccy-a", "ccy", "/srv/a"), pending("cc-c", "cc", "/srv/a"))
+	h.sessions("ccy-a 0 /srv/a", "cc-c 0 /srv/a")
+	showScreen(h, "ccy-a", screentest.Ready)
+	showScreen(h, "cc-c", screentest.Ready)
+	report, code := verifyReport(h, "--wait", "0")
+	if code != term.ExitBusy || report != "ccy-a OK|cc-c SETTING-GOING" {
+		t.Fatalf("a session left SETTING-GOING: want exit %d, got %d %q", term.ExitBusy, code, report)
+	}
+	contains(t, "waiting", h.stderr(), "still waiting")
+
+	h = verifyHost(t)
+	writeEntries(t, h, kept("ccy-b", "ccy", "/srv/b"))
+	h.sessions("ccy-b 0 /srv/b")
+	showScreen(h, "ccy-b", "Building image...\n")
+	if report, code = verifyReport(h, "--wait", "0"); code != term.ExitBusy || report != "ccy-b STARTING" {
+		t.Fatalf("a session still STARTING: want exit %d, got %d %q", term.ExitBusy, code, report)
+	}
+
+	h = verifyHost(t)
+	e := kept("ccy-a", "ccy", "/srv/a")
+	e.Going, e.Detail = restore.GoingUntouched, "busy-before-set-going"
+	writeEntries(t, h, e, pending("cc-c", "cc", "/srv/a"))
+	h.sessions("ccy-a 0 /srv/a", "cc-c 0 /srv/a")
+	showScreen(h, "ccy-a", screentest.Ready)
+	showScreen(h, "cc-c", screentest.Ready)
+	if report, code = verifyReport(h, "--wait", "0"); code != term.ExitFailure || report != "ccy-a NOT-SET-GOING busy-before-set-going|cc-c SETTING-GOING" {
+		t.Fatalf("a failed session beside a waiting one: want exit %d, got %d %q", term.ExitFailure, code, report)
+	}
+}
+
+func TestVerifyRestoreHelpSaysWhatEachExitCodeMeans(t *testing.T) {
+	h := verifyHost(t)
+	exitCodeIs(t, h.run("verify-restore", "--help"), 0, h)
+	contains(t, "all going", h.stdout(), "only if all are OK")
+	contains(t, "waiting", h.stdout(), "exit 75 if none has")
+	contains(t, "failed", h.stdout(), "exit 1 if any has failed")
 }
 
 func TestVerifyRestoreWaitPollsUntilTheRestoreHasSettled(t *testing.T) {
@@ -246,7 +289,7 @@ func TestVerifyRestoreWaitPollsUntilTheRestoreHasSettled(t *testing.T) {
 	h.sessions("ccy-a 0 /srv/a")
 	showScreen(h, "ccy-a", screentest.Ready)
 	report, code = verifyReport(h, "--wait", "3")
-	if code != 1 || report != "ccy-a SETTING-GOING" || len(h.pauses) != 3 || h.pauses[0] != time.Second {
+	if code != term.ExitBusy || report != "ccy-a SETTING-GOING" || len(h.pauses) != 3 || h.pauses[0] != time.Second {
 		t.Fatalf("%d %q %v", code, report, h.pauses)
 	}
 }
@@ -282,7 +325,7 @@ func TestVerifyRestoreChecksThatWhatWasTypedWasTaken(t *testing.T) {
 	showScreen(h, "ccy-a", screentest.Ready)
 
 	h.env["CCY_SESSIONS_START_WINDOW"] = "3600"
-	if report, code := verifyReport(h); code != 1 || report != "ccy-a SETTING-GOING" {
+	if report, code := verifyReport(h); code != term.ExitBusy || report != "ccy-a SETTING-GOING" {
 		t.Fatalf("typed, not yet taken, inside the window: %d %q", code, report)
 	}
 	h.env["CCY_SESSIONS_START_WINDOW"] = "0"
@@ -316,7 +359,7 @@ func TestVerifyRestoreSaysWhetherASetGoingIsComingForASessionStillWaiting(t *tes
 	showScreen(h, "ccy-a", screentest.Ready)
 	showScreen(h, "cc-c", screentest.Ready)
 	report, code := verifyReport(h)
-	if code != 1 || report != "ccy-a OK|cc-c SETTING-GOING" {
+	if code != term.ExitBusy || report != "ccy-a OK|cc-c SETTING-GOING" {
 		t.Fatalf("%d %q", code, report)
 	}
 	notRun := "cc-c is still waiting to be set going, and no ccy-sessions set-going is running to do it: once journalctl --user -u ccy-sessions-set-going -b --no-pager | cat shows this boot's has ended or never started, run ccy-sessions set-going."
@@ -334,7 +377,7 @@ func TestVerifyRestoreSaysWhetherASetGoingIsComingForASessionStillWaiting(t *tes
 		}
 	})
 	report, code = verifyReport(h)
-	if code != 1 || report != "ccy-a OK|cc-c SETTING-GOING" {
+	if code != term.ExitBusy || report != "ccy-a OK|cc-c SETTING-GOING" {
 		t.Fatalf("%d %q", code, report)
 	}
 	running := "cc-c is still waiting to be set going; a ccy-sessions set-going is running and is to do it"
