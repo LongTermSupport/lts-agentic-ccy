@@ -17,6 +17,26 @@ Two version numbers move independently — see
 
 ---
 
+## 0.1.33 — container 2.84.727
+
+- **A token move compacts the session first, and never kills one it could not compact** (issue
+  196). `ccy-session-token-failover` has the session compacted before it rewrites the record and
+  restarts it, waiting at most `CCY_TOKEN_FAILOVER_COMPACT_WAIT` seconds (default 300; 30 for a
+  session already at its limit, which the provider refuses to compact). A session that cannot be
+  compacted is left as it is, reported `NOT-COMPACTED` (exit 3), and tried again on the next run.
+  A session with nothing since its last compaction moves at once. `--dry-run` says it would
+  compact and compacts nothing.
+- **Early compaction below the limit.** An idle running session whose token reads
+  `--compact-at` percent or more (default 85, `CCY_TOKEN_FAILOVER_COMPACT_AT`) is compacted by the
+  run, so a session rarely reaches its limit uncompacted. A session in a turn is left to the next
+  run; a failed early compaction is said on the session's line and does not fail the run.
+- **`ccy-sessions token-report` names a session kept for want of a compaction.** The failover
+  records each `NOT-COMPACTED` session with the time it was first recorded, and the report lists
+  it as `NOT COMPACTED` (and `not_compacted` in `--json`), so the daily check gets a decision made
+  instead of a silent stall.
+
+---
+
 ## 0.1.32 — container 2.84.727
 
 - **`ccy-sessions restore` enables the failover timer only on a host the play opted in** (issue 197).
