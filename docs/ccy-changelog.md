@@ -17,6 +17,19 @@ Two version numbers move independently — see
 
 ---
 
+## 0.1.36 — container 2.84.728
+
+- **The ssh-agent filter ends cleanly on a signal during start-up.** Its signal handlers were set
+  before the guarded block, so a SIGTERM, SIGINT or SIGHUP arriving between them and the block
+  ended it as a traceback with the socket left behind. The handlers and everything after them now
+  sit inside the guarded block, so every signal ends the filter through its stop path and the
+  socket is removed. The container version moves because the filter ships in the image.
+- **The remaining bash suites are ported to Go tests** (Plan 00013): the container menus, the
+  quick launch, info flags, the prompt registry, the browser guard, the image build libraries,
+  the restore askpass, compose restore, the cc teams refusals, the network probes, the lifecycle
+  and restart libraries, takeover, tmux targets and the ssh-agent filter. Test code only; no
+  launcher behaviour changes.
+
 ## 0.1.35 — container 2.84.727
 
 - **`ccy-sessions token-report` judges a later reset by tier** (issue 196). It flagged a session on
