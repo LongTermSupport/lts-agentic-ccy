@@ -327,7 +327,8 @@ func TestWithNoRunningContainerOnlyTheSavedDefaultCanBeCleared(t *testing.T) {
 	r = w.run(`STUB_PS=""; save_network_preference right-network; run_disconnect "" wrong-network`)
 	r.expect(t, "no container, a name that is not the saved default is refused", "RC", "1", "SAVED", "right-network")
 	r.says(t, "and it is refused as no container, never put to the terminal as a question", "ERR", "No running containers found for project: demo", true)
-	r.says(t, "and nothing was asked", "ERR", "saved default network is", false)
+	r.says(t, "and nothing was asked", "ERR", "every plain launch in this project joins it", false)
+	r.says(t, "and it names the saved default and the command that clears it", "ERR", "The saved default network is right-network; 'ccy --disconnect right-network' clears it.", true)
 }
 
 // Nothing says WHICH network was meant when there is no container and no name, so clearing the

@@ -25,7 +25,9 @@ import (
 )
 
 const menuFakePodman = `#!/usr/bin/env bash
+[[ -z "${FAKE_PODMAN_LOG:-}" ]] || printf '%s\n' "$*" >>"$FAKE_PODMAN_LOG"
 case "$1" in
+rm) printf '%s' "${FAKE_RM_ERR:-}" >&2; exit "${FAKE_RM_EXIT:-0}" ;;
 info) echo true; exit 0 ;;
 ps) out="${FAKE_PS_OUT-proj_yolo
 }"
@@ -410,4 +412,106 @@ func TestTheLauncherStopsOnACleanupFailureAndTakesTheUnattendedAnswers(t *testin
 	if !strings.Contains(launcherBlock(t, "ccy_container_menu_exit()", "}"), `[ "$rc" -eq 1 ] && exit 0`) {
 		t.Error("a menu's q (1) does not exit 0")
 	}
+}
+
+// A stop that is attempted fails the launch here, so a selection that reaches the stop is told
+// from one that was refused by the status alone.
+const menuStopFails = `FAKE_STOP_EXIT=125 FAKE_STOP_ERR="Error: permission denied" `
+
+func TestTheOrphanMenusSelectionStopsOnlyWhatIsInRange(t *testing.T) {
+	w := newMenuWorld(t)
+	menu := menuStopFails + "menu check_zombie_containers_startup yolo false"
+
+	r := w.run("stubs; "+menu, "s\n1\n")
+	r.want(t, "s: container 1 of 1 is chosen and its stop fails the launch", 2)
+
+	r = w.run("stubs; "+menu, "s\n0\n")
+	r.want(t, "s: 0 is out of range, nothing is stopped", 0)
+	r.says(t, "and says so", "Invalid selection: 0 (skipped)", 1)
+
+	r = w.run("stubs; "+menu, "s\n2\n")
+	r.want(t, "s: one past the last is out of range, nothing is stopped", 0)
+	r.says(t, "and says so", "Invalid selection: 2 (skipped)", 1)
+
+	r = w.run("stubs; "+menu, "s\n\n")
+	r.want(t, "s: choosing nothing stops nothing", 0)
+
+	r = w.run("stubs; "+menu, "x\ny\nz\ni\n")
+	r.want(t, "three wrong answers give up before a fourth is read", 2)
+	r.says(t, "after two re-prompts", "Invalid choice", 2)
+	r.says(t, "naming the tries", "No valid answer in 3 tries", 1)
+}
+
+func TestTheProjectMenusSelectionStopsOnlyWhatIsInRange(t *testing.T) {
+	w := newMenuWorld(t)
+	menu := menuStopFails + "menu check_project_containers_startup proj yolo false"
+
+	r := w.run("stubs; "+menu, "m\n1\n")
+	r.want(t, "m: container 1 of 1 is chosen and its stop fails the launch", 2)
+
+	r = w.run("stubs; "+menu, "m\n0\n")
+	r.want(t, "m: 0 is out of range, nothing is stopped", 0)
+
+	r = w.run("stubs; "+menu, "m\n2\n")
+	r.want(t, "m: one past the last is out of range, nothing is stopped", 0)
+
+	r = w.run("stubs; "+menu, "m\n\n")
+	r.want(t, "m: choosing nothing stops nothing", 0)
+
+	r = w.run("stubs; "+menu, "s\n")
+	r.want(t, "s: stop all, and its failure fails the launch", 2)
+
+	r = w.run(`FAKE_PS_OUT=$'\nproj_yolo\n\n' menu check_project_containers_startup proj yolo true`)
+	r.says(t, "blank lines in a listing are not containers", "alongside 1 running", 1)
+}
+
+func TestCcyTopSelectionStopsOnlyWhatIsInRange(t *testing.T) {
+	w := newMenuWorld(t)
+	menu := menuStopFails + "menu show_container_top yolo"
+
+	r := w.run("stubs; "+menu, "0\nq\n")
+	r.want(t, "0 is out of range, then q quits", 0)
+	r.says(t, "and says the range", "Invalid number: 0 (valid range: 1-1)", 1)
+	r.says(t, "and asks again", "Invalid input", 1)
+
+	r = w.run("stubs; "+menu, "2\nq\n")
+	r.want(t, "one past the last is out of range, then q quits", 0)
+	r.says(t, "and says the range", "Invalid number: 2 (valid range: 1-1)", 1)
+
+	r = w.run("stubs; "+menu, "1\n")
+	r.want(t, "1 is chosen and its failed stop fails ccy --top", 1)
+
+	r = w.run("stubs; "+menu, "a\n")
+	r.want(t, "a: stop all, and its failure fails ccy --top", 1)
+
+	r = w.run(`stubs; FAKE_PS_OUT="" menu show_container_top yolo`)
+	r.want(t, "nothing running is not an error", 0)
+	r.says(t, "and says so", "No CCY containers currently running", 1)
+}
+
+func TestTheStaleCleanupAsksForExitedAndCreatedAndSaysWhatFailed(t *testing.T) {
+	w := newMenuWorld(t)
+
+	r := w.run(`FAKE_PODMAN_LOG="$SCRATCH/podman.log" menu clean_stale_containers_startup yolo; out="$out|$(<"$SCRATCH/podman.log")"`)
+	r.want(t, "one stale container is removed", 0)
+	r.says(t, "and counted", "Cleaned up 1 stale container(s)", 1)
+	r.says(t, "asked for the suffix's name", "name=_yolo", 1)
+	r.says(t, "asked for exited", "status=exited", 1)
+	r.says(t, "asked for created", "status=created", 1)
+
+	r = w.run(`FAKE_RM_EXIT=1 FAKE_RM_ERR="Error: busy" menu clean_stale_containers_startup yolo`)
+	r.want(t, "a removal that failed is shown, not the cleanup's failure", 0)
+	r.says(t, "with its cause", "✗ (Error: busy)", 1)
+	r.says(t, "counted as failed", "Cleaned 0, failed to remove 1 container(s)", 1)
+	r.says(t, "never as cleaned up", "Cleaned up", 0)
+
+	r = w.run(`FAKE_PS_OUT="" menu clean_stale_containers_startup yolo`)
+	r.want(t, "nothing stale is success", 0)
+	r.says(t, "and prints no banner", "Cleaning Up Stale Containers", 0)
+
+	r = w.run(`FAKE_PS_OUT=$'\n\n' menu clean_stale_containers_startup yolo`)
+	r.says(t, "blank lines in the listing are not containers", "Cleaning Up Stale Containers", 0)
+
+	r = w.run(`stubs; FAKE_RM_EXIT=1 FAKE_RM_ERR="Error: busy" menu show_container_top yolo`, "q\n")
+	r.want(t, "ccy --top goes on past a removal that failed", 0)
 }

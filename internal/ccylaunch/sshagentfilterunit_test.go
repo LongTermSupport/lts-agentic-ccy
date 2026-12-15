@@ -12,6 +12,7 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+	"sync"
 	"syscall"
 	"testing"
 	"time"
@@ -288,6 +289,44 @@ func TestTheFilterRefusesToStartWithoutAnUpstreamOrWithAParentThatIsNotThere(t *
 	}
 }
 
+// servingNotice is a stderr tee that closes seen when the filter logs "serving": it logs that only
+// after its signal handlers are installed, whereas the socket path exists a moment earlier, and a
+// signal in that gap kills it with a traceback.
+type servingNotice struct {
+	mu   sync.Mutex
+	text strings.Builder
+	done bool
+	seen chan struct{}
+}
+
+func (s *servingNotice) Write(p []byte) (int, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	n, err := s.text.Write(p)
+	if err != nil {
+		return n, err
+	}
+
+	if !s.done && strings.Contains(s.text.String(), "serving ") {
+		s.done = true
+
+		close(s.seen)
+	}
+
+	return n, nil
+}
+
+func (s *servingNotice) waitFor(t *testing.T) {
+	t.Helper()
+
+	select {
+	case <-s.seen:
+	case <-time.After(signingAgentPoll * time.Duration(signingAgentPolls)):
+		t.Fatal("the filter never logged that it was serving")
+	}
+}
+
 func TestTheFilterStopsOnEverySignalAndWhenItsParentGoesWithNobodyConnected(t *testing.T) {
 	u := newFilterUnit(t)
 	upstream := filepath.Join(u.dir, "agent.sock")
@@ -300,13 +339,14 @@ func TestTheFilterStopsOnEverySignalAndWhenItsParentGoesWithNobodyConnected(t *t
 
 		var log bytes.Buffer
 
-		cmd.Stderr = &log
+		serving := &servingNotice{seen: make(chan struct{})}
+		cmd.Stderr = io.MultiWriter(&log, serving)
 
 		if err := cmd.Start(); err != nil {
 			t.Fatal(err)
 		}
 
-		waitForSigningSocket(t, listen)
+		serving.waitFor(t)
 
 		if err := cmd.Process.Signal(sig); err != nil {
 			t.Fatal(err)
