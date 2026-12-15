@@ -36,7 +36,7 @@ func (r *runner) act(v *view) outcome {
 			return failure("%v", err)
 		}
 
-		return r.compactEarly(v)
+		return r.compactEarly(v).said(r.forgetUncompacted(v.l.name))
 	}
 
 	return r.limitedSession(v)
@@ -53,11 +53,32 @@ func (r *runner) clearWait(name string) error {
 		return err
 	}
 
-	if err := r.st.clearUncompacted(name); err != nil {
-		return err
+	return r.st.clearCooldown(name)
+}
+
+// forgetUncompacted clears the session's record of a missed compaction and says, as text for the
+// session's line, when it could not: the record is bookkeeping, harmless to the report once the
+// session is not on the token it names, so a fault in it must not hold a session on a limited
+// token or fail the run's other sessions. A dry run clears nothing.
+func (r *runner) forgetUncompacted(name string) string {
+	if r.cfg.DryRun {
+		return ""
 	}
 
-	return r.st.clearCooldown(name)
+	if err := r.st.clearUncompacted(name); err != nil {
+		return fmt.Sprintf("its record of a missed compaction could not be cleared (%v); it is harmless and the next run clears it", err)
+	}
+
+	return ""
+}
+
+// said is the outcome with a note added to its detail, when there is one.
+func (o outcome) said(note string) outcome {
+	if note != "" {
+		o.detail += "; " + note
+	}
+
+	return o
 }
 
 // earliestReset is the soonest a listed token comes back, from the exhaustion times the run
@@ -104,8 +125,10 @@ func (r *runner) notRunning(v *view) outcome {
 		return failure("%v", err)
 	}
 
+	note := r.forgetUncompacted(v.l.name)
+
 	if !v.haveCopy {
-		return outcome{state: stateNotRun, detail: "no tmux session, so nothing to move"}
+		return outcome{state: stateNotRun, detail: "no tmux session, so nothing to move"}.said(note)
 	}
 
 	if !r.cfg.DryRun {
@@ -114,7 +137,7 @@ func (r *runner) notRunning(v *view) outcome {
 		}
 	}
 
-	return failure("a move began and the session is not running; its record is put back")
+	return failure("a move began and the session is not running; its record is put back").said(note)
 }
 
 // putBack writes a kept copy of a session's record back whole.
@@ -536,7 +559,7 @@ func (r *runner) move(v *view, next string, lastResort bool) outcome {
 		return out
 	}
 
-	return m.restart(detail, code)
+	return m.restart(detail, code).said(m.note)
 }
 
 // mover is one move in progress.
@@ -548,6 +571,8 @@ type mover struct {
 	phase   string
 	copyRaw []byte
 	ended   bool
+	// note is what the session's line says besides the move: a fault that did not stop it.
+	note string
 }
 
 // abort is an interrupt (E19): say the phase reached; once the session was ended put its record
