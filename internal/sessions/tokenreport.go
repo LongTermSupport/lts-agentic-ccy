@@ -116,10 +116,16 @@ func (a *App) declaredTokens() (map[string][]string, error) {
 
 // buildTokenReport joins the usage with the sessions on each token and the declarations.
 func buildTokenReport(doc usageDoc, rows []tableRow, declared map[string][]string) tokenReportDoc {
-	rep := tokenReportDoc{MaxUsage: tokenfailover.DefaultMaxUsage}
+	// Every list starts empty, not nil: a script testing a list's length must not meet null.
+	rep := tokenReportDoc{MaxUsage: tokenfailover.DefaultMaxUsage, Tokens: []tokenRow{}, Flags: tokenFlags{
+		Above: []string{}, NotPermitted: []string{}, LaterReset: []string{}, Unreadable: []string{}, NoUsage: []string{},
+	}}
 
-	if doc.Error != nil {
+	switch {
+	case doc.Error != nil:
 		rep.Flags.Unreadable = append(rep.Flags.Unreadable, "the usage reader reported an error")
+	case len(doc.Tokens) == 0:
+		rep.Flags.Unreadable = append(rep.Flags.Unreadable, "the usage lists no token")
 	}
 
 	known := map[string]bool{}
@@ -215,7 +221,7 @@ func over(pct *float64, limit float64) bool { return pct != nil && *pct > limit 
 // laterReset flags a session on a token whose weekly window resets after another token's that
 // is under the limit: the allowance that resets soonest is spent first.
 func laterReset(rep tokenReportDoc) []string {
-	var out []string
+	out := []string{}
 
 	for _, row := range rep.Tokens {
 		at, ok := resetInstant(row.SevenReset)

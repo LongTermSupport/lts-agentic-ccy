@@ -170,6 +170,21 @@ func TestTokenReportThatReadNothingIsNotCleanButUnreadable(t *testing.T) {
 	}
 }
 
+func TestTokenReportWithNoTokensInTheUsageIsUnreadableNotClean(t *testing.T) {
+	h := tokenReportHost(t, usageOf())
+	exitCodeIs(t, h.run("token-report"), term.ExitFailure, h)
+	contains(t, "nothing was read", h.stdout(), "UNREADABLE: the usage lists no token")
+}
+
+func TestTokenReportJSONPrintsEmptyListsAsEmptyNotNull(t *testing.T) {
+	h := tokenReportHost(t, usageOf(tokenJSON("work", "ok", "10", "20", "")))
+	writeLists(t, h, "ccy-a work\n")
+	exitCodeIs(t, h.run("token-report", "--json"), term.ExitOK, h)
+	lacks(t, "a script testing length gets null", h.stdout(), "null\n    ]", `"above_limit": null`, `"unreadable": null`,
+		`"not_permitted": null`, `"later_reset": null`, `"no_usage_line": null`)
+	contains(t, "empty lists", h.stdout(), `"above_limit": []`, `"unreadable": []`)
+}
+
 func TestTokenReportNamesTheStatusOfAnUnreadableToken(t *testing.T) {
 	h := tokenReportHost(t, usageOf(tokenJSON("work", "ok", "10", "20", ""), tokenJSON("spare", "unavailable", "", "", "")))
 	writeLists(t, h,"ccy-a work\n")
