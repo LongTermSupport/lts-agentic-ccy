@@ -82,7 +82,7 @@ Defence Before Fix, the coverage floor of 90 and the full gate in a fresh clone 
 - [ ] On a host with a token list and the timer enabled, a seat whose token is used up moves
   with no action by anyone, and a seat with nothing left waits and its coordinator hears once.
 - [ ] No other repository writes a ccy unit.
-- [ ] The full gate is green and the coverage of every changed package is at least 90.
+- [x] ✅ The full gate is green and the coverage of every changed package is at least 90.
 
 ## Delivery & Milestones
 
