@@ -11,6 +11,7 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+	"sync"
 	"syscall"
 	"testing"
 	"time"
@@ -41,9 +42,29 @@ type filterWorld struct {
 	helper, publicsA string
 }
 
+// lockedBuffer is a filter's log: exec's copier goroutine writes it while a running test reads it.
+type lockedBuffer struct {
+	mu  sync.Mutex
+	buf bytes.Buffer
+}
+
+func (b *lockedBuffer) Write(p []byte) (int, error) {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+
+	return b.buf.Write(p)
+}
+
+func (b *lockedBuffer) String() string {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+
+	return b.buf.String()
+}
+
 type runningFilter struct {
 	cmd  *exec.Cmd
-	log  *bytes.Buffer
+	log  *lockedBuffer
 	sock string
 }
 
@@ -99,7 +120,7 @@ func (w *filterWorld) launch(listen, upstream string, allowed []string, extra ..
 		argv = append(argv, "--allow", fp)
 	}
 
-	log := &bytes.Buffer{}
+	log := &lockedBuffer{}
 	cmd := exec.CommandContext(w.t.Context(), "python3", append(argv, extra...)...)
 	cmd.Env = append([]string{"PATH=" + os.Getenv("PATH")}, w.base...)
 	cmd.Stderr = log
