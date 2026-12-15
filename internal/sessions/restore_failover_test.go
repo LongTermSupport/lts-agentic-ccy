@@ -31,7 +31,7 @@ func writeMarker(t *testing.T, h *harness) {
 		t.Fatal(err)
 	}
 
-	if err := os.WriteFile(markerPath(h), nil, 0o644); err != nil {
+	if err := os.WriteFile(markerPath(h), nil, 0o600); err != nil {
 		t.Fatal(err)
 	}
 }
@@ -128,6 +128,35 @@ func TestTheMarkerIsLookedForUnderXDGStateHomeWhenItIsSet(t *testing.T) {
 
 	if got := enableCalls(h); got != 1 {
 		t.Fatalf("a marker under XDG_STATE_HOME enabled the timer %d times, want once", got)
+	}
+}
+
+// A relative XDG_STATE_HOME is ignored, as the XDG Base Directory specification says.
+func TestARelativeXDGStateHomeIsIgnoredAndTheDefaultUnderHomeIsUsed(t *testing.T) {
+	h := failoverRestoreHost(t, true, false)
+	writeMarker(t, h)
+	h.env["XDG_STATE_HOME"] = "relative/state"
+	exitCodeIs(t, h.run("restore"), 0, h)
+
+	if got := enableCalls(h); got != 1 {
+		t.Fatalf("a relative XDG_STATE_HOME hid the marker under HOME: enabled %d times, want once", got)
+	}
+}
+
+// The lists are looked at before the marker: a host that never declared a list is not told it has
+// not opted in to a timer it has no use for.
+func TestAHostWithNeitherListNorMarkerSaysNothingAndRunsNothing(t *testing.T) {
+	h := failoverRestoreHost(t, false, false)
+	exitCodeIs(t, h.run("restore"), 0, h)
+
+	for _, c := range h.fake.Calls() {
+		if c.Name == "systemctl" {
+			t.Fatalf("a host with no list and no marker ran %q", c.Line())
+		}
+	}
+
+	if strings.Contains(h.stderr(), "token failover") {
+		t.Fatalf("a host with no list is told nothing of the timer: stderr %q", h.stderr())
 	}
 }
 

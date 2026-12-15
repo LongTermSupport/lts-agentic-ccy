@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"io/fs"
+	"path/filepath"
 
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/rootfs"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/tokenfailover"
@@ -19,7 +20,7 @@ const cmdFailover = "failover"
 // A host that runs another scheduler, or none, never has it, so restore leaves its timer alone.
 func (a *App) failoverMarker() string {
 	state := a.Getenv("XDG_STATE_HOME")
-	if state == "" {
+	if !filepath.IsAbs(state) {
 		state = a.Getenv("HOME") + "/.local/state"
 	}
 
