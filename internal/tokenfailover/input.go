@@ -220,10 +220,13 @@ func (e *Evidence) readFailures(data []byte, created, now, hold int64) error {
 	return nil
 }
 
-// listed is one declared session and the tokens its declaration permits, in preference order.
+// listed is one declared session and the tokens its declaration permits, in preference order. The
+// tiers are the same tokens grouped as declared: a comma joins the tokens of one tier, and a token
+// with no comma is a tier of its own.
 type listed struct {
 	name   string
 	tokens []string
+	tiers  [][]string
 }
 
 var sessionName = regexp.MustCompile(`^ccy-[A-Za-z0-9][A-Za-z0-9_.-]*$`)
@@ -244,10 +247,9 @@ func parseLists(data []byte) ([]listed, error) {
 			return nil, fmt.Errorf("token lists line %d is not '<session> <token>...'", number+1)
 		}
 
-		for _, token := range fields[1:] {
-			if !tokenName.MatchString(token) {
-				return nil, fmt.Errorf("token lists line %d names an unusable token %q", number+1, token)
-			}
+		tiers, tokens, err := parseTiers(fields[1:], number+1)
+		if err != nil {
+			return nil, err
 		}
 
 		if seen[fields[0]] {
@@ -255,10 +257,35 @@ func parseLists(data []byte) ([]listed, error) {
 		}
 
 		seen[fields[0]] = true
-		out = append(out, listed{name: fields[0], tokens: fields[1:]})
+		out = append(out, listed{name: fields[0], tokens: tokens, tiers: tiers})
 	}
 
 	return out, nil
+}
+
+// parseTiers reads the tokens of one line: a comma joins the tokens of one tier, so a line with no
+// comma reads exactly as it did before tiers, a tier per token. It returns the tiers and the tokens
+// flat, both in the line's order.
+func parseTiers(words []string, line int) ([][]string, []string, error) {
+	var (
+		tiers  [][]string
+		tokens []string
+	)
+
+	for _, word := range words {
+		tier := strings.Split(word, ",")
+
+		for _, token := range tier {
+			if !tokenName.MatchString(token) {
+				return nil, nil, fmt.Errorf("token lists line %d names an unusable token %q", line, token)
+			}
+		}
+
+		tiers = append(tiers, tier)
+		tokens = append(tokens, tier...)
+	}
+
+	return tiers, tokens, nil
 }
 
 // declaration is what the sessions play declared for one session (E23).
