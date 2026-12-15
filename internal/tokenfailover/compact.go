@@ -112,11 +112,20 @@ func (m *mover) compactFirst() (outcome, bool) {
 			why = fmt.Sprintf("not compacted within %s", wait)
 		}
 
+		// Recorded so the daily check names it: a session that cannot compact needs a decision.
+		if err := m.r.st.setUncompacted(m.v.l.name, m.v.token, why, m.r.epoch()); err != nil {
+			return failure("%v", err), true
+		}
+
 		return outcome{
 			state:  stateNotCompacted,
 			detail: fmt.Sprintf("not moved off %s: it could not be compacted first (%s); it is as it was and the next run tries again", m.v.token, why),
 			code:   exitRefused,
 		}, true
+	}
+
+	if err := m.r.st.clearUncompacted(m.v.l.name); err != nil {
+		return failure("%v", err), true
 	}
 
 	// The record was read before a wait of up to the CompactWait: read it again, so what is written

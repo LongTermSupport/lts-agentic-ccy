@@ -2,6 +2,7 @@ package tokenfailover
 
 import (
 	"context"
+	"path/filepath"
 	"slices"
 	"strings"
 	"syscall"
@@ -340,6 +341,113 @@ func TestWithoutACompactorTheRunBuildsTheProductionOne(t *testing.T) {
 
 	if len(r.compactor.calls) != 0 {
 		t.Fatalf("the injected compactor was used: %v", r.compactor.calls)
+	}
+}
+
+// registryDirOf is the session registry directory of a rig, the one the report is told.
+func registryDirOf(r *rig) string { return filepath.Join(r.base, "sessions") }
+
+// A session that stays where it is for want of a compaction is recorded, so the daily check can
+// name it: a human decides about a session that cannot compact, and nobody does if it stalls
+// silently.
+func TestASessionThatCouldNotBeCompactedIsRecordedForTheReport(t *testing.T) {
+	r := limitedRig(t)
+	r.compactor.results = []sessclose.Result{{Outcome: sessclose.Failed, Note: "the provider refused the call"}}
+
+	if res := r.run(); res.code != exitRefused {
+		t.Fatalf("got %+v", res)
+	}
+
+	got, err := Uncompacted(registryDirOf(r))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	want := []UncompactedSession{{Session: "ccy-a", Token: "alpha", Reason: "the provider refused the call", Since: now}}
+	if !slices.Equal(got, want) {
+		t.Fatalf("recorded %+v, want %+v", got, want)
+	}
+}
+
+// The record says since when, and a later failed run does not move that back.
+func TestTheRecordKeepsWhenTheSessionFirstCouldNotBeCompacted(t *testing.T) {
+	r := limitedRig(t)
+	r.compactor.results = []sessclose.Result{{Outcome: sessclose.Failed, Note: "the provider refused the call"}}
+
+	if res := r.run(); res.code != exitRefused {
+		t.Fatalf("first run %+v", res)
+	}
+
+	r.clock += 600
+
+	if res := r.run(); res.code != exitRefused {
+		t.Fatalf("second run %+v", res)
+	}
+
+	got, err := Uncompacted(registryDirOf(r))
+	if err != nil || len(got) != 1 || got[0].Since != now {
+		t.Fatalf("recorded %+v, %v: want one, since %d", got, err, now)
+	}
+}
+
+// Whatever ends the trouble ends the record: a move, or a session no longer limited.
+func TestTheRecordGoesWhenTheSessionMovesOrIsNoLongerLimited(t *testing.T) {
+	for _, tc := range []struct {
+		name  string
+		after func(r *rig)
+	}{
+		{"it is moved", func(r *rig) { r.compactor.results = nil }},
+		{"it is no longer limited", func(r *rig) { r.snapshot(dirA, 10) }},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			r := limitedRig(t)
+			r.compactor.results = []sessclose.Result{{Outcome: sessclose.Failed, Note: "the provider refused the call"}}
+
+			if res := r.run(); res.code != exitRefused {
+				t.Fatalf("first run %+v", res)
+			}
+
+			tc.after(r)
+
+			if res := r.run(); res.code != 0 {
+				t.Fatalf("second run %+v", res)
+			}
+
+			if got, err := Uncompacted(registryDirOf(r)); err != nil || len(got) != 0 {
+				t.Fatalf("still recorded: %+v, %v", got, err)
+			}
+		})
+	}
+}
+
+// A dry run records nothing, and a move that was not asked for leaves no record.
+func TestADryRunRecordsNoUncompactedSession(t *testing.T) {
+	r := limitedRig(t)
+	r.compactor.results = []sessclose.Result{{Outcome: sessclose.Failed, Note: "the provider refused the call"}}
+
+	if res := r.run("--dry-run"); res.code != 0 {
+		t.Fatalf("got %+v", res)
+	}
+
+	if got, err := Uncompacted(registryDirOf(r)); err != nil || len(got) != 0 {
+		t.Fatalf("recorded %+v, %v", got, err)
+	}
+}
+
+// A host the failover never ran on has nothing recorded, and a record that cannot be read is an
+// error, never an empty list.
+func TestReadingTheUncompactedSessions(t *testing.T) {
+	dir := filepath.Join(t.TempDir(), "sessions")
+
+	if got, err := Uncompacted(dir); err != nil || len(got) != 0 {
+		t.Fatalf("no state: %+v, %v", got, err)
+	}
+
+	state := filepath.Join(filepath.Dir(dir), "token-failover", "uncompacted")
+	writeFile(t, filepath.Join(state, "ccy-a"), "not an epoch alpha why\n")
+
+	if _, err := Uncompacted(dir); err == nil {
+		t.Fatal("a record that is not '<epoch> <token> <reason>' was read as empty")
 	}
 }
 

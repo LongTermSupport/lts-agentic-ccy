@@ -53,6 +53,10 @@ func (r *runner) clearWait(name string) error {
 		return err
 	}
 
+	if err := r.st.clearUncompacted(name); err != nil {
+		return err
+	}
+
 	return r.st.clearCooldown(name)
 }
 
