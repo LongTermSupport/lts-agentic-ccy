@@ -170,8 +170,9 @@ Usage:
                                                   token-used-up, token-select, ...); exit 0
                                                   only if all are OK, exit 75 if none has
                                                   failed but a session is still STARTING
-                                                  or SETTING-GOING (waiting: look again
-                                                  later), exit 1 if any has failed.
+                                                  or SETTING-GOING (not settled yet, no
+                                                  resource held: look again later), exit 1
+                                                  if any has failed.
                                                   --wait polls until the restore
                                                   has settled (nothing STARTING or
                                                   SETTING-GOING, and the same answer twice

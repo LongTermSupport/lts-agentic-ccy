@@ -100,7 +100,11 @@ func (a *App) verifySessions(ctx context.Context, wait time.Duration) term.ExitC
 	}
 	a.out(strings.Join(states, "\n") + "\n")
 	if !allOK(states) {
-		a.sayf("Not every restored session is running and past its prompts; attach with ccy-sessions to answer or look.\n")
+		if stillWaiting(states) {
+			a.sayf("No restored session has failed, but not all have settled yet: ask again later, or give --wait SECONDS.\n")
+		} else {
+			a.sayf("Not every restored session is running and past its prompts; attach with ccy-sessions to answer or look.\n")
+		}
 		if err = a.sayAwaitingSetGoing(store, states); err != nil {
 			return a.failed(err)
 		}
