@@ -741,3 +741,18 @@ func (w *qlWorld) run(headless bool, env ...string) qlRun {
 }
 
 const personalChoices = "token=personal keys=/keys/id_a no_ssh=false net=proj_net no_net=false"
+
+// launcherBlock cuts a block out of the launcher: from the line starting with from, up to and
+// including the first line equal to end.
+func launcherBlock(t *testing.T, from, end string) string {
+	t.Helper()
+
+	launcher := fileText(t, filepath.Join(launcherDir(t), "claude-yolo"))
+	block := regexp.MustCompile(`(?ms)^` + regexp.QuoteMeta(from) + `.*?^` + regexp.QuoteMeta(end) + `\n`).FindString(launcher)
+
+	if block == "" {
+		t.Fatalf("the launcher has no block from %q to %q", from, end)
+	}
+
+	return block
+}
