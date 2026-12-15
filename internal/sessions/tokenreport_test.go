@@ -144,6 +144,19 @@ func TestTokenReportFlagsASessionOnTheLaterResetOfItsOwnTier(t *testing.T) {
 	lacks(t, "a token of another tier is not a comparison", h.stdout(), "while reserve resets sooner")
 }
 
+// The failover prefers the token that resets soonest of its tier, so that is the one the line names,
+// whichever order the usage lists the tokens in.
+func TestTokenReportNamesTheSoonestResettingTokenOfTheTier(t *testing.T) {
+	h := tokenReportHost(t, usageOf(
+		tokenJSON("work", "ok", "10", "20", "2026-12-18T00:00:00Z"),
+		tokenJSON("spare", "ok", "10", "20", "2026-12-16T00:00:00Z"),
+		tokenJSON("extra", "ok", "10", "20", "2026-12-15T12:00:00Z")))
+	writeLists(t, h, "ccy-a work,spare,extra\n")
+	exitCodeIs(t, h.run("token-report"), term.ExitFailure, h)
+	contains(t, "the soonest of the tier", h.stdout(), "while extra resets sooner (2026-12-15T12:00:00Z)")
+	lacks(t, "not the first sooner one", h.stdout(), "while spare resets sooner")
+}
+
 // A session with no line has no tier, and one on a token its line does not permit is flagged as not
 // permitted already, so neither is judged on reset times.
 func TestTokenReportDoesNotJudgeResetTimesForASessionWithNoTierOfItsToken(t *testing.T) {

@@ -292,20 +292,27 @@ func tierOf(tiers [][]string, token string) []string {
 	return nil
 }
 
-// soonerInTier is the first token of tier, other than row's, that resets before row's weekly window
-// and is readable and under the limit: the token the failover would prefer within the tier.
-func soonerInTier(rep tokenReportDoc, row tokenRow, at time.Time, tier []string) (tokenRow, bool) {
+// soonestInTier is the token of tier, other than row's, that resets before row's weekly window,
+// soonest of them, and is readable and under the limit: the token the failover would prefer within
+// the tier. The first listed in the usage wins a tie.
+func soonestInTier(rep tokenReportDoc, row tokenRow, at time.Time, tier []string) (tokenRow, bool) {
+	var (
+		best   tokenRow
+		bestAt = at
+		found  bool
+	)
+
 	for _, other := range rep.Tokens {
 		otherAt, otherOK := resetInstant(other.SevenReset)
-		if !slices.Contains(tier, other.Name) || other.Name == row.Name || !otherOK || !other.readable() || !otherAt.Before(at) ||
+		if !slices.Contains(tier, other.Name) || other.Name == row.Name || !otherOK || !other.readable() || !otherAt.Before(bestAt) ||
 			over(other.FiveHourPct, rep.MaxUsage) || over(other.SevenDayPct, rep.MaxUsage) {
 			continue
 		}
 
-		return other, true
+		best, bestAt, found = other, otherAt, true
 	}
 
-	return tokenRow{}, false
+	return best, found
 }
 
 // laterReset flags a session on a token whose weekly window resets after another token's of the
@@ -328,7 +335,7 @@ func laterReset(rep tokenReportDoc, declared map[string][][]string) []string {
 				continue
 			}
 
-			if other, found := soonerInTier(rep, row, at, tier); found {
+			if other, found := soonestInTier(rep, row, at, tier); found {
 				out = append(out, fmt.Sprintf("%s on %s (resets %s) while %s resets sooner (%s) with headroom",
 					s, row.Name, *row.SevenReset, other.Name, *other.SevenReset))
 			}
