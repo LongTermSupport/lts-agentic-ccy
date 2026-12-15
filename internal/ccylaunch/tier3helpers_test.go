@@ -768,3 +768,11 @@ func ndSplit(t *testing.T, s, sep string) []string {
 
 	return parts
 }
+
+func same(t *testing.T, label, want, got string) {
+	t.Helper()
+
+	if got != want {
+		t.Errorf("%s:\n got %q\nwant %q", label, got, want)
+	}
+}
