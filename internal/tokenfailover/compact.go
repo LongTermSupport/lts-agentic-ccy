@@ -140,9 +140,7 @@ func (m *mover) compactFirst() (outcome, bool) {
 		}, true
 	}
 
-	if err := m.r.st.clearUncompacted(m.v.l.name); err != nil {
-		return failure("%v", err), true
-	}
+	m.note = m.r.forgetUncompacted(m.v.l.name)
 
 	// The record was read before a wait of up to the CompactWait: read it again, so what is written
 	// back is what is there now, and a session that ended meanwhile is not started again.

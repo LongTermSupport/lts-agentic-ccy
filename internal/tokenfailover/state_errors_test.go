@@ -137,18 +137,43 @@ func TestARecordOfAnUncompactedSessionThatCannotBeWrittenFailsTheRun(t *testing.
 	requireUntouched(t, r)
 }
 
-// A compacted session whose old record cannot be cleared is not moved on a record that would keep
-// naming it.
-func TestARecordThatCannotBeClearedAfterACompactionFailsTheRun(t *testing.T) {
+// A session that compacted fine is moved though the old record of a missed compaction cannot be
+// cleared: the record is bookkeeping, harmless to the report once the session has moved off the token
+// it names, and a fault in it must not keep a session on a limited token every minute. The session's
+// line says it.
+func TestARecordThatCannotBeClearedAfterACompactionIsSaidAndTheMoveGoesOn(t *testing.T) {
 	r := limitedRig(t)
 	asDirectory(t, r.stateDir().path("uncompacted", "ccy-a"))
 
 	res := r.run()
-	if res.code != exitFailed || !strings.HasPrefix(res.line("ccy-a"), "ccy-a FAILED ") {
+	if res.code != 0 || !strings.HasPrefix(res.line("ccy-a"), "ccy-a MOVED ") {
 		t.Fatalf("got %+v", res)
 	}
 
-	requireUntouched(t, r)
+	if got := r.tokenOf("ccy-a"); got != "beta" {
+		t.Fatalf("moved to %s, want beta", got)
+	}
+
+	if !strings.Contains(res.line("ccy-a"), "could not be cleared") {
+		t.Errorf("the move did not say the record stayed: %q", res.line("ccy-a"))
+	}
+}
+
+// A session that is not limited has its record of a missed compaction cleared with its wait, and a
+// record that cannot be cleared is said on the session's line, not made a failure of the run and of
+// the other sessions with it.
+func TestARecordThatCannotBeClearedForASessionThatIsNotLimitedIsSaid(t *testing.T) {
+	r := runningRig(t, 10)
+	asDirectory(t, r.stateDir().path("uncompacted", "ccy-a"))
+
+	res := r.run()
+	if res.code != 0 || !strings.HasPrefix(res.line("ccy-a"), "ccy-a OK ") {
+		t.Fatalf("got %+v", res)
+	}
+
+	if !strings.Contains(res.line("ccy-a"), "could not be cleared") {
+		t.Errorf("the line did not say the record stayed: %q", res.line("ccy-a"))
+	}
 }
 
 // A token whose windows both read null has no figure to judge: it is unread, never fine.
