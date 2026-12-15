@@ -11,6 +11,7 @@ import (
 	"os/exec"
 	"slices"
 	"strings"
+	"time"
 
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/ccylaunch"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/registry"
@@ -30,6 +31,7 @@ const (
 // usageDoc is the part of `ccy --token-usage --json` (schema 1) the report reads. A window the
 // API did not report is null, never 0, and stays a nil pointer here.
 type usageDoc struct {
+	Error  *string      `json:"error"`
 	Tokens []usageToken `json:"tokens"`
 }
 
@@ -59,9 +61,15 @@ type tokenFlags struct {
 	Above        []string `json:"above_limit"`
 	NotPermitted []string `json:"not_permitted"`
 	LaterReset   []string `json:"later_reset"`
+	// Unreadable is what the report could not read: a report that read nothing is not a clean one.
+	Unreadable []string `json:"unreadable"`
+	// NoUsage names a session on a token the usage document has no line for.
+	NoUsage []string `json:"no_usage_line"`
 }
 
-func (f tokenFlags) any() bool { return len(f.Above)+len(f.NotPermitted)+len(f.LaterReset) > 0 }
+func (f tokenFlags) any() bool {
+	return len(f.Above)+len(f.NotPermitted)+len(f.LaterReset)+len(f.Unreadable)+len(f.NoUsage) > 0
+}
 
 // tokenReportDoc is the whole report, the shape --json prints.
 type tokenReportDoc struct {
@@ -79,7 +87,9 @@ func (a *App) tokenUsageJSON(ctx context.Context) ([]byte, error) {
 		Runner: a.Runner, Stdout: &out, Stderr: &errOut,
 	}
 	if code := front.Run(ctx); code != term.ExitOK {
-		return nil, fmt.Errorf("the usage reader exited %d: %s", code, strings.TrimSpace(errOut.String()))
+		// Its own stderr is not repeated: the report prints names only, and what that stream
+		// holds is not this code's to vouch for. `ccy --token-usage` says why.
+		return nil, fmt.Errorf("the usage reader exited %d: run ccy --token-usage to see why", code)
 	}
 
 	return out.Bytes(), nil
@@ -108,7 +118,14 @@ func (a *App) declaredTokens() (map[string][]string, error) {
 func buildTokenReport(doc usageDoc, rows []tableRow, declared map[string][]string) tokenReportDoc {
 	rep := tokenReportDoc{MaxUsage: tokenfailover.DefaultMaxUsage}
 
+	if doc.Error != nil {
+		rep.Flags.Unreadable = append(rep.Flags.Unreadable, "the usage reader reported an error")
+	}
+
+	known := map[string]bool{}
+
 	for _, t := range doc.Tokens {
+		known[t.Name] = true
 		row := tokenRow{
 			Name: t.Name, Status: t.Status, FiveHourPct: t.FiveHourPct, SevenDayPct: t.SevenDayPct,
 			SevenReset: t.Resets.SevenDay, Sessions: []string{},
@@ -124,6 +141,13 @@ func buildTokenReport(doc usageDoc, rows []tableRow, declared map[string][]strin
 	}
 
 	for _, row := range rep.Tokens {
+		switch {
+		case !row.readable():
+			rep.Flags.Unreadable = append(rep.Flags.Unreadable, fmt.Sprintf("%s (%s)", row.Name, row.unreadableWhy()))
+		case row.SevenReset != nil && !validInstant(*row.SevenReset):
+			rep.Flags.Unreadable = append(rep.Flags.Unreadable, row.Name+" (reset time not readable)")
+		}
+
 		if over(row.FiveHourPct, rep.MaxUsage) || over(row.SevenDayPct, rep.MaxUsage) {
 			rep.Flags.Above = append(rep.Flags.Above, row.Name)
 		}
@@ -136,9 +160,54 @@ func buildTokenReport(doc usageDoc, rows []tableRow, declared map[string][]strin
 		}
 	}
 
+	for _, r := range rows {
+		if r.Token != "" && r.Token != noToken && !known[r.Token] {
+			rep.Flags.NoUsage = append(rep.Flags.NoUsage, fmt.Sprintf("%s on %s", r.Name, r.Token))
+		}
+	}
+
 	rep.Flags.LaterReset = laterReset(rep)
 
 	return rep
+}
+
+// noToken is what the session list shows for a session with no ccy token (a cc session).
+const noToken = "-"
+
+// readable is whether the usage reader gave a usable figure for the token, as the failover's own
+// reader judges it: status ok and at least one window known.
+func (t tokenRow) readable() bool {
+	return t.Status == "ok" && (t.FiveHourPct != nil || t.SevenDayPct != nil)
+}
+
+func (t tokenRow) unreadableWhy() string {
+	if t.Status != "ok" {
+		if t.Status == "" {
+			return "no status"
+		}
+
+		return t.Status
+	}
+
+	return "no usage figure"
+}
+
+func validInstant(s string) bool {
+	_, err := time.Parse(time.RFC3339, s)
+
+	return err == nil
+}
+
+// resetInstant is a token's weekly reset as an instant: times are compared as instants, never as
+// text, because the usage reader's offsets and fractions are not all one format.
+func resetInstant(s *string) (time.Time, bool) {
+	if s == nil {
+		return time.Time{}, false
+	}
+
+	at, err := time.Parse(time.RFC3339, *s)
+
+	return at, err == nil
 }
 
 func over(pct *float64, limit float64) bool { return pct != nil && *pct > limit }
@@ -149,12 +218,14 @@ func laterReset(rep tokenReportDoc) []string {
 	var out []string
 
 	for _, row := range rep.Tokens {
-		if row.SevenReset == nil {
+		at, ok := resetInstant(row.SevenReset)
+		if !ok || !row.readable() {
 			continue
 		}
 
 		for _, other := range rep.Tokens {
-			if other.SevenReset == nil || other.Name == row.Name || *other.SevenReset >= *row.SevenReset ||
+			otherAt, otherOK := resetInstant(other.SevenReset)
+			if !otherOK || !other.readable() || other.Name == row.Name || !otherAt.Before(at) ||
 				over(other.FiveHourPct, rep.MaxUsage) || over(other.SevenDayPct, rep.MaxUsage) {
 				continue
 			}
@@ -189,8 +260,16 @@ func (r tokenReportDoc) text() string {
 			reset = *t.SevenReset
 		}
 
-		fmt.Fprintf(&b, "%-16s 5h %-12s 7d %-12s 7d resets %-22s sessions: %s\n",
-			t.Name, pctText(t.FiveHourPct), pctText(t.SevenDayPct), reset, strings.Join(t.Sessions, " "))
+		fmt.Fprintf(&b, "%-16s %-11s 5h %-12s 7d %-12s 7d resets %-22s sessions: %s\n",
+			t.Name, t.Status, pctText(t.FiveHourPct), pctText(t.SevenDayPct), reset, strings.Join(t.Sessions, " "))
+	}
+
+	for _, s := range r.Flags.Unreadable {
+		fmt.Fprintf(&b, "UNREADABLE: %s\n", s)
+	}
+
+	for _, s := range r.Flags.NoUsage {
+		fmt.Fprintf(&b, "NO USAGE LINE: %s\n", s)
 	}
 
 	if len(r.Flags.Above) > 0 {
