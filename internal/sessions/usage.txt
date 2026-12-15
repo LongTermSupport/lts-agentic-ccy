@@ -278,7 +278,10 @@ Usage:
                                                   a later-resetting token while a
                                                   sooner-resetting one has headroom, a token
                                                   the usage could not read (UNREADABLE), and a
-                                                  session on a token with no usage line.
+                                                  session on a token with no usage line, and a
+                                                  session the failover keeps where it is
+                                                  for want of a compaction (NOT COMPACTED),
+                                                  which needs a human's decision.
                                                   A cc session has no token: left out. Exit 0
                                                   when nothing is flagged, 1 when something is
                                                   or the usage cannot be read, 64 for any other

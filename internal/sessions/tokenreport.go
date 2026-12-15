@@ -65,10 +65,13 @@ type tokenFlags struct {
 	Unreadable []string `json:"unreadable"`
 	// NoUsage names a session on a token the usage document has no line for.
 	NoUsage []string `json:"no_usage_line"`
+	// NotCompacted names a session the failover keeps where it is because it could not compact it:
+	// a human decides about it, so it is named rather than left to stall.
+	NotCompacted []string `json:"not_compacted"`
 }
 
 func (f tokenFlags) any() bool {
-	return len(f.Above)+len(f.NotPermitted)+len(f.LaterReset)+len(f.Unreadable)+len(f.NoUsage) > 0
+	return len(f.Above)+len(f.NotPermitted)+len(f.LaterReset)+len(f.Unreadable)+len(f.NoUsage)+len(f.NotCompacted) > 0
 }
 
 // tokenReportDoc is the whole report, the shape --json prints.
@@ -114,11 +117,41 @@ func (a *App) declaredTokens() (map[string][]string, error) {
 	return tokenfailover.Declared(data)
 }
 
-// buildTokenReport joins the usage with the sessions on each token and the declarations.
-func buildTokenReport(doc usageDoc, rows []tableRow, declared map[string][]string) tokenReportDoc {
+// uncompactedSessions reads the sessions the failover could not compact; a host the failover never
+// ran on has none.
+func (a *App) uncompactedSessions() ([]tokenfailover.UncompactedSession, error) {
+	regdir, err := registry.Dir(a.Getenv)
+	if err != nil {
+		return nil, err
+	}
+
+	return tokenfailover.Uncompacted(regdir)
+}
+
+// notCompacted is the recorded sessions that are still true: the session is running and is on the
+// token the record names. A record of a session that is gone or moved on is the failover's to clear.
+func notCompacted(rows []tableRow, recorded []tokenfailover.UncompactedSession) []string {
+	out := []string{}
+
+	for _, u := range recorded {
+		if !slices.ContainsFunc(rows, func(r tableRow) bool { return r.Name == u.Session && r.Token == u.Token }) {
+			continue
+		}
+
+		out = append(out, fmt.Sprintf("%s on %s since %s (%s)", u.Session, u.Token,
+			time.Unix(u.Since, 0).UTC().Format(time.RFC3339), u.Reason))
+	}
+
+	return out
+}
+
+// buildTokenReport joins the usage with the sessions on each token, the declarations and the
+// sessions the failover could not compact.
+func buildTokenReport(doc usageDoc, rows []tableRow, declared map[string][]string, uncompacted []tokenfailover.UncompactedSession) tokenReportDoc {
 	// Every list starts empty, not nil: a script testing a list's length must not meet null.
 	rep := tokenReportDoc{MaxUsage: tokenfailover.DefaultMaxUsage, Tokens: []tokenRow{}, Flags: tokenFlags{
 		Above: []string{}, NotPermitted: []string{}, LaterReset: []string{}, Unreadable: []string{}, NoUsage: []string{},
+		NotCompacted: notCompacted(rows, uncompacted),
 	}}
 
 	switch {
@@ -307,6 +340,10 @@ func (r tokenReportDoc) text() string {
 		fmt.Fprintf(&b, "LATER RESET: %s\n", s)
 	}
 
+	for _, s := range r.Flags.NotCompacted {
+		fmt.Fprintf(&b, "NOT COMPACTED: %s\n", s)
+	}
+
 	return b.String()
 }
 
@@ -339,12 +376,19 @@ func (a *App) tokenReport(ctx context.Context, args []string) term.ExitCode {
 		return term.ExitFailure
 	}
 
+	uncompacted, err := a.uncompactedSessions()
+	if err != nil {
+		a.fail("the failover's uncompacted sessions cannot be read: " + err.Error())
+
+		return term.ExitFailure
+	}
+
 	rows, err := a.rows(ctx)
 	if err != nil {
 		return term.ExitFailure
 	}
 
-	rep := buildTokenReport(doc, rows, declared)
+	rep := buildTokenReport(doc, rows, declared, uncompacted)
 	if asJSON {
 		out, mErr := json.MarshalIndent(rep, "", "  ")
 		if mErr != nil {
