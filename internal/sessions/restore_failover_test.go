@@ -13,14 +13,42 @@ import (
 
 const enableTimerLine = "systemctl --user enable --now ccy-token-failover.timer"
 
+// markerPath is where the play's opt-in marker lives for the host's environment.
+func markerPath(h *harness) string {
+	state := h.env["XDG_STATE_HOME"]
+	if state == "" {
+		state = filepath.Join(h.env["HOME"], ".local", "state")
+	}
+
+	return filepath.Join(state, "ccy", "failover-autostart")
+}
+
+// writeMarker is the play opting the host in: an empty file.
+func writeMarker(t *testing.T, h *harness) {
+	t.Helper()
+
+	if err := os.MkdirAll(filepath.Dir(markerPath(h)), 0o750); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := os.WriteFile(markerPath(h), nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+}
+
 // failoverRestoreHost is a host whose restore starts one session and whose systemctl --user
-// answers every command. withLists says whether the host declared a token list.
-func failoverRestoreHost(t *testing.T, withLists bool) *harness {
+// answers every command. withLists says whether the host declared a token list, withMarker
+// whether the play opted the host in to ccy's own failover timer.
+func failoverRestoreHost(t *testing.T, withLists, withMarker bool) *harness {
 	t.Helper()
 	h := newHarness(t)
 	restoreHost(h)
 	h.fake.On([]string{"systemctl", "--user"}, execx.Result{})
 	record(t, h, registry.Record{Name: "ccy-ok", Dir: realDir(t, h, "ok"), Launcher: "/launch/ccy", Prefix: "ccy", Restore: true})
+
+	if withMarker {
+		writeMarker(t, h)
+	}
 
 	if withLists {
 		regdir, err := registry.Dir(h.app.Getenv)
@@ -50,7 +78,7 @@ func enableCalls(h *harness) int {
 }
 
 func TestARestoreOnAHostWithATokenListEnablesTheFailoverTimerOnce(t *testing.T) {
-	h := failoverRestoreHost(t, true)
+	h := failoverRestoreHost(t, true, true)
 	exitCodeIs(t, h.run("restore"), 0, h)
 
 	if got := enableCalls(h); got != 1 {
@@ -67,8 +95,95 @@ func TestARestoreOnAHostWithATokenListEnablesTheFailoverTimerOnce(t *testing.T) 
 	}
 }
 
+// The timer is the play's to opt a host in to (issue 197): a host that has a list but no marker
+// runs another scheduler, or none, and restore must not start ccy's.
+func TestARestoreOnAHostWithAListButNoMarkerLeavesTheTimerAloneAndSaysSo(t *testing.T) {
+	h := failoverRestoreHost(t, true, false)
+	exitCodeIs(t, h.run("restore"), 0, h)
+
+	for _, c := range h.fake.Calls() {
+		if c.Name == "systemctl" {
+			t.Fatalf("a host the play did not opt in ran %q", c.Line())
+		}
+	}
+
+	if _, err := os.Stat(h.failoverUnit("ccy-token-failover.timer")); !errors.Is(err, os.ErrNotExist) {
+		t.Fatalf("restore wrote the timer unit without the marker: %v", err)
+	}
+
+	if got := strings.Count(h.stderr(), "token failover timer not enabled"); got != 1 {
+		t.Fatalf("said %d times, want one line: stderr %q", got, h.stderr())
+	}
+
+	if !strings.Contains(h.stderr(), markerPath(h)) {
+		t.Fatalf("the line names the marker that is missing: stderr %q", h.stderr())
+	}
+}
+
+func TestTheMarkerIsLookedForUnderXDGStateHomeWhenItIsSet(t *testing.T) {
+	h := failoverRestoreHost(t, true, false)
+	h.env["XDG_STATE_HOME"] = filepath.Join(h.env["HOME"], "elsewhere")
+	writeMarker(t, h)
+	exitCodeIs(t, h.run("restore"), 0, h)
+
+	if got := enableCalls(h); got != 1 {
+		t.Fatalf("a marker under XDG_STATE_HOME enabled the timer %d times, want once", got)
+	}
+}
+
+// A relative XDG_STATE_HOME is ignored, as the XDG Base Directory specification says.
+func TestARelativeXDGStateHomeIsIgnoredAndTheDefaultUnderHomeIsUsed(t *testing.T) {
+	h := failoverRestoreHost(t, true, false)
+	writeMarker(t, h)
+	h.env["XDG_STATE_HOME"] = "relative/state"
+	exitCodeIs(t, h.run("restore"), 0, h)
+
+	if got := enableCalls(h); got != 1 {
+		t.Fatalf("a relative XDG_STATE_HOME hid the marker under HOME: enabled %d times, want once", got)
+	}
+}
+
+// The lists are looked at before the marker: a host that never declared a list is not told it has
+// not opted in to a timer it has no use for.
+func TestAHostWithNeitherListNorMarkerSaysNothingAndRunsNothing(t *testing.T) {
+	h := failoverRestoreHost(t, false, false)
+	exitCodeIs(t, h.run("restore"), 0, h)
+
+	for _, c := range h.fake.Calls() {
+		if c.Name == "systemctl" {
+			t.Fatalf("a host with no list and no marker ran %q", c.Line())
+		}
+	}
+
+	if strings.Contains(h.stderr(), "token failover") {
+		t.Fatalf("a host with no list is told nothing of the timer: stderr %q", h.stderr())
+	}
+}
+
+func TestAMarkerThatCannotBeLookedAtWarnsAndNeverStopsTheRestore(t *testing.T) {
+	h := failoverRestoreHost(t, true, false)
+
+	if err := os.MkdirAll(filepath.Dir(markerPath(h)), 0o750); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := os.Symlink("failover-autostart", markerPath(h)); err != nil {
+		t.Fatal(err)
+	}
+
+	exitCodeIs(t, h.run("restore"), 0, h)
+
+	if got := enableCalls(h); got != 0 {
+		t.Fatalf("the timer was enabled %d times for a marker nobody could read", got)
+	}
+
+	if !strings.Contains(h.stderr(), "token failover timer not enabled") {
+		t.Fatalf("an unreadable marker is said: stderr %q", h.stderr())
+	}
+}
+
 func TestARestoreOnAHostWithNoTokenListMakesNoFailoverCall(t *testing.T) {
-	h := failoverRestoreHost(t, false)
+	h := failoverRestoreHost(t, false, true)
 	exitCodeIs(t, h.run("restore"), 0, h)
 
 	for _, c := range h.fake.Calls() {
@@ -81,7 +196,7 @@ func TestARestoreOnAHostWithNoTokenListMakesNoFailoverCall(t *testing.T) {
 // Only a missing list means the host declared none. A list that cannot be looked at is a host
 // whose failover would silently never run, so it is said.
 func TestAListThatCannotBeLookedAtWarnsAndNeverStopsTheRestore(t *testing.T) {
-	h := failoverRestoreHost(t, false)
+	h := failoverRestoreHost(t, false, true)
 
 	regdir, err := registry.Dir(h.app.Getenv)
 	if err != nil {
@@ -105,7 +220,7 @@ func TestAListThatCannotBeLookedAtWarnsAndNeverStopsTheRestore(t *testing.T) {
 }
 
 func TestADryRunRestoreChangesNoFailoverUnit(t *testing.T) {
-	h := failoverRestoreHost(t, true)
+	h := failoverRestoreHost(t, true, true)
 	exitCodeIs(t, h.run("restore", "--dry-run"), 0, h)
 
 	if got := enableCalls(h); got != 0 {
@@ -118,7 +233,7 @@ func TestADryRunRestoreChangesNoFailoverUnit(t *testing.T) {
 }
 
 func TestACheckRestoreChangesNoFailoverUnit(t *testing.T) {
-	h := failoverRestoreHost(t, true)
+	h := failoverRestoreHost(t, true, true)
 	h.run("restore", "--check")
 
 	if got := enableCalls(h); got != 0 {
@@ -127,7 +242,7 @@ func TestACheckRestoreChangesNoFailoverUnit(t *testing.T) {
 }
 
 func TestASecondRestoreSaysNothingOfTheFailoverTimer(t *testing.T) {
-	h := failoverRestoreHost(t, true)
+	h := failoverRestoreHost(t, true, true)
 	exitCodeIs(t, h.run("restore"), 0, h)
 	h.errOut.Reset()
 	exitCodeIs(t, h.run("restore"), 0, h)
@@ -140,7 +255,7 @@ func TestASecondRestoreSaysNothingOfTheFailoverTimer(t *testing.T) {
 // The failover is a convenience beside the restore: a systemd that will not enable it must not
 // keep a session from coming back.
 func TestAFailingFailoverEnableWarnsAndNeverStopsTheRestore(t *testing.T) {
-	h := failoverRestoreHost(t, true)
+	h := failoverRestoreHost(t, true, true)
 	h.fake.OnError([]string{"systemctl", "--user", "enable"}, errors.New("no bus"))
 	exitCodeIs(t, h.run("restore"), 0, h)
 
