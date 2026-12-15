@@ -236,7 +236,9 @@ then every 60 s). `ccy-sessions failover enable` writes them under `~/.config/sy
 starts the timer, only where they differ and with a reload only when it wrote; running it twice
 changes nothing. `failover disable` removes whichever of the two exist and `failover status` says
 whether they are installed, enabled and active. A real `ccy-sessions restore` enables the timer
-itself on a host that has token lists, and never stops the restore if it cannot.
+itself only on a host that has token lists and whose play opted it in with an empty marker file,
+`failover-autostart` in `$XDG_STATE_HOME/ccy` (else `~/.local/state/ccy`); without the marker it
+leaves the timer alone and says so in one line. It never stops the restore if it cannot.
 
 When a limited session has no listed token with headroom, the run still exits 1 and prints
 `NO-HEADROOM` naming the earliest reset it knows; it records that time and prints `WAITING` on the

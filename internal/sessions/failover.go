@@ -14,10 +14,23 @@ import (
 // cmdFailover names the subcommand that installs the token failover's timer (ccy#176).
 const cmdFailover = "failover"
 
-// ensureFailover makes sure the failover timer runs on a host that declared a token list, so a
-// seat at its limit moves on without anyone starting the failover by hand. A host with no list is
-// left alone. It is a convenience beside the restore, never a condition of it: a failure is a
-// warning, and the line it prints is for a timer it had to install.
+// failoverMarker is the empty file the host's play writes to opt the host in to ccy's own
+// failover timer (issue 197): $XDG_STATE_HOME/ccy/failover-autostart, else under ~/.local/state.
+// A host that runs another scheduler, or none, never has it, so restore leaves its timer alone.
+func (a *App) failoverMarker() string {
+	state := a.Getenv("XDG_STATE_HOME")
+	if state == "" {
+		state = a.Getenv("HOME") + "/.local/state"
+	}
+
+	return state + "/ccy/failover-autostart"
+}
+
+// ensureFailover makes sure the failover timer runs on a host that declared a token list and
+// whose play opted it in with the marker, so a seat at its limit moves on without anyone starting
+// the failover by hand. A host with no list is left alone, and so is one with no marker, which is
+// said in one line. It is a convenience beside the restore, never a condition of it: a failure is
+// a warning, and the line it prints is for a timer it had to install.
 func (a *App) ensureFailover(ctx context.Context, registryDir string) {
 	_, err := rootfs.Stat(tokenfailover.ListsPath(registryDir))
 	if errors.Is(err, fs.ErrNotExist) {
@@ -26,6 +39,18 @@ func (a *App) ensureFailover(ctx context.Context, registryDir string) {
 
 	if err != nil {
 		a.sayf("token failover timer not enabled: the token lists cannot be looked at: %v\n", err)
+
+		return
+	}
+
+	marker := a.failoverMarker()
+
+	if _, err = rootfs.Stat(marker); err != nil {
+		if errors.Is(err, fs.ErrNotExist) {
+			a.sayf("token failover timer not enabled: the host has not opted in (no %s)\n", marker)
+		} else {
+			a.sayf("token failover timer not enabled: the opt-in marker cannot be looked at: %v\n", err)
+		}
 
 		return
 	}
