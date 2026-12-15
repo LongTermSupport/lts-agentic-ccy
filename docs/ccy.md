@@ -636,7 +636,7 @@ flag ccy acts on at launch and never records (`--export-token`, `--remove-networ
 `--custom-docker` and the like). A record holding another word is `arguments-refused`, naming
 the word; declare a ccy session again, or launch a cc session again without it. A session at Claude Code's conversation picker (a restore of a `--resume`
 launch) is `WAITING-AT-PROMPT thread-picker`. `NOT-SET-GOING` is a session left alone, or one whose transcript shows no
-input within two minutes of the keys being typed (`continue-not-started`). It exits non-zero unless every session is `OK`. `--wait` polls
+input within two minutes of the keys being typed (`continue-not-started`). It exits 0 only if every session is `OK`; 75 if none has failed but a session is still `STARTING` or `SETTING-GOING` (waiting: ask again later); 1 if any has failed (`NOT-SET-GOING`, `WAITING-AT-PROMPT`, `DEAD`, `NOT-STARTED`), and a failed LXC container is exit 1 too. `--wait` polls
 until the restore has settled: nothing `STARTING` or `SETTING-GOING`, and the same answer
 twice running. It also stops when the time runs out. A pane that has only drawn its banner reads
 as `WAITING-AT-PROMPT` `not-a-normal-screen` until it settles, so a run right after a restore
