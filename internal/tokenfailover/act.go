@@ -36,7 +36,7 @@ func (r *runner) act(v *view) outcome {
 			return failure("%v", err)
 		}
 
-		return outcome{state: stateOK, detail: fmt.Sprintf("on %s, %s", v.token, v.usage)}
+		return r.compactEarly(v)
 	}
 
 	return r.limitedSession(v)

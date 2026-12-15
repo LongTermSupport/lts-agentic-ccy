@@ -57,6 +57,8 @@ type rig struct {
 	alerts     []string // the text of each message sent to the team's coordinator
 	alertFails bool     // teamchat refuses the message
 	compactor  *fakeCompactor
+	// ownCompactor leaves Deps.Compactor unset, so the run builds its production one.
+	ownCompactor bool
 }
 
 func newRig(t *testing.T) *rig {
@@ -329,6 +331,11 @@ func (r *rig) run(args ...string) result {
 
 	var out, errOut bytes.Buffer
 
+	var compactor Compactor
+	if !r.ownCompactor {
+		compactor = r.compactor
+	}
+
 	deps := Deps{
 		Lookup: func(key string) (string, bool) {
 			value, ok := r.env[key]
@@ -348,7 +355,7 @@ func (r *rig) run(args ...string) result {
 		Stdout:     &out,
 		Stderr:     &errOut,
 		Interrupts: r.interrupts,
-		Compactor:  r.compactor,
+		Compactor:  compactor,
 	}
 
 	code := Main(context.Background(), deps, args)

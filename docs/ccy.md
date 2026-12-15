@@ -246,7 +246,14 @@ token with its work in a summary. It waits out a running turn, for at most
 that time, or whose compaction failed, is not moved: it is left running on its token with its
 record untouched, the run prints `NOT-COMPACTED` with the reason and exits 3, and the next run
 tries again. A session with nothing since its last compaction is moved at once. `--dry-run` says it
-would compact first and compacts nothing.
+would compact first and compacts nothing. A session at its limit is waited for at most 30 s,
+because the provider refuses a compaction there. The unit is a one-shot with no timeout, so a
+run with several limited sessions can spend the wait on each in turn.
+
+So that a session rarely reaches its limit uncompacted, an idle running session whose token reads
+`--compact-at` percent or more (default 85, `CCY_TOKEN_FAILOVER_COMPACT_AT`) is compacted by the
+run, never waited for: a session in a turn is left to the next run, and a compaction that failed
+fails the run with its reason.
 
 When a limited session has no listed token with headroom, the run still exits 1 and prints
 `NO-HEADROOM` naming the earliest reset it knows; it records that time and prints `WAITING` on the

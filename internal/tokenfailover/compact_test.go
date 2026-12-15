@@ -4,6 +4,7 @@ import (
 	"context"
 	"slices"
 	"strings"
+	"syscall"
 	"testing"
 	"time"
 
@@ -18,14 +19,25 @@ type fakeCompactor struct {
 	bys     []time.Time
 	during  func()
 	silent  bool // answers for no session at all
+
+	awaitCancel bool // after during, waits for its context to be cancelled
+	cancelled   bool // its context was cancelled
 }
 
-func (f *fakeCompactor) CompactAll(_ context.Context, names []string, by time.Time) []sessclose.Result {
+func (f *fakeCompactor) CompactAll(ctx context.Context, names []string, by time.Time) []sessclose.Result {
 	f.calls = append(f.calls, slices.Clone(names))
 	f.bys = append(f.bys, by)
 
 	if f.during != nil {
 		f.during()
+	}
+
+	if f.awaitCancel {
+		select {
+		case <-ctx.Done():
+			f.cancelled = true
+		case <-time.After(5 * time.Second):
+		}
 	}
 
 	if f.silent {
@@ -105,24 +117,47 @@ func TestAMoveCompactsTheSessionBeforeAnythingIsChanged(t *testing.T) {
 	}
 }
 
-// The compact is bounded: it gives up at the deadline the setting names.
+// softRig is a session at 60% that a --move-at of 50 moves: a soft limit, where the provider still
+// takes a compaction.
+func softRig(t *testing.T) *rig {
+	t.Helper()
+
+	r := newRig(t)
+	r.seat("ccy-a", dirA, "alpha", "beta")
+	r.setUsage(map[string]float64{"alpha": 60})
+	r.onRestore = func() { r.restoreOnto("beta") }
+
+	return r
+}
+
+// The compact is bounded: it gives up at the deadline the setting names, and at a short one for a
+// session at its limit, which the provider will not let compact, so it cannot hold the run up.
 func TestTheCompactIsBoundedByTheCompactWait(t *testing.T) {
 	for _, tc := range []struct {
 		name string
+		hard bool
 		env  string
 		want time.Duration
 	}{
-		{"the default", "", 300 * time.Second},
-		{"the setting", "90", 90 * time.Second},
+		{"the default", false, "", 300 * time.Second},
+		{"the setting", false, "90", 90 * time.Second},
+		{"a session at its limit", true, "", hardCompactWait},
+		{"a session at its limit and a short setting", true, "10", 10 * time.Second},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			r := limitedRig(t)
+			r := softRig(t)
+			args := []string{"--max-usage", "90", "--move-at", "50"}
+
+			if tc.hard {
+				r = limitedRig(t)
+				args = nil
+			}
 
 			if tc.env != "" {
 				r.env["CCY_TOKEN_FAILOVER_COMPACT_WAIT"] = tc.env
 			}
 
-			if res := r.run(); res.code != 0 {
+			if res := r.run(args...); res.code != 0 {
 				t.Fatalf("got %+v", res)
 			}
 
@@ -154,8 +189,8 @@ func TestASessionThatCouldNotBeCompactedIsNotMoved(t *testing.T) {
 	}{
 		{"it failed", sessclose.Result{Outcome: sessclose.Failed, Note: "the provider refused the call"}, "the provider refused the call"},
 		{"it was unfinished", sessclose.Result{Outcome: sessclose.Unfinished, Busy: true, Note: "still in a turn"}, "still in a turn"},
-		{"it was unfinished with no reason", sessclose.Result{Outcome: sessclose.Unfinished}, "not compacted within 5m0s"},
-		{"it was pending", sessclose.Result{Outcome: sessclose.Pending}, "not compacted within 5m0s"},
+		{"it was unfinished with no reason", sessclose.Result{Outcome: sessclose.Unfinished}, "not compacted within 30s"},
+		{"it was pending", sessclose.Result{Outcome: sessclose.Pending}, "not compacted within 30s"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			r := limitedRig(t)
@@ -230,6 +265,82 @@ func TestADryRunSaysItWouldCompactFirstAndCompactsNothing(t *testing.T) {
 	}
 
 	requireUntouched(t, r)
+}
+
+// The wind-down also answers Skipped for a pane where claude is not running, with nothing typed.
+// The failover has already judged that pane running, so moving it is deliberate and said here.
+func TestASkipBecauseClaudeIsNotRunningStillMovesTheSession(t *testing.T) {
+	r := limitedRig(t)
+	r.compactor.results = []sessclose.Result{{Outcome: sessclose.Skipped, Note: "claude is not running in it (DEAD); nothing was typed"}}
+
+	if res := r.run(); res.code != 0 || !strings.HasPrefix(res.line("ccy-a"), "ccy-a MOVED ") {
+		t.Fatalf("got %+v", res)
+	}
+}
+
+// A stop during the compact does not wait out the deadline: the compactor's context is cancelled,
+// and nothing is written back, since nothing was changed.
+func TestAnInterruptDuringTheCompactCancelsItAndChangesNothing(t *testing.T) {
+	r := limitedRig(t)
+	r.compactor.awaitCancel = true
+	r.compactor.during = func() { r.interrupts <- syscall.SIGTERM }
+
+	res := r.run()
+	line := res.line("ccy-a")
+
+	if res.code != exitFailed || !strings.HasPrefix(line, "ccy-a FAILED ") {
+		t.Fatalf("got %+v", res)
+	}
+
+	contains(t, "line", line, "interrupted while compacting")
+
+	if !r.compactor.cancelled {
+		t.Fatal("the compactor's context was not cancelled by the interrupt")
+	}
+
+	requireUntouched(t, r)
+}
+
+// A session that ended while it was being compacted has no record any more, and the move must not
+// write the one it read before the wait: the next restore would start a session someone closed.
+func TestASessionThatEndedDuringTheCompactIsNotStartedAgain(t *testing.T) {
+	r := limitedRig(t)
+	r.compactor.during = func() { r.must(r.store.RemoveSession("ccy-a")) }
+
+	res := r.run()
+	line := res.line("ccy-a")
+
+	if res.code != exitFailed || !strings.HasPrefix(line, "ccy-a FAILED ") {
+		t.Fatalf("got %+v", res)
+	}
+
+	contains(t, "line", line, "record")
+
+	if _, err := r.store.Get("ccy-a"); err == nil {
+		t.Fatal("the move wrote back the record of a session that ended")
+	}
+
+	if len(r.killed) != 0 || len(r.restores) != 0 {
+		t.Fatalf("killed %v restores %v", r.killed, r.restores)
+	}
+}
+
+// With no Compactor given, the run builds the production one over its own tmux server and registry,
+// and reaches the tmux the rig fakes.
+func TestWithoutACompactorTheRunBuildsTheProductionOne(t *testing.T) {
+	r := limitedRig(t)
+	r.ownCompactor = true
+
+	res := r.run()
+	line := res.line("ccy-a")
+
+	if !strings.HasPrefix(line, "ccy-a NOT-COMPACTED ") && !strings.HasPrefix(line, "ccy-a MOVED ") && !strings.HasPrefix(line, "ccy-a FAILED ") {
+		t.Fatalf("the production compactor gave no answer: %+v", res)
+	}
+
+	if len(r.compactor.calls) != 0 {
+		t.Fatalf("the injected compactor was used: %v", r.compactor.calls)
+	}
 }
 
 // A session that is not moved is not compacted: only a move asks for it.
