@@ -161,6 +161,8 @@ Main files compared: container menus against dockerhealth_test.go; lifecycle aga
 
 ## Result on the merged tree
 
+The mutant counts below are distinct mutant names: a name recorded in several mutant files (restoreaskpass, composerestore and ccteams repeat theirs) counts once. The library file a mutant changes is the one its table names, which is not always under files/var/local/claude-yolo (networkprobes also changes internal/ccylaunch/netcheck.go, ccteams files/var/local/claude-code/cc-teams.bash).
+
 Each suite's mutants above were applied, one at a time, to the library file named in its table in a clone of this branch's tip (main merged in, main's own test files kept whole, the fold files added), and the suite's tests run. Every mutant listed is killed; none survives. A mutant is counted killed when at least one test fails with it applied and the same tests pass on the unmutated file.
 
 | suite | mutants | killed | survived | fold file that kills them |
@@ -176,6 +178,6 @@ Each suite's mutants above were applied, one at a time, to the library file name
 | seatsreplay | 1 | 1 | 0 | agentbusseatsfold_test.go |
 | networkdisconnect, restarthandler, teamswiring | 0 | 0 | 0 | none needed: main's tests already kill every recorded mutant |
 
-The lifecycle fold's commit message names its world type `lcfLifecycleWorld`; only its constructor was renamed, to `lcfNewLifecycleWorld`, and the type keeps its original name.
+The lifecycle fold's commit message names its world type `lcfLifecycleWorld`; no such type exists. The type is `lcWorld` and only its constructor was renamed, to `lcfNewLifecycleWorld`.
 
 The suites without a recorded-mutant comparison (teamslaunch against main's teamslauncher, tmuxtargets, takeover, tokenmode, relabel, quickteam and the others this branch carried) are kept as this branch wrote them, with the helpers they need moved into tier3helpers_test.go; no mutant was recorded for them, so there is nothing to measure against main.
