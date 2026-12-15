@@ -13,7 +13,9 @@ import (
 
 // hardCompactWait bounds the wait for a session whose token is at its limit: the provider refuses
 // the /compact there, so the wait would only end at its deadline, and one such session must not
-// hold up every other session of the run for the full CompactWait each minute.
+// hold up every other session of the run for the full CompactWait each minute. It equals the
+// Closer's settle bound, so /compact is typed once, at the last look, and then given up on: the
+// intent is one try per run, not a wait for a provider that refuses.
 const hardCompactWait = 30 * time.Second
 
 // Compactor compacts sessions and leaves them running, as the host's own wind-down does before a
@@ -23,7 +25,21 @@ type Compactor interface {
 	CompactAll(ctx context.Context, names []string, by time.Time) []sessclose.Result
 }
 
-// compactorOf is the Compactor a run uses: the one it was given, else the production one over the
+// earlyCompactWait is how long an early compaction gives one session. The Closer types /compact
+// into a ready box only once it has been idle for its settle bound, and judges the deadline on the
+// look after, so a deadline of now never compacts anything.
+var earlyCompactWait = sessclose.DefaultWaits.Settle + sessclose.DefaultWaits.Poll
+
+// noteOr is the compactor's note, or the fallback when it gave none.
+func noteOr(note, fallback string) string {
+	if note == "" {
+		return fallback
+	}
+
+	return note
+}
+
+// compactorOfis the Compactor a run uses: the one it was given, else the production one over the
 // run's own tmux server and session registry.
 func (r *runner) compactorOf() Compactor {
 	if r.deps.Compactor != nil {
@@ -157,7 +173,7 @@ func (r *runner) compactEarly(v *view) outcome {
 		return line
 	}
 
-	res, err := r.compact(v.l.name, r.now())
+	res, err := r.compact(v.l.name, r.now().Add(earlyCompactWait))
 
 	switch {
 	case errors.Is(err, errInterrupted):
@@ -173,14 +189,13 @@ func (r *runner) compactEarly(v *view) outcome {
 		line.detail += fmt.Sprintf(", compacted early (read %g%%)", verdict.Highest)
 	case sessclose.Skipped:
 	case sessclose.Unfinished, sessclose.Pending:
-		line.detail += ", busy: it is compacted when it is idle"
+		// The Closer's own words say whether /compact was typed, so a started compaction reads as
+		// started and a busy session as busy.
+		line.detail += ", not finished: " + noteOr(res.Note, "it was busy")
 	case sessclose.Exited, sessclose.Stopped, sessclose.Failed:
-		why := res.Note
-		if why == "" {
-			why = "no reason given"
-		}
-
-		return failure("compacting it early at %g%%: %s", verdict.Highest, why)
+		// A warning, not a failed run: only a move fails a run, and a session whose provider
+		// refuses a compaction would otherwise fail every run and every alert hanging on it.
+		line.detail += fmt.Sprintf(", could not compact it early at %g%%: %s", verdict.Highest, noteOr(res.Note, "no reason given"))
 	}
 
 	return line

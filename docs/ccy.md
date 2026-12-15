@@ -252,8 +252,10 @@ run with several limited sessions can spend the wait on each in turn.
 
 So that a session rarely reaches its limit uncompacted, an idle running session whose token reads
 `--compact-at` percent or more (default 85, `CCY_TOKEN_FAILOVER_COMPACT_AT`) is compacted by the
-run, never waited for: a session in a turn is left to the next run, and a compaction that failed
-fails the run with its reason.
+run, never waited for past one settle bound (about 31 s per session): a session in a turn is left
+to the next run, and a compaction that failed is said with its reason on the session's line
+without failing the run, because only a move fails a run. Typing `/compact` into an idle session
+is a default policy: raise `--compact-at`, or set it to 100, to compact only when a move needs it.
 
 When a limited session has no listed token with headroom, the run still exits 1 and prints
 `NO-HEADROOM` naming the earliest reset it knows; it records that time and prints `WAITING` on the

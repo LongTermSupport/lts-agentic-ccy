@@ -1,12 +1,50 @@
 package tokenfailover
 
 import (
+	"slices"
 	"strings"
 	"testing"
 	"time"
 
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/registry"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/sessclose"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/tmuxccy"
 )
+
+// noCompaction is a transcript with a conversation and no compaction in it yet.
+type noCompaction struct{}
+
+func (noCompaction) CompactedLast(string) (bool, error)         { return false, nil }
+func (noCompaction) CompactedSince(string, int64) (bool, error) { return false, nil }
+
+// productionCloser is the real Closer over the rig's tmux, on the rig's clock: its settle logic is
+// the production one, only time and the transcript are the rig's.
+func productionCloser(r *rig) *sessclose.Closer {
+	c := sessclose.New(&tmuxccy.Tmux{Runner: r.fake}, func() (*registry.Store, error) { return r.store, nil },
+		func(key string) string { return r.env[key] })
+	c.Now = func() time.Time { return time.Unix(r.clock, 0) }
+	c.Sleep = func(d time.Duration) { r.clock += int64(d / time.Second) }
+	c.Transcripts = noCompaction{}
+	c.Transcript = func(registry.Record) (string, error) { return "/t/ccy-a.jsonl", nil }
+
+	return c
+}
+
+// The Closer types /compact into a ready box only after its settle bound, so an early compaction
+// whose deadline came before it would compact nothing while the run said it tried.
+func TestAnEarlyCompactionTypesCompactIntoAnIdleSessionOverTheProductionCloser(t *testing.T) {
+	r := runningRig(t, 90)
+	r.closer = productionCloser(r)
+
+	res := r.run()
+	if res.code != 0 {
+		t.Fatalf("got %+v", res)
+	}
+
+	if !slices.Contains(r.typed, sessclose.WindDownText) {
+		t.Fatalf("/compact was never typed into the idle session: typed %q, run %+v", r.typed, res)
+	}
+}
 
 // runningRig is a session on a token that reads pct percent, below the limit and so not moved.
 func runningRig(t *testing.T, pct float64) *rig {
@@ -39,9 +77,11 @@ func TestASessionAtTheCompactAtReadingIsCompactedEarly(t *testing.T) {
 		t.Fatalf("compacted %v, want ccy-a once", r.compactor.calls)
 	}
 
-	// Idle only: the deadline is now, so a session in a turn is left for the next run.
-	if !r.compactor.bys[0].Equal(time.Unix(now, 0)) {
-		t.Fatalf("deadline %v, want now (%v)", r.compactor.bys[0], time.Unix(now, 0))
+	// Idle only: the deadline leaves the Closer's settle bound and one look, no more, so a session
+	// in a turn is left for the next run.
+	want := time.Unix(now, 0).Add(sessclose.DefaultWaits.Settle + sessclose.DefaultWaits.Poll)
+	if !r.compactor.bys[0].Equal(want) {
+		t.Fatalf("deadline %v, want %v", r.compactor.bys[0], want)
 	}
 
 	if got := r.tokenOf("ccy-a"); got != "alpha" || len(r.killed) != 0 || len(r.restores) != 0 {
@@ -123,7 +163,7 @@ func TestABusySessionIsLeftForTheNextRunToCompact(t *testing.T) {
 		t.Fatalf("got %+v", res)
 	}
 
-	contains(t, "busy line", line, "busy")
+	contains(t, "busy line", line, "still in a turn")
 }
 
 // Nothing since its last compaction: nothing to do, and the line does not claim a compaction.
@@ -139,19 +179,33 @@ func TestASessionWithNothingToCompactIsNotSaidToBeCompacted(t *testing.T) {
 	}
 }
 
-// A compaction that failed is a failure of the run, said with its reason, never hidden.
-func TestAnEarlyCompactionThatFailedIsAFailedRun(t *testing.T) {
+// A compaction that failed is said with its reason, never hidden, but only a move fails a run: a
+// session whose provider refuses /compact would fail every run, and every alert hanging on it.
+func TestAnEarlyCompactionThatFailedIsSaidAndDoesNotFailTheRun(t *testing.T) {
 	r := runningRig(t, 90)
 	r.compactor.results = []sessclose.Result{{Outcome: sessclose.Failed, Note: "the provider refused the call"}}
 
 	res := r.run()
 	line := res.line("ccy-a")
 
-	if res.code != exitFailed || !strings.HasPrefix(line, "ccy-a FAILED ") {
+	if res.code != 0 || !strings.HasPrefix(line, "ccy-a OK ") {
 		t.Fatalf("got %+v", res)
 	}
 
-	contains(t, "failure line", line, "the provider refused the call")
+	contains(t, "warning line", line, "could not compact it early", "the provider refused the call")
+}
+
+// A compaction that was typed and had not finished reads as started, in the Closer's own words.
+func TestAnEarlyCompactionStillRunningIsSaidToBeStarted(t *testing.T) {
+	r := runningRig(t, 90)
+	r.compactor.results = []sessclose.Result{{Outcome: sessclose.Unfinished, Note: "its compaction had not finished; it is still running"}}
+
+	line := r.run().line("ccy-a")
+
+	contains(t, "started line", line, "its compaction had not finished")
+	if strings.Contains(line, "busy") {
+		t.Fatalf("a started compaction is not busy: %s", line)
+	}
 }
 
 func TestADryRunSaysItWouldCompactEarlyAndCompactsNothing(t *testing.T) {
