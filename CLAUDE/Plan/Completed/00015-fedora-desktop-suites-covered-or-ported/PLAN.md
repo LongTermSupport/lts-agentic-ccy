@@ -1,6 +1,6 @@
 # Plan 00015: fedora desktop suites covered or ported
 
-**Status**: In Progress
+**Status**: Complete
 **Created**: 2026-12-14
 **Owner**: dev
 **Priority**: High
@@ -148,3 +148,10 @@ this repository's merger reviews, runs the gate and lands them.
   that repository as its own test (ruled by the coordinator, confirmed by the repository's owner).
 - Every SUPERSEDED case is confirmed in `suites/superseded-confirmed.md`, with the commit or decision
   that changed it. A case that cannot be tied to one is a lost assertion and becomes a port.
+- Delivered on main: the last port landings were 97002cc (teams-command and the tmux targets),
+  772f48f (the sessions real-tmux tests) and 1514123 (the restore passphrase environment); the
+  independent review's fixes landed in b358a2b. The desktop repository removed its frozen ccy
+  trees in its own Unit T after these tables were on main, which met the plan's acceptance.
+- Issue 194 (verify-restore reports sessions left SETTING-GOING as waiting) is not part of this
+  plan: it is parked under the usage throttle at 1d81cec on `ci/sessions-verify-waiting`, awaiting
+  its independent review (see the journal entry of this plan's completion).
