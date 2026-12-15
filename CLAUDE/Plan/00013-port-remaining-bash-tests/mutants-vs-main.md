@@ -158,3 +158,24 @@ Main files compared: container menus against dockerhealth_test.go; lifecycle aga
 | mutant | library file |
 | --- | --- |
 | status-id | files/var/local/claude-yolo/lib/agent-bus-membership.bash |
+
+## Result on the merged tree
+
+Each suite's mutants above were applied, one at a time, to the library file named in its table in a clone of this branch's tip (main merged in, main's own test files kept whole, the fold files added), and the suite's tests run. Every mutant listed is killed; none survives. A mutant is counted killed when at least one test fails with it applied and the same tests pass on the unmutated file.
+
+| suite | mutants | killed | survived | fold file that kills them |
+| --- | --- | --- | --- | --- |
+| imagebuildlock | 7 | 7 | 0 | imagebuildjudge_test.go |
+| restoreaskpass | 14 | 14 | 0 | restoreaskpassfold_test.go |
+| composerestore | 1 | 1 | 0 | composerestorefold_test.go |
+| ccteams | 2 | 2 | 0 | ccteamsfold_test.go |
+| networkprobes | 4 | 4 | 0 | networkprobesfold_test.go |
+| containermenus | 12 | 12 | 0 | containermenusfold_test.go |
+| lifecycle | 23 | 23 | 0 | lifecyclefold_test.go |
+| quicklaunch | 14 | 14 | 0 | quicklaunchfold_test.go, quicksummaryfold_test.go |
+| seatsreplay | 1 | 1 | 0 | agentbusseatsfold_test.go |
+| networkdisconnect, restarthandler, teamswiring | 0 | 0 | 0 | none needed: main's tests already kill every recorded mutant |
+
+The lifecycle fold's commit message names its world type `lcfLifecycleWorld`; only its constructor was renamed, to `lcfNewLifecycleWorld`, and the type keeps its original name.
+
+The suites without a recorded-mutant comparison (teamslaunch against main's teamslauncher, tmuxtargets, takeover, tokenmode, relabel, quickteam and the others this branch carried) are kept as this branch wrote them, with the helpers they need moved into tier3helpers_test.go; no mutant was recorded for them, so there is nothing to measure against main.
