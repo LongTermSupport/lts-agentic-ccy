@@ -257,6 +257,13 @@ to the next run, and a compaction that failed is said with its reason on the ses
 without failing the run, because only a move fails a run. Typing `/compact` into an idle session
 is a default policy: raise `--compact-at`, or set it to 100, to compact only when a move needs it.
 
+A move goes to a token in the session's list that is usable, has headroom and is not busy under
+another session. The list's order is the priority between groups of tokens: a comma joins the tokens
+of one tier (`ccy-a own-1 spare-1,spare-2`), a token with no comma is a tier of its own, and the
+earliest tier with a candidate wins. Only inside a tier does the token whose weekly allowance resets
+soonest win, list order breaking a tie; a reset already past, or none reported, is no reset. A list
+with no comma is read in its order alone.
+
 When a limited session has no listed token with headroom, the run still exits 1 and prints
 `NO-HEADROOM` naming the earliest reset it knows; it records that time and prints `WAITING` on the
 runs before it, doing nothing until then, and moves the session once a token is back. The first run

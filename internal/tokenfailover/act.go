@@ -155,12 +155,12 @@ func resetsSooner(at, than int64) bool {
 }
 
 // nextToken is E14: the token other than the current one that is usable, not busy under another
-// judged session, and reads ok, whose weekly allowance resets soonest (the first listed on a tie);
-// failing that, when allowed, the first not over.
+// judged session, and reads ok, from the earliest tier of the list that has one; within a tier the
+// one whose weekly allowance resets soonest (the first listed on a tie). The order of the tiers is
+// the priority between groups of tokens, which a reset time must never override. Failing that,
+// when allowed, the first not over in the list's order.
 func (r *runner) nextToken(l listed, current string, allowLast bool) (string, int, error) {
-	others := without(l.tokens, current)
-
-	if len(others) == 0 {
+	if len(without(l.tokens, current)) == 0 {
 		return "", nextNoOther, nil
 	}
 
@@ -168,12 +168,38 @@ func (r *runner) nextToken(l listed, current string, allowLast bool) (string, in
 		return "", nextNone, nil
 	}
 
-	var pick choice
+	last := ""
 
-	for _, token := range others {
-		usable, err := r.usable(token)
+	for _, tier := range l.tiers {
+		pick, err := r.pickInTier(l.name, without(tier, current))
 		if err != nil {
 			return "", nextNone, err
+		}
+
+		if pick.best != "" {
+			return pick.best, nextFound, nil
+		}
+
+		if last == "" {
+			last = pick.last
+		}
+	}
+
+	if last != "" && allowLast {
+		return last, nextLastResort, nil
+	}
+
+	return "", nextNone, nil
+}
+
+// pickInTier offers the tokens of one tier, in the list's order, to a choice.
+func (r *runner) pickInTier(session string, tokens []string) (choice, error) {
+	var pick choice
+
+	for _, token := range tokens {
+		usable, err := r.usable(token)
+		if err != nil {
+			return choice{}, err
 		}
 
 		if !usable {
@@ -185,18 +211,10 @@ func (r *runner) nextToken(l listed, current string, allowLast bool) (string, in
 			continue
 		}
 
-		pick.consider(token, verdict, known, !r.busyElsewhere(token, l.name))
+		pick.consider(token, verdict, known, !r.busyElsewhere(token, session))
 	}
 
-	if pick.best != "" {
-		return pick.best, nextFound, nil
-	}
-
-	if pick.last != "" && allowLast {
-		return pick.last, nextLastResort, nil
-	}
-
-	return "", nextNone, nil
+	return pick, nil
 }
 
 // choice is the token a move would go to: the best that reads ok and is free, and failing that the

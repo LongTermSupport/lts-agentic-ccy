@@ -17,6 +17,16 @@ Two version numbers move independently — see
 
 ---
 
+## 0.1.34 — container 2.84.727
+
+- **A move honours the order of a session's token list between groups again** (issue 196).
+  0.1.33 chose the soonest weekly reset across the whole list, which let a token of another group
+  outrank the group a seat should take first. A list is now read as tiers: a comma joins the
+  tokens of one tier, a token with no comma is a tier of its own, and the earliest tier with a
+  usable token that has headroom wins. Only inside a tier does the soonest weekly reset win, list
+  order breaking a tie. A list with no comma behaves as it did before 0.1.33. A weekly reset
+  already past counts as none. Do not run 0.1.33's failover on a host whose lists mix groups.
+
 ## 0.1.33 — container 2.84.727
 
 - **A token move compacts the session first, and never kills one it could not compact** (issue
