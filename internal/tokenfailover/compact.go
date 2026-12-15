@@ -39,7 +39,7 @@ func noteOr(note, fallback string) string {
 	return note
 }
 
-// compactorOfis the Compactor a run uses: the one it was given, else the production one over the
+// compactorOf is the Compactor a run uses: the one it was given, else the production one over the
 // run's own tmux server and session registry.
 func (r *runner) compactorOf() Compactor {
 	if r.deps.Compactor != nil {
