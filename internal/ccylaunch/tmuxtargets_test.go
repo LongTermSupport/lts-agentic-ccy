@@ -22,6 +22,7 @@ import (
 
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/modroot"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/rootfs"
+	"github.com/LongTermSupport/lts-agentic-go-kit/term"
 )
 
 const (
@@ -505,7 +506,7 @@ ccy_tmux new-session -d -s "$NAME-go" -c "$WORK" -x 80 -y 24 bash -c "printf '%s
 	}
 
 	report := w.sessionsRun(tool, nil, "verify-restore")
-	if got, want := strings.ReplaceAll(strings.TrimSpace(report.stdout), "\n", "|")+fmt.Sprintf(":%d", report.code), tmuxName+" OK|"+tmuxName+"-go SETTING-GOING:1"; got != want {
+	if got, want := strings.ReplaceAll(strings.TrimSpace(report.stdout), "\n", "|")+fmt.Sprintf(":%d", report.code), tmuxName+" OK|"+tmuxName+"-go SETTING-GOING"+fmt.Sprintf(":%d", term.ExitBusy); got != want {
 		t.Errorf("verify-restore on real tmux, named by state: want %q, got %q (status %d)", want, got, report.code)
 	}
 
