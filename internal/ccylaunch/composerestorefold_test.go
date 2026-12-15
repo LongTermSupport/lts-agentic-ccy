@@ -282,9 +282,6 @@ func (w *crComposeWorld) writeCompose(text string) {
 }
 
 // record is a restore record as the launcher writes it; extra lines go before the arguments.
-func (w *crComposeWorld) record(extra string) string {
-	return "ccy-session-record 1\nname=ccy-project-a\ndir=" + w.project + "\nlauncher=/launch/ccy\nprefix=ccy\nrestore=yes\n" + extra + "arg=--token\narg=work\n"
-}
 
 func eq(t *testing.T, label string, got, want any) {
 	t.Helper()
@@ -303,21 +300,6 @@ func has(t *testing.T, label, out, text string, present bool) {
 }
 
 // before reports whether a line containing note comes before the first line that starts with ask.
-func before(out, note, ask string) bool {
-	noteAt, askAt := -1, -1
-
-	for i, line := range strings.Split(out, "\n") {
-		if noteAt < 0 && strings.Contains(line, note) {
-			noteAt = i
-		}
-
-		if askAt < 0 && strings.HasPrefix(line, ask) {
-			askAt = i
-		}
-	}
-
-	return noteAt >= 0 && askAt >= 0 && noteAt < askAt
-}
 
 const startCall = "_do_compose_start project-a_default project-a"
 
