@@ -62,6 +62,8 @@ type rig struct {
 	ownCompactor bool
 	// closer, when set, is the compactor the run is given: the production Closer over the rig's tmux.
 	closer *sessclose.Closer
+	// weeklyReset is a token's seven-day reset, as RFC 3339 text; a token with none reports none.
+	weeklyReset map[string]string
 	// typed is what the run sent to a pane with send-keys: the text, and the key names.
 	typed []string
 }
@@ -134,8 +136,18 @@ func (r *rig) usageDoc(pct map[string]float64) string {
 			}
 
 			entry := fmt.Sprintf(`{"name": %q, "status": "ok", "five_hour_pct": %v, "seven_day_pct": 5`, token, figure)
+
+			var resets []string
 			if figure >= 100 {
-				entry += `, "resets": {"five_hour": "` + ahead + `"}`
+				resets = append(resets, `"five_hour": "`+ahead+`"`)
+			}
+
+			if weekly, has := r.weeklyReset[token]; has {
+				resets = append(resets, `"seven_day": "`+weekly+`"`)
+			}
+
+			if len(resets) > 0 {
+				entry += `, "resets": {` + strings.Join(resets, ", ") + `}`
 			}
 
 			entries = append(entries, entry+"}")
