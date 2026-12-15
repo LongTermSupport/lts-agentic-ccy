@@ -57,8 +57,11 @@ type TokenVerdict struct {
 	// when none counts.
 	Highest    float64
 	HasHighest bool
-	Detail     string
-	row        string
+	// WeeklyReset is when the seven-day window resets, 0 when the report gives none: a move prefers
+	// the token whose allowance resets soonest.
+	WeeklyReset int64
+	Detail      string
+	row         string
 }
 
 // Report is `ccy --token-usage --json` judged against a ceiling.
@@ -320,6 +323,8 @@ func judge(name string, entry map[string]any, ceiling float64, now int64) TokenV
 			}
 		}
 	}
+
+	verdict.WeeklyReset = windows[1].reset
 
 	row := fmt.Sprintf("%s 5h %s 7d %s", name, windows[0].text(), windows[1].text())
 	status := asString(entry["status"])

@@ -148,8 +148,15 @@ const (
 	nextNoOther
 )
 
-// nextToken is E14: the first listed token other than the current one that is usable, not busy
-// under another judged session, and reads ok; failing that, when allowed, the first not over.
+// resetsSooner is whether a weekly reset at 'at' is strictly sooner than one at 'than'; 0 is a reset
+// the report did not give, which is later than any that it did.
+func resetsSooner(at, than int64) bool {
+	return at != 0 && (than == 0 || at < than)
+}
+
+// nextToken is E14: the token other than the current one that is usable, not busy under another
+// judged session, and reads ok, whose weekly allowance resets soonest (the first listed on a tie);
+// failing that, when allowed, the first not over.
 func (r *runner) nextToken(l listed, current string, allowLast bool) (string, int, error) {
 	others := without(l.tokens, current)
 
@@ -161,7 +168,7 @@ func (r *runner) nextToken(l listed, current string, allowLast bool) (string, in
 		return "", nextNone, nil
 	}
 
-	var last string
+	var pick choice
 
 	for _, token := range others {
 		usable, err := r.usable(token)
@@ -178,20 +185,42 @@ func (r *runner) nextToken(l listed, current string, allowLast bool) (string, in
 			continue
 		}
 
-		if known && verdict.Verdict == VerdictOK && !r.busyElsewhere(token, l.name) {
-			return token, nextFound, nil
-		}
-
-		if last == "" && (!known || verdict.Verdict != VerdictOver) {
-			last = token
-		}
+		pick.consider(token, verdict, known, !r.busyElsewhere(token, l.name))
 	}
 
-	if last != "" && allowLast {
-		return last, nextLastResort, nil
+	if pick.best != "" {
+		return pick.best, nextFound, nil
+	}
+
+	if pick.last != "" && allowLast {
+		return pick.last, nextLastResort, nil
 	}
 
 	return "", nextNone, nil
+}
+
+// choice is the token a move would go to: the best that reads ok and is free, and failing that the
+// first not over.
+type choice struct {
+	best, last string
+	bestReset  int64
+}
+
+// consider offers a usable token, not rejected, in the list's order.
+func (c *choice) consider(token string, verdict TokenVerdict, known, free bool) {
+	if known && verdict.Verdict == VerdictOK && free {
+		// The allowance that resets soonest is spent first; the list order breaks a tie, and a
+		// token that reports no reset is no sooner than one that does.
+		if c.best == "" || resetsSooner(verdict.WeeklyReset, c.bestReset) {
+			c.best, c.bestReset = token, verdict.WeeklyReset
+		}
+
+		return
+	}
+
+	if c.last == "" && (!known || verdict.Verdict != VerdictOver) {
+		c.last = token
+	}
 }
 
 // without is the tokens other than current, in order, leaving tokens as it was.
