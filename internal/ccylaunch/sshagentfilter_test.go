@@ -94,7 +94,7 @@ func (w *filterWorld) fingerprint(key string) string {
 func (w *filterWorld) launch(listen, upstream string, allowed []string, extra ...string) *runningFilter {
 	w.t.Helper()
 
-	argv := []string{"-I", w.helper, "--listen", listen, "--upstream", upstream}
+	argv := []string{"-I", "-B", w.helper, "--listen", listen, "--upstream", upstream}
 	for _, fp := range allowed {
 		argv = append(argv, "--allow", fp)
 	}

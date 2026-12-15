@@ -201,7 +201,7 @@ func (u *filterUnit) check(name string) {
 	ctx, cancel := context.WithTimeout(u.t.Context(), tokenRunTimeout)
 	defer cancel()
 
-	cmd := exec.CommandContext(ctx, "python3", "-I", "-", u.helper, name, u.pubA, u.pubB, u.fpA, u.fpB)
+	cmd := exec.CommandContext(ctx, "python3", "-I", "-B", "-", u.helper, name, u.pubA, u.pubB, u.fpA, u.fpB)
 	cmd.Env = append([]string{"PATH=" + os.Getenv("PATH")}, u.env...)
 	cmd.Stdin = strings.NewReader(filterUnitChecks)
 
@@ -243,7 +243,7 @@ func (u *filterUnit) run(args ...string) (code int, log string) {
 
 	var out bytes.Buffer
 
-	cmd := exec.CommandContext(ctx, "python3", append([]string{"-I", u.helper}, args...)...)
+	cmd := exec.CommandContext(ctx, "python3", append([]string{"-I", "-B", u.helper}, args...)...)
 	cmd.Env = append([]string{"PATH=" + os.Getenv("PATH")}, u.env...)
 	cmd.Stderr = &out
 
@@ -334,7 +334,7 @@ func TestTheFilterStopsOnEverySignalAndWhenItsParentGoesWithNobodyConnected(t *t
 
 	for _, sig := range []syscall.Signal{syscall.SIGTERM, syscall.SIGINT, syscall.SIGHUP} {
 		listen := filepath.Join(u.dir, "sig-"+itoa(int(sig))+".sock")
-		cmd := exec.CommandContext(t.Context(), "python3", "-I", u.helper, "--listen", listen, "--upstream", upstream, "--allow", u.fpA)
+		cmd := exec.CommandContext(t.Context(), "python3", "-I", "-B", u.helper, "--listen", listen, "--upstream", upstream, "--allow", u.fpA)
 		cmd.Env = append([]string{"PATH=" + os.Getenv("PATH")}, u.env...)
 
 		var log bytes.Buffer
@@ -369,7 +369,7 @@ func TestTheFilterStopsOnEverySignalAndWhenItsParentGoesWithNobodyConnected(t *t
 	}
 
 	listen := filepath.Join(u.dir, "parent.sock")
-	cmd := exec.CommandContext(t.Context(), "python3", "-I", u.helper, "--listen", listen, "--upstream", upstream, "--allow", u.fpA, "--parent-pid", itoa(parent.Process.Pid))
+	cmd := exec.CommandContext(t.Context(), "python3", "-I", "-B", u.helper, "--listen", listen, "--upstream", upstream, "--allow", u.fpA, "--parent-pid", itoa(parent.Process.Pid))
 	cmd.Env = append([]string{"PATH=" + os.Getenv("PATH")}, u.env...)
 
 	var log bytes.Buffer

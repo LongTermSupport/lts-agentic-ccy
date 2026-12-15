@@ -192,7 +192,7 @@ func (w *lcWorld) run(ops ...lcOp) []any {
 		w.t.Fatal(err)
 	}
 
-	res := runLibStdin(w.t, w.state, nil, nil, "exec python3 -I \"$1\" \"$2\" \"$3\" \"$4\"\n", string(script), w.driver, w.src, w.state, w.mnt)
+	res := runLibStdin(w.t, w.state, nil, nil, "exec python3 -I -B \"$1\" \"$2\" \"$3\" \"$4\"\n", string(script), w.driver, w.src, w.state, w.mnt)
 	if res.code != 0 {
 		w.t.Fatalf("the plugin driver failed (%d): %s", res.code, res.stderr)
 	}
