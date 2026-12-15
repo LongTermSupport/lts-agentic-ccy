@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 	"slices"
@@ -12,6 +13,7 @@ import (
 	"time"
 
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/registry"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/sessclose"
 	"github.com/LongTermSupport/lts-agentic-go-kit/execx"
 )
 
@@ -53,6 +55,17 @@ type rig struct {
 	restores   []bool
 	declares   [][]string
 	sleeps     []time.Duration
+	alerts     []string // the text of each message sent to the team's coordinator
+	alertFails bool     // teamchat refuses the message
+	compactor  *fakeCompactor
+	// ownCompactor leaves Deps.Compactor unset, so the run builds its production one.
+	ownCompactor bool
+	// closer, when set, is the compactor the run is given: the production Closer over the rig's tmux.
+	closer *sessclose.Closer
+	// weeklyReset is a token's seven-day reset, as RFC 3339 text; a token with none reports none.
+	weeklyReset map[string]string
+	// typed is what the run sent to a pane with send-keys: the text, and the key names.
+	typed []string
 }
 
 func newRig(t *testing.T) *rig {
@@ -73,6 +86,7 @@ func newRig(t *testing.T) *rig {
 		panes:      map[string]string{},
 		containers: map[string][]string{},
 		interrupts: make(chan os.Signal, 1),
+		compactor:  &fakeCompactor{},
 	}
 	r.store = registry.New(filepath.Join(r.base, "sessions"))
 	r.script()
@@ -122,8 +136,18 @@ func (r *rig) usageDoc(pct map[string]float64) string {
 			}
 
 			entry := fmt.Sprintf(`{"name": %q, "status": "ok", "five_hour_pct": %v, "seven_day_pct": 5`, token, figure)
+
+			var resets []string
 			if figure >= 100 {
-				entry += `, "resets": {"five_hour": "` + ahead + `"}`
+				resets = append(resets, `"five_hour": "`+ahead+`"`)
+			}
+
+			if weekly, has := r.weeklyReset[token]; has {
+				resets = append(resets, `"seven_day": "`+weekly+`"`)
+			}
+
+			if len(resets) > 0 {
+				entry += `, "resets": {` + strings.Join(resets, ", ") + `}`
 			}
 
 			entries = append(entries, entry+"}")
@@ -226,6 +250,15 @@ func (r *rig) script() {
 
 		return execx.Result{Stdout: []byte(r.panes[name])}, nil
 	})
+	// An empty pane mode is a pane in its normal mode, not in a copy or choose mode.
+	r.fake.OnFunc([]string{"tmux", "-L", "ccy", "display-message"}, func(execx.Cmd) (execx.Result, error) {
+		return execx.Result{Stdout: []byte("\n")}, nil
+	})
+	r.fake.OnFunc([]string{"tmux", "-L", "ccy", "send-keys"}, func(c execx.Cmd) (execx.Result, error) {
+		r.typed = append(r.typed, c.Args[len(c.Args)-1])
+
+		return execx.Result{}, nil
+	})
 	r.fake.OnFunc([]string{"tmux", "-L", "ccy", "kill-session"}, func(c execx.Cmd) (execx.Result, error) {
 		name := strings.TrimPrefix(c.Args[len(c.Args)-1], "=")
 		r.killed = append(r.killed, name)
@@ -268,12 +301,32 @@ func (r *rig) script() {
 
 		return execx.Result{}, nil
 	})
+	r.scriptTeamchat()
 	r.fake.OnFunc([]string{"ccy-sessions", "declare"}, func(c execx.Cmd) (execx.Result, error) {
 		r.declares = append(r.declares, c.Args)
 
 		if r.onDeclare != nil {
 			r.onDeclare(c.Args)
 		}
+
+		return execx.Result{}, nil
+	})
+}
+
+// scriptTeamchat answers the message to the team's coordinator: it keeps the text, or refuses it
+// when the rig says the channel is down.
+func (r *rig) scriptTeamchat() {
+	r.fake.OnFunc([]string{"teamchat", "say", "--to-coordinator"}, func(c execx.Cmd) (execx.Result, error) {
+		if r.alertFails {
+			return execx.Result{ExitCode: 4, Stderr: []byte("homeserver unreachable")}, &execx.ExitError{Code: 4, Stderr: "homeserver unreachable"}
+		}
+
+		text, err := io.ReadAll(c.Stdin)
+		if err != nil {
+			r.t.Fatal(err)
+		}
+
+		r.alerts = append(r.alerts, string(text))
 
 		return execx.Result{}, nil
 	})
@@ -304,6 +357,15 @@ func (r *rig) run(args ...string) result {
 
 	var out, errOut bytes.Buffer
 
+	var compactor Compactor
+	if !r.ownCompactor {
+		compactor = r.compactor
+	}
+
+	if r.closer != nil {
+		compactor = r.closer
+	}
+
 	deps := Deps{
 		Lookup: func(key string) (string, bool) {
 			value, ok := r.env[key]
@@ -323,6 +385,7 @@ func (r *rig) run(args ...string) result {
 		Stdout:     &out,
 		Stderr:     &errOut,
 		Interrupts: r.interrupts,
+		Compactor:  compactor,
 	}
 
 	code := Main(context.Background(), deps, args)

@@ -53,8 +53,6 @@
       "Bash(python3 -m pytest*)",
       "Bash(make)",
       "Bash(make *)",
-      "Bash(podman build)",
-      "Bash(podman build *)",
       "Bash(ansible-playbook)",
       "Bash(ansible-playbook *)",
       "Bash(semgrep)",

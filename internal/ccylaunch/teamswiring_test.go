@@ -1,164 +1,214 @@
 package ccylaunch
 
 import (
+	"context"
+	"errors"
+	"os/exec"
 	"path/filepath"
 	"regexp"
+	"strconv"
 	"strings"
 	"testing"
+	"time"
+
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/rootfs"
 )
 
-// The launcher's wiring of the team bus: where each call sits relative to the others. These are
-// properties of the launcher's text, because the order is the safety (seats are taken last, the
-// canonical list replaces the given one before tmux records the session, the chooser runs once).
+// Ports the wiring layer of scripts/test-ccy-teams.bash of fedora-desktop: how the launcher is joined
+// to the seats and the bus libraries, read from the launcher itself. The cases of that layer which
+// check the fedora-desktop pin and play (that the pin's ccy_libs names each lib, and that the play
+// installs them) live with that pin and play, not here.
 
-func countOf(t *testing.T, text, re string) int {
+// wiringLauncher is the text of the launcher.
+func wiringLauncher(t *testing.T) string {
 	t.Helper()
 
-	return len(regexp.MustCompile(`(?m)`+re).FindAllString(text, -1))
+	return fileText(t, filepath.Join(launcherDir(t), "claude-yolo"))
 }
 
-func TestTheLauncherLoadsAndDocumentsTheBusKit(t *testing.T) {
-	launcher := launcherText(t)
+// lineOf is the number of the first line matching re in text, or 0.
+func lineOf(text, pattern string) int {
+	re := regexp.MustCompile(pattern)
+
+	for i, line := range strings.Split(text, "\n") {
+		if re.MatchString(line) {
+			return i + 1
+		}
+	}
+
+	return 0
+}
+
+// lastLineOf is the number of the last line matching re in text, or 0.
+func lastLineOf(text, pattern string) int {
+	re := regexp.MustCompile(pattern)
+	number := 0
+
+	for i, line := range strings.Split(text, "\n") {
+		if re.MatchString(line) {
+			number = i + 1
+		}
+	}
+
+	return number
+}
+
+func countOf(text, pattern string) string {
+	return strconv.Itoa(len(regexp.MustCompile(pattern).FindAllString(text, -1)))
+}
+
+func TestWiringTheLauncherLoadsTheBusLibrariesAndKnowsTheFlags(t *testing.T) {
+	launcher := wiringLauncher(t)
+	want := newWant(t)
+	wantTrue := newWantTrue(t)
 
 	for _, lib := range []string{"agent-bus-seats", "agent-bus-membership"} {
-		if n := countOf(t, launcher, `^CCY_LIBS=\(.* `+lib+`( |\))`); n != 1 {
-			t.Errorf("%s is in CCY_LIBS %d times, want once", lib, n)
-		}
-
-		if n := strings.Count(launcher, `source "$SCRIPT_DIR/lib/`+lib+`.bash"`); n != 1 {
-			t.Errorf("the launcher sources %s %d times, want once", lib, n)
-		}
+		want(lib+" is in CCY_LIBS", "1", countOf(launcher, `(?m)^CCY_LIBS=\(.* `+lib+`( |\))`))
+		want("the launcher sources "+lib, "1", strconv.Itoa(strings.Count(launcher, `source "$SCRIPT_DIR/lib/`+lib+`.bash"`)))
 	}
 
-	for _, flag := range []string{"--no-bus", "--teams"} {
-		if n := countOf(t, launcher, `^  `+flag+` `); n != 1 {
-			t.Errorf("--help documents %s %d times, want once", flag, n)
-		}
+	flagList := between(t, launcher, "            ccy_flags=(", "\n            )")
 
-		list := regexp.MustCompile(`(?s)ccy_flags=\(.*?\n            \)`).FindString(launcher)
-		if !strings.Contains(list, flag) {
-			t.Errorf("the did-you-mean list does not know %s", flag)
-		}
-	}
-
-	if n := strings.Count(launcher, `"${CCY_SEAT_RUN_ARGS[@]}"`); n != 1 {
-		t.Errorf("the run line carries the seat arguments %d times, want once", n)
-	}
+	want("--help documents --no-bus", "1", countOf(launcher, `(?m)^  --no-bus `))
+	wantTrue("the did-you-mean list knows --no-bus", strings.Contains(flagList, "--no-bus"))
+	want("the take call passes --no-bus and the container name", "1",
+		strconv.Itoa(strings.Count(launcher, `"$NO_BUS_MODE" "$CONTAINER_NAME" || exit $?`)))
+	want("--help documents --teams", "1", countOf(launcher, `(?m)^  --teams `))
+	wantTrue("the did-you-mean list knows --teams", strings.Contains(flagList, "--teams"))
+	want("the run line carries the seat arguments", "1", strconv.Itoa(strings.Count(launcher, `"${CCY_SEAT_RUN_ARGS[@]}"`)))
 }
 
-func TestTheSeatsAreTakenOnceJustBeforeTheContainerStarts(t *testing.T) {
-	launcher := launcherText(t)
+func TestWiringSeatTakeRunsJustBeforeTheContainerAndAfterTheChooser(t *testing.T) {
+	launcher := wiringLauncher(t)
+	want := newWant(t)
+	wantTrue := newWantTrue(t)
+
+	takeCall := `ccy_seats_take "$CCY_SEATS"`
+	take := lineOf(launcher, regexp.QuoteMeta(takeCall))
+	run := lineOf(launcher, regexp.QuoteMeta(`CLAUDE_CODE_OAUTH_TOKEN="$CLAUDE_OAUTH_TOKEN" GH_TOKEN="$GH_TOKEN" ccy_agent_container run $DOCKER_FLAGS --rm`))
+
+	want("seat take is called once", "1", strconv.Itoa(strings.Count(launcher, takeCall)))
+	wantTrue("seat take runs just before the container starts", take > 0 && run > 0 && take < run && run-take < 6)
+
+	rewrite := lineOf(launcher, `ccy_teams_canonical_args`)
+	insulate := lineOf(launcher, regexp.QuoteMeta(`ccy_token_handoff_insulate "$PROJECT_NAME"`))
+	wantTrue("the canonical list replaces the given one before tmux records the session", rewrite > 0 && insulate > 0 && rewrite < insulate)
+
+	chooseCall := `ccy-teams choose-teams --type=podman "--attended=$attended" "$TEAMS_LIST"`
+	choose := lineOf(launcher, regexp.QuoteMeta(chooseCall))
+	wantTrue("the chooser runs once, before the rewrite (so the chosen seat is what is replayed)",
+		strings.Count(launcher, chooseCall) == 1 && rewrite > 0 && choose < rewrite)
+
+	both := launcher + "\n" + fileText(t, filepath.Join(launcherDir(t), "lib", "agent-bus-seats.bash"))
+	want("the launcher keeps no chooser logic of its own: no for-checkout, no resolve loop", "0",
+		countOf(both, `for-checkout|ccy_seats_resolve|choose-seat`))
+}
+
+// needsChooser is whether the launcher's condition for asking the chooser holds for the list and
+// whether anybody is there to ask.
+func needsChooser(t *testing.T, condition, list, attended string) string {
+	t.Helper()
+
+	path := filepath.Join(t.TempDir(), "needs-chooser.bash")
+	script := "TEAMS_LIST=\"$1\" attended=\"$2\"\n" + condition + "\n echo yes\n else echo no\n fi\n"
+
+	if err := rootfs.WriteFile(path, []byte(script), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	ctx, cancel := context.WithTimeout(t.Context(), 30*time.Second)
+	defer cancel()
+
+	out, err := exec.CommandContext(ctx, "bash", path, list, attended).Output()
+
+	var exit *exec.ExitError
+	if err != nil && !errors.As(err, &exit) {
+		t.Fatalf("bash did not run: %v", err)
+	}
+
+	return strings.TrimSpace(string(out))
+}
+
+func TestWiringTheChooserIsAskedForABareTeamsAndATeamAlone(t *testing.T) {
+	launcher := wiringLauncher(t)
+	want := newWant(t)
+	wantTrue := newWantTrue(t)
+
+	// The chooser is asked, attended, for a bare --teams and for a team named alone, never for a list
+	// that already names every seat (so a saved Quick Launch list needs no ccy-teams). With nobody to
+	// ask it is still asked for a team alone, told so, and takes a clear seat; a bare --teams then goes
+	// to the seat check, which refuses it.
+	var conditions []string
+
+	for _, line := range strings.Split(launcher, "\n") {
+		if strings.Contains(line, `TEAMS_LIST" =~ ,[^@,]+`) {
+			conditions = append(conditions, line)
+		}
+	}
+
+	if len(conditions) != 1 {
+		t.Fatalf("the launcher holds %d chooser conditions, want 1: %q", len(conditions), conditions)
+	}
+
+	want("a bare --teams asks the chooser", "yes", needsChooser(t, conditions[0], "", "true"))
+	want("a team alone asks it", "yes", needsChooser(t, conditions[0], "team-a", "true"))
+	want("  and so does a team alone among seats", "yes", needsChooser(t, conditions[0], "1@team-a, team-b", "true"))
+	want("a list naming every seat does not", "no", needsChooser(t, conditions[0], "1@team-a,qa2@team-b", "true"))
+	want("with nobody to ask a team alone still asks it", "yes", needsChooser(t, conditions[0], "team-a", "false"))
+	want("  but a bare --teams does not", "no", needsChooser(t, conditions[0], "", "false"))
+
 	lines := strings.Split(launcher, "\n")
+	start := lineOf(launcher, `^    ccy_nobody_to_ask \|\| \[ ! -t 2 \]`)
+	wantTrue("the check for nobody to choose was found", start > 0)
 
-	index := func(substr string) int {
-		t.Helper()
+	nobody := strings.Join(lines[start-1:min(start+2, len(lines))], " ")
+	wantTrue("a restore, a restart, headless and no terminal count as nobody to choose",
+		strings.Contains(nobody, "ccy_nobody_to_ask") && strings.Contains(nobody, "CCY_SESSION_RESTORE") &&
+			strings.Contains(nobody, "CCY_RESTART_RELAUNCH_SESSION") && strings.Contains(nobody, "|| attended=true"))
 
-		for i, l := range lines {
-			if strings.Contains(l, substr) {
-				return i
-			}
-		}
-
-		t.Fatalf("the launcher has no line with %q", substr)
-
-		return -1
-	}
-
-	take := `ccy_seats_take "$CCY_SEATS"`
-	if n := strings.Count(launcher, take); n != 1 {
-		t.Fatalf("seat take is called %d times, want once", n)
-	}
-
-	if !strings.Contains(launcher, `"$NO_BUS_MODE" "$CONTAINER_NAME" || exit $?`) {
-		t.Error("the take call does not pass --no-bus and the container name")
-	}
-
-	run := index(`CLAUDE_CODE_OAUTH_TOKEN="$CLAUDE_OAUTH_TOKEN" GH_TOKEN="$GH_TOKEN" ccy_agent_container run $DOCKER_FLAGS --rm`)
-	if gap := run - index(take); gap <= 0 || gap >= 6 {
-		t.Errorf("seat take must run just before the container starts: %d lines", gap)
-	}
-
-	if rewrite, insulate := index("ccy_teams_canonical_args"), index(`ccy_token_handoff_insulate "$PROJECT_NAME"`); rewrite >= insulate {
-		t.Errorf("the canonical list must replace the given one before tmux records the session: %d, %d", rewrite, insulate)
-	}
-
-	choose := `ccy-teams choose-teams --type=podman "--attended=$attended" "$TEAMS_LIST"`
-	if n := strings.Count(launcher, choose); n != 1 || index(choose) >= index("ccy_teams_canonical_args") {
-		t.Errorf("the chooser must run once, before the rewrite so the chosen seat is what is replayed (%d)", n)
-	}
-
-	if n := countOf(t, launcher, `for-checkout|ccy_seats_resolve|choose-seat`) + countOf(t, fileText(t, filepath.Join(launcherDir(t), "lib", "agent-bus-seats.bash")), `for-checkout|ccy_seats_resolve|choose-seat`); n != 0 {
-		t.Errorf("the launcher keeps no chooser logic of its own: %d hits", n)
-	}
+	want("Quick Launch's summary names each seat with its role, through ccy-teams", "1",
+		strconv.Itoa(strings.Count(launcher, "ccy-teams describe-seats")))
+	want("the flag and the Quick Launch team go through the one function (definition and two calls)", "3",
+		countOf(launcher, `(?m)^ *ccy_launch_teams`))
 }
 
-func TestSeatsAreSetInOnePlaceAndTheChooserIsAskedOnlyWhenAChoiceIsNeeded(t *testing.T) {
-	launcher := launcherText(t)
+func TestWiringEveryRouteThatTakesASeatEndsInTheOneTake(t *testing.T) {
+	launcher := wiringLauncher(t)
+	want := newWant(t)
+	wantTrue := newWantTrue(t)
 
-	if n := countOf(t, launcher, `^ *CCY_SEATS=`); n != 2 {
-		t.Errorf("CCY_SEATS is set in %d places, want two: cleared, then by ccy_launch_teams's check", n)
-	}
+	// Every launch route that takes a seat (--teams, the Quick Launch's saved seats, a restart or
+	// restore replaying --teams) ends in CCY_SEATS, set only by ccy_launch_teams, and the one take after
+	// them all is given it, so each prints the block.
+	want("CCY_SEATS is set in two places only: cleared, then by ccy_launch_teams's check", "2", countOf(launcher, `(?m)^ *CCY_SEATS=`))
+	want("  the seats are taken once, with CCY_SEATS", "1", countOf(launcher, `(?m)^ccy_seats_take "[$]CCY_SEATS" `))
 
-	if n := countOf(t, launcher, `^ *ccy_launch_teams`); n != 3 {
-		t.Errorf("the flag and the Quick Launch team go through the one function (definition and two calls): %d", n)
-	}
-
-	if n := strings.Count(launcher, "ccy-teams describe-seats"); n != 1 {
-		t.Errorf("the summary names each seat with its role through ccy-teams: %d", n)
-	}
-
-	cond := regexp.MustCompile(`\{ \[ "\$attended" = true \] && \[ -z "\$TEAMS_LIST" \]; \} \|\| \[\[ ",\$TEAMS_LIST" =~ ,\[\^@,\]\+\(,\|\$\) \]\]`)
-	if !cond.MatchString(launcher) {
-		t.Fatal("the chooser's condition is not as the wiring expects")
-	}
-
-	// The chooser: a bare --teams attended, and any team named alone; never a list naming every seat.
-	needs := func(list string, attended bool) bool {
-		alone := regexp.MustCompile(`(^|,)[^@,]+(,|$)`).MatchString(list)
-
-		return (attended && list == "") || alone
-	}
-
-	for _, tc := range []struct {
-		list     string
-		attended bool
-		want     bool
-	}{
-		{"", true, true}, {"team-a", true, true}, {"1@team-a, team-b", true, true}, {"1@team-a,qa2@team-b", true, false}, {"team-a", false, true}, {"", false, false},
-	} {
-		if needs(tc.list, tc.attended) != tc.want {
-			t.Errorf("the chooser for %q attended=%v: want %v", tc.list, tc.attended, tc.want)
-		}
-	}
-
-	nobody := regexp.MustCompile(`(?s)ccy_nobody_to_ask \|\| \[ ! -t 2 \] \|\| \[ -n "\$\{CCY_SESSION_RESTORE:-\}" \]\s*\\\s*\|\| \[ -n "\$CCY_RESTART_RELAUNCH_SESSION" \] \|\| attended=true`)
-	if !nobody.MatchString(launcher) {
-		t.Error("a restore, a restart, headless and no terminal must count as nobody to choose")
-	}
+	quick := lastLineOf(launcher, `^ +ccy_launch_teams$`)
+	take := lastLineOf(launcher, `^ccy_seats_take "[$]CCY_SEATS" `)
+	wantTrue("  after the Quick Launch's ccy_launch_teams", quick > 0 && take > quick)
 }
 
-func TestTheLaunchersCleanupIgnoresHangupsFirstAndTellsTheBusLast(t *testing.T) {
-	launcher := launcherText(t)
-	body := regexp.MustCompile(`(?ms)^cleanup\(\) \{$(.*?)^\}$`).FindStringSubmatch(launcher)
+func TestWiringCleanupTellsWhatEndedWithoutAGoodbyeAndRunsAtEveryExit(t *testing.T) {
+	launcher := wiringLauncher(t)
+	want := newWant(t)
 
-	if body == nil {
-		t.Fatal("the launcher has no cleanup")
-	}
+	// The cleanup ignores SIGHUP and SIGINT first, tells what ended without a goodbye last, then puts
+	// them back.
+	var first, previous, last string
 
-	var code []string
-
-	for _, l := range strings.Split(body[1], "\n") {
-		if trimmed := strings.TrimSpace(l); trimmed != "" && !strings.HasPrefix(trimmed, "#") {
-			code = append(code, l)
+	for _, line := range strings.Split(between(t, launcher, "\ncleanup() {\n", "\n}\n"), "\n") {
+		if strings.TrimSpace(line) == "" || strings.HasPrefix(strings.TrimSpace(line), "#") {
+			continue
 		}
+
+		if first == "" {
+			first = line
+		}
+
+		previous, last = last, line
 	}
 
-	last := len(code) - 1
-	if code[0] != "    trap '' HUP INT" || code[last-1] != "    ccy_bus_disconnected" || code[last] != "    trap - HUP INT" {
-		t.Errorf("cleanup ignores SIGHUP and SIGINT first, tells what ended without a goodbye last, then puts them back:\n%s", strings.Join([]string{code[0], code[last-1], code[last]}, "\n"))
-	}
-
-	if n := countOf(t, launcher, `^trap cleanup EXIT$|^    cleanup$`); n != 2 {
-		t.Errorf("cleanup runs at every exit, and before a restart's exec: %d", n)
-	}
+	want("the launcher's cleanup ignores SIGHUP and SIGINT first, tells what ended without a goodbye last, then puts them back",
+		"    trap '' HUP INT|    ccy_bus_disconnected|    trap - HUP INT", first+"|"+previous+"|"+last)
+	want("  cleanup runs at every exit, and before a restart's exec", "2", countOf(launcher, `(?m)^trap cleanup EXIT$|^    cleanup$`))
 }

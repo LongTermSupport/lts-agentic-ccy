@@ -28,9 +28,11 @@ func readDenySettings(t *testing.T) []byte {
 }
 
 // hostLaneDeny is the host seat's lane (Plan 00263 decision D3, the static half): a host cc
-// session runs deployments and triage, never tests, builds or the heavy QA, which belong in a
-// container. The heavy QA is named script by script (each runs tests or builds); a light,
-// host-only gate such as qa-deployed-drift.bash stays allowed. These are Claude Code permission
+// session runs deployments and triage, never tests, language builds or the heavy QA, which belong
+// in a container. A container image build is the one build a host seat may run: the owner's
+// decision for every host seat, so `podman build` is not in the lane. The heavy QA is named script
+// by script (each runs tests or builds); a light, host-only gate such as qa-deployed-drift.bash
+// stays allowed. These are Claude Code permission
 // rules; a deny rule matches the command text only, so the hooks daemon's duty-aware handler is
 // the check that sees past them.
 var hostLaneDeny = []string{
@@ -51,7 +53,6 @@ var hostLaneDeny = []string{
 	"Bash(pytest)", "Bash(pytest *)",
 	"Bash(python -m pytest*)", "Bash(python3 -m pytest*)",
 	"Bash(make)", "Bash(make *)",
-	"Bash(podman build)", "Bash(podman build *)",
 	"Bash(ansible-playbook)", "Bash(ansible-playbook *)",
 	"Bash(semgrep)", "Bash(semgrep *)",
 }
@@ -124,12 +125,15 @@ func TestTheDenyFileDeniesOnlyTheHeavyQA(t *testing.T) {
 	for _, command := range []string{
 		"./scripts/qa-deployed-drift.bash", "scripts/qa-deployed-drift.bash",
 		"./CLAUDE/Plan/meta-deploy.bash", "./run.bash", "git status", "teamchat whoami --json",
+		"podman build", "podman build -t test-image .", "podman build --file Containerfile .",
 	} {
 		if denies(rules, command) {
 			t.Errorf("%q is denied, but a host seat runs it", command)
 		}
 	}
-	for _, gone := range []string{"Bash(*scripts/qa-*.bash*)", "Bash(*run.bash qa*)"} {
+	// The two podman build rules were removed on the owner's word, for every host seat, so a host
+	// seat can build a container image; a change that brings them back is the owner's to make.
+	for _, gone := range []string{"Bash(*scripts/qa-*.bash*)", "Bash(*run.bash qa*)", "Bash(podman build)", "Bash(podman build *)"} {
 		if slices.Contains(rules, gone) {
 			t.Errorf("the deny file still holds %s", gone)
 		}

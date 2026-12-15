@@ -2,6 +2,9 @@ package picker
 
 import (
 	"context"
+	"errors"
+	"io/fs"
+	"os"
 	"os/exec"
 	"slices"
 	"strings"
@@ -371,6 +374,26 @@ func TestPickerStartupAsksNoV1Update(t *testing.T) {
 	}
 	if h.plays() != 0 || len(h.Script.GumLog) != 0 || strings.Contains(h.ErrOut.String(), "Not as declared") {
 		t.Fatalf("plays %d, gum %q, stderr %q", h.plays(), h.Script.GumLog, h.ErrOut.String())
+	}
+}
+
+// Plan 00282, the v1 deactivation: a team made when teams were limited to some folders is not
+// offered its limit's removal at start-up either, so no question is asked and no play runs.
+func TestPickerStartupAsksNothingAboutAnOldPathLimit(t *testing.T) {
+	h := newRig(t)
+	h.WriteHostVars(t, hostVarsLimited)
+	h.Script.Fzf = []string{"|ABORT"}
+
+	if code := h.run(); code != term.ExitOK {
+		t.Fatalf("exit %d: %s", code, h.ErrOut.String())
+	}
+
+	if h.plays() != 0 || len(h.Script.GumLog) != 0 || strings.Contains(h.ErrOut.String(), "limit") {
+		t.Fatalf("plays %d, gum %q, stderr %q", h.plays(), h.Script.GumLog, h.ErrOut.String())
+	}
+
+	if _, err := os.Stat(h.marker()); !errors.Is(err, fs.ErrNotExist) {
+		t.Fatalf("no choice about the limit is remembered at start-up: %v", err)
 	}
 }
 

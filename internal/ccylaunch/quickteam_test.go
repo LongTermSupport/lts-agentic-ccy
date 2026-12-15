@@ -15,7 +15,7 @@ import (
 const noTeam = "ran= end=|--orig"
 
 func TestASavedTeamIsNeverTakenWhenNobodyAnswers(t *testing.T) {
-	w := newQuickWorld(t)
+	w := newQlWorld(t)
 	w.save("personal", "/keys/id_a", "proj_net", "dev1@team-a")
 
 	for name, tc := range map[string]struct {
@@ -40,7 +40,7 @@ func TestASavedTeamIsNeverTakenWhenNobodyAnswers(t *testing.T) {
 		t.Errorf("headless: it says the saved team is not taken, the rest of the saved choices are: %+v", res)
 	}
 
-	for name, res := range map[string]quickRun{"no terminal": w.run(false, "QUICK_NOBODY=true"), "headless": w.run(true), "restore": w.run(false, "QUICK_RESTORE=true")} {
+	for name, res := range map[string]qlRun{"no terminal": w.run(false, "QUICK_NOBODY=true"), "headless": w.run(true), "restore": w.run(false, "QUICK_RESTORE=true")} {
 		if !strings.Contains(res.stderr, "Team:    none") || strings.Contains(res.stderr, "(worker)") {
 			t.Errorf("%s: the summary says no team, never the saved one's seat and role: %q", name, res.stderr)
 		}
@@ -56,7 +56,7 @@ func TestASavedTeamIsNeverTakenWhenNobodyAnswers(t *testing.T) {
 }
 
 func TestAPersonsYesTakesTheSavedTeamAndRecordsItInTheSession(t *testing.T) {
-	w := newQuickWorld(t)
+	w := newQlWorld(t)
 	w.save("personal", "/keys/id_a", "proj_net", "dev1@team-a")
 
 	res := w.run(false, "QUICK_ANSWER=y")
@@ -93,7 +93,7 @@ func TestAPersonsYesTakesTheSavedTeamAndRecordsItInTheSession(t *testing.T) {
 }
 
 func TestALaunchOnNoTeamKeepsTheSavedOneToWriteBack(t *testing.T) {
-	w := newQuickWorld(t)
+	w := newQlWorld(t)
 	w.save("personal", "/keys/id_a", "proj_net", "dev1@team-a")
 
 	for _, answer := range []string{"y", "n"} {
@@ -113,7 +113,7 @@ func TestALaunchOnNoTeamKeepsTheSavedOneToWriteBack(t *testing.T) {
 }
 
 func TestAnExplicitTeamsOverridesTheSavedTeam(t *testing.T) {
-	w := newQuickWorld(t)
+	w := newQlWorld(t)
 	w.save("personal", "/keys/id_a", "proj_net", "dev1@team-a")
 
 	res := w.run(true, "QUICK_TEAMS_GIVEN=true", "QUICK_TEAMS_LIST=other-team")
@@ -141,7 +141,7 @@ func TestAnExplicitTeamsOverridesTheSavedTeam(t *testing.T) {
 }
 
 // savedAs writes a file as another ccy wrote it, leaving out the line for key.
-func (w *quickWorld) savedAs(format, version, hash, leaveOut string) {
+func (w *qlWorld) savedAs(format, version, hash, leaveOut string) {
 	w.t.Helper()
 
 	var lines []string
@@ -164,7 +164,7 @@ func (w *quickWorld) savedAs(format, version, hash, leaveOut string) {
 	w.writeThroughFront(strings.Join(kept, "\n") + "\n")
 }
 
-func (w *quickWorld) fileKept() bool {
+func (w *qlWorld) fileKept() bool {
 	w.t.Helper()
 
 	_, err := os.Stat(w.conf)
@@ -173,7 +173,7 @@ func (w *quickWorld) fileKept() bool {
 }
 
 func TestTheSavedFilesFormatDecidesNotTheCcyVersion(t *testing.T) {
-	w := newQuickWorld(t)
+	w := newQlWorld(t)
 
 	w.savedAs("SAVED_CONFIG_VERSION=2", "3.80.0", "old", "")
 
@@ -217,7 +217,7 @@ func TestTheSavedFilesFormatDecidesNotTheCcyVersion(t *testing.T) {
 }
 
 func TestASavedFileThatDoesNotReadIsKeptNeverDeletedOnAGuess(t *testing.T) {
-	w := newQuickWorld(t)
+	w := newQlWorld(t)
 
 	w.savedAs("SAVED_CONFIG_VERSION=2", "9.9.9", "h", "")
 

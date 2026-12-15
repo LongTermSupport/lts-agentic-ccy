@@ -3,6 +3,7 @@ package main
 import (
 	"bytes"
 	"context"
+	"errors"
 	"strings"
 	"testing"
 	"time"
@@ -21,6 +22,37 @@ func TestRunRefusesAnUnknownArgument(t *testing.T) {
 
 	if code := run([]string{"--nope"}, strings.NewReader(""), &out, &errOut); code != 64 {
 		t.Fatalf("exit %d, want 64", code)
+	}
+}
+
+func TestStartAnswersTheVersionQuestionWithoutRunningTheFailover(t *testing.T) {
+	var out, errOut bytes.Buffer
+
+	if code := start([]string{"--version"}, strings.NewReader(""), &out, &errOut); code != 0 || out.Len() == 0 {
+		t.Fatalf("exit %d, out %q, err %q", code, out.String(), errOut.String())
+	}
+
+	if strings.Contains(out.String(), "SYNOPSIS") {
+		t.Fatalf("the version question ran the command: %q", out.String())
+	}
+}
+
+func TestStartRunsTheFailoverForAnyOtherArgument(t *testing.T) {
+	var out, errOut bytes.Buffer
+
+	if code := start([]string{"--help"}, strings.NewReader(""), &out, &errOut); code != 0 || !strings.Contains(out.String(), "SYNOPSIS") {
+		t.Fatalf("exit %d, out %q, err %q", code, out.String(), errOut.String())
+	}
+}
+
+type brokenSource struct{}
+
+func (brokenSource) Read([]byte) (int, error) { return 0, errors.New("no entropy") }
+
+func TestChanceSaysWhenTheRandomSourceFails(t *testing.T) {
+	got, err := chanceFrom(brokenSource{}, 5)
+	if err == nil || !strings.Contains(err.Error(), "no random number") || got != 0 {
+		t.Fatalf("got %d, %v", got, err)
 	}
 }
 

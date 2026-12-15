@@ -22,11 +22,17 @@ import (
 )
 
 func main() {
-	if code, asked := version.Answer(os.Args[1:], os.Stdout, os.Stderr); asked {
-		os.Exit(code)
+	os.Exit(start(os.Args[1:], os.Stdin, os.Stdout, os.Stderr))
+}
+
+// start answers the version question, or runs the failover; it is main without the exit, so a test
+// can reach both.
+func start(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
+	if code, asked := version.Answer(args, stdout, stderr); asked {
+		return code
 	}
 
-	os.Exit(run(os.Args[1:], os.Stdin, os.Stdout, os.Stderr))
+	return run(args, stdin, stdout, stderr)
 }
 
 func run(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
@@ -65,7 +71,12 @@ func sleep(ctx context.Context, d time.Duration) error {
 
 // chance is a number from 0 up to, not including, limit.
 func chance(limit int64) (int64, error) {
-	n, err := rand.Int(rand.Reader, big.NewInt(limit))
+	return chanceFrom(rand.Reader, limit)
+}
+
+// chanceFrom is chance over a given source of randomness, so a source that fails can be tried.
+func chanceFrom(source io.Reader, limit int64) (int64, error) {
+	n, err := rand.Int(source, big.NewInt(limit))
 	if err != nil {
 		return 0, fmt.Errorf("no random number: %w", err)
 	}

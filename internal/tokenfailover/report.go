@@ -57,8 +57,11 @@ type TokenVerdict struct {
 	// when none counts.
 	Highest    float64
 	HasHighest bool
-	Detail     string
-	row        string
+	// WeeklyReset is when the seven-day window next resets, 0 when the report gives none or gives a
+	// time already past: within a tier a move prefers the token whose allowance resets soonest.
+	WeeklyReset int64
+	Detail      string
+	row         string
 }
 
 // Report is `ccy --token-usage --json` judged against a ceiling.
@@ -278,6 +281,16 @@ func unavailableVerdict(entry map[string]any) (string, string) {
 	return VerdictUnread, "usage unavailable, " + asString(entry["reason"])
 }
 
+// upcoming is a reset that has not passed; a reset at or before now is a window that has rolled over
+// since the figure was read, so it says nothing about when the allowance resets next: 0, not reported.
+func upcoming(reset, now int64) int64 {
+	if reset <= now {
+		return 0
+	}
+
+	return reset
+}
+
 // judge is one token's verdict (E8) and its used-up and highest-live marks (E9).
 func judge(name string, entry map[string]any, ceiling float64, now int64) TokenVerdict {
 	windows := []window{{label: "5h"}, {label: "7d"}}
@@ -320,6 +333,8 @@ func judge(name string, entry map[string]any, ceiling float64, now int64) TokenV
 			}
 		}
 	}
+
+	verdict.WeeklyReset = upcoming(windows[1].reset, now)
 
 	row := fmt.Sprintf("%s 5h %s 7d %s", name, windows[0].text(), windows[1].text())
 	status := asString(entry["status"])

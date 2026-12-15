@@ -179,6 +179,8 @@ type App struct {
 	// Tokens judges a ccy record's --token as its launch would: the file it starts on and the
 	// usage left on it (restore --check and declare, fedora-desktop#283).
 	Tokens TokenReader
+	// TokenUsage is `ccy --token-usage --json`'s document, for token-report.
+	TokenUsage func(context.Context) ([]byte, error)
 	// Teams says which teams each session is a seat of, and its role in each: the picker's
 	// cards show them.
 	Teams Memberships
@@ -248,6 +250,9 @@ var verbs = []verb{
 	{cmdWindDown, (*App).windDownSessions},
 	{cmdForget, (*App).forget},
 	{cmdRetire, (*App).retireConversation},
+	{cmdFailover, (*App).failover},
+	{cmdTokenReport, (*App).tokenReport},
+	{cmdScreenWatch, (*App).screenWatch},
 }
 
 // HelpVerbs is every verb path the dispatcher routes, each of which answers --help.
@@ -378,8 +383,11 @@ func (a *App) wireTokens() {
 	if a.Tokens == nil {
 		a.Tokens = a.newLaunchTokens()
 	}
+	if a.TokenUsage == nil {
+		a.TokenUsage = a.tokenUsageJSON
+	}
 	if a.Teams == nil {
-		a.Teams = lookupTeams{getenv: a.Getenv, lookup: hot.Lookup{Teamchat: teamchatSeats(a.Getenv, a.Stderr)}}
+		a.Teams = lookupTeams{getenv: a.Getenv, lookup: hot.Lookup{Teamchat: TeamchatSeats(a.Getenv, a.Stderr)}}
 	}
 }
 

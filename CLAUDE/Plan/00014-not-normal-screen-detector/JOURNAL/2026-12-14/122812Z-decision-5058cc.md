@@ -1,0 +1,3 @@
+## 12:28 · decision · —
+
+The supervisor goal (work on Plans 00009, 00011, 00012 and 00014 until each is complete or totally blocked) cannot be satisfied from inside this session now. Plan 00014 has one task left, Task 4.3: go-qa-ci.8's read of the rest of the branch, and the landing, which the coordinator ordered to wait for that read. go-qa-ci.8 is out of usage limit, so the wait is on a reviewer that this seat cannot start. Plan 00012 has only its coverage box open, and the coordinator held it behind the branch throttle until 00014 lands. Plans 00009 and 00011 wait on a human and on the owner. The goal was cleared with the daemon's clear-goal verb; the branch holds everything built and is pushed.

@@ -48,6 +48,7 @@ var ciDifferences = []ciDifference{
 	{kindEnv, "TZ", "a job runs in the image's time zone, not the desktop's"},
 	{kindEnv, "CCY_CLAUDE_WRAPPER", "the interactive supervisor's wrapper"},
 	{kindEnv, "CCY_NO_SUPERVISOR", "the interactive supervisor's switch"},
+	{kindEnv, "CCY_SESSION_TOKEN_NAME", "no token is chosen by name: the caller supplies the token"},
 	{kindEnv, "CCY_LIFECYCLE_LAUNCH_ID", "a seat's lifecycle, which a job does not have"},
 	{kindEnv, "CCY_LIFECYCLE_MAX_AGE_SECONDS", "a seat's lifecycle, which a job does not have"},
 	{kindEnv, "CCY_LIFECYCLE_DEADLINE_EPOCH", "a seat's lifecycle, which a job does not have"},

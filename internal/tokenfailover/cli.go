@@ -27,19 +27,22 @@ const (
 	exitUsage        = 64
 	defaultMaxUsage  = 70.0
 	defaultMoveAt    = 100.0
+	defaultCompactAt = 85.0
 	maxDurationDigit = 5
 )
 
 const (
 	envMaxUsage = "CCY_TOKEN_FAILOVER_MAX_USAGE"
 	envMoveAt   = "CCY_TOKEN_FAILOVER_MOVE_AT"
+
+	envCompactAt = "CCY_TOKEN_FAILOVER_COMPACT_AT"
 )
 
 const help = `NAME
     _ccy-session-token-failover - keep declared ccy sessions on a token with usage left
 
 SYNOPSIS
-    _ccy-session-token-failover [--dry-run] [--max-usage PCT] [--move-at PCT]
+    _ccy-session-token-failover [--dry-run] [--max-usage PCT] [--move-at PCT] [--compact-at PCT]
     _ccy-session-token-failover --screen-state < capture
     _ccy-session-token-failover --usage-verdicts [--max-usage PCT] < report
     _ccy-session-token-failover -h | --help
@@ -58,12 +61,17 @@ OPTIONS
                      CCY_TOKEN_FAILOVER_MAX_USAGE)
     --move-at PCT    a running session whose token reads PCT percent or more is moved
                      (0-100; default 100; CCY_TOKEN_FAILOVER_MOVE_AT)
-    --screen-state   read one tmux capture on stdin, print its input box state
+    --compact-at PCT a running session whose token reads PCT percent or more is compacted while
+                     it is idle, so it is rarely uncompacted at the limit (0-100; default 85;
+                     CCY_TOKEN_FAILOVER_COMPACT_AT)
+    --screen-state  read one tmux capture on stdin, print its input box state
     --usage-verdicts read one 'ccy --token-usage --json' report on stdin, print its verdicts
 
 ENVIRONMENT
     CCY_TOKEN_FAILOVER_STOP_WAIT   seconds to wait for the old container to go (default 60)
     CCY_TOKEN_FAILOVER_START_WAIT  seconds to wait for the session to restart (default 300)
+    CCY_TOKEN_FAILOVER_COMPACT_WAIT seconds to wait for a session to compact before it is moved
+                                   (default 300); a session that cannot is left where it is
     CCY_TOKEN_FAILOVER_COOLDOWN    seconds a limited session waits before it is moved (default 480)
     CCY_TOKEN_FAILOVER_JITTER      seconds of random wait added to the cooldown (default 300)
 
@@ -72,7 +80,7 @@ EXIT STATUS
     1   a session has no token with headroom
     2   a move failed, or was interrupted
     3   a limited session was refused (restore off, Quick Launch, another session would start,
-        or its screen is not ready)
+        its screen is not ready, or it could not be compacted first: NOT-COMPACTED)
     4   the usage report is unreadable, or a token was chosen as a last resort
     5   a setting, an input file or the lock is unusable
     6   a move could not be confirmed
@@ -92,14 +100,18 @@ const (
 
 // Config is the command line and environment, read.
 type Config struct {
-	Mode      Mode
-	DryRun    bool
-	MaxUsage  float64
-	MoveAt    float64
+	Mode     Mode
+	DryRun   bool
+	MaxUsage float64
+	MoveAt   float64
+	// CompactAt is the reading at or above which an idle running session is compacted early.
+	CompactAt float64
 	StopWait  time.Duration
 	StartWait time.Duration
-	Cooldown  time.Duration
-	Jitter    time.Duration
+	// CompactWait bounds how long a move waits for the session to compact first.
+	CompactWait time.Duration
+	Cooldown    time.Duration
+	Jitter      time.Duration
 }
 
 // UsageError is a bad command line or percentage: exit 64.
@@ -147,12 +159,12 @@ func parseSeconds(lookup func(string) (string, bool), key string, def int) (time
 
 // ParseArgs reads the command line and the environment (E1, E2, E3, E4, E5).
 func ParseArgs(args []string, lookup func(string) (string, bool)) (Config, error) {
-	cfg := Config{MaxUsage: defaultMaxUsage, MoveAt: defaultMoveAt}
+	cfg := Config{MaxUsage: defaultMaxUsage, MoveAt: defaultMoveAt, CompactAt: defaultCompactAt}
 
 	for _, source := range []struct {
 		key string
 		to  *float64
-	}{{envMaxUsage, &cfg.MaxUsage}, {envMoveAt, &cfg.MoveAt}} {
+	}{{envMaxUsage, &cfg.MaxUsage}, {envMoveAt, &cfg.MoveAt}, {envCompactAt, &cfg.CompactAt}} {
 		if text, set := lookup(source.key); set {
 			value, err := parsePercent(text, source.key)
 			if err != nil {
@@ -172,6 +184,7 @@ func ParseArgs(args []string, lookup func(string) (string, bool)) (Config, error
 	}{
 		{"CCY_TOKEN_FAILOVER_STOP_WAIT", 60, &cfg.StopWait},
 		{"CCY_TOKEN_FAILOVER_START_WAIT", 300, &cfg.StartWait},
+		{"CCY_TOKEN_FAILOVER_COMPACT_WAIT", 300, &cfg.CompactWait},
 		{"CCY_TOKEN_FAILOVER_COOLDOWN", 480, &cfg.Cooldown},
 		{"CCY_TOKEN_FAILOVER_JITTER", 300, &cfg.Jitter},
 	} {
@@ -202,7 +215,7 @@ func readOptions(cfg Config, args []string) (Config, error) {
 			cfg.Mode = ModeScreenState
 		case arg == "--usage-verdicts":
 			cfg.Mode = ModeUsageVerdicts
-		case name == "--max-usage" || name == "--move-at":
+		case name == "--max-usage" || name == "--move-at" || name == "--compact-at":
 			if !hasValue && i+1 < len(args) {
 				i++
 				value, hasValue = args[i], true
@@ -219,7 +232,7 @@ func readOptions(cfg Config, args []string) (Config, error) {
 	return cfg, nil
 }
 
-// setPercent reads the value of --max-usage or --move-at.
+// setPercent reads the value of --max-usage, --move-at or --compact-at.
 func (c *Config) setPercent(name, value string, given bool) error {
 	if !given {
 		return &UsageError{Msg: name + " needs a percentage"}
@@ -230,9 +243,12 @@ func (c *Config) setPercent(name, value string, given bool) error {
 		return err
 	}
 
-	if name == "--max-usage" {
+	switch name {
+	case "--max-usage":
 		c.MaxUsage = parsed
-	} else {
+	case "--compact-at":
+		c.CompactAt = parsed
+	default:
 		c.MoveAt = parsed
 	}
 
@@ -251,6 +267,8 @@ type Deps struct {
 	Stdout     io.Writer
 	Stderr     io.Writer
 	Interrupts <-chan os.Signal
+	// Compactor compacts a session before it is moved; nil is the production one over tmux.
+	Compactor Compactor
 }
 
 // sink is a writer that keeps the first error it met, so a command that could not say what it did

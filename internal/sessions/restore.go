@@ -462,6 +462,9 @@ func (a *App) restoreSessions(ctx context.Context, dryRun bool, names []string) 
 		a.failErr(err)
 		return errReported
 	}
+	if !dryRun {
+		a.ensureFailover(ctx, regdir)
+	}
 	run := &restoreRun{app: a, dryRun: dryRun, passphrase: passphrase, regdir: regdir, names: names}
 	manifest := restore.NewStore(regdir, a.cfg.BootIDFile)
 	absent, err := a.registryListable(regdir)
@@ -635,7 +638,10 @@ func (r *restoreRun) record(ctx context.Context, rec registry.Record, file strin
 		command = append(command, noComposeWhyEnv+"="+noComposeProvisioned)
 	}
 	command = append(append(command, plan.launcher), args...)
-	spec := tmuxccy.StartSpec{Name: rec.Name, Dir: rec.Dir, Command: command, RecordPath: file, Prefix: rec.Prefix}
+	spec := tmuxccy.StartSpec{
+		Name: rec.Name, Dir: rec.Dir, Command: command, RecordPath: file, Prefix: rec.Prefix,
+		Path: tmuxccy.LauncherPath(a.Getenv),
+	}
 	if err := a.Tmux.StartDetached(ctx, spec); err != nil {
 		a.failErr(err)
 		a.fail("could not start " + rec.Name + " in " + rec.Dir + keptAt(file))

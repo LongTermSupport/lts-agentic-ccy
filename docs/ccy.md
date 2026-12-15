@@ -210,8 +210,8 @@ ready at its bound is stopped (its tmux session killed), and so is one still run
 `/exit`. **A close keeps the session's record** whichever way it ended (exited cleanly, or
 stopped after the bound), and says "record kept", so `ccy-sessions restore <name>` resumes it
 by its recorded conversation. A session whose token is used up is moved to another by
-`ccy-session-token-failover` (`--help`; `-n` only says what it would do; machine-only, run by the
-sessions play). Only End (Ctrl-X) removes the record, and `--retire` on `ccy --stop`
+`ccy-session-token-failover` (`--help`; `-n` only says what it would do; machine-only, run once a
+minute by a user timer that ccy owns, see [Token failover timer](#token-failover-timer)). Only End (Ctrl-X) removes the record, and `--retire` on `ccy --stop`
 or `ccy-teams shutdown`, which says "record removed (retired)". A row of its own starts a new
 `ccy` session in the current directory (Ctrl-N), and the last row is always Exit (Esc or
 `q` do the same). Each key is a shortcut, printed beside the line it chooses. Every yes/no
@@ -226,6 +226,80 @@ session only works from a project folder (a git repository), as its row says, an
 runs `ccy` the normal way, with
 every check and prompt it always has. It is how you get back to work after a crash without
 remembering which projects were open.
+
+### Token failover timer
+
+ccy owns the two user units that run the failover: `ccy-token-failover.service` (a one-shot of
+`ccy-session-token-failover`, started only where the token lists file exists, so a host that never
+declared a range pays nothing) and `ccy-token-failover.timer` (30 s after the user manager starts,
+then every 60 s). `ccy-sessions failover enable` writes them under `~/.config/systemd/user` and
+starts the timer, only where they differ and with a reload only when it wrote; running it twice
+changes nothing. `failover disable` removes whichever of the two exist and `failover status` says
+whether they are installed, enabled and active. A real `ccy-sessions restore` enables the timer
+itself only on a host that has token lists and whose play opted it in with an empty marker file,
+`failover-autostart` in `$XDG_STATE_HOME/ccy` (else `~/.local/state/ccy`); without the marker it
+leaves the timer alone and says so in one line. It never stops the restore if it cannot.
+
+A move compacts the session first, before its record is rewritten, so it starts again on the new
+token with its work in a summary. It waits out a running turn, for at most
+`CCY_TOKEN_FAILOVER_COMPACT_WAIT` seconds (default 300). A session that could not be compacted in
+that time, or whose compaction failed, is not moved: it is left running on its token with its
+record untouched, the run prints `NOT-COMPACTED` with the reason and exits 3, and the next run
+tries again. A session with nothing since its last compaction is moved at once. `--dry-run` says it
+would compact first and compacts nothing. A session at its limit is waited for at most 30 s,
+because the provider refuses a compaction there. The unit is a one-shot with no timeout, so a
+run with several limited sessions can spend the wait on each in turn.
+
+So that a session rarely reaches its limit uncompacted, an idle running session whose token reads
+`--compact-at` percent or more (default 85, `CCY_TOKEN_FAILOVER_COMPACT_AT`) is compacted by the
+run, never waited for past one settle bound (about 31 s per session): a session in a turn is left
+to the next run, and a compaction that failed is said with its reason on the session's line
+without failing the run, because only a move fails a run. Typing `/compact` into an idle session
+is a default policy: raise `--compact-at`, or set it to 100, to compact only when a move needs it.
+
+A move goes to a token in the session's list that is usable, has headroom and is not busy under
+another session. A list is read as tiers, earliest first: a comma joins the tokens of one tier
+(`ccy-a own-1 spare-1,spare-2`), a token with no comma is a tier of its own, and the earliest tier
+with a candidate wins. Only inside a tier does the token whose weekly allowance resets soonest win,
+list order breaking a tie; a reset already past, or none reported, is no reset. A list with no comma
+is read in its order alone. `ccy-sessions token-report` judges a session the same way: it flags a
+later reset only against tokens of the session's own tier, and shows the tiers as the file writes
+them.
+
+When a limited session has no listed token with headroom, the run still exits 1 and prints
+`NO-HEADROOM` naming the earliest reset it knows; it records that time and prints `WAITING` on the
+runs before it, doing nothing until then, and moves the session once a token is back. The first run
+of such an episode sends one message to the team's coordinator with `teamchat say --to-coordinator`,
+naming the session, its tokens by name and the reset time, never a value. A failed send fails the
+run and is tried again on the next one; a move ends the episode, so a later empty range tells again.
+
+### Not-normal-screen detector
+
+`ccy-session-screen-watch` (machine-only, installed as `_ccy-session-screen-watch`) samples every tmux session that sits on a teamchat team
+every 20 s and tells that team's coordinator, once, when a session has stayed on a screen that is
+not a normal Claude Code one: a dialog nobody taught ccy, a prompt, a usage-limit screen, or a
+turn that has not moved for ten minutes. A session on several teams is told once to each team's
+coordinator. Three samples over 60 s raise it, two normal ones clear it, and a reminder follows
+after 15 minutes, then hourly, four at most. Each coordinator gets at most six notices an hour and
+then one digest, and when several sessions leave their normal screens together the detector says
+the classifier may no longer fit this Claude Code and holds the per-session notices for 30 minutes.
+A notice carries the session's handle, why it counts as stuck, the class of screen and how long. On
+a recovery the length is how long the episode ran. It has no pane text except the reset time of a
+limit screen, which is checked to be a time before it is sent.
+
+The notice is sent by `teamchat notice`. The detector never types into a session. Its open
+episodes and counters live in a state file under the state home (`ccy/screenwatch/state.json`), so
+a restart raises nothing again, and a heartbeat file beside it shows it is sampling.
+`ccy-sessions screen-watch enable` writes the one user service (`Restart=always`) under
+`~/.config/systemd/user` and starts it, with the same enable, disable and status as the failover.
+It refuses, naming the verb, on a host whose teamchat has no `teamchat notice`, since every notice
+would fail there.
+`--feed` makes it look at a session at once when a delivery to it fails, for every team its
+sessions sit on; it is off until teamchat's failed-delivery record ships. A state file it cannot use
+(not JSON, or of another layout) leaves the service failed, shown by `ccy-sessions screen-watch status`, and tells each team that nothing is being watched (reason code `state-unusable`). Deleting
+`ccy/screenwatch/state.json` under the state home starts the detector fresh, which raises any open
+episode again. A read that merely failed is tried three times and then left to the unit to restart. `ccy-sessions verify-restore` judges a restored session by the same classifier, so a
+restored pane stuck on a dialog reads as waiting rather than OK.
 
 `ccy-teams` (a Go binary built from `src-go/cmd/ccy-teams` by `play-claude-yolo.yml`) is the same picker for agent teams: each team on this machine, its members,
 and the `ccy --teams` sessions in its seats, with keys to attach, start a session in a
@@ -567,6 +641,10 @@ A session left alone is one of two things:
 
 If the restore wrote no manifest for the boot, set-going says so and fails rather than guess.
 
+The host's tmux must be 3.2 or newer: a restore, and a team restart, start each pane with
+`new-session -e PATH=…` so the session finds `~/.local/bin`, and tmux before 3.2 has no `-e` there
+(`tmux -V` shows the version; a current Fedora has it).
+
 Check with `ccy-sessions verify-restore [--wait SECONDS]`. It reads the manifest the boot's
 restore wrote (`~/.local/state/ccy/last-restore`) and prints one line per session: `OK`,
 `STARTING`, `SETTING-GOING`, `NOT-SET-GOING <reason>`, `WAITING-AT-PROMPT <prompt>`,
@@ -586,9 +664,11 @@ flag ccy acts on at launch and never records (`--export-token`, `--remove-networ
 `--custom-docker` and the like). A record holding another word is `arguments-refused`, naming
 the word; declare a ccy session again, or launch a cc session again without it. A session at Claude Code's conversation picker (a restore of a `--resume`
 launch) is `WAITING-AT-PROMPT thread-picker`. `NOT-SET-GOING` is a session left alone, or one whose transcript shows no
-input within two minutes of the keys being typed (`continue-not-started`). It exits non-zero unless every session is `OK`. `--wait` polls
+input within two minutes of the keys being typed (`continue-not-started`). It exits 0 only if every session is `OK`; 75 if none has failed but a session is still `STARTING` or `SETTING-GOING` (waiting: ask again later); 1 if any has failed (`NOT-SET-GOING`, `WAITING-AT-PROMPT`, `DEAD`, `NOT-STARTED`), and a failed LXC container is exit 1 too. `--wait` polls
 until the restore has settled: nothing `STARTING` or `SETTING-GOING`, and the same answer
-twice running. It also stops when the time runs out. For a session still `SETTING-GOING`
+twice running. It also stops when the time runs out. A pane that has only drawn its banner reads
+as `WAITING-AT-PROMPT` `not-a-normal-screen` until it settles, so a run right after a restore
+without `--wait` reads every starting session as waiting: that is deliberate, not a fault. For a session still `SETTING-GOING`
 that set-going has not typed into, it says on stderr whether a `ccy-sessions set-going` is
 running to do it, or that none is and `ccy-sessions set-going` is the command to run once the
 boot's own `ccy-sessions-set-going` unit has ended.

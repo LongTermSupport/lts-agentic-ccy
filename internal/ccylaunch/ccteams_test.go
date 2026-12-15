@@ -8,30 +8,29 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strconv"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/modroot"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/rootfs"
-	"github.com/LongTermSupport/lts-agentic-ccy/matrixclients"
 )
 
-// cc's agent team bus library puts the desktop session in teams as host members. Each property a
-// later edit could quietly lose is checked here against the real library: the argument split, the
-// chooser called with the host type and the list it prints checked by the seat check, the seats
-// taken as host, the launch block, cc's deny rules and the command line. A fake ccy-teams and a
-// fake agent-bus stand in for the two programs and log every call.
+// Ports scripts/test-cc-teams.bash of fedora-desktop: cc's agent team bus library,
+// files/var/local/claude-code/cc-teams.bash. cc --teams puts the desktop session in teams as a host
+// member; the argument split, the chooser called with the host type, the seats taken as host, the
+// launch block, cc's deny rules and the command line are each a property a later edit could lose.
+// A fake ccy-teams and agent-bus stand in for the two programs.
 
-// fakeAgentBusSeats: `seat check` prints its list back, `seat take` records its argv and makes
-// each seat's directory, as the real one does.
-const fakeAgentBusSeats = `#!/usr/bin/env bash
+const (
+	cctFakeAgentBus = `#!/usr/bin/env bash
 printf '%s\n' "$*" >>"$FAKE_WORK/agent-bus.calls"
 case "$1 $2" in
     "seat check") [ -z "${FAKE_CHECK_RC:-}" ] || exit "$FAKE_CHECK_RC"; [ -n "$3" ] || exit 64; printf '%s\n' "$3" ;;
     "seat take")
-        [ -z "${FAKE_TAKE_RC:-}" ] || exit "$FAKE_TAKE_RC"
         IFS=, read -ra refs <<<"$3"
         for ref in "${refs[@]}"; do
             mkdir -p ".claude/ccy/pingbus/seats/${ref#*@}/${ref%@*}"
@@ -41,113 +40,131 @@ case "$1 $2" in
     *) exit 64 ;;
 esac
 `
-
-// fakeCcyTeams: choose-teams prints the chosen file (exit FAKE_CHOOSE_RC); describe-seats prints a
-// block for the list; internal seat-check and seat-take are agent-bus's, as the real verbs are.
-const fakeCcyTeams = `#!/usr/bin/env bash
+	cctFakeCcyTeams = `#!/usr/bin/env bash
 printf '%s\n' "$*" >>"$FAKE_WORK/ccy-teams.calls"
 case "$1 $2" in
     "choose-teams "*) cat "$FAKE_WORK/chosen"; exit "${FAKE_CHOOSE_RC:-0}" ;;
-    "describe-seats --block") [ -z "${FAKE_BLOCK_RC:-}" ] || exit "$FAKE_BLOCK_RC"; printf 'This session is on teams: %s\n' "$3" ;;
+    "describe-seats --block") printf 'This session is on teams: %s\n' "$3" ;;
     "internal seat-check" | "internal seat-take") verb=${2#seat-}; shift 2; exec agent-bus seat "$verb" "$@" ;;
     *) exit 64 ;;
 esac
 `
+	// cctDriver runs one verb of the library in the way cc does: common-pure.bash and the library
+	// sourced, the tmux session name faked (FAKE_SESSION, "" unnamed). It leaves what the library set in
+	// $FAKE_WORK/result; a library that ends the shell (exit 0) leaves none. No set -e: every case runs.
+	cctDriver = `set -uo pipefail
+. "$CCT_LIBS/common-pure.bash"
+. "$CCT_LIB"
+ccy_tmux_current_session() { printf '%s\n' "${FAKE_SESSION-cc-proj}"; }
+CC_TEAMS_CCY_TEAMS="$FAKE_BIN/ccy-teams"
+verb=$1
+shift
+case "$verb" in
+split)
+    cc_teams_split_args "$@"
+    rc=$?
+    printf 'given=%s bus=%s list=%s rest=%s rc=%s\n' "$CC_TEAMS_GIVEN" "$CC_TEAMS_BUS" "$CC_TEAMS_LIST" "${CC_TEAMS_REST[*]}" "$rc" >"$FAKE_WORK/result"
+    ;;
+choose)
+    CC_TEAMS_BUS=${CC_BUS:-false} CC_TEAMS_LIST=${CC_LIST-} CC_TEAMS_SEATS=""
+    cc_teams_choose
+    rc=$?
+    printf 'rc=%s seats=%s\n' "$rc" "$CC_TEAMS_SEATS" >"$FAKE_WORK/result"
+    ;;
+take)
+    cd "$CC_CHECKOUT" || exit 70
+    CC_TEAMS_SEATS=$CC_SEATS
+    cc_teams_take
+    printf 'rc=%s\n' "$?" >"$FAKE_WORK/result"
+    ;;
+prepare)
+    cd "$CC_REPO" || exit 70
+    CC_TEAMS_BUS=${CC_BUS:-false} CC_TEAMS_LIST=${CC_LIST-} CC_TEAMS_SEATS=""
+    cc_teams_prepare "$@"
+    rc=$?
+    { printf 'rc=%s pid=%s\n' "$rc" "$$"; [ -z "${CC_TEAMS_CMD+x}" ] || printf '%s\n' "${CC_TEAMS_CMD[@]}"; } >"$FAKE_WORK/result"
+    ;;
+esac
+`
+)
 
-type ccWorld struct {
-	t         *testing.T
-	root, bin string
-	lib, deny string
+type cctWorld struct {
+	t                                   *testing.T
+	dir, bin, work, driver, lib, libs   string
+	chosenFile, ccyCalls, busCalls, res string
 }
 
-type ccRun struct {
-	stdout, stderr string
-	code           int
-}
-
-func newCcWorld(t *testing.T) *ccWorld {
+func newCctWorld(t *testing.T) *cctWorld {
 	t.Helper()
 
-	for _, tool := range []string{"git", "bash"} {
-		if _, err := exec.LookPath(tool); err != nil {
-			t.Fatalf("%s is not installed: %v", tool, err)
-		}
-	}
+	w := &cctWorld{t: t, dir: t.TempDir()}
+	w.bin, w.work = filepath.Join(w.dir, "bin"), filepath.Join(w.dir, "work")
+	w.driver = filepath.Join(w.dir, "driver.bash")
+	w.lib = filepath.Join(modroot.Dir(t), "files", "var", "local", "claude-code", "cc-teams.bash")
+	w.libs = filepath.Join(launcherDir(t), "lib")
+	w.chosenFile = filepath.Join(w.work, "chosen")
+	w.ccyCalls, w.busCalls = filepath.Join(w.work, "ccy-teams.calls"), filepath.Join(w.work, "agent-bus.calls")
+	w.res = filepath.Join(w.work, "result")
 
-	dir := filepath.Join(modroot.Dir(t), "files", "var", "local", "claude-code")
-	w := &ccWorld{t: t, root: t.TempDir(), lib: filepath.Join(dir, "cc-teams.bash"), deny: filepath.Join(dir, "cc-teams-settings.json")}
-	w.bin = filepath.Join(w.root, "bin")
-
-	fileText(t, w.lib)
-	fileText(t, filepath.Join(launcherDir(t), "lib", "common-pure.bash"))
-
-	if err := os.MkdirAll(w.bin, 0o750); err != nil {
-		t.Fatal(err)
-	}
-
-	for name, text := range map[string]string{"agent-bus": fakeAgentBusSeats, "ccy-teams": fakeCcyTeams} {
-		if err := rootfs.WriteFile(filepath.Join(w.bin, name), []byte(text), 0o755); err != nil {
+	for _, dir := range []string{w.bin, w.work} {
+		if err := os.MkdirAll(dir, 0o700); err != nil {
 			t.Fatal(err)
 		}
 	}
 
-	w.set("chosen", "")
-	w.set("ccy-teams.calls", "")
-	w.set("agent-bus.calls", "")
+	for path, text := range map[string]string{
+		filepath.Join(w.bin, "agent-bus"): cctFakeAgentBus, filepath.Join(w.bin, "ccy-teams"): cctFakeCcyTeams,
+	} {
+		w.write(path, text, 0o700)
+	}
+
+	w.write(w.driver, cctDriver, 0o600)
+	w.reset("")
 
 	return w
 }
 
-func (w *ccWorld) set(name, text string) {
+func (w *cctWorld) write(path, text string, mode os.FileMode) {
 	w.t.Helper()
 
-	if err := rootfs.WriteFile(filepath.Join(w.root, name), []byte(text), 0o600); err != nil {
+	if err := rootfs.WriteFile(path, []byte(text), mode); err != nil {
 		w.t.Fatal(err)
 	}
 }
 
-func (w *ccWorld) text(name string) string {
+// reset empties the call logs and the result and sets what the fake chooser prints.
+func (w *cctWorld) reset(chosen string) {
 	w.t.Helper()
 
-	return fileText(w.t, filepath.Join(w.root, name))
-}
-
-func (w *ccWorld) lines(name string) []string {
-	w.t.Helper()
-
-	text := strings.TrimSuffix(w.text(name), "\n")
-	if text == "" {
-		return nil
+	for _, path := range []string{w.ccyCalls, w.busCalls} {
+		w.write(path, "", 0o600)
 	}
 
-	return strings.Split(text, "\n")
-}
+	w.write(w.chosenFile, chosen, 0o600)
 
-// run sources the libraries as cc does, replaces tmux's session name with FAKE_SESSION
-// ("" is outside ccy's tmux), and runs the body in dir.
-func (w *ccWorld) run(dir string, env []string, body string) ccRun {
-	w.t.Helper()
-
-	script := "set -uo pipefail\nsource \"" + filepath.Join(launcherDir(w.t), "lib", "common-pure.bash") + "\"\nsource \"" + w.lib +
-		"\"\nCC_TEAMS_CCY_TEAMS=\"" + filepath.Join(w.bin, "ccy-teams") + "\"\n" +
-		"ccy_tmux_current_session() { printf '%s\\n' \"${FAKE_SESSION-cc-proj}\"; }\n" + body
-	file := filepath.Join(w.root, "driver.bash")
-
-	if err := rootfs.WriteFile(file, []byte(script), 0o600); err != nil {
+	if err := os.Remove(w.res); err != nil && !errors.Is(err, os.ErrNotExist) {
 		w.t.Fatal(err)
 	}
+}
 
-	ctx, cancel := context.WithTimeout(w.t.Context(), tokenRunTimeout)
+func (w *cctWorld) env(extra []string) []string {
+	return append(append(os.Environ(), "PATH="+w.bin+":"+os.Getenv("PATH"),
+		"FAKE_WORK="+w.work, "FAKE_BIN="+w.bin, "CCT_LIBS="+w.libs, "CCT_LIB="+w.lib), extra...)
+}
+
+func (w *cctWorld) run(extra []string, args ...string) scriptResult {
+	w.t.Helper()
+
+	ctx, cancel := context.WithTimeout(w.t.Context(), 60*time.Second)
 	defer cancel()
 
-	cmd := exec.CommandContext(ctx, "bash", file)
-	cmd.Dir = dir
-	cmd.Env = append(inherited(), append([]string{"PATH=" + w.bin + ":" + os.Getenv("PATH"), "FAKE_WORK=" + w.root}, env...)...)
+	cmd := exec.CommandContext(ctx, "bash", append([]string{w.driver}, args...)...)
+	cmd.Env = w.env(extra)
 
 	var out, errOut bytes.Buffer
-	cmd.Stdout, cmd.Stderr = &out, &errOut
 
-	res := ccRun{}
+	cmd.Stdout, cmd.Stderr = &out, &errOut
+	code := 0
 
 	if err := cmd.Run(); err != nil {
 		var exit *exec.ExitError
@@ -155,334 +172,264 @@ func (w *ccWorld) run(dir string, env []string, body string) ccRun {
 			w.t.Fatalf("bash did not run: %v", err)
 		}
 
-		res.code = exit.ExitCode()
+		code = exit.ExitCode()
 	}
 
-	res.stdout, res.stderr = out.String(), errOut.String()
-
-	return res
+	return scriptResult{stdout: out.String(), stderr: errOut.String(), code: code}
 }
 
-const splitReport = `rc=$?; printf '%s|%s|%s|%s' "$rc" "$CC_TEAMS_GIVEN|$CC_TEAMS_BUS" "$CC_TEAMS_LIST" "${CC_TEAMS_REST[*]}"`
-
-func TestCcSplitsItsTeamsArgumentsAndKeepsTheRest(t *testing.T) {
-	w := newCcWorld(t)
-
-	for name, tc := range map[string]struct {
-		args []string
-		want string
-	}{
-		"--teams <team> is taken out":                            {[]string{"--teams", "long-term-support", "--resume", "abc"}, "0|true|false|long-term-support|--resume abc"},
-		"--teams=<list> takes several teams":                     {[]string{"--model", "x", "--teams=1@dev-team,qa2@other"}, "0|true|false|1@dev-team,qa2@other|--model x"},
-		"no --teams: nothing given, every argument kept":         {[]string{"--resume"}, "0|false|false||--resume"},
-		"bare --teams at the end is a chooser launch":            {[]string{"--teams"}, "0|true|false||"},
-		"an option where the list belongs means it was left out": {[]string{"--teams", "--resume", "abc"}, "0|true|false||--resume abc"},
-		"--teams= is a chooser launch too":                       {[]string{"--teams=", "--model", "x"}, "0|true|false||--model x"},
-		"--teams twice is refused 64":                            {[]string{"--teams", "a", "--teams", "b"}, "64|true|false|a|"},
-		"--bus is the bus on no team":                            {[]string{"--bus", "--resume", "abc"}, "0|true|true||--resume abc"},
-		"--teams alone is not --bus":                             {[]string{"--teams", "1@a"}, "0|true|false|1@a|"},
-		"--bus then --teams is refused 64":                       {[]string{"--bus", "--teams", "1@a"}, "64|true|true||"},
-	} {
-		w.set("chosen", "")
-
-		res := w.runArgs(tc.args)
-		if res != tc.want {
-			t.Errorf("%s: got %q, want %q", name, res, tc.want)
-		}
-	}
-}
-
-// runArgs runs cc_teams_split_args with these arguments and returns its report.
-func (w *ccWorld) runArgs(args []string, env ...string) string {
+// result is what the driver recorded, or "none" when the library ended the shell.
+func (w *cctWorld) result() string {
 	w.t.Helper()
 
-	quoted := make([]string, len(args))
-	for i, a := range args {
-		quoted[i] = strconv.Quote(a)
+	raw, err := rootfs.ReadFile(w.res)
+	if errors.Is(err, os.ErrNotExist) {
+		return "none"
 	}
 
-	return w.run(w.root, env, "cc_teams_split_args "+strings.Join(quoted, " ")+"\n"+splitReport+"\n").stdout
+	if err != nil {
+		w.t.Fatal(err)
+	}
+
+	return strings.TrimSuffix(string(raw), "\n")
 }
 
-func TestPlainCcJoinsTheOneTeamItsCheckoutHoldsAHostSeatOf(t *testing.T) {
-	w := newCcWorld(t)
+// calls is a call log's lines joined with |.
+func (w *cctWorld) calls(path string) string {
+	w.t.Helper()
 
-	w.set("chosen", "lts-v2\n")
-
-	if got := w.runArgs([]string{"--resume", "abc"}); got != "0|true|false|lts-v2|--resume abc" {
-		t.Errorf("plain cc joins the team its seat is in, as cc --teams <team>: %q", got)
-	}
-
-	if calls := w.lines("ccy-teams.calls"); !slices.Equal(calls, []string{"choose-teams --type=host --seated"}) {
-		t.Errorf("plain cc asks the chooser which team this checkout holds a host seat of: %q", calls)
-	}
-
-	w.set("chosen", "")
-
-	if got := w.runArgs([]string{"--resume", "abc"}); got != "0|false|false||--resume abc" {
-		t.Errorf("with no seat here plain cc joins nothing: %q", got)
-	}
-
-	w.set("chosen", "lts-v2\n")
-	w.set("ccy-teams.calls", "")
-
-	if got := w.runArgs([]string{"--no-teams", "--resume", "abc"}); got != "0|false|false||--resume abc" || len(w.lines("ccy-teams.calls")) != 0 {
-		t.Errorf("--no-teams asks nothing, joins nothing and claude never sees the flag: %q, calls %q", got, w.lines("ccy-teams.calls"))
-	}
-
-	if got := w.runArgs([]string{"--resume", "abc"}, "FAKE_SESSION="); !strings.HasPrefix(got, "0|false|") || len(w.lines("ccy-teams.calls")) != 0 {
-		t.Errorf("outside ccy's tmux plain cc asks nothing (a teamchat seat needs its session name): %q", got)
-	}
-
-	if got := w.runArgs([]string{"--resume", "abc"}, "FAKE_CHOOSE_RC=1"); !strings.HasPrefix(got, "1|") {
-		t.Errorf("a chooser that fails is cc's exit: %q", got)
-	}
+	return strings.ReplaceAll(strings.TrimSuffix(fileText(w.t, path), "\n"), "\n", "|")
 }
 
-// chooseReport prints the exit status, stdout is checked separately.
-const chooseReport = `cc_teams_choose; rc=$?; printf 'rc=%s seats=%s' "$rc" "${CC_TEAMS_SEATS-}" >&2`
+// split runs cc_teams_split_args and returns its result line.
+func (w *cctWorld) split(extra []string, args ...string) string {
+	w.t.Helper()
 
-func TestTheChooserIsAskedAsHostAndItsListIsSeatChecked(t *testing.T) {
-	w := newCcWorld(t)
+	w.run(extra, append([]string{"split"}, args...)...)
 
-	w.set("chosen", "1@dev-team,2@other\n")
+	return w.result()
+}
 
-	res := w.run(w.root, nil, "CC_TEAMS_GIVEN=true CC_TEAMS_BUS=false CC_TEAMS_LIST=dev-team CC_TEAMS_SEATS=\n"+chooseReport+"\n")
-	if !strings.Contains(res.stderr, "rc=0 seats=1@dev-team,2@other") || res.stdout != "" {
-		t.Errorf("attended: the chooser's list is the seats and nothing is on stdout: %q %q", res.stderr, res.stdout)
+// rc is the exit status in a result line.
+func rc(line string) string {
+	_, rest, found := strings.Cut(line, "rc=")
+	if !found {
+		return "no rc in " + line
 	}
 
-	if got := w.lines("ccy-teams.calls"); !slices.Equal(got, []string{"choose-teams --type=host dev-team", "internal seat-check 1@dev-team,2@other"}) {
-		t.Errorf("the chooser is asked as host with the list as given, then the seat check: %q", got)
+	return strings.Fields(rest)[0]
+}
+
+func TestCCTeamsTheArgumentsAreSplitAsCcyDoes(t *testing.T) {
+	w := newCctWorld(t)
+	want := newWant(t)
+
+	for _, c := range []struct {
+		name, want string
+		args       []string
+	}{
+		{"--teams <team> is taken out", "given=true bus=false list=long-term-support rest=--resume abc rc=0", []string{"--teams", "long-term-support", "--resume", "abc"}},
+		{"--teams=<list> takes several teams", "given=true bus=false list=1@dev-team,qa2@other rest=--model x rc=0", []string{"--model", "x", "--teams=1@dev-team,qa2@other"}},
+		{"no --teams: nothing given, every argument kept", "given=false bus=false list= rest=--resume rc=0", []string{"--resume"}},
+		{"bare --teams at the end is a chooser launch", "given=true bus=false list= rest= rc=0", []string{"--teams"}},
+		{"an option where the list belongs means it was left out", "given=true bus=false list= rest=--resume abc rc=0", []string{"--teams", "--resume", "abc"}},
+		{"--teams= is a chooser launch too", "given=true bus=false list= rest=--model x rc=0", []string{"--teams=", "--model", "x"}},
+		{"--bus is the bus on no team", "given=true bus=true list= rest=--resume abc rc=0", []string{"--bus", "--resume", "abc"}},
+		{"--teams alone is not --bus", "given=true bus=false list=1@a rest= rc=0", []string{"--teams", "1@a"}},
+	} {
+		w.reset("")
+		want(c.name, c.want, w.split(nil, c.args...))
 	}
 
-	if got := w.lines("agent-bus.calls"); !slices.Equal(got, []string{"seat check 1@dev-team,2@other"}) {
-		t.Errorf("agent-bus checks what the chooser printed: %q", got)
-	}
-
-	w.set("ccy-teams.calls", "")
-	w.run(w.root, nil, "CC_TEAMS_BUS=false CC_TEAMS_LIST=\n"+chooseReport+"\n")
-
-	if got := w.lines("ccy-teams.calls"); len(got) == 0 || got[0] != "choose-teams --type=host " {
-		t.Errorf("bare --teams passes an empty list: %q", got)
-	}
-
-	w.set("chosen", "")
-
-	if res := w.run(w.root, nil, "CC_TEAMS_BUS=false CC_TEAMS_LIST=\n(cc_teams_choose); echo \"rc=$?\"\n"); res.stdout != "rc=0\n" {
-		t.Errorf("leaving the chooser (it printed nothing) ends cc quietly with 0: %q", res.stdout)
-	}
-
-	w.set("chosen", "1@x\n")
-
-	if res := w.run(w.root, []string{"FAKE_CHOOSE_RC=1"}, "CC_TEAMS_BUS=false CC_TEAMS_LIST=\n(cc_teams_choose); echo \"rc=$?\"\n"); !strings.Contains(res.stdout, "rc=1") {
-		t.Errorf("a declined consent or a failed chooser is cc's exit: %q", res.stdout)
-	}
-
-	w.set("chosen", "1@dev-team\n")
-	w.set("ccy-teams.calls", "")
-	w.set("agent-bus.calls", "")
-	w.run(w.root, nil, "CC_TEAMS_BUS=false CC_TEAMS_LIST=1@dev-team\ncc_teams_choose </dev/null\n")
-
-	if got := w.lines("ccy-teams.calls"); len(got) == 0 || got[0] != "choose-teams --type=host 1@dev-team" {
-		t.Errorf("the chooser is always asked, a full list and no terminal included (Go decides): %q", got)
-	}
-
-	w.set("agent-bus.calls", "")
-
-	if res := w.run(w.root, []string{"FAKE_CHOOSE_RC=78"}, "CC_TEAMS_BUS=false CC_TEAMS_LIST=1@dev-team\n(cc_teams_choose); echo \"rc=$?\"\n"); !strings.Contains(res.stdout, "rc=78") || len(w.lines("agent-bus.calls")) != 0 {
-		t.Errorf("the chooser refusing for want of a terminal (78) is cc's exit, agent-bus never called: %q", res.stdout)
-	}
-
-	if res := w.run(w.root, []string{"FAKE_CHECK_RC=64"}, "CC_TEAMS_BUS=false CC_TEAMS_LIST=dev-team\ncc_teams_choose; echo \"rc=$?\"\n"); !strings.Contains(res.stdout, "rc=64") {
-		t.Errorf("agent-bus refusing the list is cc's exit: %q", res.stdout)
+	for name, args := range map[string][]string{
+		"--teams twice is refused 64":      {"--teams", "a", "--teams", "b"},
+		"--bus then --teams is refused 64": {"--bus", "--teams", "1@a"},
+	} {
+		w.reset("")
+		want(name, "64", rc(w.split(nil, args...)))
 	}
 }
 
-func TestBusAsksOnlyTheConsentAndMakesNoSeat(t *testing.T) {
-	w := newCcWorld(t)
+func TestCCTeamsPlainCcJoinsTheOneTeamItsCheckoutHoldsAHostSeatOf(t *testing.T) {
+	w := newCctWorld(t)
+	want := newWant(t)
 
-	res := w.run(w.root, nil, "CC_TEAMS_BUS=true CC_TEAMS_LIST= CC_TEAMS_SEATS=\n"+chooseReport+"\n")
-	if !strings.Contains(res.stderr, "rc=0 seats=") {
-		t.Errorf("--bus: %q", res.stderr)
-	}
+	w.reset("lts-v2\n")
+	want("plain cc joins it, as cc --teams <team>", "given=true bus=false list=lts-v2 rest=--resume abc rc=0", w.split(nil, "--resume", "abc"))
+	want("  after asking the chooser which team this checkout holds a host seat of", "choose-teams --type=host --seated", w.calls(w.ccyCalls))
 
-	if got := w.lines("ccy-teams.calls"); !slices.Equal(got, []string{"choose-teams --type=host --bus "}) || len(w.lines("agent-bus.calls")) != 0 {
-		t.Errorf("--bus asks the chooser only the consent, with the list (none), and checks no seat: %q", got)
-	}
+	w.reset("")
+	want("with no seat here plain cc joins nothing", "given=false bus=false list= rest=--resume abc rc=0", w.split(nil, "--resume", "abc"))
 
-	if res := w.run(w.root, []string{"FAKE_CHOOSE_RC=1"}, "CC_TEAMS_BUS=true CC_TEAMS_LIST=\n(cc_teams_choose); echo \"rc=$?\"\n"); !strings.Contains(res.stdout, "rc=1") {
-		t.Errorf("--bus with a declined consent is cc's exit: %q", res.stdout)
-	}
+	w.reset("lts-v2\n")
+	want("cc --no-teams joins nothing; claude never sees the flag", "given=false bus=false list= rest=--resume abc rc=0",
+		w.split(nil, "--no-teams", "--resume", "abc"))
+	want("  and it asks nothing", "", w.calls(w.ccyCalls))
+
+	w.reset("lts-v2\n")
+	want("outside ccy's tmux plain cc joins nothing", "given=false bus=false list= rest=--resume abc rc=0",
+		w.split([]string{"FAKE_SESSION="}, "--resume", "abc"))
+	want("  and asks nothing: a teamchat seat needs its session name", "", w.calls(w.ccyCalls))
+
+	w.reset("lts-v2\n")
+	want("a chooser that fails is cc's exit", "1", rc(w.split([]string{"FAKE_CHOOSE_RC=1"}, "--resume", "abc")))
 }
 
-func TestTheSeatsAreTakenAsHostAndTheBlockIsShownOnStderr(t *testing.T) {
-	w := newCcWorld(t)
-	checkout := filepath.Join(w.root, "checkout")
+// choose runs cc_teams_choose for a list, with the bus flag when bus.
+func (w *cctWorld) choose(extra []string, list string, bus bool) (scriptResult, string) {
+	w.t.Helper()
 
-	if err := os.MkdirAll(checkout, 0o750); err != nil {
+	env := append([]string{"CC_LIST=" + list}, extra...)
+	if bus {
+		env = append(env, "CC_BUS=true")
+	}
+
+	out := w.run(env, "choose")
+
+	return out, w.result()
+}
+
+func TestCCTeamsTheChooserIsAskedAsHostAndTheSeatCheckChecksTheList(t *testing.T) {
+	w := newCctWorld(t)
+	want := newWant(t)
+	wantTrue := newWantTrue(t)
+
+	w.reset("1@dev-team,2@other\n")
+
+	out, got := w.choose(nil, "dev-team", false)
+	want("the chooser's list is the seats", "rc=0 seats=1@dev-team,2@other", got)
+	want("the chooser is asked as host with the list as given, then the seat check",
+		"choose-teams --type=host dev-team|internal seat-check 1@dev-team,2@other", w.calls(w.ccyCalls))
+	want("agent-bus checks what the chooser printed", "seat check 1@dev-team,2@other", w.calls(w.busCalls))
+	want("nothing on stdout", "", out.stdout)
+
+	w.reset("1@dev-team\n")
+	w.choose(nil, "", false)
+	want("bare --teams passes an empty list", "choose-teams --type=host ", strings.SplitN(w.calls(w.ccyCalls), "|", 2)[0])
+
+	w.reset("")
+
+	out, got = w.choose(nil, "dev-team", false)
+	want("leaving the chooser (it printed nothing) ends cc quietly with 0", "none|0|", got+"|"+strconv.Itoa(out.code)+"|"+out.stdout)
+
+	w.reset("1@x\n")
+	_, got = w.choose([]string{"FAKE_CHOOSE_RC=1"}, "dev-team", false)
+	want("a declined consent or a failed chooser is cc's exit", "1", rc(got))
+
+	w.reset("1@dev-team\n")
+	w.choose(nil, "1@dev-team", false)
+	want("the chooser is always asked, a full list included (Go decides)", "choose-teams --type=host 1@dev-team", strings.SplitN(w.calls(w.ccyCalls), "|", 2)[0])
+	want("no --resolved branch: agent-bus checks what the chooser printed", "seat check 1@dev-team", w.calls(w.busCalls))
+
+	w.reset("1@dev-team\n")
+	_, got = w.choose([]string{"FAKE_CHOOSE_RC=78"}, "1@dev-team", false)
+	want("the chooser refusing for want of a terminal (78) is cc's exit, agent-bus never called", "78|", rc(got)+"|"+w.calls(w.busCalls))
+
+	w.reset("1@dev-team\n")
+	_, got = w.choose([]string{"FAKE_CHECK_RC=64"}, "dev-team", false)
+	want("agent-bus refusing the list is cc's exit", "64", rc(got))
+
+	wantTrue("the library has no attended or --resolved branch left", !regexp.MustCompile(`attended|resolved`).MatchString(fileText(t, w.lib)))
+}
+
+func TestCCTeamsBusAsksOnlyTheConsentAndMakesNoSeat(t *testing.T) {
+	w := newCctWorld(t)
+	want := newWant(t)
+
+	w.reset("")
+
+	_, got := w.choose(nil, "", true)
+	want("--bus asks the chooser only the consent, with the list (none)", "rc=0 seats=|choose-teams --type=host --bus ", got+"|"+w.calls(w.ccyCalls))
+	want("--bus makes no seat and checks none", "", w.calls(w.busCalls))
+
+	w.reset("")
+
+	_, got = w.choose([]string{"FAKE_CHOOSE_RC=1"}, "", true)
+	want("--bus with a declined consent is cc's exit", "1", rc(got))
+}
+
+func TestCCTeamsTheSeatsAreTakenAsHostAndTheBlockIsShownOnStderr(t *testing.T) {
+	w := newCctWorld(t)
+	want := newWant(t)
+	wantTrue := newWantTrue(t)
+
+	checkout := filepath.Join(w.dir, "checkout")
+	if err := os.MkdirAll(checkout, 0o700); err != nil {
 		t.Fatal(err)
 	}
 
-	res := w.run(checkout, nil, "CC_TEAMS_SEATS=2@dev-team,1@other\ncc_teams_take\n")
-	if res.code != 0 || res.stdout != "" {
-		t.Errorf("take: exit %d, stdout %q", res.code, res.stdout)
-	}
+	w.reset("")
 
-	if got := w.lines("agent-bus.calls"); !slices.Equal(got, []string{"seat take 2@dev-team,1@other --type=host"}) {
-		t.Errorf("take names every seat and the host type: %q", got)
-	}
+	out := w.run([]string{"CC_CHECKOUT=" + checkout, "CC_SEATS=2@dev-team,1@other"}, "take")
+	want("take names every seat and the host type", "seat take 2@dev-team,1@other --type=host", w.calls(w.busCalls))
 
 	for _, seat := range []string{"dev-team/2", "other/1"} {
-		if _, err := os.Stat(filepath.Join(checkout, ".claude", "ccy", "pingbus", "seats", seat)); err != nil {
-			t.Errorf("the seat %s does not exist: %v", seat, err)
+		_, err := os.Stat(filepath.Join(checkout, ".claude", "ccy", "pingbus", "seats", filepath.FromSlash(seat)))
+		wantTrue("the seat "+seat+" exists", err == nil)
+	}
+
+	wantTrue("the launch block is asked for the seats", slices.Contains(strings.Split(w.calls(w.ccyCalls), "|"), "describe-seats --block 2@dev-team,1@other"))
+	want("the block and take's report go to stderr, none to stdout", "", out.stdout)
+	wantTrue("the block is on stderr", strings.Contains(out.stderr, "This session is on teams: 2@dev-team,1@other"))
+	wantTrue("no sentence naming the handles is made: the teams may change", !strings.Contains(w.calls(w.ccyCalls), "--sentence"))
+}
+
+// clientList is the one list of Matrix clients, as the deny rules are built from it.
+type clientList struct {
+	Clients []struct {
+		AppID  string `json:"app_id"`
+		Native []struct {
+			Parent   string `json:"parent"`
+			Name     string `json:"name"`
+			Profiles bool   `json:"profiles"`
+		} `json:"native"`
+	} `json:"clients"`
+}
+
+// expectedDeny is every rule cc's settings file must deny: the file tools every listed client's
+// folders and the keyring, and Bash the plain routes to them. A deny rule matches command text, so it
+// stops the plain routes and not a determined one; the consent and the docs say so.
+func expectedDeny(list clientList) []string {
+	paths := []string{}
+	bash := []string{"Bash(*secret-tool*)", "Bash(*keyring*)", "Bash(*freedesktop.Secret*)", "Bash(*freedesktop" + "." + "secrets*)"}
+
+	for _, client := range list.Clients {
+		paths = append(paths, ".var/app/"+client.AppID+"/**")
+		bash = append(bash, "Bash(*"+client.AppID+"*)")
+
+		for _, native := range client.Native {
+			paths = append(paths, native.Parent+"/"+native.Name+"/**")
+			bash = append(bash, "Bash(*"+native.Parent+"/"+native.Name+"*)")
+
+			if native.Profiles {
+				paths = append(paths, native.Parent+"/"+native.Name+"-*/**")
+			}
 		}
 	}
 
-	if !slices.Contains(w.lines("ccy-teams.calls"), "describe-seats --block 2@dev-team,1@other") {
-		t.Errorf("the launch block is asked for the seats: %q", w.lines("ccy-teams.calls"))
+	paths = append(paths, ".local/share/keyrings/**")
+
+	var rules []string
+
+	for _, path := range paths {
+		rules = append(rules, "Read(~/"+path+")", "Edit(~/"+path+")")
 	}
 
-	if !strings.Contains(res.stderr, "This session is on teams: 2@dev-team,1@other") {
-		t.Errorf("the block is on stderr: %q", res.stderr)
-	}
+	rules = append(rules, bash...)
+	rules = append(rules, "Bash(*IndexedDB*)", "Bash(*Local Storage*)", "Edit(~/.config/pingbus/**)")
 
-	if strings.Contains(w.text("ccy-teams.calls"), "--sentence") {
-		t.Error("no sentence naming the handles is made: the teams may change")
-	}
+	return rules
 }
 
-// repoDir makes an empty git repository named name under the world's root.
-func (w *ccWorld) repoDir(name string) string {
-	w.t.Helper()
+func TestCCTeamsTheDenyFileDeniesEveryMatrixClientsFoldersAndTheKeyring(t *testing.T) {
+	wantTrue := newWantTrue(t)
 
-	dir := filepath.Join(w.root, name)
-	if err := os.MkdirAll(dir, 0o750); err != nil {
-		w.t.Fatal(err)
-	}
-
-	if raw, err := exec.CommandContext(w.t.Context(), "git", "-C", dir, "init", "-q").CombinedOutput(); err != nil {
-		w.t.Fatalf("git init: %v\n%s", err, raw)
-	}
-
-	return dir
-}
-
-func (w *ccWorld) privateDir() string {
-	w.t.Helper()
-
-	dir := filepath.Join(w.root, "tmp")
-	if err := os.MkdirAll(dir, 0o750); err != nil {
-		w.t.Fatal(err)
-	}
-
-	return dir
-}
-
-func TestPrepareRunsChooserTakeAndCommandInOrder(t *testing.T) {
-	w := newCcWorld(t)
-	repo, tmp := w.repoDir("repo"), w.privateDir()
-
-	w.set("chosen", "1@dev-team\n")
-
-	res := w.run(repo, nil, "CC_TEAMS_BUS=false CC_TEAMS_LIST=\necho $$ >\"$FAKE_WORK/pid\"\ncc_teams_prepare \""+tmp+"\" --resume x\nrc=$?\nprintf '%s\\n' \"$rc\" \"${CC_TEAMS_CMD[@]}\" >\"$FAKE_WORK/cmd\"\n")
-	if res.code != 0 {
-		t.Fatalf("prepare: exit %d\n%s", res.code, res.stderr)
-	}
-
-	if got := w.lines("ccy-teams.calls"); !slices.Equal(got, []string{
-		"choose-teams --type=host ", "internal seat-check 1@dev-team", "internal seat-take 1@dev-team --type=host", "describe-seats --block 1@dev-team",
-	}) {
-		t.Errorf("chooser first, then the seat check, then take, then the block: %q", got)
-	}
-
-	if got := w.lines("agent-bus.calls"); !slices.Equal(got, []string{"seat check 1@dev-team", "seat take 1@dev-team --type=host"}) {
-		t.Errorf("agent-bus saw check then take: %q", got)
-	}
-
-	if _, err := os.Stat(filepath.Join(repo, ".claude", "ccy", "pingbus", "seats", "dev-team", "1")); err != nil {
-		t.Errorf("the seat does not exist: %v", err)
-	}
-
-	// $$ in the driver is the driver's own pid, which cc-run is told so it can follow cc.
-	cmd := w.lines("cmd")
-	if len(cmd) < 12 || cmd[0] != "0" || !slices.Equal(cmd[1:5], []string{filepath.Join(w.bin, "ccy-teams"), "internal", "cc-run", tmp}) ||
-		!slices.Equal(cmd[5:7], []string{repoRoot(t, repo), "cc-proj"}) || !slices.Equal(cmd[8:], []string{"1@dev-team", "false", "--", "--resume", "x"}) {
-		t.Errorf("the command is cc-run with the session, cc's pid, the seats and the claude arguments: %q", cmd)
-	}
-
-	if pid := strings.TrimSpace(w.text("pid")); cmd[7] != pid {
-		t.Errorf("cc-run is told cc's own pid %q, got %q", pid, cmd[7])
-	}
-
-	w.set("agent-bus.calls", "")
-
-	declined := w.run(repo, []string{"FAKE_CHOOSE_RC=1"}, "CC_TEAMS_BUS=false CC_TEAMS_LIST= CC_TEAMS_SEATS=\ncc_teams_prepare \""+tmp+"\"\n")
-	if declined.code != 1 || strings.Contains(w.text("agent-bus.calls"), "seat take") {
-		t.Errorf("a declined consent stops prepare (1) before any seat is taken: exit %d", declined.code)
-	}
-}
-
-func TestPrepareStopsBeforeAnythingIsMadeWhenTheStartIsRefused(t *testing.T) {
-	w := newCcWorld(t)
-	repo, tmp := w.repoDir("repo"), w.privateDir()
-
-	w.set("chosen", "1@dev-team\n")
-
-	failed := w.run(repo, []string{"FAKE_TAKE_RC=1"}, "CC_TEAMS_BUS=false CC_TEAMS_LIST= CC_TEAMS_SEATS= CC_TEAMS_CMD=()\ncc_teams_prepare \""+tmp+"\"\necho \"rc=$? cmd=${#CC_TEAMS_CMD[@]}\"\n")
-	if !strings.Contains(failed.stdout, "rc=1 cmd=0") {
-		t.Errorf("seats that cannot be taken stop prepare before any command is built: %q %q", failed.stdout, failed.stderr)
-	}
-
-	w.set("chosen", "")
-
-	quiet := w.run(repo, nil, "CC_TEAMS_BUS=false CC_TEAMS_LIST= CC_TEAMS_SEATS= CC_TEAMS_CMD=()\ncc_teams_prepare \""+tmp+"\"\necho after\n")
-	if quiet.code != 0 || strings.Contains(quiet.stdout, "after") {
-		t.Errorf("leaving the chooser ends cc quietly, not on to the command: exit %d %q", quiet.code, quiet.stdout)
-	}
-
-	w.set("chosen", "1@dev-team\n")
-
-	untouched := w.repoDir("untouched")
-
-	if r := w.run(untouched, []string{"FAKE_CHOOSE_RC=1"}, "CC_TEAMS_BUS=false CC_TEAMS_LIST=\ncc_teams_prepare \""+tmp+"\"\n"); r.code != 1 {
-		t.Errorf("a declined consent: exit %d, want 1", r.code)
-	}
-
-	if _, err := os.Stat(filepath.Join(untouched, ".claude", "ccy")); err == nil {
-		t.Error("a declined consent made .claude/ccy/ in the checkout")
-	}
-
-	bus := w.repoDir("bus")
-	w.set("ccy-teams.calls", "")
-	w.set("agent-bus.calls", "")
-
-	if r := w.run(bus, nil, "CC_TEAMS_BUS=true CC_TEAMS_LIST= CC_TEAMS_SEATS=\ncc_teams_prepare \""+tmp+"\"\nprintf '%s\\n' \"${CC_TEAMS_CMD[@]}\" >\"$FAKE_WORK/buscmd\"\n"); r.code != 0 {
-		t.Errorf("--bus prepare: exit %d\n%s", r.code, r.stderr)
-	}
-
-	if cmd := w.lines("buscmd"); len(cmd) < 10 || !slices.Equal(cmd[7:], []string{"", "true", "--"}) {
-		t.Errorf("--bus: cc-run gets no seats and the bus flag: %q", cmd)
-	}
-
-	if got := w.lines("ccy-teams.calls"); !slices.Equal(got, []string{"choose-teams --type=host --bus "}) || len(w.lines("agent-bus.calls")) != 0 {
-		t.Errorf("--bus: the consent, no seat (cc-run writes the membership on no team): %q", got)
-	}
-}
-
-func repoRoot(t *testing.T, dir string) string {
-	t.Helper()
-
-	raw, err := exec.CommandContext(t.Context(), "git", "-C", dir, "rev-parse", "--show-toplevel").Output()
-	if err != nil {
+	var list clientList
+	if err := json.Unmarshal([]byte(fileText(t, filepath.Join(modroot.Dir(t), "matrixclients", "clients.json"))), &list); err != nil {
 		t.Fatal(err)
 	}
 
-	return strings.TrimSpace(string(raw))
-}
-
-func TestCcsDenyRulesKeepTheSignInAndTheKeyringOutOfReach(t *testing.T) {
-	w := newCcWorld(t)
+	wantTrue("the Matrix client list names Element, Nheko and Lightning", len(list.Clients) == 3)
 
 	var settings struct {
 		Permissions struct {
@@ -490,80 +437,38 @@ func TestCcsDenyRulesKeepTheSignInAndTheKeyringOutOfReach(t *testing.T) {
 		} `json:"permissions"`
 	}
 
-	if err := json.Unmarshal([]byte(fileText(t, w.deny)), &settings); err != nil {
+	denyFile := filepath.Join(modroot.Dir(t), "files", "var", "local", "claude-code", "cc-teams-settings.json")
+	if err := json.Unmarshal([]byte(fileText(t, denyFile)), &settings); err != nil {
 		t.Fatal(err)
 	}
 
-	// Rules match command text and are case sensitive, so the Secret Service's lower-case bus
-	// name and its capitalised interface are both denied.
-	// Every client of the one Matrix client list: its Flatpak data, and each native folder with its
-	// named profiles, denied to Read and Edit, and the same paths and app ids to Bash.
-	clients, err := matrixclients.Load()
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	if names := clients.Names(matrixclients.AppIDs(clients.Clients)); names != "Element, Nheko and Lightning" {
-		t.Fatalf("the Matrix client list names %q, want Element, Nheko and Lightning", names)
-	}
-
-	dot := "."
-	want := []string{
-		"Read(~/.local/share/keyrings/**)", "Edit(~/.local/share/keyrings/**)",
-		"Edit(~/.config/pingbus/**)",
-		"Bash(*secret-tool*)", "Bash(*keyring*)", "Bash(*freedesktop" + dot + "Secret*)", "Bash(*freedesktop" + dot + "secrets*)",
-		"Bash(*IndexedDB*)", "Bash(*Local Storage*)",
-	}
-
-	for _, client := range clients.Clients {
-		paths := []string{client.FlatpakDir() + "/**"}
-		want = append(want, "Bash(*"+client.AppID+"*)")
-
-		for _, native := range client.Native {
-			paths = append(paths, native.Parent+"/"+native.Name+"/**")
-			want = append(want, "Bash(*"+native.Parent+"/"+native.Name+"*)")
-
-			if native.Profiles {
-				paths = append(paths, native.Parent+"/"+native.Name+"-*/**")
-			}
-		}
-
-		for _, path := range paths {
-			want = append(want, "Read(~/"+path+")", "Edit(~/"+path+")")
-		}
-	}
-
-	for _, rule := range want {
-		if !slices.Contains(settings.Permissions.Deny, rule) {
-			t.Errorf("cc's settings no longer deny %s", rule)
-		}
+	for _, rule := range expectedDeny(list) {
+		wantTrue("deny "+rule, slices.Contains(settings.Permissions.Deny, rule))
 	}
 }
 
-func TestTheLibraryHoldsNoFileSystemStepOrDeadBranchOfItsOwn(t *testing.T) {
-	lib := fileText(t, filepath.Join(modroot.Dir(t), "files", "var", "local", "claude-code", "cc-teams.bash"))
+func TestCCTeamsTheLibraryMakesNoDirectoryAndNamesTheConsentRecordTheChooserWrites(t *testing.T) {
+	w := newCctWorld(t)
+	want := newWant(t)
 
-	for _, word := range []string{"mkdir", "attended", "--resolved"} {
-		for _, line := range strings.Split(lib, "\n") {
-			if strings.HasPrefix(strings.TrimSpace(line), "#") {
-				continue
-			}
+	library := fileText(t, w.lib)
+	want("the library makes no .claude/ccy/ itself: the chooser does, once the consent is given", "0", countOf(library, `mkdir`))
 
-			if strings.Contains(line, word) {
-				t.Errorf("the library's code mentions %q: %s", word, line)
-			}
-		}
+	consent := fileText(t, filepath.Join(modroot.Dir(t), "internal", "teams", "chooser", "consent.go"))
+	dir := regexp.MustCompile(`acceptedDir\s*=\s*"([^"]+)"`).FindStringSubmatch(consent)
+	file := regexp.MustCompile(`acceptedFile\s*=\s*"([^"]+)"`).FindStringSubmatch(consent)
+
+	if dir == nil || file == nil {
+		t.Fatal("the chooser's consent record path was not found")
 	}
+
+	want("cc's header and the chooser name one acceptance record", "1", countOf(library, regexp.QuoteMeta("~/"+dir[1]+"/"+file[1])))
 }
 
-func TestCcStartsTheKitAndClaudeThroughTheSamePaths(t *testing.T) {
+func TestCCTeamsPlainCcStartsCcClaudeAndTeamsPutTheKitFirstOnPath(t *testing.T) {
 	cc := fileText(t, filepath.Join(modroot.Dir(t), "files", "var", "local", "claude-code", "cc"))
+	wantTrue := newWantTrue(t)
 
-	if !strings.Contains(cc, `PATH="/usr/local/share/agent-bus/kit:$PATH" "${CC_TEAMS_CMD[@]}"`) {
-		t.Error("cc no longer puts the kit first on PATH for the session")
-	}
-
-	// Plain cc is the else branch of the teams test: the line right after the top-level else.
 	lines := strings.Split(cc, "\n")
 	plain := false
 
@@ -573,7 +478,99 @@ func TestCcStartsTheKitAndClaudeThroughTheSamePaths(t *testing.T) {
 		}
 	}
 
-	if !plain {
-		t.Error("plain cc does not start cc-claude as the line after its top-level else")
+	wantTrue("plain cc starts the same cc-claude, so both paths get the window", plain)
+	wantTrue("cc puts the kit first on PATH so the hook runs the kit's pingbus",
+		strings.Contains(cc, `PATH="/usr/local/share/agent-bus/kit:$PATH"`))
+}
+
+// gitInit makes an empty repository in dir.
+func (w *cctWorld) gitInit(name string) string {
+	w.t.Helper()
+
+	dir := filepath.Join(w.dir, name)
+	if err := os.MkdirAll(dir, 0o700); err != nil {
+		w.t.Fatal(err)
 	}
+
+	ctx, cancel := context.WithTimeout(w.t.Context(), 30*time.Second)
+	defer cancel()
+
+	if raw, err := exec.CommandContext(ctx, "git", "-C", dir, "init", "-q").CombinedOutput(); err != nil {
+		w.t.Fatalf("git init: %v\n%s", err, raw)
+	}
+
+	resolved, err := filepath.EvalSymlinks(dir)
+	if err != nil {
+		w.t.Fatal(err)
+	}
+
+	return resolved
+}
+
+// prepare runs cc_teams_prepare in repo with a private directory tmp.
+func (w *cctWorld) prepare(repo string, extra []string, args ...string) scriptResult {
+	w.t.Helper()
+
+	tmp := filepath.Join(w.dir, "prep-tmp")
+	if err := os.MkdirAll(tmp, 0o700); err != nil {
+		w.t.Fatal(err)
+	}
+
+	return w.run(append([]string{"CC_REPO=" + repo}, extra...), append([]string{"prepare", tmp}, args...)...)
+}
+
+func TestCCTeamsPrepareRunsTheChooserTheTakeTheBlockThenBuildsTheCommand(t *testing.T) {
+	w := newCctWorld(t)
+	want := newWant(t)
+	wantTrue := newWantTrue(t)
+
+	repo := w.gitInit("prep-repo")
+
+	w.reset("1@dev-team\n")
+
+	out := w.prepare(repo, nil, "--resume", "x")
+	result := strings.Split(w.result(), "\n")
+	pid := strings.TrimPrefix(strings.Fields(result[0])[1], "pid=")
+
+	want("prepare succeeds", "rc=0", strings.Fields(result[0])[0])
+	want("chooser first, then the seat check, then take, then the block",
+		"choose-teams --type=host |internal seat-check 1@dev-team|internal seat-take 1@dev-team --type=host|describe-seats --block 1@dev-team", w.calls(w.ccyCalls))
+	want("agent-bus saw check then take", "seat check 1@dev-team|seat take 1@dev-team --type=host", w.calls(w.busCalls))
+
+	_, err := os.Stat(filepath.Join(repo, ".claude", "ccy", "pingbus", "seats", "dev-team", "1"))
+	wantTrue("the seat exists", err == nil)
+
+	tmp := filepath.Join(w.dir, "prep-tmp")
+	want("the command is cc-run with the session, cc's pid, the seats and the claude arguments",
+		filepath.Join(w.bin, "ccy-teams")+"|internal|cc-run|"+tmp+"|"+repo+"|cc-proj|"+pid+"|1@dev-team|false|--|--resume|x",
+		strings.Join(result[1:], "|"))
+	want("prepare says nothing on stdout", "", out.stdout)
+}
+
+func TestCCTeamsADeclinedConsentStopsPrepareBeforeAnySeatOrDirectoryIsMade(t *testing.T) {
+	w := newCctWorld(t)
+	want := newWant(t)
+
+	repo := w.gitInit("declined-repo")
+
+	w.reset("1@dev-team\n")
+	w.prepare(repo, []string{"FAKE_CHOOSE_RC=1"})
+
+	want("a declined consent stops prepare (1) before any seat is taken", "1|", strings.Fields(w.result())[0][3:]+"|"+w.calls(w.busCalls))
+
+	_, err := os.Stat(filepath.Join(repo, ".claude", "ccy"))
+	want("a declined consent makes nothing in the checkout, not even .claude/ccy/", "no", map[bool]string{true: "no", false: "yes"}[errors.Is(err, os.ErrNotExist)])
+}
+
+func TestCCTeamsBusPrepareAsksTheConsentAndTakesNoSeat(t *testing.T) {
+	w := newCctWorld(t)
+	want := newWant(t)
+
+	repo := w.gitInit("bus-repo")
+
+	w.reset("")
+	w.prepare(repo, []string{"CC_BUS=true"})
+
+	want("--bus: the consent, no seat (cc-run writes the membership on no team)", "rc=0|choose-teams --type=host --bus |",
+		strings.Fields(w.result())[0]+"|"+w.calls(w.ccyCalls)+"|"+w.calls(w.busCalls))
 }

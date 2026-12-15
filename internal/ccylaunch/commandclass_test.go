@@ -15,8 +15,8 @@ import (
 // cannot ship without someone deciding which it is: a machine command that is not named _ccy- is
 // the one that clutters tab completion of ccy-.
 var (
-	humanCommands   = []string{"ccy-defect-report", "ccy-sessions", "ccy-teams"}
-	machineCommands = []string{"ccy-network-policy", "ccy-pin-host-keys", "ccy-session-token-failover", "ccy-start-claude", "ccy-token-usable"}
+	humanCommands   = []string{"ccy-defect-report", "ccy-session-token-name", "ccy-sessions", "ccy-teams"}
+	machineCommands = []string{"ccy-network-policy", "ccy-pin-host-keys", "ccy-session-screen-watch", "ccy-session-token-failover", "ccy-start-claude", "ccy-token-usable"}
 )
 
 // unclassified is every directory in dirs that is in neither class, and every name in both.

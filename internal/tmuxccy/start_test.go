@@ -192,7 +192,7 @@ func (scopeless) Run(ctx context.Context, c execx.Cmd) (execx.Result, error) {
 // the launcher's status holds the window and the record goes.
 func TestStartDetachedWithRealTmuxRunsTheTrampoline(t *testing.T) {
 	if _, err := exec.LookPath("tmux"); err != nil {
-		t.Skip("tmux is not installed")
+		t.Fatalf("tmux is required, a real server is what this test proves against: %v", err)
 	}
 	t.Setenv("TMUX_TMPDIR", t.TempDir())
 	t.Setenv("TMUX", "")
@@ -240,7 +240,7 @@ func TestStartDetachedWithRealTmuxRunsTheTrampoline(t *testing.T) {
 func realStartRig(t *testing.T, socket string) *tmuxccy.Tmux {
 	t.Helper()
 	if _, err := exec.LookPath("tmux"); err != nil {
-		t.Skip("tmux is not installed")
+		t.Fatalf("tmux is required, a real server is what this test proves against: %v", err)
 	}
 	t.Setenv("TMUX_TMPDIR", t.TempDir())
 	t.Setenv("TMUX", "")

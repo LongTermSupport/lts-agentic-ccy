@@ -17,6 +17,101 @@ Two version numbers move independently — see
 
 ---
 
+## 0.1.35 — container 2.84.727
+
+- **`ccy-sessions token-report` judges a later reset by tier** (issue 196). It flagged a session on
+  a token that resets later than any other token with headroom on the host, which the failover
+  will never act on since 0.1.34 moves a session by tier. It now compares a session only with the
+  tokens of its own tier, does not judge a session with no list line or on a token its line does
+  not hold, and shows the tiers as the lists file writes them (`declared: a,b c`).
+- **A host seat may build a container image.** The shared deny file the host plays install,
+  `cc-teams-settings.json`, no longer denies `podman build` and `podman build *`, on the owner's
+  word for every host seat. Every other rule of the host seat's lane is unchanged, and a test pins
+  both rules as gone so they cannot come back unnoticed.
+
+## 0.1.34 — container 2.84.727
+
+- **A move honours the order of a session's token list between groups again** (issue 196).
+  0.1.33 chose the soonest weekly reset across the whole list, which let a token of another group
+  outrank the group a seat should take first. A list is now read as tiers: a comma joins the
+  tokens of one tier, a token with no comma is a tier of its own, and the earliest tier with a
+  usable token that has headroom wins. Only inside a tier does the soonest weekly reset win, list
+  order breaking a tie. A list with no comma behaves as it did before 0.1.33. A weekly reset
+  already past counts as none. Do not run 0.1.33's failover on a host whose lists mix groups.
+
+## 0.1.33 — container 2.84.727
+
+- **A token move compacts the session first, and never kills one it could not compact** (issue
+  196). `ccy-session-token-failover` has the session compacted before it rewrites the record and
+  restarts it, waiting at most `CCY_TOKEN_FAILOVER_COMPACT_WAIT` seconds (default 300; 30 for a
+  session already at its limit, which the provider refuses to compact). A session that cannot be
+  compacted is left as it is, reported `NOT-COMPACTED` (exit 3), and tried again on the next run.
+  A session with nothing since its last compaction moves at once. `--dry-run` says it would
+  compact and compacts nothing.
+- **Early compaction below the limit.** An idle running session whose token reads
+  `--compact-at` percent or more (default 85, `CCY_TOKEN_FAILOVER_COMPACT_AT`) is compacted by the
+  run, so a session rarely reaches its limit uncompacted. A session in a turn is left to the next
+  run; a failed early compaction is said on the session's line and does not fail the run.
+- **`ccy-sessions token-report` names a session kept for want of a compaction.** The failover
+  records each `NOT-COMPACTED` session with the time it was first recorded, and the report lists
+  it as `NOT COMPACTED` (and `not_compacted` in `--json`), so the daily check gets a decision made
+  instead of a silent stall.
+
+---
+
+## 0.1.32 — container 2.84.727
+
+- **`ccy-sessions restore` enables the failover timer only on a host the play opted in** (issue 197).
+  The host's play writes an empty `failover-autostart` file under `$XDG_STATE_HOME/ccy` (else
+  `~/.local/state/ccy`); a relative `XDG_STATE_HOME` is ignored. A host with token lists and no
+  such file keeps its timer as it is and restore says so in one line. A host with no token list
+  stays silent. `ccy-sessions failover enable` is unchanged and needs no marker.
+
+- **`ccy-sessions token-report [--json]` is the read-only daily token check** (issue 195). It
+  joins `ccy --token-usage` with the sessions on each token and the declared lists, and flags a
+  token above the usage limit, a session on a token its list does not permit, a token with a
+  later weekly reset than a usable one, a usage that could not be read, and a session on a token
+  the usage does not list. It names tokens and never a value, and exits 0 clean, 1 flagged, 64
+  for a bad argument.
+
+- **`ccy-sessions verify-restore` exits 75 for a session still waiting** (issue 194), so a caller
+  can tell "not settled yet" from a failure and wait again.
+
+The launcher bumps its version for the release; the image is unchanged.
+
+## 0.1.31 — container 2.84.727
+
+- **A session left on a screen that is not a normal one is raised to its coordinator** (issue 188).
+  The new `ccy-session-screen-watch` samples each team session, and tells each team's coordinator
+  once through `teamchat notice` when one has sat on a dialog, a prompt or a limit screen.
+  `ccy-sessions screen-watch enable|disable|status` installs its user service, which shares one
+  installer with the failover timer. `verify-restore` no longer reports a pane stuck on a dialog as
+  OK. The launcher and the image are unchanged.
+
+- **A restored session starts with `~/.local/bin` on its PATH.** A restore and a team restart pass
+  the PATH to the pane with `tmux new-session -e`, which needs **tmux 3.2 or newer** on the host
+  (`tmux -V`). `verify-restore` reads a pane that has only drawn its banner as
+  `WAITING-AT-PROMPT` `not-a-normal-screen` until it settles; use `--wait`.
+
+- **The user units ccy writes put `~/.local/bin` on their PATH.** The seat sweep, the token
+  failover and the detector start from a user manager that boot-time linger starts with systemd's
+  default PATH, so what they ran by bare name could not find the user's commands (the same defect
+  stopped a restored session from coming back). Each now sets
+  `Environment=PATH=%h/.local/bin:/usr/local/bin:/usr/bin`, and a QA rule,
+  `project_unit_local_bin_path`, fails any unit text that runs a command from `~/.local/bin`
+  without it. The failover unit also runs `_ccy-session-token-failover`, the name the play
+  installs, and the detector runs `_ccy-session-screen-watch`. Re-run `ccy-sessions failover enable` to rewrite the failover units on a host; the launcher and the image are unchanged.
+
+- **A session can read the name of its token** (launcher 0.1.31, container 2.84.727). The launcher
+  hands the session `CCY_SESSION_TOKEN_NAME`, and the image ships `ccy-session-token-name`, which
+  prints that name and never a value. The container version moves, so the image rebuilds once.
+
+- **ccy owns the token failover timer** (issue 176). `ccy-sessions failover enable|disable|status`
+  writes, removes and reports the service and timer units, and a real `ccy-sessions restore`
+  enables the timer on a host that has token lists. A session with no token that has room now waits
+  for the earliest reset (`WAITING`) instead of being looked at again every minute, and the team's
+  coordinator is told once per episode, naming tokens by name and never a value.
+
 ## 0.1.30 — container 2.84.726
 
 - **A bare `--resume` on a host team seat (`cc`) is refused** (issue 175), as it already is on a

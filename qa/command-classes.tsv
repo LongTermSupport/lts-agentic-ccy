@@ -30,6 +30,7 @@ image:/usr/local/bin/agentbrowser	HUMAN	-	-	-
 image:/usr/local/bin/bash-language-server	MACHINE	ccy	an upstream program under its upstream name	-
 image:/usr/local/bin/ccy-claude	HUMAN	ccy	-	files/var/local/claude-yolo/entrypoint.sh
 image:/usr/local/bin/ccy-defect-report	HUMAN	ccy	-	-
+image:/usr/local/bin/ccy-session-token-name	HUMAN	ccy	-	-
 image:/usr/local/bin/claude	BOTH	-	-	-
 image:/usr/local/bin/entrypoint.sh	MACHINE	ccy	the container ENTRYPOINT, run by the engine; images projects build FROM claude-yolo:base name it	-
 image:/usr/local/bin/fzf	HUMAN	-	-	-

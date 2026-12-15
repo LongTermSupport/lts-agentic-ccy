@@ -165,7 +165,7 @@ func (w *guardWorld) runAs(wrapper string, wrapperFlags, env []string, args ...s
 	argv = append(append(argv, "--"), args...)
 
 	cmd := exec.CommandContext(ctx, "bash", argv...)
-	cmd.Env = append(inherited(), append([]string{"FAKE_STATE=" + w.state, "FAKE_LOG=" + w.log}, env...)...)
+	cmd.Env = append(os.Environ(), append([]string{"FAKE_STATE=" + w.state, "FAKE_LOG=" + w.log}, env...)...)
 
 	var out, errOut bytes.Buffer
 	cmd.Stdout, cmd.Stderr = &out, &errOut
@@ -551,7 +551,7 @@ func TestTheGuardRefusesACallThatIsNotShapedLikeTheWrappers(t *testing.T) {
 		ctx, cancel := context.WithTimeout(t.Context(), tokenRunTimeout)
 
 		cmd := exec.CommandContext(ctx, "bash", append([]string{w.guard}, c.argv...)...)
-		cmd.Env = inherited()
+		cmd.Env = os.Environ()
 
 		var errOut bytes.Buffer
 

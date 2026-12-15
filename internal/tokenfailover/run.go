@@ -33,14 +33,17 @@ const (
 	stateNoRoom    = "NO-HEADROOM"
 	stateRefused   = "REFUSED"
 	stateCooldown  = "COOLDOWN"
+	stateWaiting   = "WAITING"
 	stateMoved     = "MOVED"
 	stateWouldMove = "WOULD-MOVE"
 	stateFailed    = "FAILED"
 	stateUnsure    = "UNCONFIRMED"
-	stateRetarget  = "RETARGETED"
-	stateWouldRet  = "WOULD-RETARGET"
-	stateRecreated = "RECREATED"
-	stateWouldRec  = "WOULD-RECREATE"
+	// stateNotCompacted is a move that did not start because the session could not be compacted.
+	stateNotCompacted = "NOT-COMPACTED"
+	stateRetarget     = "RETARGETED"
+	stateWouldRet     = "WOULD-RETARGET"
+	stateRecreated    = "RECREATED"
+	stateWouldRec     = "WOULD-RECREATE"
 )
 
 // outcome is one session's line.
@@ -154,7 +157,7 @@ func (r *runner) open() int {
 	r.pool = filepath.Join(r.getenv("HOME"), ".claude-tokens", "ccy", "tokens")
 	r.where = conversation.Here(r.getenv)
 
-	data, err := mustRead(filepath.Join(r.base, listsFile))
+	data, err := mustRead(ListsPath(sessions))
 	if err != nil {
 		return r.fail("token lists: %v", err)
 	}

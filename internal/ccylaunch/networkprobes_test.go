@@ -1,183 +1,233 @@
 package ccylaunch
 
-// Ports scripts/test-ccy-network-version-probes.bash of fedora-desktop: the launcher's network
-// check and its Claude Code version probes (B3 and B5 of the command-failure-dropped report). Both
-// are asked of the real Go front (`--check-network`, `--claude-versions`), built here, through a
-// fake podman and curl on PATH; the launcher's own code is cut out of it and run as it runs.
-//
-// The network check once read any failed `alpine wget` run as "no internet access", an engine or
-// pull fault included, and the version probes dropped the cause they had captured and said
-// "offline?". Each now says what failed, and the launcher acts on which.
-
 import (
-	"context"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
 
-	"github.com/LongTermSupport/lts-agentic-ccy/internal/modroot"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/rootfs"
 )
 
-// A `--version` run answers as FAKE_IMAGE_*, a `--network` run (the wget probe) as FAKE_NET_*.
-const probeFakePodman = `#!/usr/bin/env bash
-case " $* " in
-" info --format {{.Host.Security.Rootless}} ") echo true; exit 0 ;;
-*" --version "*) printf '%s' "${FAKE_IMAGE_OUT:-}"; printf '%s' "${FAKE_IMAGE_ERR:-}" >&2; exit "${FAKE_IMAGE_EXIT:-0}" ;;
-*" --network "*) printf '%s' "${FAKE_NET_ERR:-}" >&2; exit "${FAKE_NET_EXIT:-0}" ;;
+// Ports scripts/test-ccy-network-version-probes.bash, the launcher's half: what the launcher does
+// with the Go front's answers to --claude-versions and --check-network. The front's own half is in
+// netcheck_test.go. The launcher's functions are lifted as written from the launcher file and run
+// against a stub front that answers from environment variables.
+
+// probeFront is the stub Go front: --claude-versions prints STUB_VERSIONS, or fails saying
+// STUB_WORDS on stderr; --check-network says STUB_WORDS on stderr and exits STUB_RC. A call is
+// logged so a case can show the front was never asked.
+const probeFront = `#!/usr/bin/env bash
+echo "$1" >>"$STUB_STATE/asked"
+case "$1" in
+    --claude-versions)
+        if [ -n "${STUB_WORDS:-}" ]; then echo "$STUB_WORDS" >&2; exit 1; fi
+        echo "$STUB_VERSIONS" ;;
+    --check-network)
+        [ -z "${STUB_WORDS:-}" ] || echo "$STUB_WORDS" >&2
+        exit "${STUB_RC:-0}" ;;
 esac
-echo "fake podman: unscripted: $*" >&2
-exit 99
 `
 
-// The fake curl is the registry.
-const probeFakeCurl = `#!/usr/bin/env bash
-printf '%s' "${FAKE_REG_OUT:-}"; printf '%s' "${FAKE_REG_ERR:-}" >&2; exit "${FAKE_REG_EXIT:-0}"
-`
+// launcherPart is the text of the launcher between two markers.
+func launcherPart(t *testing.T, open, closing string) string {
+	t.Helper()
 
-const probeUpdateRun = `source "$LIB_DIR/common.bash" || exit 90
-source "$PROBE_BLOCK" || exit 91
-SCRIPT_DIR="$SCRATCH" CONTAINER_ENGINE=podman VERSION_CHECK_CACHE="$SCRATCH/cache"
+	return open + between(t, fileText(t, filepath.Join(launcherDir(t), "claude-yolo")), open, closing) + closing
+}
+
+// updateCall runs the launcher's auto_update_claude_code once and says whether it left the day's
+// stamp and whether it asked the front.
+const updateCall = `source "$1/lib/common-pure.bash" || exit 90
+export STUB_STATE=$2
+VERSION_CHECK_CACHE=$2/cache
+SCRIPT_DIR=$2/front
+CONTAINER_ENGINE=podman
+ccy_image_build_locked() { echo "build-called"; }
 auto_update_claude_code claude-yolo:latest
+printf 'rc=%s\n' "$?"
+if [ -e "$VERSION_CHECK_CACHE/claude-yolo_latest" ]; then echo stamp=yes; else echo stamp=no; fi
 `
 
-const probeNetworkRun = `source "$LIB_DIR/common.bash" || exit 90
-SCRIPT_DIR="$SCRATCH" CONTAINER_ENGINE=podman SELECTED_NETWORK=appnet
-cd "$SCRATCH/project" || exit 91
-source "$PROBE_BLOCK"
+// networkCall runs the launcher's network preflight block in a subshell, as the launcher would.
+const networkCall = `source "$1/lib/common-pure.bash" || exit 90
+export STUB_STATE=$2
+SCRIPT_DIR=$2/front
+CONTAINER_ENGINE=podman
+NO_NETWORK_MODE=false
+SELECTED_NETWORK=net-A
+cd "$2" || exit 91
+(
 `
 
 type probeWorld struct {
-	t       *testing.T
-	root    string
-	bin     string
-	update  string
-	network string
+	*sshWorld
+	state string
 }
 
 func newProbeWorld(t *testing.T) *probeWorld {
 	t.Helper()
 
-	root := t.TempDir()
-	w := &probeWorld{t: t, root: root, bin: filepath.Join(root, "bin"), update: filepath.Join(root, "update.bash"), network: filepath.Join(root, "network-block.bash")}
+	w := &probeWorld{sshWorld: newSSHWorld(t)}
+	w.state = filepath.Join(w.scratch, "state")
 
-	for _, d := range []string{w.bin, filepath.Join(root, "project"), filepath.Join(root, ".config", "systemd", "user")} {
-		if err := os.MkdirAll(d, 0o750); err != nil {
-			t.Fatal(err)
-		}
+	if err := os.MkdirAll(filepath.Join(w.state, "front"), 0o700); err != nil {
+		t.Fatal(err)
 	}
 
-	// The container limits (lib/container-limits.bash) refuse to run without the agents slice's unit.
-	for _, f := range []struct {
-		path, text string
-		mode       os.FileMode
-	}{
-		{filepath.Join(root, ".config", "systemd", "user", "agents.slice"), "[Slice]\n", 0o600},
-		{w.update, launcherBlock(t, "auto_update_claude_code() {", "}"), 0o600},
-		{w.network, launcherBlock(t, `    if "$SCRIPT_DIR/claude-yolo" --check-network `, "    fi"), 0o600},
-		{filepath.Join(w.bin, "podman"), probeFakePodman, 0o755},
-		{filepath.Join(w.bin, "curl"), probeFakeCurl, 0o755},
-		{filepath.Join(root, "update-run"), probeUpdateRun, 0o600},
-		{filepath.Join(root, "network-run"), probeNetworkRun, 0o600},
-	} {
-		if err := rootfs.WriteFile(f.path, []byte(f.text), f.mode); err != nil {
-			t.Fatal(err)
-		}
-	}
-
-	ctx, cancel := context.WithTimeout(t.Context(), allowedBuildTimeout)
-	defer cancel()
-
-	build := exec.CommandContext(ctx, "go", "build", "-trimpath", "-buildvcs=false", "-o", filepath.Join(root, "claude-yolo"), "./cmd/claude-yolo")
-	build.Dir = modroot.Dir(t)
-
-	if raw, err := build.CombinedOutput(); err != nil {
-		t.Fatalf("the Go front did not build: %v\n%s", err, raw)
+	if err := rootfs.WriteFile(filepath.Join(w.state, "front", "claude-yolo"), []byte(probeFront), 0o700); err != nil {
+		t.Fatal(err)
 	}
 
 	return w
 }
 
-// run is the launcher's own code with the fakes and env, as its output (both streams) and status.
-func (w *probeWorld) run(script, block string, env ...string) (string, int) {
-	w.t.Helper()
-
-	if err := os.RemoveAll(filepath.Join(w.root, "cache")); err != nil {
-		w.t.Fatal(err)
-	}
-
-	body := fileText(w.t, filepath.Join(w.root, script))
-
-	got := runLibIn(w.t, w.root, append([]string{
-		"PATH=" + w.bin + ":" + os.Getenv("PATH"), "CCY_AUTO_UPDATE=0", "SCRATCH=" + w.root, "PROBE_BLOCK=" + block,
-		"XDG_CONFIG_HOME=" + filepath.Join(w.root, ".config"), "CCY_MEMORY_MAX=4g",
-	}, env...), nil, body)
-
-	return got.stdout + got.stderr, got.code
-}
-
-// expect checks the status, the words that must appear and the words that must not.
-func expect(t *testing.T, label string, wantRC, gotRC int, out string, present []string, absent ...string) {
+// asked says which verbs the front was asked, one per line.
+func (w *probeWorld) asked(t *testing.T) string {
 	t.Helper()
 
-	if gotRC != wantRC {
-		t.Errorf("%s: status %d, want %d\n%s", label, gotRC, wantRC, out)
+	body, err := os.ReadFile(filepath.Join(w.state, "asked"))
+	if os.IsNotExist(err) {
+		return ""
 	}
 
-	for _, word := range present {
-		if !strings.Contains(out, word) {
-			t.Errorf("%s: missing %q\n%s", label, word, out)
-		}
+	if err != nil {
+		t.Fatal(err)
 	}
 
-	for _, word := range absent {
-		if strings.Contains(out, word) {
-			t.Errorf("%s: has %q\n%s", label, word, out)
-		}
+	return string(body)
+}
+
+func autoUpdateScript(t *testing.T) string {
+	t.Helper()
+
+	return launcherPart(t, "\nauto_update_claude_code() {", "\n}\n") + "\n" + updateCall
+}
+
+func TestTheLauncherActsOnTheVersionsTheFrontReads(t *testing.T) {
+	script := autoUpdateScript(t)
+
+	for _, tc := range []struct {
+		name    string
+		env     []string
+		want    []string
+		wantNot []string
+	}{
+		{
+			"equal versions are up to date and stamp the day",
+			[]string{"STUB_VERSIONS=2.1.3 2.1.3"},
+			[]string{"up to date (2.1.3)", "stamp=yes"},
+			[]string{"build-called"},
+		},
+		{
+			"behind with auto-update off offers the update, names both versions and stamps the day",
+			[]string{"STUB_VERSIONS=2.0.0 2.1.3", "CCY_AUTO_UPDATE=0"},
+			[]string{"2.0.0 → 2.1.3", "Auto-update disabled (CCY_AUTO_UPDATE=0)", "ccy --rebuild=claude", "stamp=yes"},
+			[]string{"build-called"},
+		},
+		{
+			"versions the front could not read say its words, skip the check, never say offline, and still stamp the day",
+			[]string{"STUB_WORDS=the registry could not be reached: Could not resolve host"},
+			[]string{"Could not resolve host", "Skipping the Claude Code update check for today", "rc=0\n", "stamp=yes"},
+			[]string{"offline", "build-called"},
+		},
+		{
+			"an image that would not run says why, skips the check and still stamps the day",
+			[]string{"STUB_WORDS=claude --version in claude-yolo:latest failed"},
+			[]string{"claude --version in claude-yolo:latest failed", "Skipping the Claude Code update check for today", "stamp=yes"},
+			[]string{"offline"},
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			w := newProbeWorld(t)
+
+			res := w.run(script, tc.env, w.state)
+			if res.code != 0 {
+				t.Fatalf("the call failed: rc %d: %s%s", res.code, res.stdout, res.stderr)
+			}
+
+			expectText(t, res.stdout+res.stderr, tc.want, tc.wantNot)
+		})
 	}
 }
 
-const probeRegistry = `{"name":"@anthropic-ai/claude-code","version":"2.1.3"}`
-
-func TestTheVersionProbesSayWhatFailed(t *testing.T) {
+func TestTheLauncherAFreshStampAsksTheFrontNothing(t *testing.T) {
+	script := autoUpdateScript(t)
 	w := newProbeWorld(t)
-	update := func(env ...string) (string, int) { return w.run("update-run", w.update, env...) }
 
-	out, rc := update("FAKE_IMAGE_OUT=2.1.3 (Claude Code)", "FAKE_REG_OUT="+probeRegistry)
-	expect(t, "both read and equal: up to date", 0, rc, out, []string{"up to date (2.1.3)"})
+	if err := os.MkdirAll(filepath.Join(w.state, "cache"), 0o700); err != nil {
+		t.Fatal(err)
+	}
 
-	out, rc = update("FAKE_IMAGE_OUT=2.0.0 (Claude Code)", "FAKE_REG_OUT="+probeRegistry)
-	expect(t, "behind: the update is offered", 0, rc, out, []string{"2.0.0 → 2.1.3"})
+	if err := rootfs.WriteFile(filepath.Join(w.state, "cache", "claude-yolo_latest"), nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
 
-	out, rc = update("FAKE_IMAGE_EXIT=125", "FAKE_IMAGE_ERR=Error: claude-yolo:latest: image not known", "FAKE_REG_OUT="+probeRegistry)
-	expect(t, "the image's probe failed: its words, the check skipped", 0, rc, out, []string{"image not known", "Skipping"}, "offline")
+	res := w.run(script, []string{"STUB_VERSIONS=1.0.0 2.0.0"}, w.state)
+	if res.code != 0 {
+		t.Fatalf("the call failed: rc %d: %s%s", res.code, res.stdout, res.stderr)
+	}
 
-	out, rc = update("FAKE_IMAGE_OUT=2.0.0 (Claude Code)", "FAKE_REG_EXIT=6", "FAKE_REG_ERR=curl: (6) Could not resolve host: registry.npmjs.org")
-	expect(t, "the registry unreachable: curl's words", 0, rc, out, []string{"could not be reached", "Could not resolve host"}, "offline")
+	expectText(t, res.stdout+res.stderr, []string{"rc=0\n", "stamp=yes"}, []string{"Checking for Claude Code updates"})
 
-	out, rc = update("FAKE_IMAGE_OUT=2.0.0 (Claude Code)", "FAKE_REG_EXIT=22", "FAKE_REG_ERR=curl: (22) The requested URL returned error: 503")
-	expect(t, "the registry's error answer: said as the registry's", 0, rc, out, []string{"answered with an error", "503"}, "offline")
-
-	if _, err := os.Stat(filepath.Join(w.root, "cache")); err != nil {
-		t.Errorf("a skipped check is stamped for the day: %v", err)
+	if got := w.asked(t); got != "" {
+		t.Errorf("the front was asked %q on a day already checked", got)
 	}
 }
 
-func TestTheNetworkCheckSaysWhatFailed(t *testing.T) {
-	w := newProbeWorld(t)
-	network := func(env ...string) (string, int) { return w.run("network-run", w.network, env...) }
+func TestTheLauncherActsOnTheNetworkProbesAnswer(t *testing.T) {
+	block := launcherPart(t, "if [[ -n \"${CCY_SKIP_NETWORK_PREFLIGHT:-}\" ]]; then", "\nfi\n")
+	script := networkCall + block + "\n)\nprintf 'rc=%s\\n' \"$?\"\n"
 
-	out, rc := network()
-	expect(t, "a network that reaches the internet passes", 0, rc, out, []string{"has internet access"})
+	for _, tc := range []struct {
+		name    string
+		env     []string
+		want    []string
+		wantNot []string
+		asked   string
+	}{
+		{
+			"a network that reaches the internet passes",
+			[]string{"STUB_RC=0"},
+			[]string{"has internet access", "rc=0\n"},
+			[]string{"NETWORK ERROR", "Debugging steps"},
+			"--check-network\n",
+		},
+		{
+			"a probe that ran and found nothing is no internet, with the probe's words and the debugging guide, exit 1",
+			[]string{"STUB_RC=4", "STUB_WORDS=wget said: bad address"},
+			[]string{"wget said: bad address", "NETWORK ERROR: 'net-A' has no internet access", "Debugging steps:", "rc=1\n"},
+			nil,
+			"--check-network\n",
+		},
+		{
+			"a probe that could not run is not no internet: it says so, gives no guide, exit 1",
+			[]string{"STUB_RC=1", "STUB_WORDS=pull failed"},
+			[]string{"pull failed", "The network check could not be run (above)", "nothing is known about 'net-A'", "rc=1\n"},
+			[]string{"NETWORK ERROR", "no internet access", "Debugging steps"},
+			"--check-network\n",
+		},
+		{
+			"a named skip never asks the front",
+			[]string{"CCY_SKIP_NETWORK_PREFLIGHT=1", "STUB_RC=4"},
+			[]string{"Network preflight skipped (CCY_SKIP_NETWORK_PREFLIGHT set)", "rc=0\n"},
+			[]string{"NETWORK ERROR"},
+			"",
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			w := newProbeWorld(t)
 
-	out, rc = network("FAKE_NET_EXIT=1", "FAKE_NET_ERR=wget: bad address 'google.com'")
-	expect(t, "wget failed: no internet, with wget's words and the guide", 1, rc, out, []string{"reaches no internet", "bad address", "Debugging steps"})
+			res := w.run(script, tc.env, w.state)
+			if res.code != 0 {
+				t.Fatalf("the call failed: rc %d: %s%s", res.code, res.stdout, res.stderr)
+			}
 
-	out, rc = network("FAKE_NET_EXIT=125", "FAKE_NET_ERR=Error: initializing source docker.io/library/alpine:latest: no route")
-	expect(t, "the pull failed: the check could not be run, never no internet", 1, rc, out, []string{"could not be checked", "initializing source"}, "no internet", "Debugging steps")
+			expectText(t, res.stdout+res.stderr, tc.want, tc.wantNot)
 
-	out, rc = network("FAKE_NET_EXIT=127", "FAKE_NET_ERR=wget: not found")
-	expect(t, "no wget in the image: an image fault, never no internet", 1, rc, out, []string{"could not be checked"}, "no internet")
+			if got := w.asked(t); got != tc.asked {
+				t.Errorf("the front was asked %q, want %q", strings.TrimSpace(got), strings.TrimSpace(tc.asked))
+			}
+		})
+	}
 }

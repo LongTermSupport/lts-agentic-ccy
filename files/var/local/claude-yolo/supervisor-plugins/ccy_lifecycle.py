@@ -328,10 +328,13 @@ class LifecycleHalf:
             fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
         except OSError:
             return None
-        with os.fdopen(fd, "rb") as handle:
-            if not stat.S_ISREG(os.fstat(handle.fileno()).st_mode):
+        try:
+            if not stat.S_ISREG(os.fstat(fd).st_mode):
                 return None
-            raw = handle.read(RELAUNCH_MAX_BYTES + 1)
+            with os.fdopen(fd, "rb", closefd=False) as handle:
+                raw = handle.read(RELAUNCH_MAX_BYTES + 1)
+        finally:
+            os.close(fd)
         try:
             data: object = json.loads(raw.decode("utf-8"))
         except (UnicodeDecodeError, ValueError):
