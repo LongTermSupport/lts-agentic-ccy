@@ -337,10 +337,10 @@ func TestTheFilterStopsOnEverySignalAndWhenItsParentGoesWithNobodyConnected(t *t
 		cmd := exec.CommandContext(t.Context(), "python3", "-I", "-B", u.helper, "--listen", listen, "--upstream", upstream, "--allow", u.fpA)
 		cmd.Env = append([]string{"PATH=" + os.Getenv("PATH")}, u.env...)
 
-		var log bytes.Buffer
+		log := &lockedBuffer{}
 
 		serving := &servingNotice{seen: make(chan struct{})}
-		cmd.Stderr = io.MultiWriter(&log, serving)
+		cmd.Stderr = io.MultiWriter(log, serving)
 
 		if err := cmd.Start(); err != nil {
 			t.Fatal(err)
@@ -352,7 +352,7 @@ func TestTheFilterStopsOnEverySignalAndWhenItsParentGoesWithNobodyConnected(t *t
 			t.Fatal(err)
 		}
 
-		(&runningFilter{cmd: cmd, log: &log, sock: listen}).expectClean(t, sig.String())
+		(&runningFilter{cmd: cmd, log: log, sock: listen}).expectClean(t, sig.String())
 
 		if _, err := os.Lstat(listen); !errors.Is(err, os.ErrNotExist) {
 			t.Errorf("%s: the socket is left behind: %v", sig, err)
@@ -372,9 +372,9 @@ func TestTheFilterStopsOnEverySignalAndWhenItsParentGoesWithNobodyConnected(t *t
 	cmd := exec.CommandContext(t.Context(), "python3", "-I", "-B", u.helper, "--listen", listen, "--upstream", upstream, "--allow", u.fpA, "--parent-pid", itoa(parent.Process.Pid))
 	cmd.Env = append([]string{"PATH=" + os.Getenv("PATH")}, u.env...)
 
-	var log bytes.Buffer
+	log := &lockedBuffer{}
 
-	cmd.Stderr = &log
+	cmd.Stderr = log
 
 	if err := cmd.Start(); err != nil {
 		t.Fatal(err)
@@ -393,7 +393,7 @@ func TestTheFilterStopsOnEverySignalAndWhenItsParentGoesWithNobodyConnected(t *t
 		}
 	}
 
-	(&runningFilter{cmd: cmd, log: &log, sock: listen}).expectClean(t, "parent gone")
+	(&runningFilter{cmd: cmd, log: log, sock: listen}).expectClean(t, "parent gone")
 
 	if !strings.Contains(log.String(), "process "+itoa(parent.Process.Pid)+" is gone; stopping") {
 		t.Errorf("the parent's going is not logged:\n%s", log.String())
