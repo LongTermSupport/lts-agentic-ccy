@@ -84,3 +84,77 @@ No mutant of networkdisconnect, restarthandler or teamswiring is killed by this 
 | unchecked-prefix | npmut-go.tsv | internal/ccylaunch/netcheck.go |
 | registry-error | npmut-go2.tsv | internal/ccylaunch/netcheck.go |
 
+
+# Second measurement: suites whose files differ in name between main and this branch
+
+Main files compared: container menus against dockerhealth_test.go; lifecycle against lifecycle_test.go and lifecyclerelaunch_test.go; Quick Launch against the teamsargs, teamsquick, teamsquicksaved, teamssummary and teamslauncher tests; seats and replay against teamsseats, teamsargs and teamsquick. Same method as above: a mutant listed here is killed by this branch and missed by main's files.
+
+## containermenus
+
+| mutant | library file |
+| --- | --- |
+| scan-inspect-list | files/var/local/claude-yolo/lib/docker-health.bash |
+| stale-blank-name | files/var/local/claude-yolo/lib/docker-health.bash |
+| stale-empty-test | files/var/local/claude-yolo/lib/docker-health.bash |
+| stale-failed-branch | files/var/local/claude-yolo/lib/docker-health.bash |
+| stale-no-created | files/var/local/claude-yolo/lib/docker-health.bash |
+| stale-no-exited | files/var/local/claude-yolo/lib/docker-health.bash |
+| stale-no-filter | files/var/local/claude-yolo/lib/docker-health.bash |
+| top-elif-range | files/var/local/claude-yolo/lib/docker-health.bash |
+| top-list-fail | files/var/local/claude-yolo/lib/docker-health.bash |
+| zombie-list-fail | files/var/local/claude-yolo/lib/docker-health.bash |
+| zombie-sel-hi | files/var/local/claude-yolo/lib/docker-health.bash |
+| zombie-sel-lo | files/var/local/claude-yolo/lib/docker-health.bash |
+
+## lifecycle
+
+| mutant | library file |
+| --- | --- |
+| age-boundary | files/var/local/claude-yolo/supervisor-plugins/ccy_lifecycle.py |
+| age-range | files/var/local/claude-yolo/supervisor-plugins/ccy_lifecycle.py |
+| deadline-boundary | files/var/local/claude-yolo/supervisor-plugins/ccy_lifecycle.py |
+| deadline-marker | files/var/local/claude-yolo/supervisor-plugins/ccy_lifecycle.py |
+| deadline-once | files/var/local/claude-yolo/supervisor-plugins/ccy_lifecycle.py |
+| deadline-positive | files/var/local/claude-yolo/supervisor-plugins/ccy_lifecycle.py |
+| launch-id-shape | files/var/local/claude-yolo/supervisor-plugins/ccy_lifecycle.py |
+| nothing-configured | files/var/local/claude-yolo/supervisor-plugins/ccy_lifecycle.py |
+| other-launch | files/var/local/claude-yolo/supervisor-plugins/ccy_lifecycle.py |
+| prune-age | files/var/local/claude-yolo/supervisor-plugins/ccy_lifecycle.py |
+| prune-keep | files/var/local/claude-yolo/supervisor-plugins/ccy_lifecycle.py |
+| prune-own | files/var/local/claude-yolo/supervisor-plugins/ccy_lifecycle.py |
+| prune-window | files/var/local/claude-yolo/supervisor-plugins/ccy_lifecycle.py |
+| restart-audited | files/var/local/claude-yolo/supervisor-plugins/ccy_lifecycle.py |
+| standdown | files/var/local/claude-yolo/supervisor-plugins/ccy_lifecycle.py |
+| start-reset | files/var/local/claude-yolo/supervisor-plugins/ccy_lifecycle.py |
+| started-bool | files/var/local/claude-yolo/supervisor-plugins/ccy_lifecycle.py |
+| warn-clamp | files/var/local/claude-yolo/supervisor-plugins/ccy_lifecycle.py |
+| warn-once | files/var/local/claude-yolo/supervisor-plugins/ccy_lifecycle.py |
+| warn-range | files/var/local/claude-yolo/supervisor-plugins/ccy_lifecycle.py |
+| warn-saved | files/var/local/claude-yolo/supervisor-plugins/ccy_lifecycle.py |
+| warn-shorter | files/var/local/claude-yolo/supervisor-plugins/ccy_lifecycle.py |
+| warned-bool | files/var/local/claude-yolo/supervisor-plugins/ccy_lifecycle.py |
+
+## quicklaunch
+
+| mutant | library file |
+| --- | --- |
+| always-unattended | files/var/local/claude-yolo/claude-yolo |
+| ask-clear | files/var/local/claude-yolo/lib/launch-summary.bash |
+| empty-ends | files/var/local/claude-yolo/lib/launch-summary.bash |
+| gate-keys | files/var/local/claude-yolo/claude-yolo |
+| gate-network | files/var/local/claude-yolo/claude-yolo |
+| gate-no-network | files/var/local/claude-yolo/claude-yolo |
+| gate-token | files/var/local/claude-yolo/claude-yolo |
+| network-from-config | files/var/local/claude-yolo/claude-yolo |
+| required-keys-ssh | files/var/local/claude-yolo/claude-yolo |
+| roles-saved | files/var/local/claude-yolo/lib/launch-summary.bash |
+| skip-teams-cond | files/var/local/claude-yolo/lib/launch-summary.bash |
+| summary-exit | files/var/local/claude-yolo/lib/launch-summary.bash |
+| token-nochoice | files/var/local/claude-yolo/lib/launch-summary.bash |
+| unattended-flag | files/var/local/claude-yolo/claude-yolo |
+
+## seatsreplay
+
+| mutant | library file |
+| --- | --- |
+| status-id | files/var/local/claude-yolo/lib/agent-bus-membership.bash |
