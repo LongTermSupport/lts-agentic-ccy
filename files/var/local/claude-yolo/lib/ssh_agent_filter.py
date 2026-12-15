@@ -295,13 +295,15 @@ def serve(listen_path: str, upstream_path: str, allowed: set[str], parent_pid: i
         if parent_start is None:
             raise ProcessLookupError(f"process {parent_pid} (--parent-pid) is not running")
     server = _bind(listen_path)
-    signal.signal(signal.SIGTERM, _raise_stop)
-    signal.signal(signal.SIGINT, _raise_stop)
-    signal.signal(signal.SIGHUP, _raise_stop)
-    server.settimeout(PARENT_POLL_SECONDS)
-    slots = threading.BoundedSemaphore(MAX_CLIENTS)
-    log(f"serving {len(allowed)} key(s) on {listen_path}")
     try:
+        # Everything after the handlers is inside the try, so a signal at any point of start-up
+        # ends the filter through _Stop and the finally, never as a traceback with the socket left.
+        signal.signal(signal.SIGTERM, _raise_stop)
+        signal.signal(signal.SIGINT, _raise_stop)
+        signal.signal(signal.SIGHUP, _raise_stop)
+        server.settimeout(PARENT_POLL_SECONDS)
+        slots = threading.BoundedSemaphore(MAX_CLIENTS)
+        log(f"serving {len(allowed)} key(s) on {listen_path}")
         while parent_pid is None or process_alive(parent_pid, parent_start):
             try:
                 client, _address = server.accept()
