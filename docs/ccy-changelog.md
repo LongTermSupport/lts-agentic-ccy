@@ -17,6 +17,26 @@ Two version numbers move independently — see
 
 ---
 
+## 0.1.32 — container 2.84.727
+
+- **`ccy-sessions restore` enables the failover timer only on a host the play opted in** (issue 197).
+  The host's play writes an empty `failover-autostart` file under `$XDG_STATE_HOME/ccy` (else
+  `~/.local/state/ccy`); a relative `XDG_STATE_HOME` is ignored. A host with token lists and no
+  such file keeps its timer as it is and restore says so in one line. A host with no token list
+  stays silent. `ccy-sessions failover enable` is unchanged and needs no marker.
+
+- **`ccy-sessions token-report [--json]` is the read-only daily token check** (issue 195). It
+  joins `ccy --token-usage` with the sessions on each token and the declared lists, and flags a
+  token above the usage limit, a session on a token its list does not permit, a token with a
+  later weekly reset than a usable one, a usage that could not be read, and a session on a token
+  the usage does not list. It names tokens and never a value, and exits 0 clean, 1 flagged, 64
+  for a bad argument.
+
+- **`ccy-sessions verify-restore` exits 75 for a session still waiting** (issue 194), so a caller
+  can tell "not settled yet" from a failure and wait again.
+
+The launcher bumps its version for the release; the image is unchanged.
+
 ## 0.1.31 — container 2.84.727
 
 - **A session left on a screen that is not a normal one is raised to its coordinator** (issue 188).
