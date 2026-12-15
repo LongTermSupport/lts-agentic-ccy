@@ -756,3 +756,15 @@ func launcherBlock(t *testing.T, from, end string) string {
 
 	return block
 }
+
+// ndSplit splits s at the first sep, which the output must hold.
+func ndSplit(t *testing.T, s, sep string) []string {
+	t.Helper()
+
+	parts := strings.SplitN(s, sep, 2)
+	if len(parts) != 2 {
+		t.Fatalf("the case's output has no %q:\n%s", sep, s)
+	}
+
+	return parts
+}
