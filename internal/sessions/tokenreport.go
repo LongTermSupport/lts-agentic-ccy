@@ -1,0 +1,264 @@
+package sessions
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io/fs"
+	"os"
+	"os/exec"
+	"slices"
+	"strings"
+
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/ccylaunch"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/registry"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/rootfs"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/tokenfailover"
+	"github.com/LongTermSupport/lts-agentic-go-kit/term"
+)
+
+// cmdTokenReport names the read-only token report (ccy#195).
+const cmdTokenReport = "token-report"
+
+const (
+	notReported = "not reported"
+	flagJSON    = "--json"
+)
+
+// usageDoc is the part of `ccy --token-usage --json` (schema 1) the report reads. A window the
+// API did not report is null, never 0, and stays a nil pointer here.
+type usageDoc struct {
+	Tokens []usageToken `json:"tokens"`
+}
+
+type usageToken struct {
+	Name        string   `json:"name"`
+	Status      string   `json:"status"`
+	FiveHourPct *float64 `json:"five_hour_pct"`
+	SevenDayPct *float64 `json:"seven_day_pct"`
+	Resets      struct {
+		SevenDay *string `json:"seven_day"`
+	} `json:"resets"`
+}
+
+// tokenRow is one token of the report: its figures and the sessions running on it. Only names and
+// percentages leave the report, never a token value or its file.
+type tokenRow struct {
+	Name        string   `json:"name"`
+	Status      string   `json:"status"`
+	FiveHourPct *float64 `json:"five_hour_pct"`
+	SevenDayPct *float64 `json:"seven_day_pct"`
+	SevenReset  *string  `json:"seven_day_resets"`
+	Sessions    []string `json:"sessions"`
+}
+
+// tokenFlags are the three things the daily check looks for.
+type tokenFlags struct {
+	Above        []string `json:"above_limit"`
+	NotPermitted []string `json:"not_permitted"`
+	LaterReset   []string `json:"later_reset"`
+}
+
+func (f tokenFlags) any() bool { return len(f.Above)+len(f.NotPermitted)+len(f.LaterReset) > 0 }
+
+// tokenReportDoc is the whole report, the shape --json prints.
+type tokenReportDoc struct {
+	MaxUsage float64    `json:"max_usage"`
+	Tokens   []tokenRow `json:"tokens"`
+	Flags    tokenFlags `json:"flags"`
+}
+
+// tokenUsageJSON runs ccy's own usage reader in this process, so the report needs no `ccy` on the
+// PATH of a non-interactive shell.
+func (a *App) tokenUsageJSON(ctx context.Context) ([]byte, error) {
+	var out, errOut bytes.Buffer
+	front := ccylaunch.Front{
+		Args: []string{"--token-usage", flagJSON}, Environ: os.Environ(), LookPath: exec.LookPath,
+		Runner: a.Runner, Stdout: &out, Stderr: &errOut,
+	}
+	if code := front.Run(ctx); code != term.ExitOK {
+		return nil, fmt.Errorf("the usage reader exited %d: %s", code, strings.TrimSpace(errOut.String()))
+	}
+
+	return out.Bytes(), nil
+}
+
+// declaredTokens reads each session's permitted tokens; a host with no lists file declares none.
+func (a *App) declaredTokens() (map[string][]string, error) {
+	regdir, err := registry.Dir(a.Getenv)
+	if err != nil {
+		return nil, err
+	}
+
+	data, err := rootfs.ReadFile(tokenfailover.ListsPath(regdir))
+	if errors.Is(err, fs.ErrNotExist) {
+		return map[string][]string{}, nil
+	}
+
+	if err != nil {
+		return nil, err
+	}
+
+	return tokenfailover.Declared(data)
+}
+
+// buildTokenReport joins the usage with the sessions on each token and the declarations.
+func buildTokenReport(doc usageDoc, rows []tableRow, declared map[string][]string) tokenReportDoc {
+	rep := tokenReportDoc{MaxUsage: tokenfailover.DefaultMaxUsage}
+
+	for _, t := range doc.Tokens {
+		row := tokenRow{
+			Name: t.Name, Status: t.Status, FiveHourPct: t.FiveHourPct, SevenDayPct: t.SevenDayPct,
+			SevenReset: t.Resets.SevenDay, Sessions: []string{},
+		}
+
+		for _, r := range rows {
+			if r.Token == t.Name {
+				row.Sessions = append(row.Sessions, r.Name)
+			}
+		}
+
+		rep.Tokens = append(rep.Tokens, row)
+	}
+
+	for _, row := range rep.Tokens {
+		if over(row.FiveHourPct, rep.MaxUsage) || over(row.SevenDayPct, rep.MaxUsage) {
+			rep.Flags.Above = append(rep.Flags.Above, row.Name)
+		}
+
+		for _, s := range row.Sessions {
+			if list, has := declared[s]; has && !slices.Contains(list, row.Name) {
+				rep.Flags.NotPermitted = append(rep.Flags.NotPermitted,
+					fmt.Sprintf("%s on %s (declared: %s)", s, row.Name, strings.Join(list, " ")))
+			}
+		}
+	}
+
+	rep.Flags.LaterReset = laterReset(rep)
+
+	return rep
+}
+
+func over(pct *float64, limit float64) bool { return pct != nil && *pct > limit }
+
+// laterReset flags a session on a token whose weekly window resets after another token's that
+// is under the limit: the allowance that resets soonest is spent first.
+func laterReset(rep tokenReportDoc) []string {
+	var out []string
+
+	for _, row := range rep.Tokens {
+		if row.SevenReset == nil {
+			continue
+		}
+
+		for _, other := range rep.Tokens {
+			if other.SevenReset == nil || other.Name == row.Name || *other.SevenReset >= *row.SevenReset ||
+				over(other.FiveHourPct, rep.MaxUsage) || over(other.SevenDayPct, rep.MaxUsage) {
+				continue
+			}
+
+			for _, s := range row.Sessions {
+				out = append(out, fmt.Sprintf("%s on %s (resets %s) while %s resets sooner (%s) with headroom",
+					s, row.Name, *row.SevenReset, other.Name, *other.SevenReset))
+			}
+
+			break
+		}
+	}
+
+	return out
+}
+
+func pctText(p *float64) string {
+	if p == nil {
+		return notReported
+	}
+
+	return fmt.Sprintf("%.0f%%", *p)
+}
+
+// text is the report for a person: a line per token, then each flagged list.
+func (r tokenReportDoc) text() string {
+	var b strings.Builder
+
+	for _, t := range r.Tokens {
+		reset := notReported
+		if t.SevenReset != nil {
+			reset = *t.SevenReset
+		}
+
+		fmt.Fprintf(&b, "%-16s 5h %-12s 7d %-12s 7d resets %-22s sessions: %s\n",
+			t.Name, pctText(t.FiveHourPct), pctText(t.SevenDayPct), reset, strings.Join(t.Sessions, " "))
+	}
+
+	if len(r.Flags.Above) > 0 {
+		fmt.Fprintf(&b, "ABOVE %.0f%%: %s\n", r.MaxUsage, strings.Join(r.Flags.Above, " "))
+	}
+
+	for _, s := range r.Flags.NotPermitted {
+		fmt.Fprintf(&b, "NOT PERMITTED: %s\n", s)
+	}
+
+	for _, s := range r.Flags.LaterReset {
+		fmt.Fprintf(&b, "LATER RESET: %s\n", s)
+	}
+
+	return b.String()
+}
+
+// tokenReport is the read-only daily check (ccy#195): exit 0 when nothing is flagged, 1 when
+// something is, and 1 with the reason when the usage cannot be read.
+func (a *App) tokenReport(ctx context.Context, args []string) term.ExitCode {
+	asJSON := len(args) == 1 && args[0] == flagJSON
+	if len(args) > 1 || (len(args) == 1 && !asJSON) {
+		return a.usageError("token-report takes only --json.")
+	}
+
+	raw, err := a.TokenUsage(ctx)
+	if err != nil {
+		a.fail("token usage cannot be read: " + err.Error())
+
+		return term.ExitFailure
+	}
+
+	var doc usageDoc
+	if err = json.Unmarshal(raw, &doc); err != nil {
+		a.fail("token usage is not the JSON document ccy --token-usage prints: " + err.Error())
+
+		return term.ExitFailure
+	}
+
+	declared, err := a.declaredTokens()
+	if err != nil {
+		a.fail("the token lists cannot be read: " + err.Error())
+
+		return term.ExitFailure
+	}
+
+	rows, err := a.rows(ctx)
+	if err != nil {
+		return term.ExitFailure
+	}
+
+	rep := buildTokenReport(doc, rows, declared)
+	if asJSON {
+		out, mErr := json.MarshalIndent(rep, "", "  ")
+		if mErr != nil {
+			a.fail(mErr.Error())
+
+			return term.ExitFailure
+		}
+
+		a.out(string(out) + "\n")
+	} else {
+		a.out(rep.text())
+	}
+
+	if rep.Flags.any() {
+		return term.ExitFailure
+	}
+
+	return term.ExitOK
+}
