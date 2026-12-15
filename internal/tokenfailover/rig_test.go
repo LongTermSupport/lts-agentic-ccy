@@ -56,6 +56,7 @@ type rig struct {
 	sleeps     []time.Duration
 	alerts     []string // the text of each message sent to the team's coordinator
 	alertFails bool     // teamchat refuses the message
+	compactor  *fakeCompactor
 }
 
 func newRig(t *testing.T) *rig {
@@ -76,6 +77,7 @@ func newRig(t *testing.T) *rig {
 		panes:      map[string]string{},
 		containers: map[string][]string{},
 		interrupts: make(chan os.Signal, 1),
+		compactor:  &fakeCompactor{},
 	}
 	r.store = registry.New(filepath.Join(r.base, "sessions"))
 	r.script()
@@ -346,6 +348,7 @@ func (r *rig) run(args ...string) result {
 		Stdout:     &out,
 		Stderr:     &errOut,
 		Interrupts: r.interrupts,
+		Compactor:  r.compactor,
 	}
 
 	code := Main(context.Background(), deps, args)

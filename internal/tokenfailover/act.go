@@ -468,10 +468,14 @@ func (r *runner) move(v *view, next string, lastResort bool) outcome {
 	detail := fmt.Sprintf("%s -> %s%s", v.token, next, suffix)
 
 	if r.cfg.DryRun {
-		return outcome{state: stateWouldMove, detail: detail, code: code}
+		return outcome{state: stateWouldMove, detail: detail + ", compacting it first", code: code}
 	}
 
 	m := &mover{r: r, v: v, next: next, project: project}
+
+	if out, done := m.compactFirst(); done {
+		return out
+	}
 
 	if out, done := m.prepare(); done {
 		return out

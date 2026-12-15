@@ -64,6 +64,8 @@ OPTIONS
 ENVIRONMENT
     CCY_TOKEN_FAILOVER_STOP_WAIT   seconds to wait for the old container to go (default 60)
     CCY_TOKEN_FAILOVER_START_WAIT  seconds to wait for the session to restart (default 300)
+    CCY_TOKEN_FAILOVER_COMPACT_WAIT seconds to wait for a session to compact before it is moved
+                                   (default 300); a session that cannot is left where it is
     CCY_TOKEN_FAILOVER_COOLDOWN    seconds a limited session waits before it is moved (default 480)
     CCY_TOKEN_FAILOVER_JITTER      seconds of random wait added to the cooldown (default 300)
 
@@ -98,8 +100,10 @@ type Config struct {
 	MoveAt    float64
 	StopWait  time.Duration
 	StartWait time.Duration
-	Cooldown  time.Duration
-	Jitter    time.Duration
+	// CompactWait bounds how long a move waits for the session to compact first.
+	CompactWait time.Duration
+	Cooldown    time.Duration
+	Jitter      time.Duration
 }
 
 // UsageError is a bad command line or percentage: exit 64.
@@ -172,6 +176,7 @@ func ParseArgs(args []string, lookup func(string) (string, bool)) (Config, error
 	}{
 		{"CCY_TOKEN_FAILOVER_STOP_WAIT", 60, &cfg.StopWait},
 		{"CCY_TOKEN_FAILOVER_START_WAIT", 300, &cfg.StartWait},
+		{"CCY_TOKEN_FAILOVER_COMPACT_WAIT", 300, &cfg.CompactWait},
 		{"CCY_TOKEN_FAILOVER_COOLDOWN", 480, &cfg.Cooldown},
 		{"CCY_TOKEN_FAILOVER_JITTER", 300, &cfg.Jitter},
 	} {
@@ -251,6 +256,8 @@ type Deps struct {
 	Stdout     io.Writer
 	Stderr     io.Writer
 	Interrupts <-chan os.Signal
+	// Compactor compacts a session before it is moved; nil is the production one over tmux.
+	Compactor Compactor
 }
 
 // sink is a writer that keeps the first error it met, so a command that could not say what it did

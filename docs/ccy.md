@@ -240,6 +240,14 @@ itself only on a host that has token lists and whose play opted it in with an em
 `failover-autostart` in `$XDG_STATE_HOME/ccy` (else `~/.local/state/ccy`); without the marker it
 leaves the timer alone and says so in one line. It never stops the restore if it cannot.
 
+A move compacts the session first, before its record is rewritten, so it starts again on the new
+token with its work in a summary. It waits out a running turn, for at most
+`CCY_TOKEN_FAILOVER_COMPACT_WAIT` seconds (default 300). A session that could not be compacted in
+that time, or whose compaction failed, is not moved: it is left running on its token with its
+record untouched, the run prints `NOT-COMPACTED` with the reason and exits 3, and the next run
+tries again. A session with nothing since its last compaction is moved at once. `--dry-run` says it
+would compact first and compacts nothing.
+
 When a limited session has no listed token with headroom, the run still exits 1 and prints
 `NO-HEADROOM` naming the earliest reset it knows; it records that time and prints `WAITING` on the
 runs before it, doing nothing until then, and moves the session once a token is back. The first run
