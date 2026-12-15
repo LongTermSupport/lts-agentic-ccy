@@ -16,7 +16,7 @@ const noTeam = "ran= end=|--orig"
 
 func TestASavedTeamIsNeverTakenWhenNobodyAnswers(t *testing.T) {
 	w := newQlWorld(t)
-	w.save("personal", "/keys/id_a", "proj_net", "dev1@team-a")
+	w.save("dev1@team-a")
 
 	for name, tc := range map[string]struct {
 		headless bool
@@ -57,7 +57,7 @@ func TestASavedTeamIsNeverTakenWhenNobodyAnswers(t *testing.T) {
 
 func TestAPersonsYesTakesTheSavedTeamAndRecordsItInTheSession(t *testing.T) {
 	w := newQlWorld(t)
-	w.save("personal", "/keys/id_a", "proj_net", "dev1@team-a")
+	w.save("dev1@team-a")
 
 	res := w.run(false, "QUICK_ANSWER=y")
 	if !strings.Contains(res.stderr, "Team:    dev1@team-a (worker)") {
@@ -84,7 +84,7 @@ func TestAPersonsYesTakesTheSavedTeamAndRecordsItInTheSession(t *testing.T) {
 		t.Errorf("a record that cannot be written stops the launch: rc=%d", res.rc)
 	}
 
-	w.save("personal", "/keys/id_a", "proj_net", "dev1@team-a,qa2@team-b")
+	w.save("dev1@team-a,qa2@team-b")
 
 	res = w.run(false, "QUICK_ANSWER=y")
 	if res.ran != "dev1@team-a,qa2@team-b" || res.recorded != "record-seats ccy-proj-1 dev1@team-a,qa2@team-b" {
@@ -94,7 +94,7 @@ func TestAPersonsYesTakesTheSavedTeamAndRecordsItInTheSession(t *testing.T) {
 
 func TestALaunchOnNoTeamKeepsTheSavedOneToWriteBack(t *testing.T) {
 	w := newQlWorld(t)
-	w.save("personal", "/keys/id_a", "proj_net", "dev1@team-a")
+	w.save("dev1@team-a")
 
 	for _, answer := range []string{"y", "n"} {
 		res := w.run(false, "QUICK_NO_BUS=true", "QUICK_ANSWER="+answer)
@@ -114,7 +114,7 @@ func TestALaunchOnNoTeamKeepsTheSavedOneToWriteBack(t *testing.T) {
 
 func TestAnExplicitTeamsOverridesTheSavedTeam(t *testing.T) {
 	w := newQlWorld(t)
-	w.save("personal", "/keys/id_a", "proj_net", "dev1@team-a")
+	w.save("dev1@team-a")
 
 	res := w.run(true, "QUICK_TEAMS_GIVEN=true", "QUICK_TEAMS_LIST=other-team")
 	if res.ran != "" || res.end != "other-team|--orig" || !strings.Contains(res.stderr, "Team:    other-team") || strings.Contains(res.stderr, "dev1@team-a") {
@@ -129,7 +129,7 @@ func TestAnExplicitTeamsOverridesTheSavedTeam(t *testing.T) {
 		t.Errorf("an explicit --teams records nothing here, the launch's arguments carry it: %q", res.recorded)
 	}
 
-	w.save("personal", "/keys/id_a", "proj_net", "")
+	w.save("")
 
 	if res := w.run(false, "QUICK_ANSWER=y"); res.recorded != "" || res.ran != "" {
 		t.Errorf("a launch with no saved team records nothing: %+v", res)

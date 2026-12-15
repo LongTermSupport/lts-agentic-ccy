@@ -12,7 +12,6 @@ import (
 	"os/exec"
 	"path/filepath"
 	"regexp"
-	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -277,8 +276,6 @@ func (w *handlerWorld) run(c handlerCase, inherited ...string) handlerResult {
 	return res
 }
 
-func (w *handlerWorld) stderr(name string) string { return fileText(w.t, w.path(name, ".err")) }
-
 func (w *handlerWorld) argv(name string) string {
 	return strings.Join(strings.Split(strings.TrimSuffix(fileText(w.t, w.path(name, ".argv")), "\n"), "\n"), "|")
 }
@@ -321,18 +318,6 @@ func wantResult(t *testing.T, what string, got handlerResult, want string) {
 	if got.String() != want {
 		t.Errorf("%s: %s, want %s", what, got, want)
 	}
-}
-
-// onlyFile is the name of the single file in a directory of the world.
-func (w *handlerWorld) onlyFile(dir string) string {
-	w.t.Helper()
-
-	entries, err := os.ReadDir(filepath.Join(w.root, dir))
-	if err != nil || len(entries) != 1 {
-		w.t.Fatalf("%s holds %d entries (%v), want one", dir, len(entries), err)
-	}
-
-	return entries[0].Name()
 }
 
 // fakeAgentBusSeats: `seat check` prints its list back, `seat take` records its argv and makes
@@ -423,17 +408,6 @@ func (w *ccWorld) text(name string) string {
 	return fileText(w.t, filepath.Join(w.root, name))
 }
 
-func (w *ccWorld) lines(name string) []string {
-	w.t.Helper()
-
-	text := strings.TrimSuffix(w.text(name), "\n")
-	if text == "" {
-		return nil
-	}
-
-	return strings.Split(text, "\n")
-}
-
 // run sources the libraries as cc does, replaces tmux's session name with FAKE_SESSION
 // ("" is outside ccy's tmux), and runs the body in dir.
 func (w *ccWorld) run(dir string, env []string, body string) ccRun {
@@ -472,20 +446,6 @@ func (w *ccWorld) run(dir string, env []string, body string) ccRun {
 	res.stdout, res.stderr = out.String(), errOut.String()
 
 	return res
-}
-
-const splitReport = `rc=$?; printf '%s|%s|%s|%s' "$rc" "$CC_TEAMS_GIVEN|$CC_TEAMS_BUS" "$CC_TEAMS_LIST" "${CC_TEAMS_REST[*]}"`
-
-// runArgs runs cc_teams_split_args with these arguments and returns its report.
-func (w *ccWorld) runArgs(args []string, env ...string) string {
-	w.t.Helper()
-
-	quoted := make([]string, len(args))
-	for i, a := range args {
-		quoted[i] = strconv.Quote(a)
-	}
-
-	return w.run(w.root, env, "cc_teams_split_args "+strings.Join(quoted, " ")+"\n"+splitReport+"\n").stdout
 }
 
 // repoDir makes an empty git repository named name under the world's root.
@@ -648,7 +608,7 @@ func newQlWorld(t *testing.T) *qlWorld {
 	}
 
 	w.block = fn + launcher[from:to]
-	w.save("personal", "/keys/id_a", "proj_net", "")
+	w.save("")
 
 	return w
 }
@@ -675,10 +635,11 @@ func (w *qlWorld) writeThroughFront(text string) {
 	}
 }
 
-func (w *qlWorld) save(token, keys, network, team string) {
+// save pins the personal token, one key and the project network, with these saved teams.
+func (w *qlWorld) save(team string) {
 	w.t.Helper()
 
-	w.writeThroughFront(qlSaveText(token, keys, network, team))
+	w.writeThroughFront(qlSaveText("personal", "/keys/id_a", "proj_net", team))
 }
 
 // qlRun is what the block did.
