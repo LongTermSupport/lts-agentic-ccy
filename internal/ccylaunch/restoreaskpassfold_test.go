@@ -279,16 +279,6 @@ func (w *raWorld) shimCalls(substr string) int {
 	return strings.Count(fileText(w.t, w.shimLog), substr)
 }
 
-func permOf(t *testing.T, path string) os.FileMode {
-	t.Helper()
-
-	info, err := os.Stat(path)
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	return info.Mode().Perm()
-}
 
 // The askpass helper answers ssh-add's first question with the passphrase, and nothing else.
 
