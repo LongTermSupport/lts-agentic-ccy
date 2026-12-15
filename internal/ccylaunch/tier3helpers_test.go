@@ -614,9 +614,9 @@ func newQlWorld(t *testing.T) *qlWorld {
 }
 
 // qlSaveText is a format-2 saved file's text, as the launcher writes it.
-func qlSaveText(token, keys, network, team string) string {
-	return "SAVED_CONFIG_VERSION=2\nSAVED_CCY_VERSION=\"9.9.9\"\nSAVED_CCY_HASH=\"h\"\nLAST_TOKEN=\"" + token + "\"\nLAST_SSH_KEYS=\"" + keys +
-		"\"\nLAST_NETWORK=\"" + network + "\"\nLAST_TEAMS=\"" + team + "\"\n"
+func qlSaveText(network, team string) string {
+	return "SAVED_CONFIG_VERSION=2\nSAVED_CCY_VERSION=\"9.9.9\"\nSAVED_CCY_HASH=\"h\"\nLAST_TOKEN=\"personal\"\nLAST_SSH_KEYS=\"/keys/id_a\"\n" +
+		"LAST_NETWORK=\"" + network + "\"\nLAST_TEAMS=\"" + team + "\"\n"
 }
 
 // writeThroughFront pins the content as the launcher's own save does, so a launch nobody attends
@@ -639,7 +639,7 @@ func (w *qlWorld) writeThroughFront(text string) {
 func (w *qlWorld) save(team string) {
 	w.t.Helper()
 
-	w.writeThroughFront(qlSaveText("personal", "/keys/id_a", "proj_net", team))
+	w.writeThroughFront(qlSaveText("proj_net", team))
 }
 
 // qlRun is what the block did.

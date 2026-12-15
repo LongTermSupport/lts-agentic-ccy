@@ -115,30 +115,6 @@ func TestATokenNotChosenLeavesTheSavedOne(t *testing.T) {
 	}
 }
 
-// pick answers the summary's token menu with answer: ASK token, then none. With ghDone the GitHub
-// step has been made and create_token is a stub that logs its arguments.
-func (w *qsfSummaryWorld) pick(tokens, answer string, ghDone bool) bashResult {
-	w.t.Helper()
-
-	dir := w.replies(`ASK\ttoken\n`, `ASK\tnone\n`)
-	env := []string{"SUMMARY_DIR=" + dir, "TOKENS=" + tokens, "GH_DONE="}
-
-	if ghDone {
-		env = append(env, "GH_DONE=true")
-	}
-
-	script := `ccy-teams() { set -- "$SUMMARY_DIR"/*.txt; cat "$1"; rm -f "$1"; }
-ccy_token_usable() { :; }
-[ -z "$GH_DONE" ] || create_token() { echo "create_token $*" >&2; CREATED_TOKEN_FILE="$2/made.2099-01-01.token"; }
-CCY_GITHUB_STEP_DONE="$GH_DONE" GH_TOKEN="${GH_DONE:+gh-placeholder}" IMAGE_NAME=img TEAMS_GIVEN=true
-NO_BUS_MODE=false TOKEN_DIR="$TOKENS" LAST_TOKEN=fresh LAST_SSH_KEYS="" LAST_NETWORK="" quick_team="" quick_roles=""
-ccy_launch_summary >&2
-printf "token=%s request=%s" "$LAST_TOKEN" "${CCY_TOKEN_REQUEST:-}"
-`
-
-	return runLibStdin(w.t, w.root, env, []string{"common-pure", "token-management", "launch-summary"}, script, answer+"\n")
-}
-
 // A pick in the summary leaves nothing selected behind for the launch's own steps, a key menu that
 // is left ends the launch, a summary that fails ends it with its status, and --no-bus alone decides
 // the teams as --teams does.

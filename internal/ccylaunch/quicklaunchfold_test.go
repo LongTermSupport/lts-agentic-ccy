@@ -47,7 +47,7 @@ func TestASavedNetworkTakenByQuickLaunchIsMarkedAsFromTheConfig(t *testing.T) {
 		t.Errorf("a saved network taken: not marked as from the saved choices: %+v", res)
 	}
 
-	w.writeThroughFront(qlSaveText("personal", "/keys/id_a", "", ""))
+	w.writeThroughFront(qlSaveText("", ""))
 
 	if res := w.run(true); res.netFromConfig {
 		t.Errorf("no saved network: nothing to mark: %+v", res)
@@ -63,7 +63,7 @@ func TestASavedNetworkTakenByQuickLaunchIsMarkedAsFromTheConfig(t *testing.T) {
 func TestASavedFileMissingAKeyOfTheFormatIsNotTaken(t *testing.T) {
 	w := newQlWorld(t)
 
-	full := qlSaveText("personal", "/keys/id_a", "proj_net", "")
+	full := qlSaveText("proj_net", "")
 
 	for _, key := range []string{"LAST_TOKEN", "LAST_SSH_KEYS", "LAST_NETWORK", "LAST_TEAMS"} {
 		var kept []string
@@ -118,13 +118,13 @@ func TestTheFrontIsToldWhetherTheLaunchIsAttended(t *testing.T) {
 func TestTheSavedRolesAreReadBackWithTheSavedTeam(t *testing.T) {
 	w := newQlWorld(t)
 
-	w.writeThroughFront(qlSaveText("personal", "/keys/id_a", "proj_net", "1@dev-team") + "LAST_TEAM_ROLES=\"dev-team=worker\"\n")
+	w.writeThroughFront(qlSaveText("proj_net", "1@dev-team") + "LAST_TEAM_ROLES=\"dev-team=worker\"\n")
 
 	if res := w.run(false, "QUICK_ANSWER=y"); res.roles != "dev-team=worker" {
 		t.Errorf("the saved roles are not read back: %q (%+v)", res.roles, res)
 	}
 
-	w.writeThroughFront(qlSaveText("personal", "/keys/id_a", "proj_net", "1@dev-team"))
+	w.writeThroughFront(qlSaveText("proj_net", "1@dev-team"))
 
 	if res := w.run(false, "QUICK_ANSWER=y"); res.roles != "" {
 		t.Errorf("no saved roles: none shown: %q", res.roles)

@@ -289,42 +289,6 @@ func (w *seatWorld) env(path string, extra ...string) []string {
 	}, extra...)...)
 }
 
-// run runs one driver function with the fakes first on PATH and returns its stdout, ending in
-// "rc=<n>". Later environment entries win over earlier ones.
-func (w *seatWorld) run(env []string, args ...string) string {
-	w.t.Helper()
-
-	return w.runIn(w.bin+":"+os.Getenv("PATH"), env, false, args...)
-}
-
-func (w *seatWorld) runIn(path string, env []string, ownGroup bool, args ...string) string {
-	w.t.Helper()
-
-	w.write("bus.log", "")
-
-	ctx, cancel := context.WithTimeout(w.t.Context(), tokenRunTimeout)
-	defer cancel()
-
-	cmd := exec.CommandContext(ctx, "bash", append([]string{w.drv}, args...)...)
-	cmd.Dir = w.root
-	cmd.Env = w.env(path, env...)
-
-	if ownGroup {
-		cmd.SysProcAttr = &syscall.SysProcAttr{Setsid: true}
-	}
-
-	var out, errOut bytes.Buffer
-	cmd.Stdout, cmd.Stderr = &out, &errOut
-
-	if err := cmd.Run(); err != nil && out.Len() == 0 {
-		w.t.Fatalf("the driver did not run: %v\n%s", err, errOut.String())
-	}
-
-	w.write("lib.err", errOut.String())
-
-	return out.String()
-}
-
 // seatsDir makes the checkout's seats directory, which the launcher's cleanup looks for.
 func (w *seatWorld) seatsDir() {
 	w.t.Helper()
