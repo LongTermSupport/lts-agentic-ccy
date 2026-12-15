@@ -17,6 +17,18 @@ Two version numbers move independently — see
 
 ---
 
+## 0.1.35 — container 2.84.727
+
+- **`ccy-sessions token-report` judges a later reset by tier** (issue 196). It flagged a session on
+  a token that resets later than any other token with headroom on the host, which the failover
+  will never act on since 0.1.34 moves a session by tier. It now compares a session only with the
+  tokens of its own tier, does not judge a session with no list line or on a token its line does
+  not hold, and shows the tiers as the lists file writes them (`declared: a,b c`).
+- **A host seat may build a container image.** The shared deny file the host plays install,
+  `cc-teams-settings.json`, no longer denies `podman build` and `podman build *`, on the owner's
+  word for every host seat. Every other rule of the host seat's lane is unchanged, and a test pins
+  both rules as gone so they cannot come back unnoticed.
+
 ## 0.1.34 — container 2.84.727
 
 - **A move honours the order of a session's token list between groups again** (issue 196).

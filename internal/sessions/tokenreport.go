@@ -98,8 +98,9 @@ func (a *App) tokenUsageJSON(ctx context.Context) ([]byte, error) {
 	return out.Bytes(), nil
 }
 
-// declaredTokens reads each session's permitted tokens; a host with no lists file declares none.
-func (a *App) declaredTokens() (map[string][]string, error) {
+// declaredTokens reads each session's tiers of permitted tokens; a host with no lists file declares
+// none.
+func (a *App) declaredTokens() (map[string][][]string, error) {
 	regdir, err := registry.Dir(a.Getenv)
 	if err != nil {
 		return nil, err
@@ -107,7 +108,7 @@ func (a *App) declaredTokens() (map[string][]string, error) {
 
 	data, err := rootfs.ReadFile(tokenfailover.ListsPath(regdir))
 	if errors.Is(err, fs.ErrNotExist) {
-		return map[string][]string{}, nil
+		return map[string][][]string{}, nil
 	}
 
 	if err != nil {
@@ -147,7 +148,7 @@ func notCompacted(rows []tableRow, recorded []tokenfailover.UncompactedSession) 
 
 // buildTokenReport joins the usage with the sessions on each token, the declarations and the
 // sessions the failover could not compact.
-func buildTokenReport(doc usageDoc, rows []tableRow, declared map[string][]string, uncompacted []tokenfailover.UncompactedSession) tokenReportDoc {
+func buildTokenReport(doc usageDoc, rows []tableRow, declared map[string][][]string, uncompacted []tokenfailover.UncompactedSession) tokenReportDoc {
 	// Every list starts empty, not nil: a script testing a list's length must not meet null.
 	rep := tokenReportDoc{MaxUsage: tokenfailover.DefaultMaxUsage, Tokens: []tokenRow{}, Flags: tokenFlags{
 		Above: []string{}, NotPermitted: []string{}, LaterReset: []string{}, Unreadable: []string{}, NoUsage: []string{},
@@ -178,7 +179,7 @@ func buildTokenReport(doc usageDoc, rows []tableRow, declared map[string][]strin
 		}
 	}
 
-	rep.Flags.LaterReset = laterReset(rep)
+	rep.Flags.LaterReset = laterReset(rep, declared)
 
 	return rep
 }
@@ -207,7 +208,7 @@ func tokenRows(doc usageDoc, rows []tableRow) []tokenRow {
 
 // flagToken adds what is wrong with one token: it could not be read, it is above the limit, or a
 // session on it is not permitted to be.
-func (r *tokenReportDoc) flagToken(row tokenRow, declared map[string][]string) {
+func (r *tokenReportDoc) flagToken(row tokenRow, declared map[string][][]string) {
 	switch {
 	case !row.readable():
 		r.Flags.Unreadable = append(r.Flags.Unreadable, fmt.Sprintf("%s (%s)", row.Name, row.unreadableWhy()))
@@ -220,9 +221,9 @@ func (r *tokenReportDoc) flagToken(row tokenRow, declared map[string][]string) {
 	}
 
 	for _, s := range row.Sessions {
-		if list, has := declared[s]; has && !slices.Contains(list, row.Name) {
+		if tiers, has := declared[s]; has && !slices.Contains(tokenfailover.Tokens(tiers), row.Name) {
 			r.Flags.NotPermitted = append(r.Flags.NotPermitted,
-				fmt.Sprintf("%s on %s (declared: %s)", s, row.Name, strings.Join(list, " ")))
+				fmt.Sprintf("%s on %s (declared: %s)", s, row.Name, tiersText(tiers)))
 		}
 	}
 }
@@ -268,9 +269,51 @@ func resetInstant(s *string) (time.Time, bool) {
 
 func over(pct *float64, limit float64) bool { return pct != nil && *pct > limit }
 
-// laterReset flags a session on a token whose weekly window resets after another token's that
-// is under the limit: the allowance that resets soonest is spent first.
-func laterReset(rep tokenReportDoc) []string {
+// tiersText is the tiers as the lists file writes them: a comma joins the tokens of a tier and a
+// space ends it.
+func tiersText(tiers [][]string) string {
+	words := make([]string, 0, len(tiers))
+	for _, tier := range tiers {
+		words = append(words, strings.Join(tier, ","))
+	}
+
+	return strings.Join(words, " ")
+}
+
+// tierOf is the tier of a session's list that holds the token, nil when the session has no list or
+// its list does not hold the token.
+func tierOf(tiers [][]string, token string) []string {
+	for _, tier := range tiers {
+		if slices.Contains(tier, token) {
+			return tier
+		}
+	}
+
+	return nil
+}
+
+// soonerInTier is the first token of tier, other than row's, that resets before row's weekly window
+// and is readable and under the limit: the token the failover would prefer within the tier.
+func soonerInTier(rep tokenReportDoc, row tokenRow, at time.Time, tier []string) (tokenRow, bool) {
+	for _, other := range rep.Tokens {
+		otherAt, otherOK := resetInstant(other.SevenReset)
+		if !slices.Contains(tier, other.Name) || other.Name == row.Name || !otherOK || !other.readable() || !otherAt.Before(at) ||
+			over(other.FiveHourPct, rep.MaxUsage) || over(other.SevenDayPct, rep.MaxUsage) {
+			continue
+		}
+
+		return other, true
+	}
+
+	return tokenRow{}, false
+}
+
+// laterReset flags a session on a token whose weekly window resets after another token's of the
+// same tier that is under the limit: within a tier the allowance that resets soonest is spent first.
+// A token of another tier is no comparison, because the failover moves a session by tier and never
+// off its own tier's token for a later tier's, and a session with no list, or on a token its list
+// does not hold (not permitted, flagged elsewhere), has no tier to judge.
+func laterReset(rep tokenReportDoc, declared map[string][][]string) []string {
 	out := []string{}
 
 	for _, row := range rep.Tokens {
@@ -279,19 +322,16 @@ func laterReset(rep tokenReportDoc) []string {
 			continue
 		}
 
-		for _, other := range rep.Tokens {
-			otherAt, otherOK := resetInstant(other.SevenReset)
-			if !otherOK || !other.readable() || other.Name == row.Name || !otherAt.Before(at) ||
-				over(other.FiveHourPct, rep.MaxUsage) || over(other.SevenDayPct, rep.MaxUsage) {
+		for _, s := range row.Sessions {
+			tier := tierOf(declared[s], row.Name)
+			if tier == nil {
 				continue
 			}
 
-			for _, s := range row.Sessions {
+			if other, found := soonerInTier(rep, row, at, tier); found {
 				out = append(out, fmt.Sprintf("%s on %s (resets %s) while %s resets sooner (%s) with headroom",
 					s, row.Name, *row.SevenReset, other.Name, *other.SevenReset))
 			}
-
-			break
 		}
 	}
 
