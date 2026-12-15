@@ -1,0 +1,86 @@
+# Recorded mutants against main's port of each suite
+
+Method: each mutant I recorded while closing reviewers' survivors was applied to main's tip (merge of ci/failover-autostart-marker) and run against main's own test file for the suite. Every mutant main's tests let live was then run against this branch's version of the same file. A mutant this branch kills is a case worth folding into main's file, written in main's style and helpers.
+
+A mutant both versions let live is not listed: the mapping from recorded mutant file to suite is by name, so such a mutant is probably killed by a test in another file.
+
+No mutant of networkdisconnect, restarthandler or teamswiring is killed by this branch and missed by main: nothing to fold in for those three.
+
+## imagebuildlock
+
+| mutant | recorded in | library file |
+| --- | --- | --- |
+| changed | ilock.tsv | files/var/local/claude-yolo/lib/image-build-lock.bash |
+| claude-is | ibuild.tsv | files/var/local/claude-yolo/lib/image-build.bash |
+| project-rebuild | ibuild.tsv | files/var/local/claude-yolo/lib/image-build.bash |
+| cache-rm | ibuild.tsv | files/var/local/claude-yolo/lib/image-build.bash |
+| hash-compare | ibuild.tsv | files/var/local/claude-yolo/lib/image-build.bash |
+| before-fail | iprune.tsv | files/var/local/claude-yolo/lib/image-build-prune.bash |
+| replaced-msg | iprune.tsv | files/var/local/claude-yolo/lib/image-build-prune.bash |
+
+## restoreaskpass
+
+| mutant | recorded in | library file |
+| --- | --- | --- |
+| probe-agent-not-killed | askmutA.tsv | files/var/local/claude-yolo/lib/ssh-handling.bash |
+| discard-keeps-copy | askmutA.tsv | files/var/local/claude-yolo/lib/ssh-handling.bash |
+| container-drops-earlier-options | askmutA.tsv | files/var/local/claude-yolo/lib/ssh-handling.bash |
+| container-stage-exported | askmutA.tsv | files/var/local/claude-yolo/lib/ssh-handling.bash |
+| ordinary-launch-unlocks | askmutA.tsv | files/var/local/claude-yolo/lib/ssh-handling.bash |
+| restore-skips-file-check | askmutA.tsv | files/var/local/claude-yolo/lib/ssh-handling.bash |
+| restore-without-agent-continues | askmutA.tsv | files/var/local/claude-yolo/lib/ssh-handling.bash |
+| wrong-key-not-failed | askmutA.tsv | files/var/local/claude-yolo/lib/ssh-handling.bash |
+| ep-ordinary-uses-askpass | askmutB.tsv | files/var/local/claude-yolo/entrypoint.sh |
+| ep-askpass-not-forced | askmutB.tsv | files/var/local/claude-yolo/entrypoint.sh |
+| ep-askpass-exported | askmutB.tsv | files/var/local/claude-yolo/entrypoint.sh |
+| ep-finish-keeps-copy | askmutB.tsv | files/var/local/claude-yolo/entrypoint.sh |
+| ep-mount-moved | askmutB.tsv | files/var/local/claude-yolo/entrypoint.sh |
+| probe-agent-not-killed | askmutS.tsv | files/var/local/claude-yolo/lib/ssh-handling.bash |
+| discard-keeps-copy | askmutS.tsv | files/var/local/claude-yolo/lib/ssh-handling.bash |
+| container-drops-earlier-options | askmutS.tsv | files/var/local/claude-yolo/lib/ssh-handling.bash |
+| container-stage-exported | askmutS.tsv | files/var/local/claude-yolo/lib/ssh-handling.bash |
+| ordinary-launch-unlocks | askmutS.tsv | files/var/local/claude-yolo/lib/ssh-handling.bash |
+| restore-skips-file-check | askmutS.tsv | files/var/local/claude-yolo/lib/ssh-handling.bash |
+| restore-without-agent-continues | askmutS.tsv | files/var/local/claude-yolo/lib/ssh-handling.bash |
+| wrong-key-not-failed | askmutS.tsv | files/var/local/claude-yolo/lib/ssh-handling.bash |
+| probe-copy-not-discarded-on-stop | askmutS2.tsv | files/var/local/claude-yolo/lib/ssh-handling.bash |
+| probe-agent-not-killed | askmutS2.tsv | files/var/local/claude-yolo/lib/ssh-handling.bash |
+| discard-keeps-copy | askmutS2.tsv | files/var/local/claude-yolo/lib/ssh-handling.bash |
+| container-drops-earlier-options | askmutS2.tsv | files/var/local/claude-yolo/lib/ssh-handling.bash |
+| container-stage-exported | askmutS2.tsv | files/var/local/claude-yolo/lib/ssh-handling.bash |
+| ordinary-launch-unlocks | askmutS2.tsv | files/var/local/claude-yolo/lib/ssh-handling.bash |
+| restore-skips-file-check | askmutS2.tsv | files/var/local/claude-yolo/lib/ssh-handling.bash |
+| restore-without-agent-continues | askmutS2.tsv | files/var/local/claude-yolo/lib/ssh-handling.bash |
+| wrong-key-not-failed | askmutS2.tsv | files/var/local/claude-yolo/lib/ssh-handling.bash |
+| restore-skips-file-check | askmutS3.tsv | files/var/local/claude-yolo/lib/ssh-handling.bash |
+| restore-without-agent-continues | askmutS3.tsv | files/var/local/claude-yolo/lib/ssh-handling.bash |
+
+## composerestore
+
+| mutant | recorded in | library file |
+| --- | --- | --- |
+| refuse-name | compmut.tsv | files/var/local/claude-yolo/lib/network-management.bash |
+| refuse-name | compmut2.tsv | files/var/local/claude-yolo/lib/network-management.bash |
+
+## ccteams
+
+| mutant | recorded in | library file |
+| --- | --- | --- |
+| take-failure-continues | ccteamsmut.tsv | files/var/local/claude-code/cc-teams.bash |
+| cmd-bus-flag | ccteamsmut.tsv | files/var/local/claude-code/cc-teams.bash |
+| take-failure-continues | ccteamsmut2.tsv | files/var/local/claude-code/cc-teams.bash |
+| cmd-bus-flag | ccteamsmut2.tsv | files/var/local/claude-code/cc-teams.bash |
+| take-failure-continues | ccteamsmut3.tsv | files/var/local/claude-code/cc-teams.bash |
+| cmd-bus-flag | ccteamsmut3.tsv | files/var/local/claude-code/cc-teams.bash |
+| take-failure-continues | ccteamsmut4.tsv | files/var/local/claude-code/cc-teams.bash |
+| cmd-bus-flag | ccteamsmut4.tsv | files/var/local/claude-code/cc-teams.bash |
+
+## networkprobes
+
+| mutant | recorded in | library file |
+| --- | --- | --- |
+| container-failed | npmut-go.tsv | internal/ccylaunch/netcheck.go |
+| exit-no-internet | npmut-go.tsv | internal/ccylaunch/netcheck.go |
+| unchecked-prefix | npmut-go.tsv | internal/ccylaunch/netcheck.go |
+| registry-error | npmut-go2.tsv | internal/ccylaunch/netcheck.go |
+
