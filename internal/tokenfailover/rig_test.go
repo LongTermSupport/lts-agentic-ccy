@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/registry"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/sessclose"
 	"github.com/LongTermSupport/lts-agentic-go-kit/execx"
 )
 
@@ -56,6 +57,13 @@ type rig struct {
 	sleeps     []time.Duration
 	alerts     []string // the text of each message sent to the team's coordinator
 	alertFails bool     // teamchat refuses the message
+	compactor  *fakeCompactor
+	// ownCompactor leaves Deps.Compactor unset, so the run builds its production one.
+	ownCompactor bool
+	// closer, when set, is the compactor the run is given: the production Closer over the rig's tmux.
+	closer *sessclose.Closer
+	// typed is what the run sent to a pane with send-keys: the text, and the key names.
+	typed []string
 }
 
 func newRig(t *testing.T) *rig {
@@ -76,6 +84,7 @@ func newRig(t *testing.T) *rig {
 		panes:      map[string]string{},
 		containers: map[string][]string{},
 		interrupts: make(chan os.Signal, 1),
+		compactor:  &fakeCompactor{},
 	}
 	r.store = registry.New(filepath.Join(r.base, "sessions"))
 	r.script()
@@ -229,6 +238,15 @@ func (r *rig) script() {
 
 		return execx.Result{Stdout: []byte(r.panes[name])}, nil
 	})
+	// An empty pane mode is a pane in its normal mode, not in a copy or choose mode.
+	r.fake.OnFunc([]string{"tmux", "-L", "ccy", "display-message"}, func(execx.Cmd) (execx.Result, error) {
+		return execx.Result{Stdout: []byte("\n")}, nil
+	})
+	r.fake.OnFunc([]string{"tmux", "-L", "ccy", "send-keys"}, func(c execx.Cmd) (execx.Result, error) {
+		r.typed = append(r.typed, c.Args[len(c.Args)-1])
+
+		return execx.Result{}, nil
+	})
 	r.fake.OnFunc([]string{"tmux", "-L", "ccy", "kill-session"}, func(c execx.Cmd) (execx.Result, error) {
 		name := strings.TrimPrefix(c.Args[len(c.Args)-1], "=")
 		r.killed = append(r.killed, name)
@@ -327,6 +345,15 @@ func (r *rig) run(args ...string) result {
 
 	var out, errOut bytes.Buffer
 
+	var compactor Compactor
+	if !r.ownCompactor {
+		compactor = r.compactor
+	}
+
+	if r.closer != nil {
+		compactor = r.closer
+	}
+
 	deps := Deps{
 		Lookup: func(key string) (string, bool) {
 			value, ok := r.env[key]
@@ -346,6 +373,7 @@ func (r *rig) run(args ...string) result {
 		Stdout:     &out,
 		Stderr:     &errOut,
 		Interrupts: r.interrupts,
+		Compactor:  compactor,
 	}
 
 	code := Main(context.Background(), deps, args)

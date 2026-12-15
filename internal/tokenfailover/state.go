@@ -24,9 +24,9 @@ func (s state) path(parts ...string) string {
 	return filepath.Join(append([]string{s.dir}, parts...)...)
 }
 
-// ensure makes the directory and its five folders, private to the user.
+// ensure makes the directory and its folders, private to the user.
 func (s state) ensure() error {
-	for _, dir := range []string{s.dir, s.path("exhausted"), s.path("cooldown"), s.path("moved"), s.path("waiting"), s.path("alerted")} {
+	for _, dir := range []string{s.dir, s.path("exhausted"), s.path("cooldown"), s.path("moved"), s.path("waiting"), s.path("alerted"), s.path("uncompacted")} {
 		if err := os.MkdirAll(dir, 0o700); err != nil {
 			return fmt.Errorf("cannot make %s: %w", dir, err)
 		}

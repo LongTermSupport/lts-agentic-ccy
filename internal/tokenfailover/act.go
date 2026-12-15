@@ -36,7 +36,7 @@ func (r *runner) act(v *view) outcome {
 			return failure("%v", err)
 		}
 
-		return outcome{state: stateOK, detail: fmt.Sprintf("on %s, %s", v.token, v.usage)}
+		return r.compactEarly(v)
 	}
 
 	return r.limitedSession(v)
@@ -50,6 +50,10 @@ func (r *runner) clearWait(name string) error {
 	}
 
 	if err := r.st.clearWaiting(name); err != nil {
+		return err
+	}
+
+	if err := r.st.clearUncompacted(name); err != nil {
 		return err
 	}
 
@@ -468,10 +472,14 @@ func (r *runner) move(v *view, next string, lastResort bool) outcome {
 	detail := fmt.Sprintf("%s -> %s%s", v.token, next, suffix)
 
 	if r.cfg.DryRun {
-		return outcome{state: stateWouldMove, detail: detail, code: code}
+		return outcome{state: stateWouldMove, detail: detail + ", compacting it first", code: code}
 	}
 
 	m := &mover{r: r, v: v, next: next, project: project}
+
+	if out, done := m.compactFirst(); done {
+		return out
+	}
 
 	if out, done := m.prepare(); done {
 		return out
