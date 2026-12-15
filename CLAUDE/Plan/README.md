@@ -20,20 +20,26 @@ folder (e.g. `00001-feature-name/`) with a `PLAN.md` file.
 
 - [00014: not normal screen detector](00014-not-normal-screen-detector/PLAN.md) - In Progress: flag any session whose screen is not a known normal one, to its coordinator, for container and host sessions (issue 188)
 
-- [00015: fedora-desktop suites covered or ported](00015-fedora-desktop-suites-covered-or-ported/PLAN.md) - In Progress: each of the 17 fedora-desktop test suites ends COVERED by a named ccy test or PORTED to Go before the cut-over
-
 ## Completed Plans
 
+- [00015: fedora-desktop suites covered or ported](Completed/00015-fedora-desktop-suites-covered-or-ported/PLAN.md) - Complete: each of the 17 fedora-desktop test suites ends COVERED by a named ccy test or PORTED to Go before the cut-over, delivered in 97002cc, 772f48f, 1514123 and b358a2b
+
 - [00002: seat floors and models](Completed/00002-seat-floors-and-models/PLAN.md) - Complete: the launcher's half of teamchat's team policy, delivered in v0.1.5 (fba2575)
+
 - [00003: session token failover](Completed/00003-session-token-failover/PLAN.md) - Complete: the Go port of the session token failover tool, delivered in v0.1.7 (f310211)
+
 - [00005: gosec file modes](Completed/00005-gosec-file-modes/PLAN.md) - Complete: G302 and G306 leave the gosec exclusions through `rootfs.Chmod`, the end of issue 151, delivered in d16b4db
+
 - [00006: Code Mode on every restore](Completed/00006-code-mode-restore/PLAN.md) - Complete: `--code-mode` is replayed by a restore and handed to the container, delivered in v0.1.8 (5dc010e)
+
 - [00007: rootless engine assert](Completed/00007-rootless-engine-assert/PLAN.md) - Complete: no engine verb runs before the engine reports rootless, in the bash launcher and the Go engine, the end of issue 135, delivered in v0.1.9 (fb77d1e)
+
 - [00008: sessions picker titles](Completed/00008-sessions-picker-titles/PLAN.md) - Complete: a team seat's card is titled by its record's fields and the Enter menu opens on attach, issues 147 and 148, delivered in 1906e19 and 5b27961
+
 - [00004: port Plan 286's ccy changes](Completed/00004-port-plan-286-ccy-changes/PLAN.md) - Complete: machine-only commands take a `_ccy-` prefix and `ccy --network-policy-file`, delivered in v0.1.6 (a74a9b7)
 
 ## Statistics
 
-- **Total**: 9
-- **Active**: 2
-- **Completed**: 7
+- **Total**: 14
+- **Active**: 6
+- **Completed**: 8
