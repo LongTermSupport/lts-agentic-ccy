@@ -1,6 +1,9 @@
 # Plan 00012: seat token ranges and automatic failover
 
-**Status**: In Progress
+**Status**: Blocked
+**Blocked on**: criterion 1 waits for the operations hold to lift and for a host that declares the
+failover (a laptop keeps it off until the owner wants it); criterion 2 waits for the play change
+filed in the fedora-desktop repository (#627), taken by its own seat. Everything ccy owns is done.
 **Created**: 2026-12-11
 **Owner**: dev
 **Priority**: High
