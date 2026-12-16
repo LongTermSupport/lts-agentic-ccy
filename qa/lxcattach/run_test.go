@@ -17,6 +17,7 @@ type world struct {
 	mem        fstest.MapFS
 	tracked    []string
 	trackedErr error
+	trees      string // the table path the last run handed the tracked list
 	out, err   strings.Builder
 }
 
@@ -47,10 +48,11 @@ func (w *world) run(args ...string) ExitCode {
 		Cwd:     "/repo",
 		Resolve: func(p string) (string, error) { return p, nil },
 		Open:    func(string) fs.FS { return w.mem },
-		Tracked: func(root string) ([]string, error) {
+		Tracked: func(root, trees string) ([]string, error) {
 			if root != "/repo" {
 				return nil, errors.New("wrong root " + root)
 			}
+			w.trees = trees
 			return w.tracked, w.trackedErr
 		},
 	}
@@ -172,7 +174,7 @@ func TestARootThatCannotResolveCannotRun(t *testing.T) {
 		Stdout: &out, Stderr: &errOut, Cwd: "/repo",
 		Resolve: func(string) (string, error) { return "", errors.New("no such root") },
 		Open:    func(string) fs.FS { return w.mem },
-		Tracked: func(string) ([]string, error) { return w.tracked, nil },
+		Tracked: func(string, string) ([]string, error) { return w.tracked, nil },
 	}
 	if code := Main(nil, env); code != ExitCannotRun || !strings.Contains(errOut.String(), "no such root") {
 		t.Fatalf("exit %d %q", code, errOut.String())

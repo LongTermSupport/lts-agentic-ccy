@@ -34,8 +34,12 @@ Two version numbers move independently — see
   update rebuilds it once.
 - **Not yet proven on a real host.** The check that a write fails and no credential is present,
   with the real entrypoint, needs a rootless engine (`internal/seatwall`,
-  `CCY_SEATWALL_PROOF_IMAGE`); until it passes, no liaison seat is to be launched. A QA command's
-  judgment of scripts that source one another (issue 202) ships in the same tag. Issue 203.
+  `CCY_SEATWALL_PROOF_IMAGE`); until it passes, no liaison seat is to be launched. Issue 203.
+- **`qa-lxc-attach-streams` takes `--trees FILE`.** A repository that keeps its table of excluded
+  trees somewhere other than `qa/trees.tsv` names the file, and the discovery of the tracked
+  scripts reads that table (a relative path is the working directory's). Without the flag the
+  command reads `qa/trees.tsv`, as before. The same tag carries the command's judgment of scripts
+  that source one another (issue 202).
 
 ## 0.1.43 — container 2.84.730
 

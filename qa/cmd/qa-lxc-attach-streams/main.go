@@ -51,10 +51,13 @@ func newEnv(stdout, stderr io.Writer, cwd string) lxcattach.Env {
 
 // tracked is the shared discovery's tracked-shell list (git's index, less deleted files and the
 // excluded trees), repository-relative. The discovery bounds its own git processes.
-func tracked(root string) ([]string, error) {
+func tracked(root, trees string) ([]string, error) {
 	var stdout, stderr bytes.Buffer
 	denv := discovery.Env{Stdout: &stdout, Stderr: &stderr, Cwd: root, Runner: proc.OS{}}
 	args := []string{"--root", root, "tracked-shell"}
+	if trees != "" {
+		args = []string{"--root", root, "--trees", trees, "tracked-shell"}
+	}
 	if code := discovery.Main(args, denv); code != discovery.ExitOK {
 		return nil, fmt.Errorf("discovery of the tracked shell scripts failed: %s", strings.TrimSpace(strings.TrimPrefix(stderr.String(), "ERROR: ")))
 	}

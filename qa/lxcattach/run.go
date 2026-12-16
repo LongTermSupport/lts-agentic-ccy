@@ -22,6 +22,7 @@ import (
 	"fmt"
 	"io"
 	"io/fs"
+	"path/filepath"
 	"slices"
 	"strings"
 
@@ -54,11 +55,12 @@ type Env struct {
 	Resolve rootpath.Eval
 	// Open returns the file system rooted at a directory.
 	Open func(root string) fs.FS
-	// Tracked lists the tracked shell scripts under a root, repository-relative.
-	Tracked func(root string) ([]string, error)
+	// Tracked lists the tracked shell scripts under a root, repository-relative. trees is the
+	// file that holds the table of excluded trees, "" for the root's qa/trees.tsv.
+	Tracked func(root, trees string) ([]string, error)
 }
 
-const usageText = `usage: qa-lxc-attach-streams [--root DIR] [--scripts DIR]
+const usageText = `usage: qa-lxc-attach-streams [--root DIR] [--scripts DIR] [--trees FILE]
 
 The rule lxc-attach-file-stream: no command that reaches lxc-attach (by name, through a variable
 or through a function) may have stdin, stdout or stderr on a file, because lxc-attach hands that
@@ -67,6 +69,8 @@ the rule is first proven against its fixture (.semgrep/lxc-attach-streams.bash).
 
   --root DIR      the repository root (default: the parent of --scripts, else the current directory)
   --scripts DIR   the scripts directory; the root is its parent
+  --trees FILE    the table of trees no gate opens, for a repository that keeps it elsewhere than
+                  qa/trees.tsv (a relative path is the current directory's)
   -h, --help      this text
 
 Exit codes: 0 clean, 1 a finding or a rule that failed its fixture, 2 bad usage or the run could
@@ -79,7 +83,31 @@ func Main(args []string, env Env) ExitCode {
 	return emit.Finish(out, errOut, run(args, env, out, errOut), ExitCannotRun)
 }
 
+// takeTrees is args without --trees FILE, and the file: the flag is this command's own, so the
+// flags the gates share do not learn it. A file that is missing, empty or starts with '-' is refused.
+func takeTrees(args []string) (rest []string, trees string, err error) {
+	for i := 0; i < len(args); i++ {
+		if args[i] != "--trees" {
+			rest = append(rest, args[i])
+			continue
+		}
+		if i+1 >= len(args) || args[i+1] == "" || strings.HasPrefix(args[i+1], "-") {
+			if i+1 < len(args) && args[i+1] == "" {
+				i++
+			}
+			return append(rest, args[i+1:]...), "", errors.New("--trees needs a file")
+		}
+		i++
+		trees = args[i]
+	}
+	return rest, trees, nil
+}
+
 func run(args []string, env Env, out, errOut *emit.Emitter) ExitCode {
+	args, trees, treesErr := takeTrees(args)
+	if trees != "" && !filepath.IsAbs(trees) {
+		trees = filepath.Join(env.Cwd, trees)
+	}
 	parsed, err := rootargs.Strict(args)
 	if err != nil {
 		errOut.Line("ERROR: " + err.Error())
@@ -92,6 +120,10 @@ func run(args []string, env Env, out, errOut *emit.Emitter) ExitCode {
 		out.Block(usageText)
 		return ExitOK
 	}
+	if treesErr != nil {
+		errOut.Line("ERROR: " + treesErr.Error())
+		return ExitCannotRun
+	}
 	root, err := rootpath.RootVia(env.Resolve, env.Cwd, parsed.Root, parsed.Scripts)
 	if err != nil {
 		errOut.Line("ERROR: " + err.Error())
@@ -102,7 +134,7 @@ func run(args []string, env Env, out, errOut *emit.Emitter) ExitCode {
 		errOut.Line("ERROR: " + msg)
 		return code
 	}
-	sources, err := load(fsys, env.Tracked, root)
+	sources, err := load(fsys, func(r string) ([]string, error) { return env.Tracked(r, trees) }, root)
 	if err != nil {
 		errOut.Line("ERROR: " + err.Error())
 		return ExitCannotRun
