@@ -110,7 +110,7 @@ ARG DOCKERFILE_HASH="unknown"
 # ⚠️  THIS VALUE MUST MATCH REQUIRED_CONTAINER_VERSION in claude-yolo script!
 #     If they don't match, users get infinite rebuild loops.
 #     Update BOTH files together: this label AND the script variable.
-LABEL claude-yolo-version="2.84.728"
+LABEL claude-yolo-version="2.84.729"
 LABEL description="Claude Code YOLO Mode - Isolated container for dangerously-skip-permissions"
 # NOTE: the claude-yolo-dockerfile-hash LABEL is set at the END of the final `full` stage
 # (PERF-02) so a Dockerfile edit — which changes DOCKERFILE_HASH — only invalidates that
@@ -691,6 +691,12 @@ ENV DISABLE_INSTALLATION_CHECKS=1
 # conversation for good. Here, not in the project's settings.json, which the entrypoint merges
 # and a project may own. Background sub-agents and shell tasks are a separate switch, left on.
 ENV CLAUDE_CODE_DISABLE_AGENT_VIEW=1
+
+# Cargo keeps line tables and drops the rest of the debug info in the dev and test profiles. A Rust
+# target/ tree built here is mostly full debug info that nothing in the container's workflow reads
+# (issue 200); a backtrace keeps its file and line. These are Cargo's own environment overrides,
+# so they apply over a project's profile too; set the variable in the project to change it.
+ENV CARGO_PROFILE_DEV_DEBUG=line-tables-only CARGO_PROFILE_TEST_DEBUG=line-tables-only
 
 # Note: no USER directive, so the container runs as uid 0 INSIDE the container.
 #

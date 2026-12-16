@@ -17,6 +17,17 @@ Two version numbers move independently — see
 
 ---
 
+## 0.1.40 — container 2.84.729
+
+- **Cargo keeps line tables only in debug info.** The image sets `CARGO_PROFILE_DEV_DEBUG` and
+  `CARGO_PROFILE_TEST_DEBUG` to `line-tables-only`, so a Rust `target/` tree built in the
+  container is much smaller (full debug info was the bulk of it and nothing in the container
+  reads it) and a backtrace keeps its file and line. They are Cargo's own environment
+  overrides, so they apply over a project's profile; set the variable in the project to change
+  it. The value needs Cargo 1.71 or newer: a project that installs an older toolchain in the
+  container must unset the two variables. A test fails when the image does not set both. This
+  changes the image, so the first launch after the update rebuilds it once. Issue 200.
+
 ## 0.1.39 — container 2.84.728
 
 - **`ccy-sessions restart-vm` restarts a machine's sessions unattended.** With no flag it is the
