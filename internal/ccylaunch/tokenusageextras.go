@@ -37,7 +37,7 @@ func usageExtras(raw []byte) string {
 			continue
 		}
 		for _, h := range extraHeaders {
-			if strings.EqualFold(name, h.header) {
+			if _, seen := found[h.key]; !seen && strings.EqualFold(name, h.header) {
 				found[h.key] = value
 			}
 		}

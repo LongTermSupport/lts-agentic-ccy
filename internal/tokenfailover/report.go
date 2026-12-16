@@ -278,15 +278,28 @@ func unavailableVerdict(entry map[string]any, now int64) (string, string) {
 		return VerdictRejected, "the provider rejected this token (HTTP 401): it is expired, revoked or was never valid, replace it"
 	}
 
-	// A token the provider refused for now says when it may be tried again; until then it is not
-	// one to move a session onto.
-	if until, ok := entry["retry_at"].(string); ok {
-		if at, err := time.Parse(time.RFC3339, until); err == nil && at.Unix() > now {
-			return VerdictUnread, "REFUSED: at its limit, retry after " + until
-		}
+	if detail := refusedDetail(entry, now); detail != "" {
+		return VerdictUnread, detail
 	}
 
 	return VerdictUnread, "usage unavailable, " + asString(entry["reason"])
+}
+
+// refusedDetail is what to say of a token the provider refused for now and said when it may be
+// tried again, "" when it said none or that time has passed: until then it is not one to move a
+// session onto, whatever figures the refusal carried.
+func refusedDetail(entry map[string]any, now int64) string {
+	until, ok := entry["retry_at"].(string)
+	if !ok {
+		return ""
+	}
+
+	at, err := time.Parse(time.RFC3339, until)
+	if err != nil || at.Unix() <= now {
+		return ""
+	}
+
+	return "REFUSED: at its limit, retry after " + until
 }
 
 // upcoming is a reset that has not passed; a reset at or before now is a window that has rolled over
@@ -347,8 +360,13 @@ func judge(name string, entry map[string]any, ceiling float64, now int64) TokenV
 	row := fmt.Sprintf("%s 5h %s 7d %s", name, windows[0].text(), windows[1].text())
 	status := asString(entry["status"])
 	omitted := len(nulls) == 1 && omissionExplained(entry, status, windows, nulls[0])
+	refused := refusedDetail(entry, now)
 
 	switch {
+	case refused != "" && !over && status != "unavailable":
+		verdict.Verdict = VerdictUnread
+		verdict.Detail = refused
+		parenthesi = refused
 	case over:
 		verdict.Verdict = VerdictOver
 		verdict.Detail = fmt.Sprintf("usage %s%% is above the %s%% ceiling", number(maxAll), number(ceiling))

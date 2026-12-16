@@ -1013,14 +1013,8 @@ func (r *usageReport) bars() string {
 			b.WriteString(usageIndent + paint(usageDim, "5-hour limit   none declared") + "\n")
 		}
 		r.barLine(&b, colour, "5-hour limit", row.p5, row.r5, "")
-		mark := ""
-		if row.extra.pastMark {
-			mark = "   " + paint(colourYellow, "▲ past the warning mark")
-		}
-		r.barLine(&b, colour, "weekly limit", row.p7, row.r7, mark)
-		if row.extra.overage != "" {
-			fmt.Fprintf(&b, "%s%-14s %s\n", usageIndent, "overage", row.extra.overageText())
-		}
+		r.barLine(&b, colour, "weekly limit", row.p7, row.r7, weeklyMark(row, paint))
+		r.extraLines(&b, row, paint)
 		if row.claim != "" {
 			b.WriteString(usageIndent + paint(usageDim, "binding limit: "+usageClaimLabel(row.claim)) + "\n")
 		}
@@ -1032,6 +1026,25 @@ func (r *usageReport) bars() string {
 		}
 	}
 	return b.String()
+}
+
+// weeklyMark is the note after the weekly bar once its warning mark is past, else nothing.
+func weeklyMark(row usageRow, paint func(code, text string) string) string {
+	if !row.extra.pastMark {
+		return ""
+	}
+	return "   " + paint(colourYellow, "▲ past the warning mark")
+}
+
+// extraLines are the lines under the bars for the facts beyond the figures: the overage state,
+// and a refusal that carried figures (one that did not is the reason line above).
+func (r *usageReport) extraLines(b *strings.Builder, row usageRow, paint func(code, text string) string) {
+	if row.extra.overage != "" {
+		fmt.Fprintf(b, "%s%-14s %s\n", usageIndent, "overage", row.extra.overageText())
+	}
+	if row.retryAt != "" && row.status == "ok" {
+		b.WriteString(usageIndent + paint(colourYellow, r.refusedText(row.retryAt)) + "\n")
+	}
 }
 
 // barLine is one limit's line, none for a limit with no figure (its warning says why).

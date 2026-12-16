@@ -59,6 +59,20 @@ func TestARefusalWhoseTimeHasPassedIsAnOrdinaryUnavailableToken(t *testing.T) {
 	}
 }
 
+// A refusal that carried figures reads as ok to the report, and the provider still said wait.
+func TestARefusalThatCarriedFiguresIsStillHeldBack(t *testing.T) {
+	doc := []byte(`{"schema":1,"generated_at":"2030-01-15T12:00:00Z","error":null,"tokens":[` +
+		`{"name":"work","status":"ok","reason":null,"five_hour_pct":10,"seven_day_pct":20,` +
+		`"resets":{"five_hour":"2030-01-15T17:00:00Z","seven_day":"2030-01-20T00:00:00Z"},"binding_limit":"five_hour",` +
+		`"http_status":429,"warnings":[],"shadowed":[],"retry_at":"` + refusedUntil + `"}]}`)
+
+	v, ok := ParseReport(doc, 90, epoch(t, "2030-01-15T12:00:30Z")).Token("work")
+
+	if !ok || v.Verdict != VerdictUnread || !strings.Contains(v.Detail, "REFUSED") {
+		t.Fatalf("verdict %+v", v)
+	}
+}
+
 func TestAnUnavailableTokenWithNoRetryTimeIsReadAsBefore(t *testing.T) {
 	v := refusedVerdict(t, "", "2030-01-15T12:00:30Z")
 

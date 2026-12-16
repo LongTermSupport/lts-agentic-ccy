@@ -25,6 +25,17 @@ func TestARefusedTokenSaysItIsAtItsLimitAndWhenToRetry(t *testing.T) {
 	}
 }
 
+// A refusal can still carry figures; the retry time holds then as well, and the table says so.
+func TestARefusalThatCarriesFiguresIsStillSaidToBeRefused(t *testing.T) {
+	r := usageRun(t, []string{"work.2030-06-01.token"}, "429", withHeaders("retry-after: 120\r\n"))
+
+	r.answered(t, term.ExitOK)
+
+	if !strings.Contains(r.stdout.String(), refusedText) || !strings.Contains(r.stdout.String(), "weekly limit") {
+		t.Fatalf("want the figures and the refusal:\n%s", r.stdout)
+	}
+}
+
 func TestARefusalWithNoRetryTimeStaysRateLimited(t *testing.T) {
 	r := usageRun(t, []string{"work.2030-06-01.token"}, "429", refusedNoWait)
 
