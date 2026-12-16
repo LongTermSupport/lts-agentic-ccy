@@ -13,6 +13,12 @@ import (
 // credentials passed by name or value.
 func launch(extra ...string) []string {
 	base := []string{
+		"--rm", "--cgroup-parent", "agents.slice", "--pids-limit", "16384", "--memory", "8192m",
+		"--memory-reservation", "6144m", "--pull=never", "-it", "-w", "/workspace", "--network", "podman",
+		"--label", "ccy=true", "--stop-timeout", "20",
+		"-v", "/run/user/1000/teamchat/s1:/run/teamchat/seats:rw,Z",
+		"-v", "/run/user/1000/teamchat/c1:/run/teamchat/membership:ro,Z",
+		"-e", "TEAMCHAT_MEMBERSHIP=/run/teamchat/membership", "-e", "CCY_CACHE_LIMIT_MIB=1024", "-e", "TERM=xterm",
 		"--name", "container-A",
 		"-v", "/home/x/project-B:/workspace:z",
 		"-v", "/tmp/cfg:/tmp/claude-config-import:ro,Z",
@@ -94,6 +100,30 @@ func TestEachItemPutBackIsRefused(t *testing.T) {
 		"a privileged container":      {"--privileged"},
 		"a second read-write mount":   {"--mount=type=bind,src=/a,dst=/workspace,rw"},
 		"a read-write mount of a sub": {"-v", "/a:/workspace/sub"},
+		// The review's findings: paths the engine cleans, the checkout under another name,
+		// credentials under another destination, shapes the parser could misread, and options
+		// the launcher never emits.
+		"a doubled slash":              {"-v", "/a:/" + "/workspace/.git"},
+		"a dot-dot path":               {"-v", "/a:/tmp/../workspace/x"},
+		"a dot in the key path":        {"-v", "/a:/root/./.ssh/k:ro"},
+		"the checkout read-write":      {"-v", "/home/x/project-B:/elsewhere"},
+		"a key under another name":     {"-v", "/home/x/.ssh:/keys:ro"},
+		"the git directory":            {"-v", "/home/x/project-B/.git:/g"},
+		"an empty-named env":           {"-e=GH_TOKEN"},
+		"a joined equals env":          {"--env=NPM_TOKEN=x"},
+		"an unlisted token variable":   {"-e", "NPM_TOKEN"},
+		"a provider key":               {"-e", "OPENROUTER_API_KEY"},
+		"a short cluster hiding mount": {"-itv", "/a:/workspace"},
+		"volumes from another":         {"--volumes-from", "container-X"},
+		"the host environment":         {"--env-host"},
+		"a secret":                     {"--secret", "k"},
+		"the host pid namespace":       {"--pid=host"},
+		"a capability":                 {"--cap-add", "SYS_ADMIN"},
+		"a device":                     {"--device", "/dev/dri"},
+		"a label-disabled selinux":     {"--security-opt", "label=disable"},
+		"a user namespace":             {"--userns=host"},
+		"a tmpfs":                      {"--tmpfs", "/workspace/.claude"},
+		"a stray argument":             {"stray"},
 	}
 	walled, err := seatwall.Apply(liaison(launch()))
 	if err != nil {
@@ -108,6 +138,26 @@ func TestEachItemPutBackIsRefused(t *testing.T) {
 				t.Fatalf("a liaison launch with %s put back is accepted", name)
 			}
 		})
+	}
+}
+
+// The image's read-only-seat mode (no token, state beside the checkout) is named by a variable the
+// wall adds; a launch of a liaison without it would fail to start, so it is refused.
+func TestTheWallNamesTheReadOnlyModeToTheImage(t *testing.T) {
+	got, err := seatwall.Apply(liaison(launch()))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !slices.Contains(got, "CCY_READONLY_SEAT=1") {
+		t.Fatalf("the mode variable is not in the liaison launch: %q", got)
+	}
+	at := slices.Index(got, "CCY_READONLY_SEAT=1")
+	without := slices.Delete(slices.Clone(got), at-1, at+1)
+	if err := seatwall.Verify(without); err == nil || !strings.Contains(err.Error(), "CCY_READONLY_SEAT") {
+		t.Fatalf("a launch with no mode variable is refused for another reason: %v", err)
+	}
+	if seatwall.Verify(without) == nil {
+		t.Fatal("a liaison launch with no mode variable is accepted")
 	}
 }
 

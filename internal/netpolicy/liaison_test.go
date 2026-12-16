@@ -60,7 +60,7 @@ func TestALiaisonLaunchTheWallRefusesStartsNothing(t *testing.T) {
 	if len(w.lines()) != 0 {
 		t.Errorf("the engine was called for a refused liaison launch: %v", w.lines())
 	}
-	if !strings.Contains(w.stderr.String(), "env file") {
-		t.Errorf("the refusal does not name the env file: %s", w.stderr.String())
+	if !strings.Contains(w.stderr.String(), "--env-file") {
+		t.Errorf("the refusal does not name the --env-file option: %s", w.stderr.String())
 	}
 }
