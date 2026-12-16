@@ -49,7 +49,8 @@ fake, and the planner is a pure function, so `--dry-run` prints exactly what the
 
 - [x] ✅ **Task 3.1**: Post-boot restore, set-going, verify and the table; a state file written before the
   reboot so the table covers the whole run; running twice is safe (`restart-vm --post-boot`; the state
-  is kept after a passed barrier and the reboot route of Task 4.2 will call the same step).
+  is kept after a passed barrier; the reboot route of Task 4.2 keeps it before it requests the reboot,
+  and the boot unit of Task 5.1 runs `--post-boot` after the boot).
 
 ### Phase 4: LXC and the reboot route
 
