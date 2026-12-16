@@ -52,9 +52,11 @@ func countTrue(flags ...bool) int {
 
 // restartVM judges every live session. With --dry-run it prints the plan, or each blocker, and
 // changes nothing. With --no-reboot it winds every session down, applies the barrier and prints
-// one line each, leaving the sessions running. A full run, with the reboot, is refused until its
-// route exists (Plan 00016 Tasks 3.1 and 4.2) rather than half done. Exit 0 for a plan, a
-// finished wind-down or nothing to restart, 1 for any blocker or any session not compacted.
+// one line each, leaving the sessions running. With neither it is the full run: the same judgment
+// and the machine's own answer about rebooting now (timer windows, signals that hold it off), then
+// the wind-down, the barrier, the state kept and the reboot by the declared route. Exit 0 for a
+// plan, a finished wind-down, a reboot requested or nothing to restart, 1 for any blocker, any
+// reason a reboot must wait, or any session not compacted.
 func (a *App) restartVM(ctx context.Context, args []string) term.ExitCode {
 	var dry, noReboot, postBoot bool
 	for _, arg := range args {
@@ -69,8 +71,8 @@ func (a *App) restartVM(ctx context.Context, args []string) term.ExitCode {
 			return a.usageError(fmt.Sprintf("unknown restart-vm option '%s'.", arg))
 		}
 	}
-	if modes := countTrue(dry, noReboot, postBoot); modes != 1 {
-		return a.usageError("restart-vm takes exactly one of --dry-run, --no-reboot or --post-boot (a full run waits for its reboot route, Plan 00016).")
+	if countTrue(dry, noReboot, postBoot) > 1 {
+		return a.usageError("restart-vm takes at most one of --dry-run, --no-reboot or --post-boot; with none it is the full run, which reboots.")
 	}
 	if postBoot {
 		return a.restartPostBoot(ctx)
@@ -79,19 +81,47 @@ func (a *App) restartVM(ctx context.Context, args []string) term.ExitCode {
 	if err != nil {
 		return a.failed(err)
 	}
+	var reboot restartvm.RebootConfig
+	if !noReboot {
+		if reboot, err = a.rebootConfig(); err != nil {
+			return a.failed(err)
+		}
+	}
 	inventory, err := a.restartInventory(ctx, contract)
 	if err != nil {
 		return a.failed(err)
 	}
 	plan := restartvm.Plan(inventory)
-	if dry || len(plan.Blockers) > 0 || len(plan.Sessions) == 0 {
+	if len(plan.Blockers) > 0 || len(plan.Sessions) == 0 {
 		a.out(plan.Render())
 		if len(plan.Blockers) > 0 {
 			return term.ExitFailure
 		}
 		return term.ExitOK
 	}
-	return a.restartToBarrier(ctx, plan, contract)
+	if noReboot {
+		return a.restartToBarrier(ctx, plan, contract)
+	}
+	decision, err := a.decideReboot(ctx, reboot)
+	if err != nil {
+		return a.failed(err)
+	}
+	if dry {
+		a.out(plan.Render())
+		return exitFor(a.restartDecided(decision))
+	}
+	if !a.restartDecided(decision) {
+		return term.ExitFailure
+	}
+	return a.restartFull(ctx, plan, contract, reboot)
+}
+
+// exitFor is 0 for a run that may go on and 1 for one that may not.
+func exitFor(ok bool) term.ExitCode {
+	if ok {
+		return term.ExitOK
+	}
+	return term.ExitFailure
 }
 
 // restartToBarrier winds every session of the plan down together, each by its kind's own winder,

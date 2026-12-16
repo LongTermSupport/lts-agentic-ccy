@@ -56,7 +56,7 @@ fake, and the planner is a pure function, so `--dry-run` prints exactly what the
 - [x] ✅ **Task 4.1**: LXC sessions in the same pass through the declared wind-down contract
   (`wind-down [--wait S] [--dry-run]`, `verify`; exit 0 done, 1 not finished or failed, 2 usage).
   The guests are the operator's declaration (`restart-vm-guests`), reached by lxc-attach or ssh.
-- [ ] ⬜ **Task 4.2**: The reboot step: in-guest `systemctl reboot`, an optional declared outside hook,
+- [x] ✅ **Task 4.2**: The reboot step: in-guest `systemctl reboot`, an optional declared outside hook,
   timer windows read as declared data with a margin, refusal on a pending foreign reboot warning.
 
 ### Phase 5: Delivery

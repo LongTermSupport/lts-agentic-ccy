@@ -82,8 +82,8 @@ Usage:
                                                   wait: "<name> SKIPPED busy: ...". Without
                                                   it a turn is let finish. The self-update
                                                   cycle runs it before its reboot
-  ccy-sessions restart-vm --dry-run|--no-reboot   the one unattended restart of this machine's
-                                                  sessions (Plan 00016), as far as it goes:
+  ccy-sessions restart-vm [--dry-run|--no-reboot] the one unattended restart of this machine's
+                                                  sessions (Plan 00016):
                                                   each live session's screen, record and
                                                   whether the restore would bring it back are
                                                   read. --dry-run prints the ordered steps
@@ -102,9 +102,24 @@ Usage:
                                                   <target>" a line; none declared, none
                                                   reached) is one more session: its own
                                                   "ccy-sessions wind-down" is asked, and only
-                                                  its exit code is read. Neither flag
-                                                  is a usage mistake until the reboot route
-                                                  lands
+                                                  its exit code is read. With neither flag
+                                                  it is the full run: it refuses, touching
+                                                  nothing, while a shutdown another tool
+                                                  scheduled, or any busy-path or busy-command
+                                                  declared in ~/.config/ccy/restart-vm-reboot,
+                                                  holds a reboot off, or while the next clear
+                                                  time is not now (a "window <name> | <systemd
+                                                  calendar> | <duration> [| <margin>]" line
+                                                  there is a timer to keep out of; it prints
+                                                  the earliest clear time). Otherwise it winds
+                                                  every session down, applies the barrier,
+                                                  keeps the state and reboots by systemctl
+                                                  reboot, or by the one "hook <program>
+                                                  [words]" declared there, never by a power
+                                                  cut. A "wanted-path" is shown, never
+                                                  refused on. --dry-run prints the route, the
+                                                  windows and the reboot time as well.
+                                                  --post-boot finishes a restart
   ccy-sessions restore [--dry-run] [--] [NAME...] start every session recorded as running
                                                   at the last shutdown (the boot unit). With
                                                   NAMEs, only those records are restored and
