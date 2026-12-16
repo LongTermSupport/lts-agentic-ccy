@@ -400,7 +400,17 @@ func omissionExplained(entry map[string]any, status string, windows []window, nu
 	bindingKeys := []string{"five_hour", "seven_day"}
 	warning := windowName(null) + ": the API did not report it"
 
-	if status != "ok" || windows[other].state != figureKnown || asString(entry["binding_limit"]) != bindingKeys[other] {
+	if status != "ok" || windows[other].state != figureKnown {
+		return false
+	}
+
+	// The operator declared this token has no 5-hour window, so its absence needs no warning and
+	// no binding limit to be explained. Nothing declares a missing 7-day window.
+	if null == 0 && declaredNoFiveHour(entry) {
+		return true
+	}
+
+	if asString(entry["binding_limit"]) != bindingKeys[other] {
 		return false
 	}
 
@@ -411,6 +421,24 @@ func omissionExplained(entry map[string]any, status string, windows []window, nu
 	}
 
 	return false
+}
+
+// declaredNoFiveHour is whether ccy's report says the operator declared this token to have no
+// 5-hour window, and says nothing else of that window: a 5-hour figure the API sent badly is
+// reported as a warning, and a declaration does not explain it.
+func declaredNoFiveHour(entry map[string]any) bool {
+	declared, ok := entry["no_5h_window"].(bool)
+	if !ok || !declared {
+		return false
+	}
+
+	for _, w := range stringsOf(entry["warnings"]) {
+		if strings.HasPrefix(w, windowName(0)+":") {
+			return false
+		}
+	}
+
+	return true
 }
 
 // notes are a token's warnings and shadowed files, bracketed on its table row.
