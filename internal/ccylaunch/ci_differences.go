@@ -53,6 +53,7 @@ var ciDifferences = []ciDifference{
 	{kindEnv, "CCY_LIFECYCLE_MAX_AGE_SECONDS", "a seat's lifecycle, which a job does not have"},
 	{kindEnv, "CCY_LIFECYCLE_DEADLINE_EPOCH", "a seat's lifecycle, which a job does not have"},
 	{kindEnv, "CCY_LIFECYCLE_WARN_MINUTES", "a seat's lifecycle, which a job does not have"},
+	{kindEnv, "CCY_CACHE_LIMIT_MIB", "not passed on: a job's package caches are held to the default limit by the same entrypoint"},
 	{kindEnv, "CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS", "the declared tool surface of a job class has no team tools"},
 	{kindEnv, "CLAUDE_CODE_DISABLE_MOUSE_CLICKS", noTerminal + "no mouse"},
 	{kindEnv, "MAX_THINKING_TOKENS", "not passed on: a job's thinking budget is the image's default"},
