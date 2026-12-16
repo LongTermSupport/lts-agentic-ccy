@@ -46,15 +46,15 @@ question.
 
 ### Phase 2: Build, test first
 
-- [ ] ⬜ **Task 2.1**: A launch of a seat whose duty is liaison mounts the checkout read-only,
+- [x] ✅ **Task 2.1**: A launch of a seat whose duty is liaison mounts the checkout read-only,
   proven red on the current launch first.
-- [ ] ⬜ **Task 2.2**: The same launch passes none of the credentials a worker's launch passes.
-- [ ] ⬜ **Task 2.3**: The proof: a write into the checkout fails and no credential is present,
+- [x] ✅ **Task 2.2**: The same launch passes none of the credentials a worker's launch passes.
+- [x] ✅ **Task 2.3**: The proof: a write into the checkout fails and no credential is present,
   run in CI or marked a real-host check with its reason.
 
 ### Phase 3: Ship
 
-- [ ] ⬜ **Task 3.1**: Docs and changelog, versions bumped together if the image or launcher
+- [ ] 🔄 **Task 3.1**: Docs and changelog, versions bumped together if the image or launcher
   changes; gate, independent review, landing, release in the next user-facing tag, issue 203
   commented and closed.
 

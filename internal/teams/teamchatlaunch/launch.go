@@ -15,9 +15,11 @@ import (
 	"errors"
 	"fmt"
 	"path/filepath"
+	"slices"
 	"strings"
 
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/launchpolicy"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/seatwall"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/teams/membership"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/teams/seatmodel"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/teams/system"
@@ -315,6 +317,10 @@ func (l *Launch) Take(ctx context.Context, session paths.SessionName, list strin
 	args := RunArgs(l.Store, session, relabel)
 	if pick.Model != "" {
 		args = append(args, "-e", seatmodel.EnvVar+"="+pick.Model)
+	}
+	if slices.ContainsFunc(chosen, func(c Chosen) bool { return c.Duty == duty.Liaison }) {
+		// The label is what the step every launch passes through reads to wall the launch.
+		args = append(args, "--label", seatwall.Label)
 	}
 	return Taken{Args: args, Model: pick, Policy: pol}, nil
 }

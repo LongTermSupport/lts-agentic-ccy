@@ -17,6 +17,20 @@ Two version numbers move independently — see
 
 ---
 
+## 0.1.44 — container 2.84.730
+
+- **A liaison seat's checkout is read-only and the seat holds no write credential.** A teamchat
+  liaison reads and reports, and the launch contract puts that wall in the launcher, not in the
+  seat's good behaviour. A launch of a seat whose team declares it the liaison now mounts the
+  checkout read-only, and removes the forge token, the ssh agent and key mounts, and the git and
+  ssh password helpers from the container. A launch that still holds a way to write after that
+  (a read-write mount in or below the checkout, an engine socket, an env file, a privileged
+  container) is refused before any container is created. Every other seat's launch is unchanged.
+  The proof that a write fails and no credential is present is a real-host check
+  (`internal/seatwall`, `CCY_SEATWALL_PROOF_IMAGE`), because it needs a rootless engine. A QA
+  command's judgment of scripts that source one another (issue 202) ships in the same tag.
+  Issue 203.
+
 ## 0.1.43 — container 2.84.730
 
 - **A session's package caches stay under one size limit.** The npm, pip and composer caches sit
