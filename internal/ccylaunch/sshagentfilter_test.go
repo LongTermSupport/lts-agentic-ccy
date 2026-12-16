@@ -115,13 +115,13 @@ func (w *filterWorld) fingerprint(key string) string {
 func (w *filterWorld) launch(listen, upstream string, allowed []string, extra ...string) *runningFilter {
 	w.t.Helper()
 
-	argv := []string{"-I", "-B", w.helper, "--listen", listen, "--upstream", upstream}
+	argv := []string{"-I", w.helper, "--listen", listen, "--upstream", upstream}
 	for _, fp := range allowed {
 		argv = append(argv, "--allow", fp)
 	}
 
 	log := &lockedBuffer{}
-	cmd := exec.CommandContext(w.t.Context(), "python3", append(argv, extra...)...)
+	cmd := exec.CommandContext(w.t.Context(), "python3", append(append([]string{"-B"}, argv...), extra...)...)
 	cmd.Env = append([]string{"PATH=" + os.Getenv("PATH")}, w.base...)
 	cmd.Stderr = log
 
