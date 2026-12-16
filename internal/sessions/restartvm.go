@@ -4,11 +4,13 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io/fs"
 	"path/filepath"
 	"strings"
 
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/registry"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/restartvm"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/rootfs"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/screen"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/sessclose"
 	"github.com/LongTermSupport/lts-agentic-go-kit/term"
@@ -19,7 +21,34 @@ import (
 const cmdRestartVM = "restart-vm"
 
 // flagNoReboot makes restart-vm stop at the barrier: the wind-down runs, the reboot does not.
-const flagNoReboot = "--no-reboot"
+// flagPostBoot runs the half after the reboot from the state the first half kept.
+const (
+	flagNoReboot = "--no-reboot"
+	flagPostBoot = "--post-boot"
+)
+
+// restartStateFile is the state the first half keeps for the second, beside the session registry
+// directory (the registry reads every file in its own directory as a record).
+const restartStateFile = "restart-vm-state.json"
+
+// RestartStages is the restore, the set-going and the verify of the post-boot half. The live ones
+// run the verbs of this command; a test gives fakes.
+type RestartStages interface {
+	restartvm.Restorer
+	restartvm.GoingSetter
+	restartvm.Verifier
+}
+
+// countTrue is how many of the flags are set.
+func countTrue(flags ...bool) int {
+	n := 0
+	for _, f := range flags {
+		if f {
+			n++
+		}
+	}
+	return n
+}
 
 // restartVM judges every live session. With --dry-run it prints the plan, or each blocker, and
 // changes nothing. With --no-reboot it winds every session down, applies the barrier and prints
@@ -27,22 +56,24 @@ const flagNoReboot = "--no-reboot"
 // route exists (Plan 00016 Tasks 3.1 and 4.2) rather than half done. Exit 0 for a plan, a
 // finished wind-down or nothing to restart, 1 for any blocker or any session not compacted.
 func (a *App) restartVM(ctx context.Context, args []string) term.ExitCode {
-	var dry, noReboot bool
+	var dry, noReboot, postBoot bool
 	for _, arg := range args {
 		switch arg {
 		case flagDryRun:
 			dry = true
 		case flagNoReboot:
 			noReboot = true
+		case flagPostBoot:
+			postBoot = true
 		default:
 			return a.usageError(fmt.Sprintf("unknown restart-vm option '%s'.", arg))
 		}
 	}
-	switch {
-	case dry && noReboot:
-		return a.usageError("restart-vm takes --dry-run or --no-reboot, not both.")
-	case !dry && !noReboot:
-		return a.usageError("restart-vm runs only with --dry-run or --no-reboot until its reboot route lands (Plan 00016).")
+	if modes := countTrue(dry, noReboot, postBoot); modes != 1 {
+		return a.usageError("restart-vm takes exactly one of --dry-run, --no-reboot or --post-boot (a full run waits for its reboot route, Plan 00016).")
+	}
+	if postBoot {
+		return a.restartPostBoot(ctx)
 	}
 	inventory, err := a.restartInventory(ctx)
 	if err != nil {
@@ -73,7 +104,73 @@ func (a *App) restartToBarrier(ctx context.Context, plan restartvm.Planned) term
 	if err != nil {
 		return a.failed(err)
 	}
+	if err := a.keepRestartState(plan, rows); err != nil {
+		return a.failed(err)
+	}
 	a.sayf("Every session compacted; the reboot was not requested (--no-reboot).\n")
+	return term.ExitOK
+}
+
+// restartStatePath is where the restart's state is kept: beside the session registry directory.
+func (a *App) restartStatePath() (string, error) {
+	dir, err := registry.Dir(a.Getenv)
+	if err != nil {
+		return "", err
+	}
+	return filepath.Join(filepath.Dir(dir), restartStateFile), nil
+}
+
+// keepRestartState writes the rows the wind-down left, as the post-boot half's input, owner-only.
+// The plan gives each session its kind: the wind-down's results do not carry it.
+func (a *App) keepRestartState(plan restartvm.Planned, results []restartvm.Result) error {
+	kinds := make(map[string]restartvm.Kind, len(plan.Sessions))
+	for _, s := range plan.Sessions {
+		kinds[s.ID] = s.Kind
+	}
+	rows := make([]restartvm.Row, len(results))
+	for i, r := range results {
+		rows[i] = restartvm.Row{Session: r.Session, Kind: kinds[r.Session], Compacted: r.Compacted, Reason: r.Reason}
+	}
+	data, err := restartvm.EncodeState(rows)
+	if err != nil {
+		return err
+	}
+	path, err := a.restartStatePath()
+	if err != nil {
+		return err
+	}
+	if err := rootfs.WriteFile(path, data, 0o600); err != nil {
+		return fmt.Errorf("the restart's state could not be kept: %w", err)
+	}
+	return nil
+}
+
+// restartPostBoot is the half after the reboot: it reads the state the first half kept, restores,
+// sets going and verifies each session that compacted, and prints the table of the whole run.
+// Exit 1 when any session did not get all the way. With no state there is no restart in progress.
+func (a *App) restartPostBoot(ctx context.Context) term.ExitCode {
+	path, err := a.restartStatePath()
+	if err != nil {
+		return a.failed(err)
+	}
+	data, err := rootfs.ReadFile(path)
+	if errors.Is(err, fs.ErrNotExist) {
+		a.sayf("No restart is in progress: there is no state file at %s.\n", path)
+		return term.ExitOK
+	}
+	if err != nil {
+		return a.failed(fmt.Errorf("the restart's state could not be read: %w", err))
+	}
+	before, err := restartvm.DecodeState(data)
+	if err != nil {
+		return a.failed(err)
+	}
+	rows := restartvm.Resume(ctx, before, a.Stages, a.Stages, a.Stages)
+	a.out(restartvm.Table(rows))
+	if restartvm.Failed(rows) {
+		a.fail("a session did not get all the way through restore, set-going and verify; the reasons are in the table.")
+		return term.ExitFailure
+	}
 	return term.ExitOK
 }
 

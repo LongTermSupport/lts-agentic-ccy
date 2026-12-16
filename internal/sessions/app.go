@@ -176,6 +176,9 @@ type App struct {
 	Closer sessclose.Closing
 	// WindDown compacts sessions before a planned reboot and leaves them running (sessclose).
 	WindDown sessclose.WindingDown
+	// Stages is the restore, set-going and verify that restart-vm --post-boot runs; nil is the
+	// live ones, over this command's own verbs.
+	Stages RestartStages
 	// Tokens judges a ccy record's --token as its launch would: the file it starts on and the
 	// usage left on it (restore --check and declare, fedora-desktop#283).
 	Tokens TokenReader
@@ -358,6 +361,9 @@ func (a *App) wire() {
 	}
 	if a.Transcripts == nil {
 		a.Transcripts = transcript.NewCache()
+	}
+	if a.Stages == nil {
+		a.Stages = &liveStages{app: a}
 	}
 	a.wireCloser()
 	a.wireTokens()

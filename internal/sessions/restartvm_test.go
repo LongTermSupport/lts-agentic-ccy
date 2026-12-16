@@ -147,7 +147,7 @@ func TestRestartVMRefusesDryRunWithNoReboot(t *testing.T) {
 	h := newHarness(t)
 	installGlancing(h)
 	exitCodeIs(t, h.run("restart-vm", "--dry-run", "--no-reboot"), term.ExitUsage, h)
-	contains(t, "usage", h.stderr(), "not both")
+	contains(t, "usage", h.stderr(), "exactly one of")
 }
 
 // The reboot route is not built yet, so a full run is refused as a usage mistake and nothing is
