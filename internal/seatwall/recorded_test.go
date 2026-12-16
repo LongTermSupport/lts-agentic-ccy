@@ -22,7 +22,7 @@ func recordedSessionLaunches(t *testing.T) [][]string {
 	}
 	var launches [][]string
 	for _, file := range files {
-		text, readErr := os.ReadFile(file)
+		text, readErr := os.ReadFile(filepath.Clean(file))
 		if readErr != nil {
 			t.Fatal(readErr)
 		}
