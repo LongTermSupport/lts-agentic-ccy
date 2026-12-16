@@ -852,6 +852,56 @@ lists only those. It is the machine's half of a team wind-down: the team's coord
 `teamchat ping wind-down`, each seat tidies up and answers, and then this command compacts the
 seats on its machine.
 
+### Restarting a whole machine unattended
+
+`ccy-sessions restart-vm` is the one command that restarts a machine and brings every agent
+session back, with no one at the keyboard (issue #206). It runs in three modes, one at most:
+
+- `--dry-run` reads every live session's screen and record, says whether the restore would bring
+  each back, and prints the ordered steps, or one `BLOCKED <session>: <why>` line each when any
+  session blocks the run (exit 1). It prints the reboot route, each declared timer window, the
+  going-down notice and the time the reboot would be made, and types into nothing.
+- With no flag it is the full run. After every refusal below is answered it warns the project of
+  every live session (as `notify going-down` does), winds every session down together (the same
+  compaction as `wind-down`), applies the barrier (every session must have compacted, or nothing
+  is rebooted and the warning is withdrawn with `reboot-cancelled`), keeps its state beside the
+  registry (`restart-vm-state.json`, mode 0600), and reboots.
+- `--no-reboot` is the full run without the reboot, leaving every session running and the state
+  kept: the way to see the wind-down and the barrier on a machine you are not ready to reboot.
+- `--post-boot` finishes a restart after the boot: it restores the sessions, sets each going,
+  verifies each is alive and prints a table, one row per session. It exits 1 if any session is
+  not back. It is safe to run twice. It is what a boot unit calls after the reboot.
+
+The full run refuses, touching nothing, and says why, while: a shutdown another tool scheduled is
+pending (`/run/systemd/shutdown/scheduled`); a declared busy signal is present; a declared timer
+window (plus its margin) overlaps the time the wind-down and reboot take, in which case it prints
+the earliest clear time; or a session blocks the plan. Busy signals are asked again just before
+the reboot, since the wind-down can take minutes. It never cuts the power: the route is
+`systemctl reboot` inside the machine, or one outside command the operator declares.
+
+LXC guests are sessions of the restart too. Each one declared in
+`~/.config/ccy/restart-vm-guests` (`$XDG_CONFIG_HOME/ccy/` when set) is wound down through its own
+`ccy-sessions wind-down` and verified after the boot, and only that command's exit code and
+`OK`/`DEAD` lines are read. A line is `<name> lxc-attach <user>` or `<name> ssh <target>`; none
+declared, none reached.
+
+What holds a reboot off is the operator's to name, in `~/.config/ccy/restart-vm-reboot`
+(`$XDG_CONFIG_HOME/ccy/` when set), one directive a line, blank lines and `#` comments ignored. A
+line that cannot be read stops the run before anything is touched, naming the line:
+
+| Directive                                                 | Meaning                                                                                                                                                |
+| --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `window <name> \| <calendar> \| <duration> [\| <margin>]` | a timer to keep out of: the systemd calendar expression copied from the timer, how long it runs, and the margin kept clear either side                 |
+| `hook <absolute program> [words]`                         | the outside command that reboots, used instead of `systemctl reboot`                                                                                   |
+| `notice <minutes>\|off`                                   | the going-down warning: on by default, saying the wind-down's own bound (10 minutes); a warning that fails stops the run before anything is wound down |
+| `busy-path <absolute path>`                               | a reboot waits while the path exists (a sweep's lock, a holder's file)                                                                                 |
+| `busy-command <absolute program> [words]`                 | a reboot waits while the command exits 0 (a drain in force); exit 1 is clear, any other exit is an error                                               |
+| `wanted-path <absolute path>`                             | shown, never refused on: a reboot is wanted while it exists (a reboot-required flag)                                                                   |
+
+The calendar expressions are expanded by `systemd-analyze calendar`, never parsed by ccy. A timer
+set `Persistent=true` that was missed during the reboot fires at boot, which the time kept clear
+after the wind-down is there to keep out of.
+
 ---
 
 ## Seat Floors and Models

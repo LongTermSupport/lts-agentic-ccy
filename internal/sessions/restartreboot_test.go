@@ -2,6 +2,7 @@ package sessions
 
 import (
 	"context"
+	"errors"
 	"os"
 	"strings"
 	"testing"
@@ -47,6 +48,203 @@ func plainRig(t *testing.T, recorded ...string) *harness {
 	h, fake := rebootRig(t, recorded...)
 	h.app.WindDown = fake
 	return h
+}
+
+// quietWarning warns nobody and fails at nothing.
+type quietWarning struct{}
+
+func (quietWarning) GoingDown(context.Context, int) error { return nil }
+func (quietWarning) Cancelled(context.Context) error      { return nil }
+
+// warnings is the going-down warning, recorded: what each call was and how many sessions had
+// been wound down when it was made.
+type warnings struct {
+	fake      *glancingFake
+	downAt    []int
+	downMins  []int
+	cancelled int
+	downErr   error
+	cancelErr error
+	// cancelCtxErr is the error of the context the withdrawal was made on.
+	cancelCtxErr error
+}
+
+func (w *warnings) GoingDown(_ context.Context, minutes int) error {
+	w.downAt = append(w.downAt, w.fake.calls)
+	w.downMins = append(w.downMins, minutes)
+	return w.downErr
+}
+
+func (w *warnings) Cancelled(ctx context.Context) error {
+	w.cancelled++
+	w.cancelCtxErr = ctx.Err()
+	return w.cancelErr
+}
+
+// warned is plainRig with its warning recorded.
+func warned(t *testing.T, recorded ...string) (*harness, *warnings) {
+	t.Helper()
+	h, fake := rebootRig(t, recorded...)
+	h.app.WindDown = fake
+	w := &warnings{fake: fake}
+	h.app.Warning = w
+	return h, w
+}
+
+func TestRestartVMFullRunWarnsEveryProjectBeforeAnySessionIsWoundDown(t *testing.T) {
+	h, w := warned(t, "ccy-a")
+	h.sessions("ccy-a 0 /srv/a")
+
+	exitCodeIs(t, h.run("restart-vm"), term.ExitOK, h)
+
+	if len(w.downAt) != 1 || w.downAt[0] != 0 {
+		t.Fatalf("the warning was made at wind-down count %v, want once and before the first", w.downAt)
+	}
+	if w.downMins[0] != int(defaultWindDownWait/time.Minute) {
+		t.Fatalf("it said %d minutes, want the wind-down's own bound", w.downMins[0])
+	}
+	if w.cancelled != 0 {
+		t.Fatalf("a run that rebooted withdrew its warning %d times", w.cancelled)
+	}
+}
+
+func TestRestartVMFullRunSaysTheDeclaredNumberOfMinutes(t *testing.T) {
+	h, w := warned(t, "ccy-a")
+	h.sessions("ccy-a 0 /srv/a")
+	h.write(rebootRel, "notice 25\n")
+
+	exitCodeIs(t, h.run("restart-vm"), term.ExitOK, h)
+
+	if len(w.downMins) != 1 || w.downMins[0] != 25 {
+		t.Fatalf("minutes = %v, want 25", w.downMins)
+	}
+}
+
+func TestRestartVMFullRunDeclaredNoNoticeWarnsNobody(t *testing.T) {
+	h, w := warned(t, "ccy-a")
+	h.sessions("ccy-a 0 /srv/a")
+	h.write(rebootRel, "notice off\n")
+
+	exitCodeIs(t, h.run("restart-vm"), term.ExitOK, h)
+
+	if len(w.downAt) != 0 || w.cancelled != 0 {
+		t.Fatalf("a declared-off warning was made anyway: %+v", w)
+	}
+}
+
+func TestRestartVMFullRunWhoseWarningFailsWindsNothingDownAndReboots(t *testing.T) {
+	h, w := warned(t, "ccy-a")
+	h.sessions("ccy-a 0 /srv/a")
+	w.downErr = errors.New("project-A has no hooks daemon command")
+
+	exitCodeIs(t, h.run("restart-vm"), term.ExitFailure, h)
+
+	contains(t, "said", h.stderr(), "going-down warning", "project-A has no hooks daemon command")
+	if w.fake.calls != 0 || h.count("systemctl reboot") != 0 {
+		t.Fatalf("a run whose warning failed went on: %v", h.ran())
+	}
+}
+
+// A warning is delivered project by project, so one that failed may already have reached some:
+// it is withdrawn too, and a withdrawal that fails is said beside the failure.
+func TestRestartVMFullRunWhoseWarningFailedPartWayWithdrawsWhatReachedSomeone(t *testing.T) {
+	h, w := warned(t, "ccy-a")
+	h.sessions("ccy-a 0 /srv/a")
+	w.downErr = errors.New("project-B daemon exited 1")
+	w.cancelErr = errors.New("project-A daemon did not answer")
+
+	exitCodeIs(t, h.run("restart-vm"), term.ExitFailure, h)
+
+	if w.cancelled != 1 {
+		t.Fatalf("the warning was withdrawn %d times, want once", w.cancelled)
+	}
+	contains(t, "said", h.stderr(), "project-B daemon exited 1", "could not be withdrawn", "project-A daemon did not answer")
+}
+
+func TestRestartVMFullRunThatIsRefusedWarnsNobody(t *testing.T) {
+	h, w := warned(t, "ccy-a")
+	h.sessions("ccy-a 0 /srv/a")
+	h.app.RebootHost = quietHost{present: map[string]bool{restartvm.ScheduledShutdownPath: true}}
+
+	exitCodeIs(t, h.run("restart-vm"), term.ExitFailure, h)
+
+	if len(w.downAt) != 0 || w.cancelled != 0 {
+		t.Fatalf("a refused run warned the sessions: %+v", w)
+	}
+}
+
+func TestRestartVMFullRunWithdrawsTheWarningWhenASessionDidNotCompact(t *testing.T) {
+	h, w := warned(t, "ccy-a")
+	h.sessions("ccy-a 0 /srv/a")
+	w.fake.answers["ccy-a"] = sessclose.Result{Outcome: sessclose.Unfinished, Note: "still in a turn"}
+
+	exitCodeIs(t, h.run("restart-vm"), term.ExitFailure, h)
+
+	if w.cancelled != 1 {
+		t.Fatalf("the warning was withdrawn %d times, want once", w.cancelled)
+	}
+}
+
+func TestRestartVMFullRunWithdrawsTheWarningWhenTheRebootFails(t *testing.T) {
+	h, w := warned(t, "ccy-a")
+	h.sessions("ccy-a 0 /srv/a")
+	h.fake.On([]string{"systemctl", "reboot"}, execx.Result{ExitCode: 1, Stderr: []byte("Access denied\n")})
+
+	exitCodeIs(t, h.run("restart-vm"), term.ExitFailure, h)
+
+	if w.cancelled != 1 {
+		t.Fatalf("the warning was withdrawn %d times, want once", w.cancelled)
+	}
+}
+
+// A run stopped by a signal is the one most in need of withdrawing its warning, and a cancelled
+// context would stop the withdrawal's own commands from starting.
+func TestRestartVMWithdrawsTheWarningOnAContextTheRunsCancellationDoesNotReach(t *testing.T) {
+	h, w := warned(t, "ccy-a")
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+
+	h.app.withdrawWarning(ctx)
+
+	if w.cancelled != 1 || w.cancelCtxErr != nil {
+		t.Fatalf("withdrawn %d times on a context whose error was %v", w.cancelled, w.cancelCtxErr)
+	}
+}
+
+func TestRestartVMFullRunSaysSoWhenItCannotWithdrawTheWarning(t *testing.T) {
+	h, w := warned(t, "ccy-a")
+	h.sessions("ccy-a 0 /srv/a")
+	w.fake.answers["ccy-a"] = sessclose.Result{Outcome: sessclose.Unfinished, Note: "still in a turn"}
+	w.cancelErr = errors.New("project-A daemon did not answer")
+
+	exitCodeIs(t, h.run("restart-vm"), term.ExitFailure, h)
+
+	contains(t, "said", h.stderr(), "could not be withdrawn", "project-A daemon did not answer")
+}
+
+func TestRestartVMDryRunSaysHowLongItWouldWarnAndWarnsNobody(t *testing.T) {
+	h, w := warned(t, "ccy-a")
+	h.sessions("ccy-a 0 /srv/a")
+
+	exitCodeIs(t, h.run("restart-vm", "--dry-run"), term.ExitOK, h)
+
+	contains(t, "plan", h.stdout(), "Notice: going-down, 10 minutes before the wind-down")
+	if len(w.downAt) != 0 {
+		t.Fatalf("a dry run warned: %+v", w)
+	}
+}
+
+func TestRestartVMDryRunSaysWhenTheNoticeIsDeclaredOff(t *testing.T) {
+	h, w := warned(t, "ccy-a")
+	h.sessions("ccy-a 0 /srv/a")
+	h.write(rebootRel, "notice off\n")
+
+	exitCodeIs(t, h.run("restart-vm", "--dry-run"), term.ExitOK, h)
+
+	contains(t, "plan", h.stdout(), "Notice: off")
+	if len(w.downAt) != 0 {
+		t.Fatalf("a dry run warned: %+v", w)
+	}
 }
 
 func TestRestartVMFullRunWindsEverySessionDownAndRebootsOnce(t *testing.T) {

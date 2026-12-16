@@ -61,6 +61,37 @@ func TestParseRebootConfigRefusesASignalThatIsNotAnAbsolutePath(t *testing.T) {
 	}
 }
 
+func TestParseRebootConfigReadsHowLongTheWarningSaysAndWhetherThereIsOne(t *testing.T) {
+	minutes, err := ParseRebootConfig("notice 15\n")
+	if err != nil || minutes.NoNotice || minutes.NoticeMinutes != 15 {
+		t.Fatalf("got %+v, %v", minutes, err)
+	}
+	off, err := ParseRebootConfig("notice off\n")
+	if err != nil || !off.NoNotice {
+		t.Fatalf("got %+v, %v", off, err)
+	}
+	none, err := ParseRebootConfig("")
+	if err != nil || none.NoNotice || none.NoticeMinutes != 0 {
+		t.Fatalf("nothing declared must leave the warning on at its default, got %+v, %v", none, err)
+	}
+}
+
+func TestParseRebootConfigRefusesANoticeItCannotPlace(t *testing.T) {
+	for name, text := range map[string]string{
+		"no words":         "notice\n",
+		"not a number":     "notice soon\n",
+		"zero":             "notice 0\n",
+		"negative":         "notice -3\n",
+		"a week and a day": "notice 10081\n",
+		"twice":            "notice 5\nnotice off\n",
+		"extra words":      "notice 5 minutes\n",
+	} {
+		if _, err := ParseRebootConfig(text); err == nil || !strings.Contains(err.Error(), "notice") {
+			t.Errorf("%s: err = %v, want a refusal naming notice", name, err)
+		}
+	}
+}
+
 func TestParseRebootConfigOfNothingDeclaresNothing(t *testing.T) {
 	got, err := ParseRebootConfig("# nothing\n\n")
 

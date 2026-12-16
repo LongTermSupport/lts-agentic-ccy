@@ -27,6 +27,39 @@ const (
 	rebootAfterWindDown = 15 * time.Minute
 )
 
+// Warning is the going-down warning to the projects of every live session, and its withdrawal.
+type Warning interface {
+	GoingDown(ctx context.Context, minutes int) error
+	Cancelled(ctx context.Context) error
+}
+
+// liveWarning is the notify verb's own delivery: the signal kind that is true on this machine,
+// through each project's own hooks daemon, which refuses loudly when one cannot be reached.
+type liveWarning struct{ app *App }
+
+func (l liveWarning) GoingDown(ctx context.Context, minutes int) error {
+	kind, err := l.app.goingDownKind()
+	if err != nil {
+		return err
+	}
+	_, err = l.app.signalProjects(ctx, kind, minutes, false)
+	return err
+}
+
+func (l liveWarning) Cancelled(ctx context.Context) error {
+	_, err := l.app.signalProjects(ctx, kindCancelled, 0, false)
+	return err
+}
+
+// noticeMinutes is what the warning says: the declared minutes, or the wind-down's own bound,
+// since the machine is down no later than the wind-down and the reboot after it.
+func noticeMinutes(cfg restartvm.RebootConfig) int {
+	if cfg.NoticeMinutes > 0 {
+		return cfg.NoticeMinutes
+	}
+	return int(defaultWindDownWait / time.Minute)
+}
+
 // rebootDecision is what the machine says about rebooting now.
 type rebootDecision struct {
 	cfg  restartvm.RebootConfig
@@ -95,6 +128,11 @@ func (d rebootDecision) lines() []string {
 	for _, w := range d.cfg.Windows {
 		out = append(out, fmt.Sprintf("Window %s: %s for %s, margin %s", w.Name, w.Calendar, w.Duration, w.Margin))
 	}
+	if d.cfg.NoNotice {
+		out = append(out, "Notice: off")
+	} else {
+		out = append(out, fmt.Sprintf("Notice: going-down, %d minutes before the wind-down", noticeMinutes(d.cfg)))
+	}
 	out = append(out, d.gate.Wanted...)
 	for _, why := range d.refusal {
 		out = append(out, "BLOCKED reboot: "+why)
@@ -161,9 +199,40 @@ func (s stateThenReboot) Reboot(ctx context.Context) error {
 	return s.inner.Reboot(ctx)
 }
 
-// restartFull winds every session down, applies the barrier, keeps the state and reboots by the
-// declared route. It is only reached with every blocker answered and a clear time for now.
+// restartFull warns every project, then winds every session down, applies the barrier, keeps
+// the state and reboots by the declared route. It is only reached with every blocker answered and
+// a clear time for now. A warning that cannot be made stops the run before anything is wound
+// down; a run that fails after it withdraws it, so no agent waits for a reboot that is not coming.
 func (a *App) restartFull(ctx context.Context, plan restartvm.Planned, guests restartvm.Contract, cfg restartvm.RebootConfig) term.ExitCode {
+	if cfg.NoNotice {
+		return a.restartRun(ctx, plan, guests, cfg)
+	}
+	if err := a.Warning.GoingDown(ctx, noticeMinutes(cfg)); err != nil {
+		a.fail(fmt.Sprintf("the going-down warning failed, so nothing was wound down and nothing was rebooted: %v", err))
+		a.withdrawWarning(ctx)
+		return term.ExitFailure
+	}
+	code := a.restartRun(ctx, plan, guests, cfg)
+	if code != term.ExitOK {
+		a.withdrawWarning(ctx)
+	}
+	return code
+}
+
+// withdrawWarning tells every project the reboot is not coming. A warning is delivered project by
+// project, so even one that failed may have reached some; one that reached nobody is withdrawn
+// harmlessly. A withdrawal that fails is said, since those agents still expect the reboot.
+//
+// It runs on a context that outlives the run's: a run stopped by a signal is the one most in need
+// of withdrawing, and a cancelled context would stop the withdrawal's own commands from starting.
+func (a *App) withdrawWarning(ctx context.Context) {
+	if err := a.Warning.Cancelled(context.WithoutCancel(ctx)); err != nil {
+		a.fail(fmt.Sprintf("the going-down warning could not be withdrawn, so some agents still expect a reboot that did not happen: %v", err))
+	}
+}
+
+// restartRun is the wind-down, the barrier, the state and the reboot.
+func (a *App) restartRun(ctx context.Context, plan restartvm.Planned, guests restartvm.Contract, cfg restartvm.RebootConfig) term.ExitCode {
 	kinds := make(map[string]restartvm.Kind, len(plan.Sessions))
 	for _, s := range plan.Sessions {
 		kinds[s.ID] = s.Kind

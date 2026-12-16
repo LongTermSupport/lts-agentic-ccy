@@ -17,6 +17,21 @@ Two version numbers move independently — see
 
 ---
 
+## 0.1.39 — container 2.84.728
+
+- **`ccy-sessions restart-vm` restarts a machine's sessions unattended.** With no flag it is the
+  full run: it judges every live session, refuses (touching nothing) while a shutdown another
+  tool scheduled, a declared busy signal or a declared timer window is in the way, warns every
+  session's project as `notify going-down` does, winds every session down together, applies the
+  barrier, keeps its state, and reboots by `systemctl reboot` or one declared outside command,
+  never by a power cut. `--dry-run` prints the plan, the route, the windows and the reboot time;
+  `--no-reboot` stops after the barrier; `--post-boot` restores, sets going and verifies every
+  session after the boot and prints a table. LXC guests declared in `restart-vm-guests` are
+  sessions of the restart. The operator's `restart-vm-reboot` declares windows, busy signals,
+  the notice and the hook; nothing is hard-coded. See
+  [Restarting a whole machine unattended](ccy.md#restarting-a-whole-machine-unattended).
+  Issue 206.
+
 ## 0.1.38 — container 2.84.728
 
 - **The release carries the QA commands.** The commands of the separate `qa` module

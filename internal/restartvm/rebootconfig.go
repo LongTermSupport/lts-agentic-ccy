@@ -3,6 +3,7 @@ package restartvm
 import (
 	"errors"
 	"fmt"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -33,13 +34,22 @@ type RebootConfig struct {
 	// WantedPaths say a reboot is wanted while they exist (a reboot-required flag). They are
 	// shown and never refuse a reboot.
 	WantedPaths []string
+	// NoNotice turns the going-down warning to the sessions' projects off. It is on unless the
+	// operator declares otherwise, and NoticeMinutes is what it says (0: the run's own default).
+	NoNotice      bool
+	NoticeMinutes int
+	noticeSeen    bool
 }
+
+// maxNoticeMinutes is the longest warning the notify verb itself accepts, a week.
+const maxNoticeMinutes = 7 * 24 * 60
 
 // ParseRebootConfig reads the declaration, one directive a line, blank lines and # comments
 // ignored:
 //
 //	window <name> | <systemd calendar expression> | <duration> [| <margin>]
 //	hook <absolute program> [words...]
+//	notice <minutes>|off
 //
 // A line it cannot place refuses the whole declaration, naming the line: a window left out would
 // be a reboot into a timer's run.
@@ -99,9 +109,33 @@ func (c *RebootConfig) take(line string, seen map[string]bool) error {
 			return fmt.Errorf("a busy-command is an absolute program path and its words, not %q", rest)
 		}
 		c.BusyCommands = append(c.BusyCommands, words)
+	case "notice":
+		return c.takeNotice(rest, hasWords)
 	default:
-		return fmt.Errorf("%q is not window, hook, busy-path, busy-command or wanted-path", directive)
+		return fmt.Errorf("%q is not window, hook, notice, busy-path, busy-command or wanted-path", directive)
 	}
+	return nil
+}
+
+// takeNotice reads "notice <minutes>" or "notice off", once.
+func (c *RebootConfig) takeNotice(rest string, hasWords bool) error {
+	if c.noticeSeen {
+		return errors.New("notice is declared twice")
+	}
+	words := strings.Fields(rest)
+	if !hasWords || len(words) != 1 {
+		return fmt.Errorf("notice is <minutes> or off, not %q", rest)
+	}
+	c.noticeSeen = true
+	if words[0] == "off" {
+		c.NoNotice = true
+		return nil
+	}
+	minutes, err := strconv.Atoi(words[0])
+	if err != nil || minutes < 1 || minutes > maxNoticeMinutes {
+		return fmt.Errorf("notice is a whole number of minutes from 1 to %d, or off, not %q", maxNoticeMinutes, words[0])
+	}
+	c.NoticeMinutes = minutes
 	return nil
 }
 
