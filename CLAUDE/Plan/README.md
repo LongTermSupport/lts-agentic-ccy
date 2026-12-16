@@ -24,6 +24,8 @@ folder (e.g. `00001-feature-name/`) with a `PLAN.md` file.
 
 - [00016: restart dev vm](00016-restart-dev-vm/PLAN.md) - In Progress: one unattended command winds down and compacts every session, reboots, restores, verifies and prints a per-session table (issue 206)
 
+- [00017: ccy container cache cap](00017-ccy-container-cache-cap/PLAN.md) - In Progress: a long-lived session's package caches are pruned back under one limit, by a small command in the image (issue 208)
+
 ## Completed Plans
 
 - [00015: fedora-desktop suites covered or ported](Completed/00015-fedora-desktop-suites-covered-or-ported/PLAN.md) - Complete: each of the 17 fedora-desktop test suites ends COVERED by a named ccy test or PORTED to Go before the cut-over, delivered in 97002cc, 772f48f, 1514123 and b358a2b
@@ -44,6 +46,6 @@ folder (e.g. `00001-feature-name/`) with a `PLAN.md` file.
 
 ## Statistics
 
-- **Total**: 15
-- **Active**: 7
+- **Total**: 16
+- **Active**: 8
 - **Completed**: 8

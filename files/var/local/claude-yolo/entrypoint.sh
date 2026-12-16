@@ -513,6 +513,15 @@ else
     fi
 fi
 
+# The package caches stay under one size limit (CCY_CACHE_LIMIT_MIB, default 1024). The first call
+# checks once and stops the start only on a bad setting; the second watches for the life of the
+# container and writes each failure to /tmp/ccy-cache-cap.log, not into the session's terminal,
+# and it never stops the session. It sits before the agent bus block, whose tail the tests run.
+# >>> CACHE-CAP
+/usr/local/bin/_ccy-cache-cap --once
+/usr/local/bin/_ccy-cache-cap >>/tmp/ccy-cache-cap.log 2>&1 &
+# <<< CACHE-CAP
+
 # ── The agent team bus and the session command ────────────────────────────────
 #
 # A session's teams come only from the host: nothing the session can write may choose a team
