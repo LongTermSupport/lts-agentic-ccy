@@ -39,7 +39,7 @@ question.
 
 ### Phase 1: Design
 
-- [ ] ⬜ **Task 1.1**: Settle where a liaison's launch differs without growing the bash: read how
+- [x] ✅ **Task 1.1**: Settle where a liaison's launch differs without growing the bash: read how
   the seat's duty reaches the launch (`teamchatlaunch`, the launcher's mount and credential
   lines), and write the choice and the alternatives in a journal entry. The coordinator is told
   the choice before code starts.
