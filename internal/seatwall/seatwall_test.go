@@ -124,6 +124,9 @@ func TestEachItemPutBackIsRefused(t *testing.T) {
 		"a user namespace":             {"--userns=host"},
 		"a tmpfs":                      {"--tmpfs", "/workspace/.claude"},
 		"a stray argument":             {"stray"},
+		"a named volume":               {"-v", "vol:/run/teamchat/seats"},
+		"a relative source":            {"-v", "./x:/run/teamchat/seats"},
+		"another mode value":           {"-e", "CCY_READONLY_SEAT=0"},
 	}
 	walled, err := seatwall.Apply(liaison(launch()))
 	if err != nil {
@@ -158,6 +161,35 @@ func TestTheWallNamesTheReadOnlyModeToTheImage(t *testing.T) {
 	}
 	if seatwall.Verify(without) == nil {
 		t.Fatal("a liaison launch with no mode variable is accepted")
+	}
+}
+
+// A liaison needs no display, no GPU and no project env copy, and the launcher adds all of them
+// on a desktop host, so a launch must not be refused for them: they are removed (issue 203's
+// second review).
+func TestTheDesktopItemsAreRemovedFromALiaisonLaunch(t *testing.T) {
+	desktop := launch(
+		"-v", "/run/user/1000/wayland-0:/run/user/1000/wayland-0:ro",
+		"-e", "WAYLAND_DISPLAY=wayland-0", "-e", "XDG_RUNTIME_DIR=/run/user/1000", "-e", "DISPLAY=:0",
+		"-v", "/tmp/.X11-unix:/tmp/.X11-unix:ro", "--device", "/dev/dri:/dev/dri",
+		"-v", "/tmp/copy:/workspace/.claude/ccy/ccy.env.local:ro,Z",
+		"--security-opt", "label=disable",
+	)
+	got, err := seatwall.Apply(liaison(desktop))
+	if err != nil {
+		t.Fatalf("a desktop host's liaison launch is refused: %v", err)
+	}
+	text := strings.Join(got, " ")
+	for _, gone := range []string{"wayland", "X11", "XDG_RUNTIME_DIR", "DISPLAY", "/dev/dri", "ccy.env.local", "label=disable"} {
+		if strings.Contains(text, gone) {
+			t.Errorf("%s is still in a liaison launch: %q", gone, got)
+		}
+	}
+}
+
+func TestAnotherSecurityOptionStillRefusesTheLaunch(t *testing.T) {
+	if _, err := seatwall.Apply(liaison(launch("--security-opt", "seccomp=unconfined"))); err == nil {
+		t.Fatal("a security option the launcher does not emit for a seat is accepted")
 	}
 }
 

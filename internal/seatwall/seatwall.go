@@ -44,7 +44,20 @@ var (
 		"--memory", "--memory-reservation", "--cgroup-parent", "--pull",
 	}
 	boolFlags = []string{"--rm", "-it", "-i", "-t"}
+	// strippedFlags take a value and are removed from a liaison launch, which needs no GPU and
+	// no relaxed SELinux: a launch with one of them for any other value is refused.
+	strippedFlags = []string{"--device", "--security-opt"}
 )
+
+// desktopEnv is the display variables the launcher passes on a host with a desktop; a seat that
+// reads and reports needs none, and the socket they name is removed with them.
+var desktopEnv = []string{"WAYLAND_DISPLAY", "XDG_RUNTIME_DIR", "DISPLAY"}
+
+// envLocalDest is where the launcher mounts a copy of the project's ccy.env.local over the file.
+const envLocalDest = "/workspace/.claude/ccy/ccy.env.local"
+
+// modeName is the variable of ModeVar.
+const modeName = "CCY_READONLY_SEAT"
 
 // mounts is every destination a seat's launch mounts, and whether it must be read-only. The
 // checkout and the configuration import are read-only; the session's own seat directory is
@@ -107,7 +120,8 @@ func take(opts []string, i int) option {
 	case strings.HasPrefix(arg, "-e"):
 		return option{flag: flagEnv, value: arg[2:], raw: []string{arg}}
 	}
-	if (flag == flagVolume || flag == flagEnv || slices.Contains(valueFlags, flag)) && i+1 < len(opts) {
+	takesValue := flag == flagVolume || flag == flagEnv || slices.Contains(valueFlags, flag) || slices.Contains(strippedFlags, flag)
+	if takesValue && i+1 < len(opts) {
 		return option{flag: flag, value: opts[i+1], raw: opts[i : i+2]}
 	}
 	return option{flag: flag, raw: []string{arg}}
@@ -156,17 +170,29 @@ func rewrite(o option) []string {
 		switch {
 		case len(parts) < 2:
 			return o.raw
-		case deniedDest(path.Clean(parts[1])):
+		case removedDest(path.Clean(parts[1])):
 			return nil
 		case path.Clean(parts[1]) == workspace:
 			return []string{"-v", readOnly(parts)}
 		}
 	case flagEnv:
-		if slices.Contains(deniedEnv, envName(o.value)) {
+		if name := envName(o.value); slices.Contains(deniedEnv, name) || slices.Contains(desktopEnv, name) {
+			return nil
+		}
+	case "--device":
+		return nil
+	case "--security-opt":
+		if o.value == "label=disable" {
 			return nil
 		}
 	}
 	return o.raw
+}
+
+// removedDest is a destination Apply drops: a key, an agent or a password helper, the project's
+// env copy, and the display sockets a desktop host adds.
+func removedDest(dest string) bool {
+	return deniedDest(dest) || dest == envLocalDest || dest == "/tmp/.X11-unix" || strings.HasPrefix(path.Base(dest), "wayland-")
 }
 
 // readOnly is a volume given as source:destination[:modes] with ro the only access mode.
@@ -259,6 +285,8 @@ func verifyVolume(value, checkout string) error {
 	src, dst := path.Clean(parts[0]), path.Clean(parts[1])
 	mustBeReadOnly, known := mounts[dst]
 	switch {
+	case !path.IsAbs(parts[0]):
+		return fmt.Errorf("the source %q of a mount is not an absolute path, so what it shows cannot be judged", parts[0])
 	case deniedDest(dst):
 		return fmt.Errorf("%s holds a key, an agent or a password helper", dst)
 	case engineSocket(src) || engineSocket(dst):
@@ -276,6 +304,8 @@ func verifyVolume(value, checkout string) error {
 func verifyEnv(value string) error {
 	name := envName(value)
 	switch {
+	case name == modeName && value != ModeVar:
+		return fmt.Errorf("the variable %s is passed as %q, not %q", modeName, value, ModeVar)
 	case slices.Contains(deniedEnv, name):
 		return fmt.Errorf("the variable %s is passed, and it could write", name)
 	case slices.Contains(envNames, name),
