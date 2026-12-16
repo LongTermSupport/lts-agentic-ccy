@@ -312,8 +312,23 @@ func upcoming(reset, now int64) int64 {
 	return reset
 }
 
-// judge is one token's verdict (E8) and its used-up and highest-live marks (E9).
+// judge is one token's verdict (E8) and its used-up and highest-live marks (E9). A token the
+// figures read as ok that the provider refused for now is unread until the time it gave, whatever
+// figures the refusal carried.
 func judge(name string, entry map[string]any, ceiling float64, now int64) TokenVerdict {
+	verdict := judgeFigures(name, entry, ceiling, now)
+
+	if detail := refusedDetail(entry, now); detail != "" && verdict.Verdict == VerdictOK {
+		verdict.Verdict = VerdictUnread
+		verdict.Detail = detail
+		verdict.row += " (" + detail + ")"
+	}
+
+	return verdict
+}
+
+// judgeFigures is the verdict the figures alone give.
+func judgeFigures(name string, entry map[string]any, ceiling float64, now int64) TokenVerdict {
 	windows := []window{{label: "5h"}, {label: "7d"}}
 	keys := [][2]string{{"five_hour_pct", "five_hour"}, {"seven_day_pct", "seven_day"}}
 
@@ -360,13 +375,8 @@ func judge(name string, entry map[string]any, ceiling float64, now int64) TokenV
 	row := fmt.Sprintf("%s 5h %s 7d %s", name, windows[0].text(), windows[1].text())
 	status := asString(entry["status"])
 	omitted := len(nulls) == 1 && omissionExplained(entry, status, windows, nulls[0])
-	refused := refusedDetail(entry, now)
 
 	switch {
-	case refused != "" && !over && status != "unavailable":
-		verdict.Verdict = VerdictUnread
-		verdict.Detail = refused
-		parenthesi = refused
 	case over:
 		verdict.Verdict = VerdictOver
 		verdict.Detail = fmt.Sprintf("usage %s%% is above the %s%% ceiling", number(maxAll), number(ceiling))
