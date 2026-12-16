@@ -75,7 +75,11 @@ func (a *App) restartVM(ctx context.Context, args []string) term.ExitCode {
 	if postBoot {
 		return a.restartPostBoot(ctx)
 	}
-	inventory, err := a.restartInventory(ctx)
+	contract, err := a.guestContract()
+	if err != nil {
+		return a.failed(err)
+	}
+	inventory, err := a.restartInventory(ctx, contract)
 	if err != nil {
 		return a.failed(err)
 	}
@@ -87,13 +91,19 @@ func (a *App) restartVM(ctx context.Context, args []string) term.ExitCode {
 		}
 		return term.ExitOK
 	}
-	return a.restartToBarrier(ctx, plan)
+	return a.restartToBarrier(ctx, plan, contract)
 }
 
-// restartToBarrier winds every session of the plan down together and reports one line each. The
-// reboot is never requested here: the rebooter it is given does nothing.
-func (a *App) restartToBarrier(ctx context.Context, plan restartvm.Planned) term.ExitCode {
-	rows, err := restartvm.RunToReboot(ctx, plan, restartWinder{app: a}, noReboot{})
+// restartToBarrier winds every session of the plan down together, each by its kind's own winder,
+// and reports one line each. The reboot is never requested here: the rebooter it is given does
+// nothing.
+func (a *App) restartToBarrier(ctx context.Context, plan restartvm.Planned, guests restartvm.Contract) term.ExitCode {
+	kinds := make(map[string]restartvm.Kind, len(plan.Sessions))
+	for _, s := range plan.Sessions {
+		kinds[s.ID] = s.Kind
+	}
+	winder := restartvm.ByKind{Kinds: kinds, Container: restartWinder{app: a}, LXC: guests}
+	rows, err := restartvm.RunToReboot(ctx, plan, winder, noReboot{})
 	for _, r := range rows {
 		a.out(restartRow(r))
 	}
@@ -210,10 +220,22 @@ func (w restartWinder) CompactAll(ctx context.Context, sessions []string) []rest
 	return out
 }
 
-// restartInventory reads, without changing anything, what the plan judges of each live session:
-// its screen, its record, and whether the restore would bring it back. Every session here is a
-// container session; LXC guests join the inventory with Task 4.1 of the plan.
-func (a *App) restartInventory(ctx context.Context) ([]restartvm.Session, error) {
+// restartInventory reads, without changing anything, what the plan judges of each session: the
+// host's live container sessions (its screen, its record, and whether the restore would bring it
+// back), then each declared LXC guest as one session its own dry-run wind-down judges.
+func (a *App) restartInventory(ctx context.Context, guests restartvm.Contract) ([]restartvm.Session, error) {
+	inventory, err := a.containerInventory(ctx)
+	if err != nil {
+		return nil, err
+	}
+	for _, g := range guests.Guests {
+		inventory = append(inventory, guests.Probe(ctx, g))
+	}
+	return inventory, nil
+}
+
+// containerInventory is the part of the inventory the host's own tmux and registry answer.
+func (a *App) containerInventory(ctx context.Context) ([]restartvm.Session, error) {
 	live, err := a.Tmux.List(ctx)
 	if err != nil {
 		return nil, err

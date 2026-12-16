@@ -39,20 +39,24 @@ type Row struct {
 }
 
 // Resume runs the post-boot half over the rows the wind-down left: restore, then set-going, then
-// verify, each only for the sessions that passed the stage before it. A session that failed keeps
+// verify, each only for the sessions that passed the stage before it. An LXC guest is only
+// verified. A session that failed keeps
 // its earlier successes and names the stage that failed it, so the table says where each one
 // stopped. A session that did not compact is not touched: the run stopped at the barrier before
 // the reboot, and its row keeps the wind-down's reason.
 func Resume(ctx context.Context, before []Row, r Restorer, g GoingSetter, v Verifier) []Row {
 	rows := make([]Row, len(before))
 	copy(rows, before)
-	pending := indexesWhere(rows, func(row Row) bool { return row.Compacted && row.Reason == "" })
+	clean := func(row Row) bool { return row.Compacted && row.Reason == "" }
+	sessions := indexesWhere(rows, func(row Row) bool { return clean(row) && row.Kind != LXC })
+	guests := indexesWhere(rows, func(row Row) bool { return clean(row) && row.Kind == LXC })
 
-	pending = stage(rows, pending, "restore", func(ids []string) []Outcome { return r.RestoreAll(ctx, ids) },
+	sessions = stage(rows, sessions, "restore", func(ids []string) []Outcome { return r.RestoreAll(ctx, ids) },
 		func(row *Row) { row.Restored = true })
-	pending = stage(rows, pending, "set-going", func(ids []string) []Outcome { return g.SetGoing(ctx, ids) },
+	sessions = stage(rows, sessions, "set-going", func(ids []string) []Outcome { return g.SetGoing(ctx, ids) },
 		func(*Row) {})
-	stage(rows, pending, "verify", func(ids []string) []Outcome { return v.Verify(ctx, ids) },
+	// A guest comes back through its own boot unit, so only the verify applies to it.
+	stage(rows, append(sessions, guests...), "verify", func(ids []string) []Outcome { return v.Verify(ctx, ids) },
 		func(row *Row) { row.Verified = true })
 	return rows
 }

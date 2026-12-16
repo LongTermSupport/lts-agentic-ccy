@@ -4,14 +4,19 @@ import (
 	"bytes"
 	"context"
 	"fmt"
+	"strconv"
 	"strings"
+	"time"
 
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/restartvm"
 	"github.com/LongTermSupport/lts-agentic-go-kit/term"
 )
 
-// verifyWaitSeconds is how long the post-boot verify polls for the restore to settle.
-const verifyWaitSeconds = "120"
+// verifyWait is how long the post-boot verify polls for the restore to settle, in a container's
+// own verb and in a guest's alike.
+const verifyWait = 120 * time.Second
+
+var verifyWaitSeconds = strconv.Itoa(int(verifyWait / time.Second))
 
 // liveStages are restart-vm's post-boot stages over this command's own verbs: each is the verb the
 // boot unit runs, never a second implementation of it.
@@ -44,12 +49,27 @@ func (s *liveStages) SetGoing(ctx context.Context, sessions []string) []restartv
 	return goingOutcomes(sessions, ran.stderr, ran.code)
 }
 
-// Verify runs verify-restore and reads one outcome per session from its lines.
+// Verify asks each declared guest its own verify and runs verify-restore for the other sessions,
+// reading one outcome per session. Sessions it cannot place, because the guest declaration cannot
+// be read, are all reported failed: none is passed on a guess.
 func (s *liveStages) Verify(ctx context.Context, sessions []string) []restartvm.Outcome {
+	contract, err := s.app.guestContract()
+	if err != nil {
+		out := make([]restartvm.Outcome, len(sessions))
+		for i, name := range sessions {
+			out[i] = restartvm.Outcome{Session: name, Reason: err.Error()}
+		}
+		return out
+	}
+	guests, others := contract.Split(sessions)
+	out := contract.Verify(ctx, guests)
+	if len(others) == 0 {
+		return out
+	}
 	ran := s.app.captured(func(sub *App) term.ExitCode {
 		return sub.verifyRestore(ctx, []string{"--wait", verifyWaitSeconds})
 	})
-	return verifyOutcomes(ran.stdout, sessions)
+	return append(out, verifyOutcomes(ran.stdout, others)...)
 }
 
 // captured runs one verb on a copy of the app whose output is kept.

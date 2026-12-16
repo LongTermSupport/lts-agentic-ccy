@@ -42,7 +42,7 @@ func (f *fakeStage) Verify(_ context.Context, ids []string) []restartvm.Outcome 
 func compactedRows() []restartvm.Row {
 	return []restartvm.Row{
 		{Session: "s-a", Kind: restartvm.Container, Compacted: true},
-		{Session: "s-b", Kind: restartvm.LXC, Compacted: true},
+		{Session: "s-b", Kind: restartvm.Container, Compacted: true},
 	}
 }
 

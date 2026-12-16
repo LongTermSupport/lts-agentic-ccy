@@ -112,7 +112,14 @@ type Planned struct {
 // whenever Blockers is not; an empty inventory has nothing to restart and plans nothing.
 func Plan(sessions []Session) Planned {
 	p := Planned{Sessions: sessions}
+	seen := make(map[string]bool, len(sessions))
 	for _, s := range sessions {
+		// One id is one session everywhere after this: the winders, the barrier and the kept
+		// state are keyed by it, so a second session under it would be counted as the first.
+		if seen[s.ID] {
+			p.Blockers = append(p.Blockers, Blocker{Session: s.ID, Reason: "more than one session has this name, so the run could not tell them apart"})
+		}
+		seen[s.ID] = true
 		p.Blockers = append(p.Blockers, blockersOf(s)...)
 	}
 	if len(sessions) == 0 || len(p.Blockers) > 0 {
@@ -143,7 +150,9 @@ func blockersOf(s Session) []Blocker {
 	case RecordUnreadable:
 		reasons = append(reasons, "its session record could not be read")
 	}
-	if s.RestoreRefusal != "" {
+	if s.RestoreRefusal != "" && s.Kind == LXC {
+		reasons = append(reasons, "the guest would not wind down: "+s.RestoreRefusal)
+	} else if s.RestoreRefusal != "" {
 		reasons = append(reasons, "the restore would not restore it: "+s.RestoreRefusal)
 	}
 	out := make([]Blocker, 0, len(reasons))
