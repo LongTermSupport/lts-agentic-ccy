@@ -89,6 +89,8 @@ type usageRow struct {
 	// extra is what the cache entry's optional fifth line says: the overage state and whether the
 	// weekly warning mark is past.
 	extra usageExtra
+	// retryAt is the epoch a refused token may be tried again, "" when it is not held back.
+	retryAt string
 }
 
 // no5hDeclarationFile is the operator's list of the tokens whose account has no 5-hour window:
@@ -762,6 +764,7 @@ func (r *usageReport) row(n usageName) usageRow {
 	row.no5h = r.no5h[n.name] && !stale && usageSuccess.MatchString(code) && record != ""
 	if !stale {
 		row.extra = readExtras(line(lines, 4))
+		row.retryAt = refusal(code, row.extra, mtime, now)
 	}
 	switch {
 	case stale:
@@ -770,6 +773,9 @@ func (r *usageReport) row(n usageName) usageRow {
 		row.reason = usageFailureReason(code, line(lines, 3))
 	default:
 		r.figures(&row, record)
+	}
+	if row.retryAt != "" && row.status != "ok" {
+		row.reason = r.refusedText(row.retryAt)
 	}
 	return row
 }
@@ -897,7 +903,7 @@ func (r *usageReport) jsonText() string {
 		fmt.Fprintf(&b, "\n    {\"name\": %s, \"file\": %s, \"expires\": %s, \"status\": %s, \"reason\": %s, \"five_hour_pct\": %s, \"seven_day_pct\": %s, \"resets\": {\"five_hour\": %s, \"seven_day\": %s}, \"binding_limit\": %s, \"http_status\": %s, \"fetched_at\": %s, \"warnings\": [%s], \"shadowed\": [%s]%s}",
 			usageJSONString(n.name), usageJSONString(n.file), usageJSONOrNull(n.expires), usageJSONString(row.status),
 			usageJSONOrNull(row.reason), num(row.p5), num(row.p7), usageJSONTime(row.r5), usageJSONTime(row.r7),
-			usageJSONOrNull(row.claim), num(row.http), usageJSONTime(row.fetched), usageJSONList(row.warn), usageJSONList(n.shadows), no5hKey(row)+extraKeys(row.extra))
+			usageJSONOrNull(row.claim), num(row.http), usageJSONTime(row.fetched), usageJSONList(row.warn), usageJSONList(n.shadows), no5hKey(row)+extraKeys(row.extra)+retryKey(row))
 	}
 	if len(r.names) > 0 {
 		b.WriteString("\n  ]\n}\n")

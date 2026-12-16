@@ -273,9 +273,17 @@ func ParseReport(doc []byte, ceiling float64, now int64) Report {
 
 // unavailableVerdict is the verdict and detail of a token whose usage the report could not read:
 // rejected when the provider answered 401, which no waiting fixes, unread for any other reason.
-func unavailableVerdict(entry map[string]any) (string, string) {
+func unavailableVerdict(entry map[string]any, now int64) (string, string) {
 	if rejectedByProvider(entry) {
 		return VerdictRejected, "the provider rejected this token (HTTP 401): it is expired, revoked or was never valid, replace it"
+	}
+
+	// A token the provider refused for now says when it may be tried again; until then it is not
+	// one to move a session onto.
+	if until, ok := entry["retry_at"].(string); ok {
+		if at, err := time.Parse(time.RFC3339, until); err == nil && at.Unix() > now {
+			return VerdictUnread, "REFUSED: at its limit, retry after " + until
+		}
 	}
 
 	return VerdictUnread, "usage unavailable, " + asString(entry["reason"])
@@ -350,7 +358,7 @@ func judge(name string, entry map[string]any, ceiling float64, now int64) TokenV
 			row += " used up"
 		}
 	case status == "unavailable":
-		verdict.Verdict, verdict.Detail = unavailableVerdict(entry)
+		verdict.Verdict, verdict.Detail = unavailableVerdict(entry, now)
 		parenthesi = verdict.Detail
 	case status != "ok":
 		verdict.Verdict = VerdictUnread
