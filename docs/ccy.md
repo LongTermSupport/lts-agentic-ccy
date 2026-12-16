@@ -1462,6 +1462,14 @@ Go front runs them. `ccc` runs its containers with the same set.
 | `CCY_PIDS_LIMIT` | `16384`                 | a whole number from 256 to 32768                                                           |
 | `CCY_MEMORY_MAX` | the slice's `MemoryMax` | bytes, or a number with `k`, `m` or `g`; from `2048m` to the machine's RAM, else warned of |
 
+**Package caches.** The npm, pip and composer caches live in the container's writable layer and
+grow for as long as a session runs. A small command in the image, `_ccy-cache-cap`, checks them
+at start and every five minutes and, above `CCY_CACHE_LIMIT_MIB` (a whole number of MiB, default
+`1024`, never unlimited), prunes each cache with its own tool (`npm cache clean --force`,
+`pip cache purge`, `composer clear-cache`). A tool that is not installed is skipped. A failed
+prune, or caches still over the limit, is written to `/tmp/ccy-cache-cap.log` in the container
+and retried at the next check; the session is never stopped. A bad value stops the launch.
+
 **The slice.** `play-claude-yolo.yml` installs `~/.config/systemd/user/agents.slice`. Its
 `MemoryMax` caps all containers together and is also each container's default cap: the
 launcher reads it from the unit, so one setting serves every launch path, the restore unit

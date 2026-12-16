@@ -17,6 +17,17 @@ Two version numbers move independently — see
 
 ---
 
+## 0.1.43 — container 2.84.730
+
+- **A session's package caches stay under one size limit.** The npm, pip and composer caches sit
+  in the container's writable layer and grew for as long as a session ran (2.7 GB on one
+  long-lived seat). `_ccy-cache-cap`, a small command in the image, now checks them at start and
+  every five minutes and, above `CCY_CACHE_LIMIT_MIB` (whole MiB, default 1024, never unlimited),
+  prunes each with its own tool's command. A tool that is not installed is skipped; a failed
+  prune or caches still over the limit are written to `/tmp/ccy-cache-cap.log` and retried, and
+  the session is never stopped. A bad value stops the launch. This changes the image, so the
+  first launch after the update rebuilds it once. Issue 208.
+
 ## 0.1.42 — container 2.84.729
 
 - **`ccy --token-usage` shows more of what the API sends.** When the API sends them, a token's

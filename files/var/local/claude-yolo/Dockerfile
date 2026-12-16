@@ -56,7 +56,7 @@ RUN set -eu; \
     fi; \
     test "$(git -C /repo rev-parse FETCH_HEAD)" = "${CCY_SOURCE_COMMIT}"; \
     mkdir /src; \
-    git -C /repo archive FETCH_HEAD -- go.mod go.sum cmd/ccy-start-claude cmd/ccy-defect-report cmd/ccy-session-token-name cmd/ccy-pin-host-keys internal/ccystart internal/defectreport internal/sessiontoken internal/hostkeys internal/launchpolicy internal/rootfs version | tar -x -C /src
+    git -C /repo archive FETCH_HEAD -- go.mod go.sum cmd/ccy-start-claude cmd/ccy-defect-report cmd/ccy-session-token-name cmd/ccy-pin-host-keys cmd/ccy-cache-cap internal/cachecap internal/ccystart internal/defectreport internal/sessiontoken internal/hostkeys internal/launchpolicy internal/rootfs version | tar -x -C /src
 WORKDIR /src
 ENV GOTOOLCHAIN=local CGO_ENABLED=0
 ARG TEAMCHAT_VERSION="v0.1.14"
@@ -89,6 +89,7 @@ RUN set -eu; \
     go build -trimpath -buildvcs=false -o /out/ccy-defect-report ./cmd/ccy-defect-report; \
     go build -trimpath -buildvcs=false -o /out/ccy-session-token-name ./cmd/ccy-session-token-name; \
     go build -trimpath -buildvcs=false -o /out/ccy-pin-host-keys ./cmd/ccy-pin-host-keys; \
+    go build -trimpath -buildvcs=false -o /out/ccy-cache-cap ./cmd/ccy-cache-cap; \
     curl -fsSL --retry 5 -o /out/optional/teamchat/bin/teamchat \
         "https://github.com/LongTermSupport/lts-agentic-teamchat/releases/download/${TEAMCHAT_VERSION}/teamchat-linux-${arch}"; \
     echo "${teamchat_sha}  /out/optional/teamchat/bin/teamchat" | sha256sum -c -
@@ -110,7 +111,7 @@ ARG DOCKERFILE_HASH="unknown"
 # ⚠️  THIS VALUE MUST MATCH REQUIRED_CONTAINER_VERSION in claude-yolo script!
 #     If they don't match, users get infinite rebuild loops.
 #     Update BOTH files together: this label AND the script variable.
-LABEL claude-yolo-version="2.84.729"
+LABEL claude-yolo-version="2.84.730"
 LABEL description="Claude Code YOLO Mode - Isolated container for dangerously-skip-permissions"
 # NOTE: the claude-yolo-dockerfile-hash LABEL is set at the END of the final `full` stage
 # (PERF-02) so a Dockerfile edit — which changes DOCKERFILE_HASH — only invalidates that
@@ -609,6 +610,11 @@ RUN chmod 755 /usr/local/bin/_ccy-start-claude
 # the network never answers. Only entrypoint.sh runs it.
 COPY --from=ccy-builder /out/ccy-pin-host-keys /usr/local/bin/_ccy-pin-host-keys
 RUN chmod 755 /usr/local/bin/_ccy-pin-host-keys
+# The package caches' size cap (cmd/ccy-cache-cap): entrypoint.sh runs it once at start, which
+# refuses a bad CCY_CACHE_LIMIT_MIB, and leaves it watching for the life of the container. Only
+# entrypoint.sh runs it.
+COPY --from=ccy-builder /out/ccy-cache-cap /usr/local/bin/_ccy-cache-cap
+RUN chmod 755 /usr/local/bin/_ccy-cache-cap
 # ccy-defect-report builds the body of an issue for a defect in the ccy or team tooling, from a
 # closed set of fields (Plan 00011). A session types it, so it keeps its name.
 COPY --from=ccy-builder /out/ccy-defect-report /usr/local/bin/ccy-defect-report
