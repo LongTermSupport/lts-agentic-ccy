@@ -99,11 +99,21 @@ const no5hDeclarationFile = "no-5h-window"
 var usageSuccess = regexp.MustCompile(`^2[0-9]{2}$`)
 
 // configDir is ccy's configuration directory: under XDG_CONFIG_HOME, else under HOME.
+// It is "" when neither names an absolute directory, since a relative one would read a file
+// from wherever ccy was started.
 func (f Front) configDir() string {
-	if dir := f.getenv("XDG_CONFIG_HOME"); dir != "" {
-		return filepath.Join(dir, "ccy")
+	base := f.getenv("XDG_CONFIG_HOME")
+	if base == "" {
+		home := f.getenv("HOME")
+		if !filepath.IsAbs(home) {
+			return ""
+		}
+		base = filepath.Join(home, ".config")
 	}
-	return filepath.Join(f.getenv("HOME"), ".config", "ccy")
+	if !filepath.IsAbs(base) {
+		return ""
+	}
+	return filepath.Join(base, "ccy")
 }
 
 // no5hKey is the JSON member that names a declared token, and nothing for any other, so the
@@ -118,7 +128,11 @@ func no5hKey(row usageRow) string {
 // readDeclaration reads the declaration: absent is none declared, and one that cannot be read is
 // why the report stops, never read as none declared.
 func (r *usageReport) readDeclaration() string {
-	current := filepath.Join(r.f.configDir(), no5hDeclarationFile)
+	dir := r.f.configDir()
+	if dir == "" {
+		return "cannot place the declaration: XDG_CONFIG_HOME or HOME must be an absolute directory"
+	}
+	current := filepath.Join(dir, no5hDeclarationFile)
 	deprecated := filepath.Join(r.dir, no5hDeclarationFile)
 	data, err := rootfs.ReadFile(current)
 	switch {
@@ -734,7 +748,7 @@ func (r *usageReport) row(n usageName) usageRow {
 	// A declaration explains a window the API left out of an answer. A refusal, or a figure gone
 	// stale, is no answer, so the token's declaration is not applied to it: a header missing from
 	// an error reply says nothing of the account, here or in the failover that reads this report.
-	row.no5h = r.no5h[n.name] && !stale && usageSuccess.MatchString(code)
+	row.no5h = r.no5h[n.name] && !stale && usageSuccess.MatchString(code) && record != ""
 	switch {
 	case stale:
 		row.reason = "this run's fetch did not complete, and the cached figures are out of date"

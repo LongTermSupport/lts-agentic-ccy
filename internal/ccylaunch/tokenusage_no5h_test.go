@@ -54,8 +54,36 @@ func TestTheDeclarationLivesInCcysConfigurationDirectoryAndNeedsNoDeprecationLin
 
 	r.answered(t, term.ExitOK)
 
+	if !strings.Contains(r.stdout.String(), "5-hour limit   none declared") {
+		t.Fatalf("the declaration in the new place was not read:\n%s", r.stdout)
+	}
 	if strings.Contains(r.stderr.String(), "deprecated") {
 		t.Fatalf("a declaration in the new place was called deprecated:\n%s", r.stderr)
+	}
+}
+
+// A reply without any rate-limit header carries no figures, so there is nothing a declaration
+// could explain: the failover must not read the token as one with no 5-hour window.
+func TestAReplyWithoutFiguresIsNoEvidenceEitherForADeclaredToken(t *testing.T) {
+	r := usageRun(t, []string{"work.2030-06-01.token"}, "200", "", "--json")
+	declareNo5h(t, r, "work")
+
+	r.start(t)
+
+	if !strings.Contains(r.stdout.String(), `"status": "unavailable"`) || strings.Contains(r.stdout.String(), "no_5h_window") {
+		t.Fatalf("a reply with no figures was read as a declared token with no 5-hour window:\n%s", r.stdout)
+	}
+}
+
+// A relative place would read a file from wherever ccy happened to start.
+func TestARelativeConfigurationDirectoryStopsTheReport(t *testing.T) {
+	r := usageRun(t, []string{"work.2030-06-01.token"}, "200", sevenDayOnly)
+	r.setenv("XDG_CONFIG_HOME=relative/place")
+
+	r.start(t)
+
+	if !strings.Contains(r.stderr.String(), "must be an absolute directory") {
+		t.Fatalf("a relative configuration directory was accepted:\n%s", r.stderr)
 	}
 }
 
