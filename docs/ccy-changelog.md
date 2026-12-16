@@ -17,6 +17,26 @@ Two version numbers move independently — see
 
 ---
 
+## 0.1.44 — container 2.84.731
+
+- **A liaison seat's checkout is read-only and the seat holds no write credential.** A teamchat
+  liaison reads and reports, and the launch contract puts that wall in the launcher, not in the
+  seat's good behaviour. A launch of a seat whose team declares it the liaison now mounts the
+  checkout read-only, and removes the forge token, the ssh agent and key mounts, the git and ssh
+  password helpers and the provider keys from the container. The wall is an allowlist: a liaison
+  launch carries only the options, mounts and variables the launcher emits for a seat, so anything
+  else (a read-write mount in or below the checkout, a mount that shows the checkout under another
+  name, an engine socket, an env file, a privileged container, an added capability or device) is
+  refused before any container is created. Every other seat's launch is unchanged.
+- **The image has a read-only-seat mode** (`CCY_READONLY_SEAT=1`, set by the wall): the entrypoint
+  does not ask for a forge token or log `gh` in, and keeps the agent's state in the session's own
+  seat directory, not in the checkout. This changes the image, so the first launch after the
+  update rebuilds it once.
+- **Not yet proven on a real host.** The check that a write fails and no credential is present,
+  with the real entrypoint, needs a rootless engine (`internal/seatwall`,
+  `CCY_SEATWALL_PROOF_IMAGE`); until it passes, no liaison seat is to be launched. A QA command's
+  judgment of scripts that source one another (issue 202) ships in the same tag. Issue 203.
+
 ## 0.1.43 — container 2.84.730
 
 - **A session's package caches stay under one size limit.** The npm, pip and composer caches sit
