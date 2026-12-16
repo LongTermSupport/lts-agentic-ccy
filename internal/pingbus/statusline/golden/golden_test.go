@@ -819,7 +819,7 @@ func pythonZipapp(t *testing.T) []string {
 	out := filepath.Join(t.TempDir(), "pingbus.pyz")
 	build := execx.Cmd{
 		Name: "python3",
-		Args: []string{"-m", "helpers.pingbus.bundle", "--source", repo, "--out", out, "pingbus"},
+		Args: []string{"-B", "-m", "helpers.pingbus.bundle", "--source", repo, "--out", out, "pingbus"},
 		Dir:  repo,
 	}
 	if _, err := (execx.OS{}).Run(context.Background(), build); err != nil {

@@ -59,6 +59,13 @@ func TestSelectorParse(t *testing.T) {
 	analysistest.Run(t, analysistest.TestData(), SelectorParse, "selector/internal/registry", "selector/badreader", "selector/ownflags")
 }
 
+// A test that runs a Python file from the source tree without -B leaves a __pycache__ under
+// files/, which the release tarball would pack: the fixture runs python3 through os/exec and the
+// runner's Cmd, with and without -B and -c, beside another program and a helper outside the tests.
+func TestPythonBytecode(t *testing.T) {
+	analysistest.Run(t, analysistest.TestData(), PythonBytecode, "fix/internal/badpythonbytecode")
+}
+
 func TestContainerPidsLimit(t *testing.T) {
 	analysistest.Run(t, analysistest.TestData(), ContainerPidsLimit, "fix/internal/badpids")
 }
