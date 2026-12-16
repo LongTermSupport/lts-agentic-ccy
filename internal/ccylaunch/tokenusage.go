@@ -82,6 +82,44 @@ type usageName struct {
 type usageRow struct {
 	status, reason, p5, p7, r5, r7, claim, http, fetched string
 	warn                                                 []string
+	// no5h is the operator's declaration that this token's account has no 5-hour window, and
+	// none5h that the API sent no 5-hour figure and the declaration accounted for it: a figure
+	// sent badly is neither.
+	no5h, none5h bool
+}
+
+// no5hDeclarationFile is the operator's list, in the token directory, of the tokens whose
+// account has no 5-hour window: one name a line. The tier is not readable from a stored token,
+// so it is declared.
+const no5hDeclarationFile = "no-5h-window"
+
+// no5hKey is the JSON member that names a declared token, and nothing for any other, so the
+// report of a token that is not declared is exactly what it was.
+func no5hKey(row usageRow) string {
+	if row.no5h {
+		return `, "no_5h_window": true`
+	}
+	return ""
+}
+
+// readDeclaration reads the declaration: absent is none declared, and one that cannot be read is
+// why the report stops, never read as none declared.
+func (r *usageReport) readDeclaration() string {
+	path := filepath.Join(r.dir, no5hDeclarationFile)
+	data, err := rootfs.ReadFile(path)
+	if fsx.Absent(err) {
+		return ""
+	}
+	if err != nil {
+		return "cannot read " + path + ": " + err.Error()
+	}
+	r.no5h = map[string]bool{}
+	for line := range strings.SplitSeq(string(data), "\n") {
+		if name := strings.TrimSpace(line); name != "" {
+			r.no5h[name] = true
+		}
+	}
+	return ""
 }
 
 // usageReport is one --token-usage run.
@@ -92,6 +130,9 @@ type usageReport struct {
 	now                time.Time
 	today, err         string
 	json               bool
+	listNames          bool
+	log                namesLog
+	no5h               map[string]bool
 	names              []usageName
 	rows               []usageRow
 }
@@ -100,15 +141,17 @@ type usageReport struct {
 func (f Front) tokenUsage(ctx context.Context) term.ExitCode {
 	r := usageReport{f: f}
 	for _, arg := range f.Args[1:] {
-		if arg != usageJSONOption {
-			var p term.Printer
-			p.Print(f.Stderr, usagePrefix+"unknown option "+arg+" (usage: ccy --token-usage [--json])\n")
-			if p.Err() != nil {
-				return term.ExitFailure
-			}
-			return term.ExitUsage
+		switch arg {
+		case usageJSONOption:
+			r.json = true
+		case usageNamesOption:
+			r.listNames = true
+		default:
+			return f.usageRefusal("unknown option " + arg)
 		}
-		r.json = true
+	}
+	if r.json && r.listNames {
+		return f.usageRefusal(usageNamesOption + " and " + usageJSONOption + " are not asked together")
 	}
 	if why := r.prepare(); why != "" {
 		return f.fail(usagePrefix + why)
@@ -116,8 +159,21 @@ func (f Front) tokenUsage(ctx context.Context) term.ExitCode {
 	if code := r.fetchAll(ctx); code != term.ExitOK {
 		return code
 	}
+	if r.listNames {
+		return r.printNames()
+	}
 	r.readRows()
 	return r.print()
+}
+
+// usageRefusal is a usage error of --token-usage: why, and the usage.
+func (f Front) usageRefusal(why string) term.ExitCode {
+	var p term.Printer
+	p.Print(f.Stderr, usagePrefix+why+" (usage: ccy --token-usage [--json | --names])\n")
+	if p.Err() != nil {
+		return term.ExitFailure
+	}
+	return term.ExitUsage
 }
 
 // fetchAll says what it is about to ask (in the table's run) and asks it: a failure's exit code.
@@ -259,7 +315,7 @@ func (r *usageReport) readNames() string {
 		at[name] = len(r.names)
 		r.names = append(r.names, usageName{name: name, file: fn, expires: expires, valid: expires > r.today})
 	}
-	return ""
+	return r.readDeclaration()
 }
 
 // checkFetch reads the token of every name a launch could use, and every cache entry the run
@@ -377,7 +433,8 @@ func (r *usageReport) prime(ctx context.Context, fetch []int) error {
 	var wg sync.WaitGroup
 	for _, i := range fetch {
 		n := r.names[i]
-		if r.fresh(n, now) || n.token == nil {
+		// The names are of this answer, so a fresh cache entry is no reason to skip the call.
+		if (!r.listNames && r.fresh(n, now)) || n.token == nil {
 			continue
 		}
 		wg.Go(func() { errs[i] = r.fetch(ctx, n) })
@@ -489,6 +546,9 @@ func (r *usageReport) ask(ctx context.Context, n usageName, hdr, body string) er
 	if readErr != nil {
 		return readErr
 	}
+	if r.listNames {
+		r.noteNames(n.name, raw, body)
+	}
 	content := n.file + "\n" + code + "\n" + usageRecord(raw) + "\n" + cause + "\n"
 	path := r.entryPath(n.name)
 	if err := fsx.WriteAtomic(path, "usage cache entry", []byte(content), fileMode); err != nil {
@@ -593,7 +653,7 @@ func (r *usageReport) readRows() {
 }
 
 func (r *usageReport) row(n usageName) usageRow {
-	row := usageRow{status: "unavailable"}
+	row := usageRow{status: "unavailable", no5h: r.no5h[n.name]}
 	if !n.valid {
 		switch n.expires {
 		case "":
@@ -643,6 +703,12 @@ func (r *usageReport) figures(row *usageRow, record string) {
 		raw, label string
 		pct        *string
 	}{{u5, "5-hour", &row.p5}, {u7, "7-day", &row.p7}} {
+		// A declared token has no 5-hour window, so its absence is expected; any other absence,
+		// and any figure the API did send, is read as always.
+		if b.raw == "" && b.label == "5-hour" && row.no5h {
+			row.none5h = true
+			continue
+		}
 		pct, warn := r.pct(b.raw)
 		*b.pct = pct
 		if warn != "" {
@@ -745,10 +811,10 @@ func (r *usageReport) jsonText() string {
 			}
 			return s
 		}
-		fmt.Fprintf(&b, "\n    {\"name\": %s, \"file\": %s, \"expires\": %s, \"status\": %s, \"reason\": %s, \"five_hour_pct\": %s, \"seven_day_pct\": %s, \"resets\": {\"five_hour\": %s, \"seven_day\": %s}, \"binding_limit\": %s, \"http_status\": %s, \"fetched_at\": %s, \"warnings\": [%s], \"shadowed\": [%s]}",
+		fmt.Fprintf(&b, "\n    {\"name\": %s, \"file\": %s, \"expires\": %s, \"status\": %s, \"reason\": %s, \"five_hour_pct\": %s, \"seven_day_pct\": %s, \"resets\": {\"five_hour\": %s, \"seven_day\": %s}, \"binding_limit\": %s, \"http_status\": %s, \"fetched_at\": %s, \"warnings\": [%s], \"shadowed\": [%s]%s}",
 			usageJSONString(n.name), usageJSONString(n.file), usageJSONOrNull(n.expires), usageJSONString(row.status),
 			usageJSONOrNull(row.reason), num(row.p5), num(row.p7), usageJSONTime(row.r5), usageJSONTime(row.r7),
-			usageJSONOrNull(row.claim), num(row.http), usageJSONTime(row.fetched), usageJSONList(row.warn), usageJSONList(n.shadows))
+			usageJSONOrNull(row.claim), num(row.http), usageJSONTime(row.fetched), usageJSONList(row.warn), usageJSONList(n.shadows), no5hKey(row))
 	}
 	if len(r.names) > 0 {
 		b.WriteString("\n  ]\n}\n")
@@ -853,6 +919,9 @@ func (r *usageReport) bars() string {
 		fmt.Fprintf(&b, "%-*s   %s\n", width, n.name, expires)
 		if row.status != "ok" {
 			b.WriteString(usageIndent + paint(usageDim, "usage unavailable — "+row.reason) + "\n")
+		}
+		if row.none5h && row.status == "ok" {
+			b.WriteString(usageIndent + paint(usageDim, "5-hour limit   none declared") + "\n")
 		}
 		r.barLine(&b, colour, "5-hour limit", row.p5, row.r5)
 		r.barLine(&b, colour, "weekly limit", row.p7, row.r7)

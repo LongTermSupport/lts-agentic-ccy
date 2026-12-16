@@ -13,7 +13,7 @@
 # the rebuild banner prints it verbatim to the user. Release notes go in
 # docs/ccy-changelog.md; per-change detail is in git.
 #
-CCY_VERSION="0.1.36"  # Container 2.84.728: the ssh-agent filter ends cleanly on a signal during start-up; see docs/ccy-changelog.md
+CCY_VERSION="0.1.37"  # Container 2.84.728: a token declared to have no 5-hour window is not warned about; see docs/ccy-changelog.md
 
 # Secrets are never exported for the whole script: every program it starts (getenforce, curl,
 # timedatectl, tmux, whose server would give them to every pane) would get them. A token the

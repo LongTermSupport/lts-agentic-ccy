@@ -17,6 +17,21 @@ Two version numbers move independently — see
 
 ---
 
+## 0.1.37 — container 2.84.728
+
+- **`ccy --token-usage` no longer warns of a missing 5-hour window for a token declared to have
+  none.** An account with no 5-hour limit never reports one, so `warning: 5-hour: the API did not report it` was noise. The subscription tier cannot be read from a stored token (the profile and
+  usage routes refuse its scope), so the operator declares it: a file named `no-5h-window` in the
+  token directory, one token name a line. A declared token shows `5-hour limit   none declared`,
+  its JSON entry carries `"no_5h_window": true`, and the token failover reads the same
+  declaration, so the report and the failover agree. A missing 7-day window always warns, and a
+  5-hour figure the API did send is shown as sent. A declaration that cannot be read stops the
+  report. Issue 210.
+- **`ccy --token-usage --names` lists what the API's answer holds, by name only.** For each token
+  it prints each response header's name and each top-level body key, never a value, so the
+  operator can see which fields the answer offers (it always makes the call, ignoring a fresh
+  cache entry, and is not asked together with `--json`).
+
 ## 0.1.36 — container 2.84.728
 
 - **The ssh-agent filter ends cleanly on a signal during start-up.** Its signal handlers were set
