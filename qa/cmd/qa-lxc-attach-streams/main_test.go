@@ -100,12 +100,20 @@ func TestATreesFileOutsideTheDefaultPlaceIsRead(t *testing.T) {
 	}
 	root := gitRepo(t, map[string]string{
 		lxcattach.FixturePath: string(fixture),
-		"config/excluded.tsv": string(table),
 		"scripts/bad.bash":    "#!/usr/bin/env bash\nsudo lxc-attach -n c -- true 2>\"$e\"\n",
 	})
 	var stdout, stderr bytes.Buffer
 	args := []string{"--root", root, "--trees", "config/excluded.tsv"}
-	code := lxcattach.Main(args, newEnv(&stdout, &stderr, root))
+	// The command runs in another directory than the root: the relative table path is that
+	// directory's, so it is a file placed there and the root holds none.
+	cwd := t.TempDir()
+	if err = os.MkdirAll(filepath.Join(cwd, "config"), 0o750); err != nil {
+		t.Fatal(err)
+	}
+	if err = os.WriteFile(filepath.Join(cwd, "config", "excluded.tsv"), table, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	code := lxcattach.Main(args, newEnv(&stdout, &stderr, cwd))
 	if code != lxcattach.ExitFailed || !strings.Contains(stderr.String(), "scripts/bad.bash:2: lxc-attach-file-stream") {
 		t.Fatalf("exit %d\n%s\n%s", code, stdout.String(), stderr.String())
 	}

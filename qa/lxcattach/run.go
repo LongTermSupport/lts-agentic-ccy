@@ -92,7 +92,10 @@ func takeTrees(args []string) (rest []string, trees string, err error) {
 			continue
 		}
 		if i+1 >= len(args) || args[i+1] == "" || strings.HasPrefix(args[i+1], "-") {
-			return nil, "", errors.New("--trees needs a file")
+			if i+1 < len(args) && args[i+1] == "" {
+				i++
+			}
+			return append(rest, args[i+1:]...), "", errors.New("--trees needs a file")
 		}
 		i++
 		trees = args[i]
@@ -101,11 +104,7 @@ func takeTrees(args []string) (rest []string, trees string, err error) {
 }
 
 func run(args []string, env Env, out, errOut *emit.Emitter) ExitCode {
-	args, trees, err := takeTrees(args)
-	if err != nil {
-		errOut.Line("ERROR: " + err.Error())
-		return ExitCannotRun
-	}
+	args, trees, treesErr := takeTrees(args)
 	if trees != "" && !filepath.IsAbs(trees) {
 		trees = filepath.Join(env.Cwd, trees)
 	}
@@ -120,6 +119,10 @@ func run(args []string, env Env, out, errOut *emit.Emitter) ExitCode {
 	if parsed.Help {
 		out.Block(usageText)
 		return ExitOK
+	}
+	if treesErr != nil {
+		errOut.Line("ERROR: " + treesErr.Error())
+		return ExitCannotRun
 	}
 	root, err := rootpath.RootVia(env.Resolve, env.Cwd, parsed.Root, parsed.Scripts)
 	if err != nil {

@@ -52,6 +52,16 @@ func TestATreesFlagWithNoFileCannotRun(t *testing.T) {
 	}
 }
 
+// The help text and an unknown argument are answered whatever else is wrong on the line.
+func TestHelpAndUnknownArgumentsWinOverABadTreesFlag(t *testing.T) {
+	w := newWorld(t, nil)
+	expect(t, w, ExitOK, "--help", "--trees")
+	contains(t, w.out.String(), "--trees FILE")
+	w = newWorld(t, nil)
+	expect(t, w, ExitCannotRun, "--bogus", "--trees")
+	contains(t, w.err.String(), "--bogus")
+}
+
 func TestTheUsageNamesTheTreesFlag(t *testing.T) {
 	w := newWorld(t, nil)
 	expect(t, w, ExitOK, "--help")
