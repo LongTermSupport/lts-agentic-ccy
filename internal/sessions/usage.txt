@@ -82,6 +82,23 @@ Usage:
                                                   wait: "<name> SKIPPED busy: ...". Without
                                                   it a turn is let finish. The self-update
                                                   cycle runs it before its reboot
+  ccy-sessions restart-vm --dry-run|--no-reboot   the one unattended restart of this machine's
+                                                  sessions (Plan 00016), as far as it goes:
+                                                  each live session's screen, record and
+                                                  whether the restore would bring it back are
+                                                  read. --dry-run prints the ordered steps
+                                                  (wind-down, the compact barrier, reboot,
+                                                  restore, set-going, verify), or one
+                                                  "BLOCKED <session>: <why>" line each when any
+                                                  session blocks the run (exit 1), and types
+                                                  into nothing. --no-reboot winds every
+                                                  session down together and stops at the
+                                                  barrier: "<session> COMPACTED" or
+                                                  "<session> NOT-COMPACTED <why>", exit 1 when
+                                                  any did not compact; nothing is rebooted and
+                                                  every session is left running. Neither flag
+                                                  is a usage mistake until the reboot route
+                                                  lands
   ccy-sessions restore [--dry-run] [--] [NAME...] start every session recorded as running
                                                   at the last shutdown (the boot unit). With
                                                   NAMEs, only those records are restored and
