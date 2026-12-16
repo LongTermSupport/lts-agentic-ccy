@@ -96,7 +96,13 @@ Usage:
                                                   barrier: "<session> COMPACTED" or
                                                   "<session> NOT-COMPACTED <why>", exit 1 when
                                                   any did not compact; nothing is rebooted and
-                                                  every session is left running. Neither flag
+                                                  every session is left running. Each LXC guest
+                                                  named in ~/.config/ccy/restart-vm-guests
+                                                  ("<name> lxc-attach <user>" or "<name> ssh
+                                                  <target>" a line; none declared, none
+                                                  reached) is one more session: its own
+                                                  "ccy-sessions wind-down" is asked, and only
+                                                  its exit code is read. Neither flag
                                                   is a usage mistake until the reboot route
                                                   lands
   ccy-sessions restore [--dry-run] [--] [NAME...] start every session recorded as running

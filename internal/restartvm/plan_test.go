@@ -31,6 +31,28 @@ func TestAnInventoryWithNoBlockerPlansTheStepsInOrder(t *testing.T) {
 	}
 }
 
+func TestTwoSessionsWithOneIdBlockTheRunBecauseOneWouldStandForTheOther(t *testing.T) {
+	plan := restartvm.Plan([]restartvm.Session{ready("same", restartvm.Container), ready("same", restartvm.LXC)})
+
+	if len(plan.Blockers) != 1 || plan.Blockers[0].Session != "same" || !strings.Contains(plan.Blockers[0].Reason, "more than one session") {
+		t.Fatalf("blockers = %+v, want one naming the shared id", plan.Blockers)
+	}
+	if len(plan.Steps) != 0 {
+		t.Fatalf("steps = %v, want none", plan.Steps)
+	}
+}
+
+func TestAGuestsRefusalIsWordedAsTheGuestsNotAsTheRestores(t *testing.T) {
+	guest := ready("guest-a", restartvm.LXC)
+	guest.RestoreRefusal = "guest guest-a: no record for s-1"
+
+	plan := restartvm.Plan([]restartvm.Session{guest})
+
+	if len(plan.Blockers) != 1 || strings.Contains(plan.Blockers[0].Reason, "restore") || !strings.Contains(plan.Blockers[0].Reason, "no record for s-1") {
+		t.Fatalf("blockers = %+v", plan.Blockers)
+	}
+}
+
 func TestEachRefusalNamesItsSessionAndReasonAndStopsTheRunBeforeAnyStep(t *testing.T) {
 	cases := []struct {
 		name   string
@@ -47,7 +69,7 @@ func TestEachRefusalNamesItsSessionAndReasonAndStopsTheRunBeforeAnyStep(t *testi
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			bad := ready("s-bad", restartvm.LXC)
+			bad := ready("s-bad", restartvm.Container)
 			c.mutate(&bad)
 			plan := restartvm.Plan([]restartvm.Session{ready("s-ok", restartvm.Container), bad})
 
