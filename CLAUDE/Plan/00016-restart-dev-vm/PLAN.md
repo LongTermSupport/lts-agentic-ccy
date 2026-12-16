@@ -50,7 +50,8 @@ fake, and the planner is a pure function, so `--dry-run` prints exactly what the
 - [x] ✅ **Task 3.1**: Post-boot restore, set-going, verify and the table; a state file written before the
   reboot so the table covers the whole run; running twice is safe (`restart-vm --post-boot`; the state
   is kept after a passed barrier; the reboot route of Task 4.2 keeps it before it requests the reboot,
-  and the boot unit of Task 5.1 runs `--post-boot` after the boot).
+  and a unit declared by the host's provisioning runs `--post-boot` after the boot, which Task 5.1
+  documents and asks for).
 
 ### Phase 4: LXC and the reboot route
 
@@ -62,7 +63,12 @@ fake, and the planner is a pure function, so `--dry-run` prints exactly what the
 
 ### Phase 5: Delivery
 
-- [ ] ⬜ **Task 5.1**: Entry point, docs section, version bump.
+- [ ] ⬜ **Task 5.1**: Entry point, docs section, version bump: the `restart-vm` section of
+  `docs/ccy.md`, the changelog entry, `CCY_VERSION`, and the release tag; the one-shot unit that runs
+  `restart-vm --post-boot` after the restore unit is the host provisioning's, requested of it on
+  issue 206 with its exact command, since this repository ships no unit files.
+  The going-down warning before the wind-down (`notice`, on by default) is in this unit, at the
+  coordinator's direction.
 - [ ] ⬜ **Task 5.2**: One real run on a dev VM, daytime, on both coordinators' go; its table reported.
 
 ## Success Criteria

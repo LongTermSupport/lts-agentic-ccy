@@ -185,6 +185,9 @@ type App struct {
 	// calendar, and a test gives fakes.
 	RebootHost restartvm.Host
 	Calendar   restartvm.Calendar
+	// Warning is the going-down warning to every live session's project that restart-vm makes
+	// before it winds anything down, and its withdrawal; nil is the notify verb's own delivery.
+	Warning Warning
 	// Tokens judges a ccy record's --token as its launch would: the file it starts on and the
 	// usage left on it (restore --check and declare, fedora-desktop#283).
 	Tokens TokenReader
@@ -376,6 +379,9 @@ func (a *App) wire() {
 	}
 	if a.Calendar == nil {
 		a.Calendar = restartvm.SystemdCalendar{Run: a.Runner}
+	}
+	if a.Warning == nil {
+		a.Warning = liveWarning{app: a}
 	}
 	a.wireCloser()
 	a.wireTokens()

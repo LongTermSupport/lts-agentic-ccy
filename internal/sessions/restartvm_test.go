@@ -27,6 +27,8 @@ func restartRig(t *testing.T, recorded ...string) (*harness, *glancingFake) {
 	t.Helper()
 	h := newHarness(t)
 	fake := installGlancing(h)
+	// No test reaches a project's own hooks daemon: the warning is a seam they replace to look at.
+	h.app.Warning = quietWarning{}
 	for _, name := range recorded {
 		h.write(name+"/.git/HEAD", "ref: refs/heads/main\n")
 		writeRestartRecord(t, h, name, filepath.Join(h.root, name))

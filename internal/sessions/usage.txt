@@ -112,7 +112,12 @@ Usage:
                                                   calendar> | <duration> [| <margin>]" line
                                                   there is a timer to keep out of; it prints
                                                   the earliest clear time). Otherwise it winds
-                                                  every session down, applies the barrier,
+                                                  warns every live session's project as
+                                                  notify going-down does (a "notice
+                                                  <minutes>|off" line sets it; on by default;
+                                                  a warning that fails stops the run, and one
+                                                  made is withdrawn if the run then fails),
+                                                  winds every session down, applies the barrier,
                                                   keeps the state and reboots by systemctl
                                                   reboot, or by the one "hook <program>
                                                   [words]" declared there, never by a power
