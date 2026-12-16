@@ -17,6 +17,17 @@ Two version numbers move independently — see
 
 ---
 
+## 0.1.38 — container 2.84.728
+
+- **The release carries the QA commands.** The commands of the separate `qa` module
+  (`qa-bash-limits`, `qa-builder-context`, `qa-command-class`, `qa-image-version-bump`,
+  `qa-lxc-attach-streams`, `qa-nokill-containerwatch`) are built with the others, as
+  `<command>-linux-<arch>` for amd64 and arm64, covered by the same checksums and signature, and
+  each answers `--version` with the release tag, which the smoke job checks like every other
+  binary. A repository can run the same checks without building them from a checkout. A test
+  fails when a command under `qa/cmd` does not answer `--version`, and the release fails when a
+  QA command shares its name with a command under `cmd/`. Issue 211.
+
 ## 0.1.37 — container 2.84.728
 
 - **`ccy --token-usage` no longer warns of a missing 5-hour window for a token declared to have

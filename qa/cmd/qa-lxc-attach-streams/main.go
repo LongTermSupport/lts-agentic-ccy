@@ -18,6 +18,9 @@ import (
 )
 
 func main() {
+	if code, answered := cmdmain.AnswersVersion(os.Args[1:], os.Stdout, os.Stderr, int(lxcattach.ExitCannotRun)); answered {
+		os.Exit(code)
+	}
 	os.Exit(run(os.Args[1:]))
 }
 

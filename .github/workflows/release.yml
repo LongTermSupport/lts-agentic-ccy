@@ -4,7 +4,9 @@ name: Release
 #
 # - build: checks the tagged commit, then builds every command under cmd/ static (CGO_ENABLED=0)
 #   for linux/amd64 and linux/arm64, with -trimpath -buildvcs=false and the tag linked in as
-#   version.release, named <cmd>-linux-<arch>, and packs ccy-<version>.tar.gz of files/ and docs/
+#   version.release, named <cmd>-linux-<arch>, builds every command under qa/cmd the same way from
+#   the qa module (the tag linked in as qa/internal/cmdmain.release; no name may be shared with a
+#   command under cmd/), and packs ccy-<version>.tar.gz of files/ and docs/
 #   (the image sources, the bash launcher, the plugins) and a VERSION file, where <version> is the
 #   tag without its leading v; the launcher's CCY_VERSION must be that number, or the build fails.
 #   The tarball's files/var/local/claude-yolo/source-commit is the tagged commit, which the image
@@ -98,6 +100,25 @@ jobs:
             for cmd in "${cmds[@]}"; do
               CGO_ENABLED=0 GOOS=linux GOARCH="$arch" go build -trimpath -buildvcs=false \
                 -ldflags "$ldflags" -o "dist/$cmd-linux-$arch" "./cmd/$cmd"
+            done
+          done
+          # The QA commands of the separate qa module are released with the rest, so a consumer
+          # runs the same checks without building them from a checkout (issue 211). Each answers
+          # --version with the tag, which the smoke job requires of every binary in dist.
+          mapfile -t qacmds < <(find qa/cmd -mindepth 1 -maxdepth 1 -type d -printf '%f\n' | sort)
+          if [ "${#qacmds[@]}" -eq 0 ]; then
+            echo "::error::no command under qa/cmd: the QA commands are released with the rest"
+            exit 1
+          fi
+          qa_ldflags="-X github.com/LongTermSupport/lts-agentic-ccy/qa/internal/cmdmain.release=$TAG"
+          for arch in amd64 arm64; do
+            for cmd in "${qacmds[@]}"; do
+              if [ -e "dist/$cmd-linux-$arch" ]; then
+                echo "::error::dist/$cmd-linux-$arch is built twice: a QA command shares its name with a command under cmd/"
+                exit 1
+              fi
+              (cd qa && CGO_ENABLED=0 GOOS=linux GOARCH="$arch" go build -trimpath -buildvcs=false \
+                -ldflags "$qa_ldflags" -o "../dist/$cmd-linux-$arch" "./cmd/$cmd")
             done
           done
           # The tarball names its version (VERSION) and the commit its image is built from
