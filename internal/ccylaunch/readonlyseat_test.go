@@ -75,28 +75,36 @@ func TestAReadOnlySeatKeepsItsStateBesideTheCheckoutNotInIt(t *testing.T) {
 		{"worker", "unset CCY_READONLY_SEAT", "ws/.claude/ccy"},
 	} {
 		t.Run(c.name, func(t *testing.T) {
-			root := t.TempDir()
-			ws, seats, link := filepath.Join(root, "ws"), filepath.Join(root, "seats"), filepath.Join(root, "dot-claude")
-			for _, d := range []string{ws, seats} {
-				if err := os.MkdirAll(d, 0o750); err != nil {
-					t.Fatal(err)
-				}
-			}
-			text := strings.NewReplacer(paths.SessionSeatMount, seats, "/workspace", ws, "/root/.claude", link).Replace(block)
-			if got := runBash(t, c.mode+"\nset -e\n"+text); got.code != 0 {
-				t.Fatalf("exit %d: %s", got.code, got.stderr)
-			}
-			target, err := os.Readlink(link)
-			if err != nil {
-				t.Fatal(err)
-			}
+			root, target := runStateDir(t, block, c.mode)
 			if want := filepath.Join(root, c.wantState); target != want {
 				t.Fatalf("state is %s, want %s", target, want)
 			}
-			_, wsErr := os.Stat(filepath.Join(ws, ".claude"))
+			_, wsErr := os.Stat(filepath.Join(root, "ws", ".claude"))
 			if c.name == "read-only seat" && wsErr == nil {
 				t.Error("a read-only seat's start created .claude inside the checkout")
 			}
 		})
 	}
+}
+
+// runStateDir runs the STATE-DIR block in a throwaway root, with the checkout, the seat mount and
+// the agent's home state link under it, and returns the root and where the link points.
+func runStateDir(t *testing.T, block, mode string) (root, target string) {
+	t.Helper()
+	root = t.TempDir()
+	ws, seats, link := filepath.Join(root, "ws"), filepath.Join(root, "seats"), filepath.Join(root, "dot-claude")
+	for _, d := range []string{ws, seats} {
+		if err := os.MkdirAll(d, 0o750); err != nil {
+			t.Fatal(err)
+		}
+	}
+	text := strings.NewReplacer(paths.SessionSeatMount, seats, "/workspace", ws, "/root/.claude", link).Replace(block)
+	if got := runBash(t, mode+"\nset -e\n"+text); got.code != 0 {
+		t.Fatalf("exit %d: %s", got.code, got.stderr)
+	}
+	target, err := os.Readlink(link)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return root, target
 }
