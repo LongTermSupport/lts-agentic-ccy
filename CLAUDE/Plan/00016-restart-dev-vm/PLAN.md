@@ -42,7 +42,8 @@ fake, and the planner is a pure function, so `--dry-run` prints exactly what the
 
 ### Phase 2: Wind down
 
-- [ ] ⬜ **Task 2.1**: Parallel compacting wind-down with the refuse-on-failure barrier.
+- [x] ✅ **Task 2.1**: Parallel compacting wind-down with the refuse-on-failure barrier
+  (`RunToReboot`; `ccy-sessions restart-vm --no-reboot` runs it and never reboots).
 
 ### Phase 3: After the reboot
 
