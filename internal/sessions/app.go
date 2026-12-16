@@ -248,6 +248,7 @@ var verbs = []verb{
 	{"verify-restore", (*App).verifyRestore},
 	{cmdDeclare, (*App).declareSession},
 	{cmdWindDown, (*App).windDownSessions},
+	{cmdRestartVM, (*App).restartVM},
 	{cmdForget, (*App).forget},
 	{cmdRetire, (*App).retireConversation},
 	{cmdFailover, (*App).failover},

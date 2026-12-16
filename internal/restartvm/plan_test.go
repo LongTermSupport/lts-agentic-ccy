@@ -8,7 +8,7 @@ import (
 )
 
 func ready(id string, kind restartvm.Kind) restartvm.Session {
-	return restartvm.Session{ID: id, Kind: kind, Screen: restartvm.ScreenReady, Record: restartvm.RecordOK, TokenUsable: true}
+	return restartvm.Session{ID: id, Kind: kind, Screen: restartvm.ScreenReady, Record: restartvm.RecordOK}
 }
 
 func TestAnInventoryWithNoBlockerPlansTheStepsInOrder(t *testing.T) {
@@ -43,8 +43,7 @@ func TestEachRefusalNamesItsSessionAndReasonAndStopsTheRunBeforeAnyStep(t *testi
 		{"screen unreadable", func(s *restartvm.Session) { s.Screen = restartvm.ScreenUnreadable }, "screen could not be read"},
 		{"no record", func(s *restartvm.Session) { s.Record = restartvm.RecordMissing }, "no session record"},
 		{"record unreadable", func(s *restartvm.Session) { s.Record = restartvm.RecordUnreadable }, "record could not be read"},
-		{"no usage left", func(s *restartvm.Session) { s.TokenUsable = false }, "no usage left"},
-		{"credential prompt", func(s *restartvm.Session) { s.CredentialPrompt = true }, "credential prompt"},
+		{"restore refused", func(s *restartvm.Session) { s.RestoreRefusal = "token has no usage left" }, "would not restore it: token has no usage left"},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -69,7 +68,7 @@ func TestEachRefusalNamesItsSessionAndReasonAndStopsTheRunBeforeAnyStep(t *testi
 func TestASessionWithSeveralProblemsGivesOneBlockerForEach(t *testing.T) {
 	bad := ready("s-bad", restartvm.Container)
 	bad.Record = restartvm.RecordMissing
-	bad.TokenUsable = false
+	bad.RestoreRefusal = "token has no usage left"
 
 	plan := restartvm.Plan([]restartvm.Session{bad})
 

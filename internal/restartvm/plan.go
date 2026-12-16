@@ -49,12 +49,15 @@ const (
 
 // Session is one entry of the inventory, as read without changing anything.
 type Session struct {
-	ID               string
-	Kind             Kind
-	Screen           Screen
-	Record           Record
-	TokenUsable      bool
-	CredentialPrompt bool
+	ID     string
+	Kind   Kind
+	Screen Screen
+	Record Record
+	// RestoreRefusal is why the restore would not bring the session back, in the restore's own
+	// words (an expired or exhausted token, a missing credential, an unusable engine), or "" when
+	// it would. It is the restore's own judgement, so the preflight cannot pass what the restore
+	// would refuse.
+	RestoreRefusal string
 }
 
 // Blocker is one reason the run must not start, named by its session.
@@ -140,11 +143,8 @@ func blockersOf(s Session) []Blocker {
 	case RecordUnreadable:
 		reasons = append(reasons, "its session record could not be read")
 	}
-	if !s.TokenUsable {
-		reasons = append(reasons, "its token has no usage left")
-	}
-	if s.CredentialPrompt {
-		reasons = append(reasons, "a credential prompt is waiting on it")
+	if s.RestoreRefusal != "" {
+		reasons = append(reasons, "the restore would not restore it: "+s.RestoreRefusal)
 	}
 	out := make([]Blocker, 0, len(reasons))
 	for _, r := range reasons {

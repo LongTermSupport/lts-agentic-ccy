@@ -36,8 +36,9 @@ fake, and the planner is a pure function, so `--dry-run` prints exactly what the
 
 ### Phase 1: Preflight and dry run
 
-- [ ] ⬜ **Task 1.1**: The pure planner and the preflight (session inventory, blockers as data, the plan
-  printer), with a red test for each refusal first. Settle the command name.
+- [x] ✅ **Task 1.1**: The pure planner and the preflight (session inventory, blockers as data, the plan
+  printer), with a red test for each refusal first. The command is `ccy-sessions restart-vm`; it takes
+  only `--dry-run` until the run path lands.
 
 ### Phase 2: Wind down
 
