@@ -25,6 +25,7 @@ import (
 	"github.com/LongTermSupport/lts-agentic-ccy/ccyenv"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/hostcheckout"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/registry"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/restartvm"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/sessclose"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/sessprobe"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/teams/hot"
@@ -179,6 +180,11 @@ type App struct {
 	// Stages is the restore, set-going and verify that restart-vm --post-boot runs; nil is the
 	// live ones, over this command's own verbs.
 	Stages RestartStages
+	// RebootHost answers what holds a reboot off (paths that exist, declared commands) and
+	// Calendar expands the declared timer windows; nil is this machine and systemd's own
+	// calendar, and a test gives fakes.
+	RebootHost restartvm.Host
+	Calendar   restartvm.Calendar
 	// Tokens judges a ccy record's --token as its launch would: the file it starts on and the
 	// usage left on it (restore --check and declare, fedora-desktop#283).
 	Tokens TokenReader
@@ -364,6 +370,12 @@ func (a *App) wire() {
 	}
 	if a.Stages == nil {
 		a.Stages = &liveStages{app: a}
+	}
+	if a.RebootHost == nil {
+		a.RebootHost = restartvm.SystemHost{Run: a.Runner}
+	}
+	if a.Calendar == nil {
+		a.Calendar = restartvm.SystemdCalendar{Run: a.Runner}
 	}
 	a.wireCloser()
 	a.wireTokens()
