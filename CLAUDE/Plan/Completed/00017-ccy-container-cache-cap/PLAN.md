@@ -1,6 +1,6 @@
 # Plan 00017: ccy container cache cap
 
-**Status**: In Progress
+**Status**: Complete (delivered in d87529e, released as v0.1.43)
 **Created**: 2026-12-16
 **Owner**: dev
 **Priority**: Medium
@@ -41,8 +41,10 @@ left for a later plan, if the shared footprint still matters after the cap.
 ### Phase 1: Measure
 
 - [x] ✅ **Task 1.1**: Take the measurements issue 208 lists, on a real long-lived seat: the size
-  split between the npm, pip and composer caches, and whether each tool's own prune command
-  succeeds while the cache is in use.
+  split between the npm, pip and composer caches (taken: npm only, the others absent), and whether
+  each tool's own prune command succeeds while the cache is in use (npm taken, on a throwaway
+  cache with a second npm running: exit 0; pip and composer are not installed on that seat and
+  stay unmeasured, which the command's skip of an absent tool and its retry cover).
 
 ### Phase 2: The command
 
@@ -57,13 +59,14 @@ left for a later plan, if the shared footprint still matters after the cap.
 
 - [x] ✅ **Task 3.1**: The image carries the command; the entrypoint starts it; the launcher passes
   the limit setting; docs and changelog; image and launcher versions bump together.
-- [ ] ⬜ **Task 3.2**: Release, and report the numbers on issue 208.
+- [x] ✅ **Task 3.2**: Release, and report the numbers on issue 208.
 
 ## Success Criteria
 
-- [ ] A session whose caches pass the limit has them pruned back under it without stopping.
-- [ ] A bad limit setting is refused at launch with a message naming the setting.
-- [ ] The Go gate passes and CI is green on the landing merge.
+- [x] A session whose caches pass the limit has them pruned back under it without stopping
+  (proved by the package's tests through a fake runner, and npm's own prune on a throwaway cache).
+- [x] A bad limit setting is refused at launch with a message naming the setting.
+- [x] The Go gate passes and CI is green on the landing merge.
 
 ## Delivery & Milestones
 
