@@ -40,22 +40,22 @@ left for a later plan, if the shared footprint still matters after the cap.
 
 ### Phase 1: Measure
 
-- [ ] ⬜ **Task 1.1**: Take the measurements issue 208 lists, on a real long-lived seat: the size
+- [x] ✅ **Task 1.1**: Take the measurements issue 208 lists, on a real long-lived seat: the size
   split between the npm, pip and composer caches, and whether each tool's own prune command
   succeeds while the cache is in use.
 
 ### Phase 2: The command
 
-- [ ] ⬜ **Task 2.1**: A package that sums the cache directories and prunes above the limit
+- [x] ✅ **Task 2.1**: A package that sums the cache directories and prunes above the limit
   through a fake-able runner, test-first: over the limit prunes each present tool, under the
   limit does nothing, an absent tool is skipped, a failing prune is reported and retried, and the
   limit setting is validated.
-- [ ] ⬜ **Task 2.2**: The command in `cmd/` that runs it once and on a timer, and exits with a
+- [x] ✅ **Task 2.2**: The command in `cmd/` that runs it once and on a timer, and exits with a
   clear message on a bad setting.
 
 ### Phase 3: Wire and ship
 
-- [ ] ⬜ **Task 3.1**: The image carries the command; the entrypoint starts it; the launcher passes
+- [x] ✅ **Task 3.1**: The image carries the command; the entrypoint starts it; the launcher passes
   the limit setting; docs and changelog; image and launcher versions bump together.
 - [ ] ⬜ **Task 3.2**: Release, and report the numbers on issue 208.
 
