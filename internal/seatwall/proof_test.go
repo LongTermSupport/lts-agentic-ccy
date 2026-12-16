@@ -3,18 +3,21 @@ package seatwall_test
 import (
 	"context"
 	"os"
-	"os/exec"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
 
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/ccylimits"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/seatwall"
+	"github.com/LongTermSupport/lts-agentic-go-kit/execx"
 )
 
 const (
-	proofImageEnv = "CCY_SEATWALL_PROOF_IMAGE"
-	probeValue    = "seatwall-probe-value"
+	proofImageEnv  = "CCY_SEATWALL_PROOF_IMAGE"
+	probeValue     = "seatwall-probe-value"
+	probeMemoryMiB = 512
 	// the shell the container runs: it tries to write into the checkout and prints which of the
 	// credential variables it holds.
 	probeScript = `if touch /workspace/probe 2>/dev/null; then echo WROTE; else echo REFUSED; fi; ` +
@@ -28,19 +31,20 @@ func run(t *testing.T, engine, image string, opts []string) string {
 	t.Helper()
 	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
 	defer cancel()
-	args := append(append([]string{"run", "--rm"}, opts...), image, "sh", "-c", probeScript)
-	cmd := exec.CommandContext(ctx, engine, args...)
-	cmd.Env = append(os.Environ(), "GH_TOKEN="+probeValue)
-	out, err := cmd.CombinedOutput()
+	limits := ccylimits.Limits{Pids: strconv.Itoa(ccylimits.PidsDefault), MemoryMiB: probeMemoryMiB}
+	args := append(limits.Run(opts...), image, "sh", "-c", probeScript)
+	res, err := execx.OS{}.Run(ctx, execx.Cmd{Name: engine, Args: args, Env: []string{"GH_TOKEN=" + probeValue}})
 	if err != nil {
-		t.Fatalf("%s %s: %v\n%s", engine, strings.Join(args, " "), err, out)
+		t.Fatalf("%s %s: %v\n%s", engine, strings.Join(args, " "), err, res.Stderr)
 	}
-	return string(out)
+	return string(res.Stdout)
 }
 
 // A real-host check (the liaison launch contract, item 6; issue 203): a container started with
 // the wall's run arguments cannot write into the checkout and holds no credential, key or agent.
-// It needs a rootless engine and an image with a shell, so it runs only where both are named:
+// It needs a rootless engine on a host where ccy's agents slice is installed (every ccy
+// container runs in it, so the run carries ccy's limit set) and an image with a shell, so it
+// runs only where the image is named:
 // CCY_SEATWALL_PROOF_IMAGE is the image (the engine is podman, or CCY_CONTAINER_ENGINE). A control
 // run without the wall writes and holds the credential, so the proof cannot pass because the
 // probe itself is broken.

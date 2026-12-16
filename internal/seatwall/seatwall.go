@@ -210,17 +210,14 @@ func verifyMountFields(value string) error {
 	var src, dst string
 	ro := false
 	for _, f := range strings.Split(value, ",") {
-		key, val := f, ""
-		if at := strings.Index(f, "="); at >= 0 {
-			key, val = f[:at], f[at+1:]
-		}
+		key, val, hasValue := strings.Cut(f, "=")
 		switch key {
 		case "source", "src":
 			src = val
 		case "destination", "dst", "target":
 			dst = val
 		case "readonly", "ro":
-			ro = val == "" || val == "true" || val == "1"
+			ro = !hasValue || val == "true" || val == "1"
 		case "rw":
 			ro = false
 		}
