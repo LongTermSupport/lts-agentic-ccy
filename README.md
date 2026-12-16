@@ -22,6 +22,9 @@ A host installs ccy from a release, never from a checkout. Each release
 - one static binary per command, named `<command>-linux-<arch>` with `<arch>` `amd64` or `arm64`
   (`claude-yolo`, `ccy-start-claude`, `ccy-sessions`, `ccy-teams`, `ccc`, `cc-claude`, `cc-token`
   and the others under `cmd/`); each answers `--version` with the release tag;
+- the QA commands of the `qa` module (`qa-bash-limits`, `qa-builder-context`, `qa-command-class`,
+  `qa-image-version-bump`, `qa-lxc-attach-streams`, `qa-nokill-containerwatch`), built the same way
+  and named the same way, so a repository can run the same checks without a checkout of this one;
 - `ccy-<version>.tar.gz`: `files/` and `docs/` of the tagged commit (the image sources, the bash
   launcher, the plugins), `<version>` being the tag without its `v`;
 - `sha256sums.txt` over every other file, and `sha256sums.txt.sig`, its SSH signature in the
