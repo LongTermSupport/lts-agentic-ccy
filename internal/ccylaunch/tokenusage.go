@@ -195,7 +195,7 @@ type usageReport struct {
 	now                time.Time
 	today, err         string
 	json               bool
-	listNames          bool
+	listNames, shape   bool
 	log                namesLog
 	no5h               map[string]bool
 	names              []usageName
@@ -211,12 +211,17 @@ func (f Front) tokenUsage(ctx context.Context) term.ExitCode {
 			r.json = true
 		case usageNamesOption:
 			r.listNames = true
+		case usageShapeOption:
+			r.shape = true
 		default:
 			return f.usageRefusal("unknown option " + arg)
 		}
 	}
 	if r.json && r.listNames {
 		return f.usageRefusal(usageNamesOption + " and " + usageJSONOption + " are not asked together")
+	}
+	if r.shape && !r.listNames {
+		return f.usageRefusal(usageShapeOption + " goes with " + usageNamesOption)
 	}
 	if why := r.prepare(); why != "" {
 		return f.fail(usagePrefix + why)
@@ -234,7 +239,7 @@ func (f Front) tokenUsage(ctx context.Context) term.ExitCode {
 // usageRefusal is a usage error of --token-usage: why, and the usage.
 func (f Front) usageRefusal(why string) term.ExitCode {
 	var p term.Printer
-	p.Print(f.Stderr, usagePrefix+why+" (usage: ccy --token-usage [--json | --names])\n")
+	p.Print(f.Stderr, usagePrefix+why+" (usage: ccy --token-usage [--json | --names [--shape]])\n")
 	if p.Err() != nil {
 		return term.ExitFailure
 	}
