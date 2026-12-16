@@ -75,14 +75,15 @@ func TestOnceUnderTheDefaultLimitPrunesNothing(t *testing.T) {
 	}
 }
 
-func TestOnceThatLeavesTheCachesOverTheLimitFails(t *testing.T) {
+// A cache that will not shrink is said, never a reason to stop the container's start.
+func TestOnceThatLeavesTheCachesOverTheLimitSaysSoAndSucceeds(t *testing.T) {
 	r := newRig(t)
 	r.env["CCY_CACHE_LIMIT_MIB"] = "1"
 	r.fake.On([]string{"npm"}, execx.Result{})
 
 	code := r.run(context.Background(), "--once")
 
-	if code != term.ExitFailure || !strings.Contains(r.errw.String(), "still over") {
+	if code != term.ExitOK || !strings.Contains(r.errw.String(), "still over") {
 		t.Fatalf("exit %d, stderr %q", code, r.errw)
 	}
 }

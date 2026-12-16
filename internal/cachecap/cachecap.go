@@ -1,6 +1,9 @@
 // Package cachecap keeps a container's package caches (npm, pip, composer) under one size limit:
 // it sums the cache directories, and above the limit prunes each with its own tool's command. It
 // reports every failure and retries at the next check, and never stops the session it runs beside.
+// The directories are each tool's default under HOME, which is where the tool's prune command
+// acts too while the image sets none of their cache-directory variables (npm_config_cache,
+// PIP_CACHE_DIR, COMPOSER_CACHE_DIR, XDG_CACHE_HOME).
 package cachecap
 
 import (

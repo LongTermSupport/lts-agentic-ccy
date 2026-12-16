@@ -27,6 +27,9 @@ import (
 // checkEvery is how often a watching run looks at the caches.
 const checkEvery = 5 * time.Minute
 
+// onceTimeout bounds the check the container's start waits for, so a hung tool cannot hold the start.
+const onceTimeout = 2 * time.Minute
+
 const (
 	onceOption = "--once"
 	usage      = "ccy-cache-cap: usage: ccy-cache-cap [--once]\n"
@@ -67,8 +70,11 @@ func run(ctx context.Context, args []string, getenv func(string) string, runner 
 		Runner: runner, LookPath: lookPath, Err: stderr, Limit: limit, Caches: cachecap.DefaultCaches(home),
 	}
 	if once {
-		if err := capper.Once(ctx); err != nil {
-			return term.ExitFailure
+		// Once has said every failure on stderr; only a bad setting or HOME, refused above, stops the start.
+		onceCtx, cancel := context.WithTimeout(ctx, onceTimeout)
+		defer cancel()
+		if err := capper.Once(onceCtx); err != nil {
+			return fail(stderr, "ccy-cache-cap: the start goes on with the caches as they are\n", term.ExitOK)
 		}
 		return term.ExitOK
 	}
