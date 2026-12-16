@@ -27,11 +27,14 @@ if [ "$DEBUG_ENTRYPOINT" = "true" ]; then
     set -x
 fi
 
-# Verify GH_TOKEN is set
-if [ -z "$GH_TOKEN" ]; then
+# Verify GH_TOKEN is set. A read-only seat (CCY_READONLY_SEAT=1, a teamchat liaison) is given no
+# forge token on purpose: its launch removes every credential (internal/seatwall).
+# >>> TOKEN-CHECK
+if [ "${CCY_READONLY_SEAT:-}" != 1 ] && [ -z "$GH_TOKEN" ]; then
     echo "ERROR: GH_TOKEN environment variable not set" >&2
     exit 1
 fi
+# <<< TOKEN-CHECK
 
 # Note: Claude Code uses /workspace/.claude/ for project-level state
 # (settings, history, todos, etc.) - this is part of the workspace mount
@@ -62,7 +65,9 @@ fi
 echo "✓ $(git --version) reads /workspace"
 # <<< GIT-PREFLIGHT
 
-# Configure GitHub CLI with token
+# Configure GitHub CLI with token (not for a read-only seat: it holds none)
+# >>> GH-LOGIN
+if [ "${CCY_READONLY_SEAT:-}" != 1 ]; then
 mkdir -p ~/.config/gh
 TEMP_TOKEN="$GH_TOKEN"
 unset GH_TOKEN
@@ -130,6 +135,8 @@ if ! gh auth status 2>&1; then
     echo "ERROR: GitHub CLI authentication failed" >&2
     exit 1
 fi
+fi
+# <<< GH-LOGIN
 
 # Configure SSH for git operations if keys provided.
 #
@@ -297,8 +304,15 @@ export IS_SANDBOX=1
 # See: https://docs.anthropic.com/en/docs/claude-code/fullscreen
 
 # Symlink /root/.claude to /workspace/.claude/ccy for project-local session storage
-# This keeps containers ephemeral while persisting sessions in the project directory
-mkdir -p /workspace/.claude/ccy
+# This keeps containers ephemeral while persisting sessions in the project directory.
+# A read-only seat's checkout cannot be written, so its state lives in the session's own seat
+# directory (the teamchat launch mounts it read-write at SessionSeatMount).
+# >>> STATE-DIR
+ccy_state_dir=/workspace/.claude/ccy
+if [ "${CCY_READONLY_SEAT:-}" = 1 ]; then
+    ccy_state_dir=/run/teamchat/seats/claude-state
+fi
+mkdir -p "$ccy_state_dir"
 
 # Remove /root/.claude if it exists (Claude Code might create it before entrypoint runs)
 # Then create symlink to project directory
@@ -308,7 +322,8 @@ if [ -e /root/.claude ]; then
         rm -rf /root/.claude
     fi
 fi
-ln -sf /workspace/.claude/ccy /root/.claude
+ln -sf "$ccy_state_dir" /root/.claude
+# <<< STATE-DIR
 
 
 # Ensure Claude Code settings have LSP enabled (non-destructive: preserves existing settings)
