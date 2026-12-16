@@ -17,6 +17,20 @@ Two version numbers move independently — see
 
 ---
 
+## 0.1.41 — container 2.84.729
+
+- **The "no 5-hour window" declaration moves to ccy's config directory.** `ccy --token-usage`
+  reads the token names from `~/.config/ccy/no-5h-window` (or `$XDG_CONFIG_HOME/ccy/no-5h-window`),
+  one name per line, next to the `restart-vm` declarations. The token directory is closed to
+  agents, so no seat could ever write the old file. The old file there is still read for this
+  release, with a deprecation line on stderr naming the new place; when both exist the new file
+  wins and the report says the old one is ignored. The old location stops being read in the next
+  release: move the file now.
+- **An error reply is never evidence of "no 5-hour window".** A token whose probe got an error
+  reply, or whose figures are stale, now shows its warning as before and is never reported as
+  having no 5-hour window, in the table or in the failover's `no_5h_window` field. Only a
+  successful reply that lacks the 5-hour headers counts.
+
 ## 0.1.40 — container 2.84.729
 
 - **Cargo keeps line tables only in debug info.** The image sets `CARGO_PROFILE_DEV_DEBUG` and

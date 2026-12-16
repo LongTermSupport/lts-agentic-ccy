@@ -88,10 +88,33 @@ type usageRow struct {
 	no5h, none5h bool
 }
 
-// no5hDeclarationFile is the operator's list, in the token directory, of the tokens whose
-// account has no 5-hour window: one name a line. The tier is not readable from a stored token,
-// so it is declared.
+// no5hDeclarationFile is the operator's list of the tokens whose account has no 5-hour window:
+// one name a line. The tier is not readable from a stored token, so it is declared. It lives in
+// ccy's configuration directory, where a seat can be given the right to write it; the token
+// directory, which no seat may write, is read only when the configuration directory has none.
 const no5hDeclarationFile = "no-5h-window"
+
+// usageSuccess is the status of a reply that answered the question. Anything else refused it,
+// and what a refusal leaves out says nothing of the account.
+var usageSuccess = regexp.MustCompile(`^2[0-9]{2}$`)
+
+// configDir is ccy's configuration directory: under XDG_CONFIG_HOME, else under HOME.
+// It is "" when neither names an absolute directory, since a relative one would read a file
+// from wherever ccy was started.
+func (f Front) configDir() string {
+	base := f.getenv("XDG_CONFIG_HOME")
+	if base == "" {
+		home := f.getenv("HOME")
+		if !filepath.IsAbs(home) {
+			return ""
+		}
+		base = filepath.Join(home, ".config")
+	}
+	if !filepath.IsAbs(base) {
+		return ""
+	}
+	return filepath.Join(base, "ccy")
+}
 
 // no5hKey is the JSON member that names a declared token, and nothing for any other, so the
 // report of a token that is not declared is exactly what it was.
@@ -105,21 +128,63 @@ func no5hKey(row usageRow) string {
 // readDeclaration reads the declaration: absent is none declared, and one that cannot be read is
 // why the report stops, never read as none declared.
 func (r *usageReport) readDeclaration() string {
-	path := filepath.Join(r.dir, no5hDeclarationFile)
-	data, err := rootfs.ReadFile(path)
+	dir := r.f.configDir()
+	if dir == "" {
+		return "cannot place the declaration: XDG_CONFIG_HOME or HOME must be an absolute directory"
+	}
+	current := filepath.Join(dir, no5hDeclarationFile)
+	deprecated := filepath.Join(r.dir, no5hDeclarationFile)
+	data, err := rootfs.ReadFile(current)
+	switch {
+	case err == nil:
+		r.no5h = declaredNames(data)
+		return r.noteDeprecated(deprecated, current)
+	case !fsx.Absent(err):
+		return "cannot read " + current + ": " + err.Error()
+	}
+	data, err = rootfs.ReadFile(deprecated)
 	if fsx.Absent(err) {
 		return ""
 	}
 	if err != nil {
-		return "cannot read " + path + ": " + err.Error()
+		return "cannot read " + deprecated + ": " + err.Error()
 	}
-	r.no5h = map[string]bool{}
-	for line := range strings.SplitSeq(string(data), "\n") {
-		if name := strings.TrimSpace(line); name != "" {
-			r.no5h[name] = true
-		}
+	r.no5h = declaredNames(data)
+	return r.say(deprecated + " is deprecated: the declaration is read from " + current + " now, and the token directory only until the next release; move it there")
+}
+
+// noteDeprecated says, when the deprecated file is also there, that it is ignored; "" or why the
+// note or the look could not be made.
+func (r *usageReport) noteDeprecated(deprecated, current string) string {
+	_, err := os.Stat(deprecated)
+	if fsx.Absent(err) {
+		return ""
+	}
+	if err != nil {
+		return "cannot read " + deprecated + ": " + err.Error()
+	}
+	return r.say(deprecated + " is deprecated and ignored, because " + current + " exists; remove it")
+}
+
+// say writes one line to stderr, so the JSON on stdout stays one document; "" or why it could not.
+func (r *usageReport) say(line string) string {
+	var p term.Printer
+	p.Print(r.f.Stderr, usagePrefix+line+"\n")
+	if err := p.Err(); err != nil {
+		return "could not write: " + err.Error()
 	}
 	return ""
+}
+
+// declaredNames is the set of token names a declaration lists, one a line.
+func declaredNames(data []byte) map[string]bool {
+	names := map[string]bool{}
+	for line := range strings.SplitSeq(string(data), "\n") {
+		if name := strings.TrimSpace(line); name != "" {
+			names[name] = true
+		}
+	}
+	return names
 }
 
 // usageReport is one --token-usage run.
@@ -653,7 +718,7 @@ func (r *usageReport) readRows() {
 }
 
 func (r *usageReport) row(n usageName) usageRow {
-	row := usageRow{status: "unavailable", no5h: r.no5h[n.name]}
+	row := usageRow{status: "unavailable"}
 	if !n.valid {
 		switch n.expires {
 		case "":
@@ -680,6 +745,10 @@ func (r *usageReport) row(n usageName) usageRow {
 	if !stale && usageStatus.MatchString(code) {
 		row.http = code
 	}
+	// A declaration explains a window the API left out of an answer. A refusal, or a figure gone
+	// stale, is no answer, so the token's declaration is not applied to it: a header missing from
+	// an error reply says nothing of the account, here or in the failover that reads this report.
+	row.no5h = r.no5h[n.name] && !stale && usageSuccess.MatchString(code) && record != ""
 	switch {
 	case stale:
 		row.reason = "this run's fetch did not complete, and the cached figures are out of date"
