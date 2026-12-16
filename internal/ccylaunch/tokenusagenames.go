@@ -23,9 +23,58 @@ var headerName = regexp.MustCompile(`^[A-Za-z0-9-]+$`)
 // fieldName is a body key worth showing: a plain name, not data.
 var fieldName = regexp.MustCompile(`^[A-Za-z0-9_.-]{1,64}$`)
 
-// seenNames are the names one token's answer held, and what could not be read of it.
+// usageShapeOption adds, to --names, the class of each value: a flag, a whole number, a fraction,
+// a word, an empty value, an object or a list, anything else being "other". The class says how to
+// read a field and cannot identify an account, which a value could.
+const usageShapeOption = "--shape"
+
+var (
+	wholeNumber = regexp.MustCompile(`^[0-9]+$`)
+	fraction    = regexp.MustCompile(`^[0-9]*\.[0-9]+$`)
+	plainWord   = regexp.MustCompile(`^[A-Za-z_-]+$`)
+)
+
+// shapeOf is the class of one value, as printed: never the value.
+func shapeOf(value string) string {
+	switch {
+	case value == "":
+		return "empty"
+	case value == "true" || value == "false":
+		return "flag"
+	case wholeNumber.MatchString(value):
+		return "whole number"
+	case fraction.MatchString(value):
+		return "fraction"
+	case plainWord.MatchString(value):
+		return "word"
+	}
+	return "other"
+}
+
+// jsonShapeOf is the class of one JSON value: an object, a list, or the class of its text.
+func jsonShapeOf(raw json.RawMessage) string {
+	text := strings.TrimSpace(string(raw))
+	switch {
+	case strings.HasPrefix(text, "{"):
+		return "object"
+	case strings.HasPrefix(text, "["):
+		return "list"
+	case text == "null":
+		return "empty"
+	}
+	var s string
+	if json.Unmarshal(raw, &s) == nil {
+		return shapeOf(s)
+	}
+	return shapeOf(text)
+}
+
+// seenNames are the names one token's answer held, the class of each value, and what could not
+// be read of it.
 type seenNames struct {
 	headers, bodyKeys []string
+	headerShape       map[string]string
+	bodyShape         map[string]string
 	bodyHidden        int
 	bodyNote          string
 }
@@ -47,15 +96,15 @@ func (l *namesLog) put(name string, s seenNames) {
 
 // noteNames keeps the names in a token's answer: the dumped headers and the body file.
 func (r *usageReport) noteNames(name string, rawHeaders []byte, bodyPath string) {
-	seen := seenNames{headers: headerNames(rawHeaders)}
+	seen := seenNames{headers: headerNames(rawHeaders), headerShape: headerShapes(rawHeaders)}
 	body, err := rootfs.ReadFile(bodyPath)
 	switch {
 	case err != nil:
 		seen.bodyNote = "body could not be read"
 	default:
-		keys, hidden, isObject := bodyKeys(body)
+		keys, shapes, hidden, isObject := bodyKeys(body)
 		if isObject {
-			seen.bodyKeys, seen.bodyHidden = keys, hidden
+			seen.bodyKeys, seen.bodyShape, seen.bodyHidden = keys, shapes, hidden
 		} else {
 			seen.bodyNote = "body is not a JSON object"
 		}
@@ -77,25 +126,53 @@ func headerNames(raw []byte) []string {
 	return slices.Compact(names)
 }
 
-// bodyKeys is the sorted top-level keys of a JSON object that are plain field names, how many
-// others there were, and false when the body is not an object. A key that is data (an address, an
-// identifier, anything long or odd) may identify an account, so it is counted and never shown.
-func bodyKeys(body []byte) ([]string, int, bool) {
+// headerShapes is the class of each header's value, by lower-cased name; the first line of a name
+// counts.
+func headerShapes(raw []byte) map[string]string {
+	shapes := map[string]string{}
+	for line := range strings.SplitSeq(string(raw), "\n") {
+		name, value, found := strings.Cut(strings.TrimSuffix(line, "\r"), ":")
+		if !found || !headerName.MatchString(name) {
+			continue
+		}
+		name = strings.ToLower(name)
+		if _, seen := shapes[name]; !seen {
+			shapes[name] = shapeOf(strings.TrimSpace(value))
+		}
+	}
+	return shapes
+}
+
+// bodyKeys is the sorted top-level keys of a JSON object that are plain field names, the class of
+// each one's value, how many keys were not plain, and false when the body is not an object. A key
+// that is data (an address, an identifier, anything long or odd) may identify an account, so it is
+// counted and never shown.
+func bodyKeys(body []byte) ([]string, map[string]string, int, bool) {
 	var object map[string]json.RawMessage
 	if err := json.Unmarshal(body, &object); err != nil || object == nil {
-		return nil, 0, false
+		return nil, nil, 0, false
 	}
 	var keys []string
+	shapes := map[string]string{}
 	hidden := 0
-	for key := range object {
+	for key, value := range object {
 		if fieldName.MatchString(key) {
 			keys = append(keys, key)
+			shapes[key] = jsonShapeOf(value)
 		} else {
 			hidden++
 		}
 	}
 	slices.Sort(keys)
-	return keys, hidden, true
+	return keys, shapes, hidden, true
+}
+
+// shapeSuffix is the class of a value after its name when --shape was asked, else nothing.
+func (r *usageReport) shapeSuffix(class string) string {
+	if !r.shape {
+		return ""
+	}
+	return " " + class
 }
 
 // printNames is the diagnostic: for each token read, its name and the names its answer held.
@@ -112,10 +189,10 @@ func (r *usageReport) printNames() term.ExitCode {
 			continue
 		}
 		for _, h := range seen.headers {
-			fmt.Fprintf(&b, "  header %s\n", h)
+			fmt.Fprintf(&b, "  header %s%s\n", h, r.shapeSuffix(seen.headerShape[h]))
 		}
 		for _, k := range seen.bodyKeys {
-			fmt.Fprintf(&b, "  body-key %s\n", k)
+			fmt.Fprintf(&b, "  body-key %s%s\n", k, r.shapeSuffix(seen.bodyShape[k]))
 		}
 		switch {
 		case seen.bodyHidden == 1:

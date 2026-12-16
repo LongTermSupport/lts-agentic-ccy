@@ -86,6 +86,11 @@ type usageRow struct {
 	// none5h that the API sent no 5-hour figure and the declaration accounted for it: a figure
 	// sent badly is neither.
 	no5h, none5h bool
+	// extra is what the cache entry's optional fifth line says: the overage state and whether the
+	// weekly warning mark is past.
+	extra usageExtra
+	// retryAt is the epoch a refused token may be tried again, "" when it is not held back.
+	retryAt string
 }
 
 // no5hDeclarationFile is the operator's list of the tokens whose account has no 5-hour window:
@@ -195,7 +200,7 @@ type usageReport struct {
 	now                time.Time
 	today, err         string
 	json               bool
-	listNames          bool
+	listNames, shape   bool
 	log                namesLog
 	no5h               map[string]bool
 	names              []usageName
@@ -211,12 +216,17 @@ func (f Front) tokenUsage(ctx context.Context) term.ExitCode {
 			r.json = true
 		case usageNamesOption:
 			r.listNames = true
+		case usageShapeOption:
+			r.shape = true
 		default:
 			return f.usageRefusal("unknown option " + arg)
 		}
 	}
 	if r.json && r.listNames {
 		return f.usageRefusal(usageNamesOption + " and " + usageJSONOption + " are not asked together")
+	}
+	if r.shape && !r.listNames {
+		return f.usageRefusal(usageShapeOption + " goes with " + usageNamesOption)
 	}
 	if why := r.prepare(); why != "" {
 		return f.fail(usagePrefix + why)
@@ -234,7 +244,7 @@ func (f Front) tokenUsage(ctx context.Context) term.ExitCode {
 // usageRefusal is a usage error of --token-usage: why, and the usage.
 func (f Front) usageRefusal(why string) term.ExitCode {
 	var p term.Printer
-	p.Print(f.Stderr, usagePrefix+why+" (usage: ccy --token-usage [--json | --names])\n")
+	p.Print(f.Stderr, usagePrefix+why+" (usage: ccy --token-usage [--json | --names [--shape]])\n")
 	if p.Err() != nil {
 		return term.ExitFailure
 	}
@@ -615,6 +625,9 @@ func (r *usageReport) ask(ctx context.Context, n usageName, hdr, body string) er
 		r.noteNames(n.name, raw, body)
 	}
 	content := n.file + "\n" + code + "\n" + usageRecord(raw) + "\n" + cause + "\n"
+	if extras := usageExtras(raw); extras != "" {
+		content += extras + "\n"
+	}
 	path := r.entryPath(n.name)
 	if err := fsx.WriteAtomic(path, "usage cache entry", []byte(content), fileMode); err != nil {
 		return err
@@ -749,6 +762,10 @@ func (r *usageReport) row(n usageName) usageRow {
 	// stale, is no answer, so the token's declaration is not applied to it: a header missing from
 	// an error reply says nothing of the account, here or in the failover that reads this report.
 	row.no5h = r.no5h[n.name] && !stale && usageSuccess.MatchString(code) && record != ""
+	if !stale {
+		row.extra = readExtras(line(lines, 4))
+		row.retryAt = refusal(code, row.extra, mtime, now)
+	}
 	switch {
 	case stale:
 		row.reason = "this run's fetch did not complete, and the cached figures are out of date"
@@ -756,6 +773,9 @@ func (r *usageReport) row(n usageName) usageRow {
 		row.reason = usageFailureReason(code, line(lines, 3))
 	default:
 		r.figures(&row, record)
+	}
+	if row.retryAt != "" && row.status != "ok" {
+		row.reason = r.refusedText(row.retryAt)
 	}
 	return row
 }
@@ -883,7 +903,7 @@ func (r *usageReport) jsonText() string {
 		fmt.Fprintf(&b, "\n    {\"name\": %s, \"file\": %s, \"expires\": %s, \"status\": %s, \"reason\": %s, \"five_hour_pct\": %s, \"seven_day_pct\": %s, \"resets\": {\"five_hour\": %s, \"seven_day\": %s}, \"binding_limit\": %s, \"http_status\": %s, \"fetched_at\": %s, \"warnings\": [%s], \"shadowed\": [%s]%s}",
 			usageJSONString(n.name), usageJSONString(n.file), usageJSONOrNull(n.expires), usageJSONString(row.status),
 			usageJSONOrNull(row.reason), num(row.p5), num(row.p7), usageJSONTime(row.r5), usageJSONTime(row.r7),
-			usageJSONOrNull(row.claim), num(row.http), usageJSONTime(row.fetched), usageJSONList(row.warn), usageJSONList(n.shadows), no5hKey(row))
+			usageJSONOrNull(row.claim), num(row.http), usageJSONTime(row.fetched), usageJSONList(row.warn), usageJSONList(n.shadows), no5hKey(row)+extraKeys(row.extra)+retryKey(row))
 	}
 	if len(r.names) > 0 {
 		b.WriteString("\n  ]\n}\n")
@@ -992,8 +1012,9 @@ func (r *usageReport) bars() string {
 		if row.none5h && row.status == "ok" {
 			b.WriteString(usageIndent + paint(usageDim, "5-hour limit   none declared") + "\n")
 		}
-		r.barLine(&b, colour, "5-hour limit", row.p5, row.r5)
-		r.barLine(&b, colour, "weekly limit", row.p7, row.r7)
+		r.barLine(&b, colour, "5-hour limit", row.p5, row.r5, "")
+		r.barLine(&b, colour, "weekly limit", row.p7, row.r7, weeklyMark(row, paint))
+		r.extraLines(&b, row, paint)
 		if row.claim != "" {
 			b.WriteString(usageIndent + paint(usageDim, "binding limit: "+usageClaimLabel(row.claim)) + "\n")
 		}
@@ -1007,8 +1028,27 @@ func (r *usageReport) bars() string {
 	return b.String()
 }
 
+// weeklyMark is the note after the weekly bar once its warning mark is past, else nothing.
+func weeklyMark(row usageRow, paint func(code, text string) string) string {
+	if !row.extra.pastMark {
+		return ""
+	}
+	return "   " + paint(colourYellow, "▲ past the warning mark")
+}
+
+// extraLines are the lines under the bars for the facts beyond the figures: the overage state,
+// and a refusal that carried figures (one that did not is the reason line above).
+func (r *usageReport) extraLines(b *strings.Builder, row usageRow, paint func(code, text string) string) {
+	if row.extra.overage != "" {
+		fmt.Fprintf(b, "%s%-14s %s\n", usageIndent, "overage", row.extra.overageText())
+	}
+	if row.retryAt != "" && row.status == "ok" {
+		b.WriteString(usageIndent + paint(colourYellow, r.refusedText(row.retryAt)) + "\n")
+	}
+}
+
 // barLine is one limit's line, none for a limit with no figure (its warning says why).
-func (r *usageReport) barLine(b *strings.Builder, colour bool, label, pct, reset string) {
+func (r *usageReport) barLine(b *strings.Builder, colour bool, label, pct, reset, note string) {
 	if pct == "" {
 		return
 	}
@@ -1021,7 +1061,7 @@ func (r *usageReport) barLine(b *strings.Builder, colour bool, label, pct, reset
 	default:
 		when = "   " + when
 	}
-	fmt.Fprintf(b, "%s%-14s %s %s%s\n", usageIndent, label, usageBar(pct, colour), usagePctLabel(pct), when)
+	fmt.Fprintf(b, "%s%-14s %s %s%s%s\n", usageIndent, label, usageBar(pct, colour), usagePctLabel(pct), when, note)
 }
 
 // usageBar is _usage_bar: the share used, rounded, of usageBarWidth cells, over a track.

@@ -273,12 +273,33 @@ func ParseReport(doc []byte, ceiling float64, now int64) Report {
 
 // unavailableVerdict is the verdict and detail of a token whose usage the report could not read:
 // rejected when the provider answered 401, which no waiting fixes, unread for any other reason.
-func unavailableVerdict(entry map[string]any) (string, string) {
+func unavailableVerdict(entry map[string]any, now int64) (string, string) {
 	if rejectedByProvider(entry) {
 		return VerdictRejected, "the provider rejected this token (HTTP 401): it is expired, revoked or was never valid, replace it"
 	}
 
+	if detail := refusedDetail(entry, now); detail != "" {
+		return VerdictUnread, detail
+	}
+
 	return VerdictUnread, "usage unavailable, " + asString(entry["reason"])
+}
+
+// refusedDetail is what to say of a token the provider refused for now and said when it may be
+// tried again, "" when it said none or that time has passed: until then it is not one to move a
+// session onto, whatever figures the refusal carried.
+func refusedDetail(entry map[string]any, now int64) string {
+	until, ok := entry["retry_at"].(string)
+	if !ok {
+		return ""
+	}
+
+	at, err := time.Parse(time.RFC3339, until)
+	if err != nil || at.Unix() <= now {
+		return ""
+	}
+
+	return "REFUSED: at its limit, retry after " + until
 }
 
 // upcoming is a reset that has not passed; a reset at or before now is a window that has rolled over
@@ -291,8 +312,23 @@ func upcoming(reset, now int64) int64 {
 	return reset
 }
 
-// judge is one token's verdict (E8) and its used-up and highest-live marks (E9).
+// judge is one token's verdict (E8) and its used-up and highest-live marks (E9). A token the
+// figures read as ok that the provider refused for now is unread until the time it gave, whatever
+// figures the refusal carried.
 func judge(name string, entry map[string]any, ceiling float64, now int64) TokenVerdict {
+	verdict := judgeFigures(name, entry, ceiling, now)
+
+	if detail := refusedDetail(entry, now); detail != "" && verdict.Verdict == VerdictOK {
+		verdict.Verdict = VerdictUnread
+		verdict.Detail = detail
+		verdict.row += " (" + detail + ")"
+	}
+
+	return verdict
+}
+
+// judgeFigures is the verdict the figures alone give.
+func judgeFigures(name string, entry map[string]any, ceiling float64, now int64) TokenVerdict {
 	windows := []window{{label: "5h"}, {label: "7d"}}
 	keys := [][2]string{{"five_hour_pct", "five_hour"}, {"seven_day_pct", "seven_day"}}
 
@@ -350,7 +386,7 @@ func judge(name string, entry map[string]any, ceiling float64, now int64) TokenV
 			row += " used up"
 		}
 	case status == "unavailable":
-		verdict.Verdict, verdict.Detail = unavailableVerdict(entry)
+		verdict.Verdict, verdict.Detail = unavailableVerdict(entry, now)
 		parenthesi = verdict.Detail
 	case status != "ok":
 		verdict.Verdict = VerdictUnread

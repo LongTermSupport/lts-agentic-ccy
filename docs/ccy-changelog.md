@@ -17,6 +17,21 @@ Two version numbers move independently — see
 
 ---
 
+## 0.1.42 — container 2.84.729
+
+- **`ccy --token-usage` shows more of what the API sends.** When the API sends them, a token's
+  block gains an `overage` line (the state, and its reason when there is one), a `▲ past the warning mark` note on the weekly bar once the weekly warning threshold is passed, and, for a
+  refused token that was told when to retry, `REFUSED: at its limit, retry after <time>` in
+  place of "rate limited". `--json` carries the same facts (`overage_status`,
+  `overage_disabled_reason`, `past_warning_mark`, `retry_at`) only when they were sent. The
+  failover reads `retry_at`: a token refused until later is unread, with the time, and not one to
+  move a session onto. Only plain words and numbers are kept; anything else is dropped. The new
+  facts sit on an optional fifth line of the usage cache entry, which the older four-line
+  readers ignore.
+- **`ccy --token-usage --names --shape` also says the class of each value** (flag, whole number,
+  fraction, word, empty, object, list, or other), never the value, so what the API offers can be
+  settled without a real token's value being printed. `--shape` goes with `--names`. Issue 210.
+
 ## 0.1.41 — container 2.84.729
 
 - **The "no 5-hour window" declaration moves to ccy's config directory.** `ccy --token-usage`
