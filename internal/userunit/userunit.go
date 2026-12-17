@@ -10,7 +10,9 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
+	"syscall"
 
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/rootfs"
 	"github.com/LongTermSupport/lts-agentic-go-kit/execx"
@@ -44,6 +46,14 @@ type Installer struct {
 	// Requires, when set, is asked before anything is written: a service that cannot work without
 	// something else on the host is refused with the reason, not installed to fail every restart.
 	Requires func(ctx context.Context) error
+	// Also names further units enabled with Main, in the same call.
+	Also []string
+	// NoStart enables the units for the next boot and starts none of them, and disables without
+	// stopping: for units that run a restart that is, or may be, under way.
+	NoStart bool
+	// Stale are units that must not be on disk: Enable removes each, and its drop-in directory when
+	// that is left empty. A value a host stopped asking for must not outlive the asking.
+	Stale []Unit
 }
 
 // Status is what is known of the units: whether all are installed, and what systemd says of the
@@ -100,10 +110,23 @@ func (i Installer) Enable(ctx context.Context) (bool, error) {
 		changed = changed || wrote
 	}
 
+	for _, u := range i.Stale {
+		removed, err := i.remove(u)
+		if err != nil {
+			return changed, err
+		}
+
+		changed = changed || removed
+	}
+
 	if changed {
 		if err := i.systemctl(ctx, "daemon-reload"); err != nil {
 			return changed, err
 		}
+	}
+
+	if i.NoStart {
+		return changed, i.systemctl(ctx, append([]string{"enable", i.Main}, i.Also...)...)
 	}
 
 	// enable --now leaves a unit that is already running as it is, so a running process would carry
@@ -158,24 +181,64 @@ func (i Installer) Disable(ctx context.Context) (bool, error) {
 		return false, nil
 	}
 
-	for _, u := range present {
-		if u.Name != i.Main {
-			continue
-		}
+	if err := i.disableEnabled(ctx, present); err != nil {
+		return true, err
+	}
 
-		if err := i.systemctl(ctx, "disable", "--now", i.Main); err != nil {
+	for _, u := range present {
+		if _, err := i.remove(u); err != nil {
 			return true, err
 		}
 	}
 
+	return true, i.systemctl(ctx, "daemon-reload")
+}
+
+// disableEnabled disables the enabled units whose files are on disk: Main alone, stopped with it,
+// or with NoStart every one of them and none stopped.
+func (i Installer) disableEnabled(ctx context.Context, present []Unit) error {
+	var names []string
+
 	for _, u := range present {
-		path := filepath.Join(i.Home, u.Path)
-		if err := os.Remove(path); err != nil && !errors.Is(err, fs.ErrNotExist) {
-			return true, fmt.Errorf("remove %s: %w", path, err)
+		if u.Name == i.Main || (i.NoStart && slices.Contains(i.Also, u.Name)) {
+			names = append(names, u.Name)
 		}
 	}
 
-	return true, i.systemctl(ctx, "daemon-reload")
+	if len(names) == 0 {
+		return nil
+	}
+
+	if i.NoStart {
+		return i.systemctl(ctx, append([]string{"disable"}, names...)...)
+	}
+
+	return i.systemctl(ctx, "disable", "--now", i.Main)
+}
+
+// remove deletes a unit's file when it is there, and its directory when that is a drop-in directory
+// the removal left empty. A directory that holds anything else stays: it is not ours.
+func (i Installer) remove(u Unit) (bool, error) {
+	path := filepath.Join(i.Home, u.Path)
+
+	if err := os.Remove(path); err != nil {
+		if errors.Is(err, fs.ErrNotExist) {
+			return false, nil
+		}
+
+		return false, fmt.Errorf("remove %s: %w", path, err)
+	}
+
+	dir := filepath.Dir(path)
+	if !strings.HasSuffix(dir, ".d") {
+		return true, nil
+	}
+
+	if err := os.Remove(dir); err != nil && !errors.Is(err, syscall.ENOTEMPTY) && !errors.Is(err, fs.ErrNotExist) {
+		return true, fmt.Errorf("remove the drop-in directory %s: %w", dir, err)
+	}
+
+	return true, nil
 }
 
 // present is the units that are on disk.
