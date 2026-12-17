@@ -17,6 +17,19 @@ Two version numbers move independently — see
 
 ---
 
+## 0.1.45 — container 2.84.731
+
+- **Fixes issue 213: a `ccc` session could rewrite the `.git` the host's git then reads.** `ccc`
+  mounts its folder read-write into the agent's container and runs git on the host after every
+  session, so a session could plant a hook, a `core.fsmonitor`, `core.sshCommand` or `core.pager`
+  program, or a `core.worktree` or gitfile naming another folder, in the folder's `.git`. The
+  kit's git already runs every command pinned to the folder and with the program-starting keys
+  neutralised; a real-git test now shows each plant is inert through `ccc`'s own snapshot, and a
+  control shows the same plants do run under a plain git. What the pinning cannot close is a
+  config rewritten between its check and git's own read, so the session now binds the folder's
+  `.git` read-only over itself, after the folder's own mount. Inside a `ccc` session `git add` and
+  `git commit` therefore fail: `ccc` commits the folder itself when the session ends.
+
 ## 0.1.44 — container 2.84.731
 
 - **A liaison seat's checkout is read-only and the seat holds no write credential.** A teamchat
