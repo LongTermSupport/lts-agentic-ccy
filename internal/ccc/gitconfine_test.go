@@ -38,10 +38,10 @@ var plainEnv = []string{
 }
 
 // plainGit runs an unconfined git, as the tests' own setup and controls do, and returns what it
-// printed; env is added to the environment when it is not nil.
-func plainGit(t *testing.T, env []string, args ...string) []byte {
+// printed.
+func plainGit(t *testing.T, args ...string) []byte {
 	t.Helper()
-	out, err := runPlainGit(t, env, args...)
+	out, err := runPlainGit(t, nil, args...)
 	if err != nil {
 		t.Fatalf("git %s: %v: %s", strings.Join(args, " "), err, out)
 	}
@@ -77,19 +77,11 @@ func newTampered(t *testing.T) tampered {
 	requireGit(t)
 	root := t.TempDir()
 	folder := filepath.Join(root, "CCC")
-	// The repository is made by a plain git, as ccc leaves it: gitx v0.4.1's own git init of a
-	// folder that has no .git yet fails under git 2.47 (it pins GIT_DIR as <folder>/.git/., which git
-	// cannot create), so prepareFolder is given a folder that already is one and does the rest.
-	if err := os.Mkdir(folder, 0o700); err != nil {
-		t.Fatal(err)
+	// A first run in a new folder, through the real preparation: the kit's InitRepo fails here under
+	// git 2.47 before v0.6.1.
+	if err := prepareFolder(t.Context(), ccygit.New(execx.OS{}), folder, Claude, Identity{Login: "pat"}); err != nil {
+		t.Fatalf("prepare the folder: %v", err)
 	}
-	plainGit(t, nil, "-C", folder, "init", "--quiet", "--initial-branch", firstBranch)
-	for _, kv := range [][2]string{{"user.name", "Pat Example"}, {"user.email", "pat@localhost"}} {
-		plainGit(t, nil, "-C", folder, "config", "--local", kv[0], kv[1])
-	}
-	write(t, filepath.Join(folder, "start.txt"), "the folder as ccc starts it\n", 0o600)
-	plainGit(t, nil, "-C", folder, "add", "--all")
-	plainGit(t, nil, "-C", folder, "commit", "--quiet", "--message", "start")
 	markers := filepath.Join(root, "markers")
 	if err := os.Mkdir(markers, 0o700); err != nil {
 		t.Fatal(err)
@@ -147,7 +139,7 @@ func (w tampered) appendConfig(t *testing.T, lines ...string) {
 // committed lists the paths in the folder's HEAD, read by a git that starts no program.
 func (w tampered) committed(t *testing.T) string {
 	t.Helper()
-	return string(plainGit(t, nil, "-C", w.folder, "ls-tree", "-r", "--name-only", "HEAD"))
+	return string(plainGit(t, "-C", w.folder, "ls-tree", "-r", "--name-only", "HEAD"))
 }
 
 func (w tampered) hooksIn(t *testing.T, dir string) {
@@ -170,14 +162,17 @@ var plants = []struct {
 	control [][]string
 }{
 	{"hooks in .git/hooks", func(t *testing.T, w tampered) {
+		t.Helper()
 		w.hooksIn(t, filepath.Join(w.folder, ".git", "hooks"))
 	}, [][]string{{"add", "--all"}, {"commit", "--quiet", "--message", "plain"}}},
 	{"core.hooksPath", func(t *testing.T, w tampered) {
+		t.Helper()
 		own := filepath.Join(w.markers, "own-hooks")
 		w.hooksIn(t, own)
 		w.appendConfig(t, "[core]", "\thooksPath = "+own)
 	}, [][]string{{"add", "--all"}, {"commit", "--quiet", "--message", "plain"}}},
 	{"core.fsmonitor", func(t *testing.T, w tampered) {
+		t.Helper()
 		w.appendConfig(t, "[core]", "\tfsmonitor = "+w.program(t, "fsmonitor"))
 	}, [][]string{{"status"}}},
 }
@@ -270,7 +265,7 @@ func TestAPlantedWorktreeDoesNotCommitAnotherFolder(t *testing.T) {
 func plantGitfile(t *testing.T, w tampered) (heads string) {
 	t.Helper()
 	elsewhere := filepath.Join(filepath.Dir(w.folder), "elsewhere")
-	plainGit(t, nil, "init", "--quiet", elsewhere)
+	plainGit(t, "init", "--quiet", elsewhere)
 	if err := os.RemoveAll(filepath.Join(w.folder, ".git")); err != nil {
 		t.Fatal(err)
 	}
@@ -316,11 +311,13 @@ func TestAFolderWhoseGitIsNotARealFolderIsRefusedBeforeTheSession(t *testing.T) 
 	requireGit(t)
 	for name, plant := range map[string]func(t *testing.T, folder, target string){
 		"a symbolic link": func(t *testing.T, folder, target string) {
+			t.Helper()
 			if err := os.Symlink(target, filepath.Join(folder, ".git")); err != nil {
 				t.Fatal(err)
 			}
 		},
 		"a gitfile": func(t *testing.T, folder, target string) {
+			t.Helper()
 			write(t, filepath.Join(folder, ".git"), "gitdir: "+target+"\n", 0o600)
 		},
 	} {
