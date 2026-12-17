@@ -232,6 +232,38 @@ func TestACheckoutWhoseProjectDockerfileCannotBeLookedAtFailsNamingIt(t *testing
 	}
 }
 
+// A plain file where .claude should be is a checkout with no project Dockerfile, as an absent
+// one is: the image choice does not refuse it (a later look at the checkout's other files may).
+func TestACheckoutWhoseDotClaudeIsAPlainFileHasNoProjectDockerfile(t *testing.T) {
+	r := ciRun(t, "--prompt", "hi")
+	r.write(t, ".claude", "not a directory\n")
+	r.start(t)
+
+	if strings.Contains(r.stderr.String(), "cannot look at the project Dockerfile") {
+		t.Errorf("the image choice refused a checkout with no project Dockerfile: %q", r.stderr)
+	}
+}
+
+// An MCP config the job cannot look at is refused with the reason the look gave, not as a file
+// that is merely missing.
+func TestAnMCPConfigThatCannotBeLookedAtIsRefusedWithTheReason(t *testing.T) {
+	loop := filepath.Join(t.TempDir(), "mcp.json")
+	if err := os.Symlink("mcp.json", loop); err != nil {
+		t.Fatal(err)
+	}
+
+	r := ciRun(t, "--prompt", "hi")
+	r.env(ciMCPEnv + "=" + loop)
+
+	if code := r.start(t); code == term.ExitOK {
+		t.Fatalf("the job ran with an MCP config it could not look at")
+	}
+
+	if !strings.Contains(r.stderr.String(), loop) || !strings.Contains(r.stderr.String(), "too many levels of symbolic links") {
+		t.Errorf("stderr does not name %s with the reason: %q", loop, r.stderr)
+	}
+}
+
 func TestANamedImageOverridesTheProjectImage(t *testing.T) {
 	r := ciRun(t, "--prompt", "hi")
 	r.env(ciImageEnv + "=registry-A/image-B:1")

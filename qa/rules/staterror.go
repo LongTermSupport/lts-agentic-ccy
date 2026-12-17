@@ -19,13 +19,18 @@ permission error, a link loop or an I/O error is a failure to look, and code tha
 as "the file is not there" goes on as if the file were absent and never says it could not look
 (issue 212: the CI path chose the stock image for a project whose Dockerfile it could not look at).
 
-The error is judged from the call to the variable's next assignment: any use other than a
-comparison with nil clears it (returned, wrapped, passed to errors.Is, os.IsNotExist or any
-function, stored, or the function's named result). Test files are not judged. A discarded error
-(the blank identifier) is the business of the error-hiding linters, not this rule.
+The error is judged from the call to the variable's next assignment among the statements beside
+it (an assignment in a branch may not run, so it ends nothing): any use other than a comparison
+with nil clears it (returned, wrapped, passed to errors.Is, fsx.Absent, os.IsNotExist or any
+function, stored, or the function's named result). A closure is judged with the function around
+it. Test files are not judged. A discarded error (the blank identifier) is the business of the
+error-hiding linters, not this rule.
 
-How to fix: return the error with the path, and test absence with errors.Is(err, fs.ErrNotExist):
-an exists(path) (bool, error) helper (internal/ccc/folder.go) does it.`,
+Not caught: a result bound with var, a Stat held in a variable (stat := os.Stat), a Stat method of
+an fs.FS, fs.StatFS or *os.File, and an error read through a helper that itself reads it only as nil.
+
+How to fix: return the error with the path, and test absence with fsx.Absent(err) (not-exist or a
+plain file above the path): an exists(path) (bool, error) helper (internal/ccc/folder.go) does it.`,
 	Run:        perPass(runStatErrorIsAbsence),
 	ResultType: noResultType,
 }
@@ -46,34 +51,70 @@ func runStatErrorIsAbsence(pass *analysis.Pass) {
 			}
 			stack = append(stack, n)
 			if as, ok := n.(*ast.AssignStmt); ok {
-				judgeStatAssign(pass, as, enclosingFunc(stack))
+				judgeStatAssign(pass, as, stack)
 			}
 			return true
 		})
 	}
 }
 
-// funcScope is the function a statement is in: its type and its body.
+// funcScope is the function a statement is in: the outermost declaration's body, which holds
+// every closure a variable of it may be used in, and the types of every function around the
+// statement, whose named results hand an error on.
 type funcScope struct {
-	typ  *ast.FuncType
-	body *ast.BlockStmt
+	types []*ast.FuncType
+	body  *ast.BlockStmt
 }
 
-// enclosingFunc is the nearest function declaration or literal on the stack.
+// enclosingFunc is the function declaration on the stack and every function type around the
+// statement, closures included.
 func enclosingFunc(stack []ast.Node) funcScope {
-	for i := len(stack) - 1; i >= 0; i-- {
-		switch fn := stack[i].(type) {
+	var scope funcScope
+	for _, n := range stack {
+		switch fn := n.(type) {
 		case *ast.FuncDecl:
-			return funcScope{typ: fn.Type, body: fn.Body}
+			scope.types = append(scope.types, fn.Type)
+			scope.body = fn.Body
 		case *ast.FuncLit:
-			return funcScope{typ: fn.Type, body: fn.Body}
+			scope.types = append(scope.types, fn.Type)
 		}
 	}
-	return funcScope{}
+	return scope
+}
+
+// windowEnd is where the stat's error stops being the one in hand: the next assignment of the
+// variable among the statements beside the call (one in a branch may not run, so it ends
+// nothing), the end of the statement that scopes it when the call is in its init, else the end
+// of the function.
+func windowEnd(pass *analysis.Pass, stack []ast.Node, as *ast.AssignStmt, obj types.Object, body *ast.BlockStmt) token.Pos {
+	var list []ast.Stmt
+	switch parent := stack[len(stack)-2].(type) {
+	case *ast.BlockStmt:
+		list = parent.List
+	case *ast.CaseClause:
+		list = parent.Body
+	case *ast.CommClause:
+		list = parent.Body
+	case *ast.IfStmt, *ast.ForStmt, *ast.SwitchStmt, *ast.TypeSwitchStmt:
+		return parent.End()
+	}
+	for _, stmt := range list {
+		next, ok := stmt.(*ast.AssignStmt)
+		if !ok || next.Pos() <= as.Pos() {
+			continue
+		}
+		for _, lhs := range next.Lhs {
+			if id, isIdent := lhs.(*ast.Ident); isIdent && usesObj(pass, id, obj) {
+				return next.End()
+			}
+		}
+	}
+	return body.End()
 }
 
 // judgeStatAssign reports `_, err := stat(p)` when err is afterwards only compared with nil.
-func judgeStatAssign(pass *analysis.Pass, as *ast.AssignStmt, scope funcScope) {
+func judgeStatAssign(pass *analysis.Pass, as *ast.AssignStmt, stack []ast.Node) {
+	scope := enclosingFunc(stack)
 	if scope.body == nil || len(as.Rhs) != 1 || len(as.Lhs) != 2 {
 		return
 	}
@@ -93,10 +134,10 @@ func judgeStatAssign(pass *analysis.Pass, as *ast.AssignStmt, scope funcScope) {
 	if obj == nil {
 		obj = pass.TypesInfo.Uses[errID]
 	}
-	if obj == nil || namedResult(pass, scope.typ, obj) {
+	if obj == nil || namedResult(pass, scope.types, obj) {
 		return
 	}
-	if !errorIsUsed(pass, scope.body, obj, as.End()) {
+	if !errorIsUsed(pass, scope.body, obj, as.End(), windowEnd(pass, stack, as, obj, scope.body)) {
 		pass.Reportf(call.Pos(), statErrorFix, name)
 	}
 }
@@ -126,25 +167,25 @@ func statCallName(pass *analysis.Pass, call *ast.CallExpr) (string, bool) {
 	return "Root." + fn.Name(), named.Obj().Pkg().Path() == "os" && named.Obj().Name() == "Root"
 }
 
-// namedResult is whether obj is one of the function's named results, which a bare return hands on.
-func namedResult(pass *analysis.Pass, typ *ast.FuncType, obj types.Object) bool {
-	if typ == nil || typ.Results == nil {
-		return false
-	}
-	for _, field := range typ.Results.List {
-		for _, name := range field.Names {
-			if pass.TypesInfo.Defs[name] == obj {
-				return true
+// namedResult is whether obj is a named result of one of the functions, which a bare return hands on.
+func namedResult(pass *analysis.Pass, funcTypes []*ast.FuncType, obj types.Object) bool {
+	for _, typ := range funcTypes {
+		if typ == nil || typ.Results == nil {
+			continue
+		}
+		for _, field := range typ.Results.List {
+			for _, name := range field.Names {
+				if pass.TypesInfo.Defs[name] == obj {
+					return true
+				}
 			}
 		}
 	}
 	return false
 }
 
-// errorIsUsed is whether obj, from after is to its next assignment, is used in any way but a
-// comparison with nil.
-func errorIsUsed(pass *analysis.Pass, body *ast.BlockStmt, obj types.Object, after token.Pos) bool {
-	end := body.End()
+// errorIsUsed is whether obj, from after to end, is used in any way but a comparison with nil.
+func errorIsUsed(pass *analysis.Pass, body *ast.BlockStmt, obj types.Object, after, end token.Pos) bool {
 	targets := map[*ast.Ident]bool{}
 	nilCompared := map[*ast.Ident]bool{}
 	ast.Inspect(body, func(n ast.Node) bool {
@@ -154,9 +195,6 @@ func errorIsUsed(pass *analysis.Pass, body *ast.BlockStmt, obj types.Object, aft
 				id, ok := lhs.(*ast.Ident)
 				if ok && usesObj(pass, id, obj) {
 					targets[id] = true
-					if x.Pos() > after && x.End() < end {
-						end = x.End()
-					}
 				}
 			}
 		case *ast.BinaryExpr:

@@ -8,16 +8,15 @@ package main
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"io"
-	"io/fs"
 	"os"
 	"strings"
 
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/sshalias"
 	"github.com/LongTermSupport/lts-agentic-ccy/version"
 	"github.com/LongTermSupport/lts-agentic-go-kit/execx"
+	"github.com/LongTermSupport/lts-agentic-go-kit/fsx"
 )
 
 const (
@@ -30,19 +29,22 @@ func main() {
 	if code, asked := version.Answer(os.Args[1:], os.Stdout, os.Stderr); asked {
 		os.Exit(code)
 	}
-	exists := func(path string) (bool, error) {
-		info, err := os.Stat(path)
-		if errors.Is(err, fs.ErrNotExist) {
-			return false, nil
-		}
+	os.Exit(run(os.Args[1:], os.Getenv, execx.OS{}, regularFile, os.Stdout, os.Stderr))
+}
 
-		if err != nil {
-			return false, err
-		}
-
-		return info.Mode().IsRegular(), nil
+// regularFile is whether path is a file there: absent is false, and a path that cannot be looked
+// at is the error, never "absent".
+func regularFile(path string) (bool, error) {
+	info, err := os.Stat(path)
+	if fsx.Absent(err) {
+		return false, nil
 	}
-	os.Exit(run(os.Args[1:], os.Getenv, execx.OS{}, exists, os.Stdout, os.Stderr))
+
+	if err != nil {
+		return false, err
+	}
+
+	return info.Mode().IsRegular(), nil
 }
 
 func run(args []string, getenv func(string) string, runner execx.Runner, exists func(string) (bool, error), out, errOut io.Writer) int {

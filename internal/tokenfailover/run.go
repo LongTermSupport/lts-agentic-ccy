@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"io/fs"
 	"os"
 	"path/filepath"
 	"slices"
@@ -18,6 +17,7 @@ import (
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/systemd"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/tmuxccy"
 	"github.com/LongTermSupport/lts-agentic-go-kit/execx"
+	"github.com/LongTermSupport/lts-agentic-go-kit/fsx"
 )
 
 const (
@@ -321,7 +321,7 @@ func (r *runner) look(l listed) *view {
 func daemonDir(dir string) (string, bool, error) {
 	for _, candidate := range []string{filepath.Join(dir, ".claude", "hooks-daemon", "untracked"), filepath.Join(dir, "untracked")} {
 		info, err := os.Stat(candidate)
-		if errors.Is(err, fs.ErrNotExist) {
+		if fsx.Absent(err) {
 			continue
 		}
 

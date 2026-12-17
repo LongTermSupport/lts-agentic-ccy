@@ -32,7 +32,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"io/fs"
 	"os"
 	"path/filepath"
 	"strings"
@@ -41,6 +40,7 @@ import (
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/engine"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/registry"
 	"github.com/LongTermSupport/lts-agentic-go-kit/execx"
+	"github.com/LongTermSupport/lts-agentic-go-kit/fsx"
 	"github.com/LongTermSupport/lts-agentic-go-kit/term"
 )
 
@@ -197,7 +197,7 @@ func (f Front) ciImage() (string, error) {
 	_, err = os.Lstat(dockerfile)
 
 	switch {
-	case errors.Is(err, fs.ErrNotExist):
+	case fsx.Absent(err):
 		return imageName, nil
 	case err != nil:
 		return "", fmt.Errorf("cannot look at the project Dockerfile %s: %w", dockerfile, err)
