@@ -26,6 +26,8 @@ folder (e.g. `00001-feature-name/`) with a `PLAN.md` file.
 
 - [00018: liaison seat read only](00018-liaison-seat-read-only/PLAN.md) - In Progress: a teamchat liaison seat's checkout is mounted read-only and the seat holds no write credential, with a proof (issue 203)
 
+- [00019: ssh extra aliases](00019-ssh-extra-aliases/PLAN.md) - In Progress: a launch names extra ssh aliases, each rendered with its own deploy key (issue 207)
+
 ## Completed Plans
 
 - [00017: ccy container cache cap](Completed/00017-ccy-container-cache-cap/PLAN.md) - Complete: a long-lived session's package caches are pruned back under one limit, by a small command in the image, delivered in d87529e and released as v0.1.43 (issue 208)
@@ -48,6 +50,6 @@ folder (e.g. `00001-feature-name/`) with a `PLAN.md` file.
 
 ## Statistics
 
-- **Total**: 17
-- **Active**: 8
+- **Total**: 18
+- **Active**: 9
 - **Completed**: 9
