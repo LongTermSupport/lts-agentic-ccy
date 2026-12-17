@@ -55,12 +55,14 @@ the values it passes in.
   oneshot, `Wants` set-going, wanted by `default.target`; set-going: exec, after the restore; post-boot:
   exec, after both, waiting out the set-going unit before `restart-vm --post-boot`).
 
-- [ ] ⬜ **Task 1.3**: One home for the names. The three unit names, and the drop-in path, are
-  already literals in `compactfloor`, `tokenfailover`, `sessions` (`refusals`, `restore`, `declare`,
-  `setgoing`, `verify`), `teams/picker` and `teams/winddown`; each switches to the constants (a
-  package that cannot import `bootunits` without a cycle takes them from a leaf package both import).
-  Detector first: a go/analysis rule fails a string literal equal to one of the names outside the
-  defining package and tests, proven red on these literals, swept, blocking in the gate, then the
+- [ ] ⬜ **Task 1.3**: One home for the names, in the leaf package `internal/unitnames` (the units
+  package imports it, and so can every package below). The restore and set-going names and the
+  drop-in path are already literals in `compactfloor`, `tokenfailover`, `sessions` (`refusals`,
+  `restore`, `declare`, `setgoing`, `verify`) and `teams/picker`; each switches to the constants. The
+  post-boot name is new: no Go code names it today. The `teams/winddown` and `qa/rules/unitpath.go`
+  mentions sit inside prose text, so the rule's definition decides them (see below), not an
+  assumption. Detector first: a go/analysis rule fails a string literal that is a unit name, or a
+  path ending in one, outside the defining package and tests, proven red on these literals, swept, blocking in the gate, then the
   fixes.
 
 ### Phase 2: Install without starting
