@@ -40,25 +40,32 @@ where it joins the existing single-alias path without growing the bash is Phase 
 
 ### Phase 1: Design
 
-- [ ] 🔄 **Task 1.1**: Read where the project alias's key is mounted and where `SSH_KEY_PATHS`,
+- [x] ✅ **Task 1.1**: Read where the project alias's key is mounted and where `SSH_KEY_PATHS`,
   the stanza and the pins reach the container, decide where the Go resolution and rendering join
-  the launcher without growing the bash, and journal the choice and the alternatives.
+  the launcher without growing the bash, and journal the choice and the alternatives. Chosen with
+  the coordinator's agreement: the extra aliases ride the existing key loop (one mount, staging
+  and probe path for every key) and a Go package resolves and renders. The pins already take a
+  list (`_ccy-pin-host-keys` splits on whitespace) and several stanzas already travel in one
+  value, so the image does not change.
 
 ### Phase 2: Build, test first
 
-- [ ] ⬜ **Task 2.1**: Resolve an alias in Go through the launcher's fakes (the `ssh -G` check:
-  binds to GitHub, identity file exists), red first.
-- [ ] ⬜ **Task 2.2**: Render one stanza per alias with its own key and `IdentitiesOnly yes`,
+- [x] ✅ **Task 2.1**: Resolve an alias in Go through the launcher's fakes (the `ssh -G` check:
+  binds to GitHub, identity file exists), red first. `internal/sshalias`.
+- [x] ✅ **Task 2.2**: Render one stanza per alias with its own key and `IdentitiesOnly yes`,
   and the known_hosts pins, red first.
-- [ ] ⬜ **Task 2.3**: Refuse a missing key, a non-GitHub alias and a duplicate alias, red first.
-- [ ] ⬜ **Task 2.4**: The flag and the configuration setting reach the launch; with no extra
-  alias the launch goldens do not change.
+- [x] ✅ **Task 2.3**: Refuse a missing key, a non-GitHub alias, a name that could inject an ssh
+  option or a config line, and a duplicate, colliding or key-sharing alias, red first.
+- [ ] 🔄 **Task 2.4**: The flag and the configuration setting reach the launch (the launcher's
+  flag parser and the Go lists that mirror launch flags: restart request, quick-launch fold,
+  session registry); with no extra alias the launch goldens do not change.
 
 ### Phase 3: Ship
 
-- [ ] ⬜ **Task 3.1**: `docs/ccy.md` "SSH and GitHub" names the flag and its limits; versions
-  bumped together if the image or launcher changes; gate, independent review, landing, release,
-  issue 207 commented and closed.
+- [ ] ⬜ **Task 3.1**: `docs/ccy.md` "SSH and GitHub" names the flag and its limits; the
+  launcher version bumped; gate, an independent security-focused review (each alias key
+  read-only, only to its own stanza, nothing written back; required by the coordinator),
+  landing, release, issue 207 commented and closed.
 
 ## Success Criteria
 
