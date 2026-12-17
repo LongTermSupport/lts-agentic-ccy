@@ -56,9 +56,12 @@ where it joins the existing single-alias path without growing the bash is Phase 
   and the known_hosts pins, red first.
 - [x] ✅ **Task 2.3**: Refuse a missing key, a non-GitHub alias, a name that could inject an ssh
   option or a config line, and a duplicate, colliding or key-sharing alias, red first.
-- [ ] 🔄 **Task 2.4**: The flag and the configuration setting reach the launch (the launcher's
-  flag parser and the Go lists that mirror launch flags: restart request, quick-launch fold,
-  session registry); with no extra alias the launch goldens do not change.
+- [ ] 🔄 **Task 2.4**: The flag reaches the launch and survives a restore: the launcher's flag
+  parser, `keepValueFlags` in `internal/registry/restore.go`, the recorded-key refusal check in
+  `internal/sessions/refusals.go` (an alias whose key is gone is refused before a restore starts),
+  and the last-launch record in `internal/checkoutpin/lastlaunch.go` so a quick launch replays
+  the aliases and not only their keys; with no extra alias the launch goldens do not change.
+  A project-configuration setting is a separate step, taken once the flag is proven.
 
 ### Phase 3: Ship
 
