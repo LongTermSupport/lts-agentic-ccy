@@ -1,7 +1,6 @@
 package ccc
 
 import (
-	"context"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -25,6 +24,24 @@ func requireGit(t *testing.T) {
 	}
 }
 
+// sessionStart is the instant every snapshot in these tests is taken to have begun.
+var sessionStart = time.Date(2026, time.December, 17, 1, 0, 0, 0, time.UTC)
+
+// plainGit runs an unconfined git, as the tests' own setup and control do, and returns what it
+// printed; env is added to the environment when it is not nil.
+func plainGit(t *testing.T, env []string, args ...string) []byte {
+	t.Helper()
+	cmd := exec.CommandContext(t.Context(), "git", args...)
+	if env != nil {
+		cmd.Env = append(os.Environ(), env...)
+	}
+	out, err := cmd.CombinedOutput()
+	if err != nil {
+		t.Fatalf("git %s: %v: %s", strings.Join(args, " "), err, out)
+	}
+	return out
+}
+
 // tampered is a folder ccc prepared, with a change the session made, and the marker directory
 // the planted programs write into.
 type tampered struct {
@@ -42,21 +59,13 @@ func newTampered(t *testing.T) tampered {
 	if err := os.Mkdir(folder, 0o700); err != nil {
 		t.Fatal(err)
 	}
-	if out, err := exec.Command("git", "-C", folder, "init", "--quiet", "--initial-branch", firstBranch).CombinedOutput(); err != nil {
-		t.Fatalf("%v: %s", err, out)
-	}
+	plainGit(t, nil, "-C", folder, "init", "--quiet", "--initial-branch", firstBranch)
 	for _, kv := range [][2]string{{"user.name", "Pat Example"}, {"user.email", "pat@localhost"}} {
-		if out, err := exec.Command("git", "-C", folder, "config", "--local", kv[0], kv[1]).CombinedOutput(); err != nil {
-			t.Fatalf("%v: %s", err, out)
-		}
+		plainGit(t, nil, "-C", folder, "config", "--local", kv[0], kv[1])
 	}
 	write(t, filepath.Join(folder, "start.txt"), "the folder as ccc starts it\n", 0o600)
-	if out, err := exec.Command("git", "-C", folder, "add", "--all").CombinedOutput(); err != nil {
-		t.Fatalf("%v: %s", err, out)
-	}
-	if out, err := exec.Command("git", "-C", folder, "commit", "--quiet", "--message", "start").CombinedOutput(); err != nil {
-		t.Fatalf("%v: %s", err, out)
-	}
+	plainGit(t, nil, "-C", folder, "add", "--all")
+	plainGit(t, nil, "-C", folder, "commit", "--quiet", "--message", "start")
 	markers := filepath.Join(root, "markers")
 	if err := os.Mkdir(markers, 0o700); err != nil {
 		t.Fatal(err)
@@ -99,7 +108,7 @@ func (w tampered) ran(t *testing.T) []string {
 func (w tampered) appendConfig(t *testing.T, lines ...string) {
 	t.Helper()
 	path := filepath.Join(w.folder, ".git", "config")
-	f, err := os.OpenFile(path, os.O_APPEND|os.O_WRONLY, 0)
+	f, err := os.OpenFile(filepath.Clean(path), os.O_APPEND|os.O_WRONLY, 0)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -136,11 +145,7 @@ func TestThePlantedProgramsRunUnderAPlainGit(t *testing.T) {
 	w := newTampered(t)
 	w.plantPrograms(t)
 	for _, args := range [][]string{{"add", "--all"}, {"commit", "--quiet", "--message", "plain"}} {
-		plain := exec.Command("git", append([]string{"-C", w.folder}, args...)...)
-		plain.Env = append(os.Environ(), "GIT_CONFIG_GLOBAL=/dev/null", "GIT_CONFIG_SYSTEM=/dev/null")
-		if out, err := plain.CombinedOutput(); err != nil {
-			t.Fatalf("%v: %s", err, out)
-		}
+		plainGit(t, []string{"GIT_CONFIG_GLOBAL=/dev/null", "GIT_CONFIG_SYSTEM=/dev/null"}, append([]string{"-C", w.folder}, args...)...)
 	}
 	if len(w.ran(t)) == 0 {
 		t.Fatal("no planted program ran under a plain git: the plant proves nothing")
@@ -150,7 +155,7 @@ func TestThePlantedProgramsRunUnderAPlainGit(t *testing.T) {
 func TestPlantedHooksAndProgramsDoNotRunInTheSnapshot(t *testing.T) {
 	w := newTampered(t)
 	w.plantPrograms(t)
-	err := snapshot(context.Background(), ccygit.New(execx.OS{}), w.folder, time.Now())
+	err := snapshot(t.Context(), ccygit.New(execx.OS{}), w.folder, sessionStart)
 	if ran := w.ran(t); len(ran) != 0 {
 		t.Fatalf("the session's code ran on the host: %v (snapshot error: %v)", ran, err)
 	}
@@ -166,11 +171,10 @@ func TestAPlantedWorktreeDoesNotCommitAnotherFolder(t *testing.T) {
 	}
 	write(t, filepath.Join(other, "private.txt"), "not this repository's\n", 0o600)
 	w.appendConfig(t, "[core]", "\tworktree = "+other)
-	err := snapshot(context.Background(), ccygit.New(execx.OS{}), w.folder, time.Now())
-	listing, lsErr := exec.Command("git", "-C", w.folder, "--work-tree", w.folder, "ls-tree", "-r", "--name-only", "HEAD").CombinedOutput()
-	if lsErr != nil {
-		t.Fatalf("%v: %s (snapshot error: %v)", lsErr, listing, err)
+	if err := snapshot(t.Context(), ccygit.New(execx.OS{}), w.folder, sessionStart); err != nil {
+		t.Logf("the snapshot refused: %v", err)
 	}
+	listing := plainGit(t, nil, "-C", w.folder, "--work-tree", w.folder, "ls-tree", "-r", "--name-only", "HEAD")
 	if strings.Contains(string(listing), "private.txt") {
 		t.Fatalf("another folder's file was committed: %s", listing)
 	}
@@ -180,14 +184,12 @@ func TestAPlantedWorktreeDoesNotCommitAnotherFolder(t *testing.T) {
 func TestAGitfileNamingAnotherRepositoryIsNotFollowed(t *testing.T) {
 	w := newTampered(t)
 	elsewhere := filepath.Join(filepath.Dir(w.folder), "elsewhere")
-	if out, err := exec.Command("git", "init", "--quiet", elsewhere).CombinedOutput(); err != nil {
-		t.Fatalf("%v: %s", err, out)
-	}
+	plainGit(t, nil, "init", "--quiet", elsewhere)
 	if err := os.RemoveAll(filepath.Join(w.folder, ".git")); err != nil {
 		t.Fatal(err)
 	}
 	write(t, filepath.Join(w.folder, ".git"), "gitdir: "+filepath.Join(elsewhere, ".git")+"\n", 0o600)
-	if err := snapshot(context.Background(), ccygit.New(execx.OS{}), w.folder, time.Now()); err == nil {
+	if err := snapshot(t.Context(), ccygit.New(execx.OS{}), w.folder, sessionStart); err == nil {
 		t.Fatal("a .git file naming another repository was followed without a refusal")
 	}
 	heads, err := os.ReadDir(filepath.Join(elsewhere, ".git", "refs", "heads"))
