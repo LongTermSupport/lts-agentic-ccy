@@ -25,7 +25,8 @@ Two version numbers move independently — see
   is refused (exit 75) and the message names `seats abandon`; a seat the pool does not have is
   refused (exit 78), so a second run changes nothing and a caller can tell it from a failure. One
   `forgot seat <seat> of team <team>` line per seat taken, as before. `seats forget <team>` alone
-  is unchanged.
+  is unchanged. A second word after the team is now a seat name, so a stray valid word that used to
+  be a usage error (64) is a seat the pool lacks (78); an invalid one is still 64.
 
 ## 0.1.49 — container 2.84.731
 

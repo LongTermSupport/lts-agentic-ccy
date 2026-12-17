@@ -70,8 +70,8 @@ func onlySeat(seats []paths.SeatName, name paths.SeatName) ([]paths.SeatName, bo
 //
 // With a seat named (ccy#193) it takes that one free seat of the team and nothing else, whether or
 // not the team is still known, since one seat of a live team being retired is the point: the
-// override is not needed, a held seat is refused as above, and a seat the pool does not have is
-// 78, so a second run changes nothing.
+// override is not needed (the team-wide form still refuses a known team without it), a held seat
+// is refused as above, and a seat the pool does not have is 78, so a second run changes nothing.
 func (c *Cmd) forget(ctx context.Context, args []string) term.ExitCode {
 	asked, err := parseForget(args)
 	if err != nil {

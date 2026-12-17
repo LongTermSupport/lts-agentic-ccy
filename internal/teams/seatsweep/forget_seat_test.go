@@ -89,6 +89,44 @@ func TestForgetVerbWithASeatRefusesASeatThePoolDoesNotHaveAndIsSafeTwice(t *test
 	}
 }
 
+// A seat is matched by its whole name: one whose name only extends the named one stays, and naming
+// the longer one when the pool holds only the shorter takes nothing.
+func TestForgetVerbWithASeatMatchesTheWholeName(t *testing.T) {
+	const longer = seat1 + "2"
+
+	w, key := abandonWorld(t)
+	short := w.free(key, "dead", seat1)
+	long := w.free(key, "dead", longer)
+
+	if code := w.run("forget", "dead", seat1); code != term.ExitOK {
+		t.Fatalf("exit %d: %s", code, w.errOut.String())
+	}
+
+	if exists(t, short.Dir()) || !exists(t, long.Dir()) {
+		t.Fatalf("named seat gone %v, lookalike kept %v", !exists(t, short.Dir()), exists(t, long.Dir()))
+	}
+
+	if code := w.run("forget", "dead", seat1); code != term.ExitConfig || !exists(t, long.Dir()) {
+		t.Fatalf("second run: exit %d, lookalike kept %v: %s", code, exists(t, long.Dir()), w.errOut.String())
+	}
+}
+
+// The override that repeats the team is accepted beside a seat and changes nothing, since the
+// one-seat form never needed it.
+func TestForgetVerbWithASeatAcceptsTheMatchingOverrideAndTakesOnlyThatSeat(t *testing.T) {
+	w, key := abandonWorld(t)
+	gone := w.free(key, "dead", seat1)
+	neighbour := w.free(key, "dead", seat2)
+
+	if code := w.run("forget", "dead", seat1, "--allow-known-team", "dead"); code != term.ExitOK {
+		t.Fatalf("exit %d: %s", code, w.errOut.String())
+	}
+
+	if exists(t, gone.Dir()) || !exists(t, neighbour.Dir()) {
+		t.Errorf("named seat gone %v, neighbour kept %v", !exists(t, gone.Dir()), exists(t, neighbour.Dir()))
+	}
+}
+
 // A second run after a real forget changes nothing and does not stop a caller: the same refusal.
 func TestForgetVerbWithASeatTwiceAfterItWasTakenSaysSoAndKeepsTheRest(t *testing.T) {
 	w, key := abandonWorld(t)
