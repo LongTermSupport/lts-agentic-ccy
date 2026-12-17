@@ -26,9 +26,9 @@ folder (e.g. `00001-feature-name/`) with a `PLAN.md` file.
 
 - [00018: liaison seat read only](00018-liaison-seat-read-only/PLAN.md) - In Progress: a teamchat liaison seat's checkout is mounted read-only and the seat holds no write credential, with a proof (issue 203)
 
-- [00022: release links every required value](00022-release-links-every-required-value/PLAN.md) - In Progress: a value a command takes only from a link flag is linked by the release build, so the released `ccc` carries the image version it needs (issue 214)
-
 ## Completed Plans
+
+- [00022: release links every required value](Completed/00022-release-links-every-required-value/PLAN.md) - Complete: a value a command takes only from a link flag is linked by the release build, so the released `ccc` carries the image version it needs; delivered in 05586e099 and released as v0.1.48 (issue 214)
 
 - [00021: stat error is not absence](Completed/00021-stat-error-is-not-absence/PLAN.md) - Complete: a Stat or Lstat error is never read as "the file is not there"; the blocking rule `project_stat_error_is_absence` and its five fixes, delivered in f0a995f and released as v0.1.47 (issue 212)
 
@@ -57,5 +57,5 @@ folder (e.g. `00001-feature-name/`) with a `PLAN.md` file.
 ## Statistics
 
 - **Total**: 21
-- **Active**: 9
-- **Completed**: 12
+- **Active**: 8
+- **Completed**: 13

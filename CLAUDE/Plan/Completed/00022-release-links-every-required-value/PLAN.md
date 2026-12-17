@@ -1,6 +1,6 @@
 # Plan 00022: release links every required value
 
-**Status**: In Progress
+**Status**: Complete (delivered in merge commit 05586e099, released as v0.1.48)
 **Created**: 2026-12-17
 **Owner**: dev
 **Priority**: Medium
@@ -41,14 +41,15 @@ release's own launcher `REQUIRED_CONTAINER_VERSION` so one release carries a mat
 
 ### Phase 2: Ship
 
-- [ ] ⬜ **Task 2.1**: Changelog and version bump, the Go gate, an independent review, landing and
+- [x] ✅ **Task 2.1**: Changelog and version bump, the Go gate, an independent review, landing and
   the release, then issue 214 commented and closed and the installing worker told the tag.
 
 ## Success Criteria
 
-- [ ] The test is red on the original workflow and green after the link.
-- [ ] The Go gate passes and CI is green on the landing merge.
-- [ ] The released `ccc` carries the launcher's image version.
+- [x] The test is red on the original workflow and green after the link.
+- [x] The Go gate passes and CI is green on the landing merge.
+- [x] The released `ccc` carries the launcher's image version (both architectures, checked against
+  the signed checksums).
 
 ## Delivery & Milestones
 
