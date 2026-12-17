@@ -2,6 +2,7 @@ package ccc
 
 import (
 	"slices"
+	"strings"
 	"testing"
 )
 
@@ -17,6 +18,19 @@ func folderVolumes(args []string) []string {
 		}
 	}
 	return volumes
+}
+
+// The read-only bind holds only while the container cannot remount it: a flag that grants
+// privilege would silently undo it.
+func TestTheSessionGrantsNoPrivilegeThatCouldRemountTheGit(t *testing.T) {
+	args := sessionArgs(session{Agent: Claude, Folder: "/home/pat/CCC", State: "/home/pat/state", Name: "ccc-claude-1"})
+	for _, a := range args {
+		for _, bad := range []string{"--privileged", "--cap-add", "--security-opt", "--userns=host", "--pid=host"} {
+			if strings.HasPrefix(a, bad) {
+				t.Fatalf("the session argv carries %q, which could undo the read-only .git: %v", a, args)
+			}
+		}
+	}
 }
 
 func TestTheSessionBindsTheFoldersGitReadOnlyOverItself(t *testing.T) {

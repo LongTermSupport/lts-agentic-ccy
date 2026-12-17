@@ -21,14 +21,19 @@ Two version numbers move independently — see
 
 - **Fixes issue 213: a `ccc` session could rewrite the `.git` the host's git then reads.** `ccc`
   mounts its folder read-write into the agent's container and runs git on the host after every
-  session, so a session could plant a hook, a `core.fsmonitor`, `core.sshCommand` or `core.pager`
-  program, or a `core.worktree` or gitfile naming another folder, in the folder's `.git`. The
-  kit's git already runs every command pinned to the folder and with the program-starting keys
-  neutralised; a real-git test now shows each plant is inert through `ccc`'s own snapshot, and a
-  control shows the same plants do run under a plain git. What the pinning cannot close is a
-  config rewritten between its check and git's own read, so the session now binds the folder's
-  `.git` read-only over itself, after the folder's own mount. Inside a `ccc` session `git add` and
-  `git commit` therefore fail: `ccc` commits the folder itself when the session ends.
+  session, so a session could plant a hook, a `core.hooksPath`, a `core.fsmonitor`,
+  `core.sshCommand` or `core.pager` program, or a `core.worktree` or gitfile naming another
+  folder, in the folder's `.git`. The kit's git already runs every command pinned to the folder
+  and with the program-starting keys neutralised or refused; real-git tests now show that the
+  hooks, hooks path, fsmonitor and worktree plants do nothing through `ccc`'s own snapshot, that a
+  `core.sshCommand` and a gitfile naming another repository are refused, and that each plant does
+  run under a plain git. What the pinning cannot close is a config rewritten between its check
+  and git's own read, so the session now binds the folder's `.git` read-only over itself, after
+  the folder's own mount; the bind is shown in the session's arguments, not yet by a run under
+  podman. A `.git` that is a link or a file is refused before the session, and the session's
+  guide file says the history is read-only. Inside a `ccc` session `git add` and `git commit`
+  therefore fail: `ccc` commits the folder itself when the session ends. A repository nested in
+  the folder is still staged as a gitlink (the kit's, tracked there).
 
 ## 0.1.44 — container 2.84.731
 

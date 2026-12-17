@@ -63,7 +63,8 @@ person using it may not write code: explain in plain words, ask before anything 
 keep files tidy and clearly named.
 
 Every session is saved as a snapshot in a local git history when it ends. There is no remote
-and nothing is ever pushed.
+and nothing is ever pushed. The git history is read-only during a session, so do not run
+git add or git commit: the snapshot is made for you when the session ends.
 `
 
 // Identity is the account the snapshots are committed as, in the folder's own git config.
@@ -98,7 +99,7 @@ func prepareFolder(ctx context.Context, git *gitx.Git, dir string, agent Agent, 
 	case !info.IsDir():
 		return fmt.Errorf("%s is not a folder; move it aside and run ccc again", dir)
 	}
-	present, err := exists(filepath.Join(dir, ".git"))
+	present, err := gitIsRealFolder(filepath.Join(dir, ".git"))
 	if err != nil || present {
 		return err
 	}
@@ -117,6 +118,22 @@ func prepareFolder(ctx context.Context, git *gitx.Git, dir string, agent Agent, 
 		}
 	}
 	return git.CommitAll(ctx, dir, "ccc: start the folder")
+}
+
+// gitIsRealFolder says whether the folder already is a repository, and refuses a .git that is
+// anything but a real folder: the session mounts it, and podman follows a symbolic link there and
+// relabels what it names (issue 213).
+func gitIsRealFolder(path string) (bool, error) {
+	info, err := os.Lstat(path)
+	switch {
+	case errors.Is(err, fs.ErrNotExist):
+		return false, nil
+	case err != nil:
+		return false, fmt.Errorf("look at %s: %w", path, err)
+	case !info.IsDir():
+		return false, fmt.Errorf("%s is not a real folder (a link or a file); ccc runs only in a folder whose .git is one", path)
+	}
+	return true, nil
 }
 
 func exists(path string) (bool, error) {
