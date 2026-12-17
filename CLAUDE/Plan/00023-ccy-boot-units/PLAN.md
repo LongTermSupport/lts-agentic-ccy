@@ -50,9 +50,18 @@ the values it passes in.
   referenced by constant, ordering lines name only defined units, every text carries the `PATH` line
   and an absolute `ExecStart`, the drop-in and the floor line appear only when asked for, and a
   relative or empty passphrase path and a non-positive floor are refused with the reason.
+
 - [ ] ⬜ **Task 1.2**: The unit texts, ported from the installing play's current units (restore:
   oneshot, `Wants` set-going, wanted by `default.target`; set-going: exec, after the restore; post-boot:
   exec, after both, waiting out the set-going unit before `restart-vm --post-boot`).
+
+- [ ] ⬜ **Task 1.3**: One home for the names. The three unit names, and the drop-in path, are
+  already literals in `compactfloor`, `tokenfailover`, `sessions` (`refusals`, `restore`, `declare`,
+  `setgoing`, `verify`), `teams/picker` and `teams/winddown`; each switches to the constants (a
+  package that cannot import `bootunits` without a cycle takes them from a leaf package both import).
+  Detector first: a go/analysis rule fails a string literal equal to one of the names outside the
+  defining package and tests, proven red on these literals, swept, blocking in the gate, then the
+  fixes.
 
 ### Phase 2: Install without starting
 
