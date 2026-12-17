@@ -26,9 +26,9 @@ folder (e.g. `00001-feature-name/`) with a `PLAN.md` file.
 
 - [00018: liaison seat read only](00018-liaison-seat-read-only/PLAN.md) - In Progress: a teamchat liaison seat's checkout is mounted read-only and the seat holds no write credential, with a proof (issue 203)
 
-- [00019: ssh extra aliases](00019-ssh-extra-aliases/PLAN.md) - In Progress: a launch names extra ssh aliases, each rendered with its own deploy key (issue 207)
-
 ## Completed Plans
+
+- [00019: ssh extra aliases](Completed/00019-ssh-extra-aliases/PLAN.md) - Complete: `--ssh-alias` adds a GitHub deploy key for another repository to a launch, with its own key and stanza and a new host command `_ccy-ssh-alias`, delivered in 54a7a15 and released as v0.1.46 (issue 207)
 
 - [00020: ccc git confinement](Completed/00020-ccc-git-confinement/PLAN.md) - Complete: a `ccc` session binds the folder's `.git` read-only and a `.git` that is a link or file is refused, with real-git proof that planted hooks, programs, worktrees and gitfiles are inert, delivered in 2ee5814 and released as v0.1.45 (issue 213)
 
@@ -53,5 +53,5 @@ folder (e.g. `00001-feature-name/`) with a `PLAN.md` file.
 ## Statistics
 
 - **Total**: 19
-- **Active**: 9
-- **Completed**: 10
+- **Active**: 8
+- **Completed**: 11
