@@ -6,7 +6,7 @@ import (
 )
 
 func TestTheUnitIsOneLongRunningServiceThatRestartsAndStartsWithTheUserManager(t *testing.T) {
-	units := Units()
+	units := Units(false)
 	if len(units) != 1 || units[0].Name != ServiceName || units[0].Path != ".config/systemd/user/"+ServiceName {
 		t.Fatalf("units %+v", units)
 	}
