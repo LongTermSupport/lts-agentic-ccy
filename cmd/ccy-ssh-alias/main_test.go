@@ -21,6 +21,8 @@ type world struct {
 func newWorld() *world {
 	w := &world{fake: &execx.Fake{}, env: map[string]string{"HOME": "/home/dev"}}
 	w.fake.On([]string{"ssh", "-G", "--", "deploy-a"}, execx.Result{Stdout: []byte(sshOut)})
+	// What ssh offers a host no stanza names: the account's own default keys, never an alias's.
+	w.fake.On([]string{"ssh", "-G", "--", "ccy-no-such-alias.invalid"}, execx.Result{Stdout: []byte("hostname ccy-no-such-alias.invalid\nidentityfile ~/.ssh/dflt_one\n")})
 	return w
 }
 

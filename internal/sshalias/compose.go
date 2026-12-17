@@ -54,6 +54,9 @@ func (r Resolver) Compose(ctx context.Context, in Input) (Output, error) {
 		if at < 0 {
 			return Output{}, fmt.Errorf("%s: key %s: %w", one.Host, one.Key, ErrNotMounted)
 		}
+		if slices.Index(in.Keys[at+1:], one.Key) >= 0 {
+			return Output{}, fmt.Errorf("%s: key %s is also given as --ssh-key: %w", one.Host, one.Key, ErrCollision)
+		}
 		placed = append(placed, Placed{Resolved: one, ContainerKey: containerKey(at, in.SELinux)})
 	}
 	existing, err := base64.StdEncoding.DecodeString(in.ExistingB64)

@@ -11,6 +11,8 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
+	"strconv"
 	"strings"
 
 	"github.com/LongTermSupport/lts-agentic-go-kit/execx"
@@ -24,6 +26,8 @@ var (
 	ErrNotGitHub = errors.New("alias is not bound to GitHub")
 	// ErrNoKey means none of the alias's identity files exists on disk.
 	ErrNoKey = errors.New("alias has no key on disk")
+	// ErrBadPort means ssh reported a port that is not a plain number from 1 to 65535.
+	ErrBadPort = errors.New("alias has a port that is not a number")
 	// ErrBadName means the alias is spelled so it could be read as an ssh option or start
 	// another line of the ssh config.
 	ErrBadName = errors.New("alias is not a plain host name")
@@ -46,21 +50,16 @@ type Resolver struct {
 
 // Resolve answers for one alias or says why it cannot be used.
 func (r Resolver) Resolve(ctx context.Context, alias string) (Resolved, error) {
-	switch alias {
-	case "", "github.com", "ssh.github.com":
+	if alias == "" || strings.EqualFold(alias, "github.com") || strings.EqualFold(alias, "ssh.github.com") {
 		return Resolved{}, fmt.Errorf("%q: %w", alias, ErrNotAnAlias)
 	}
 	if !plainName(alias) {
 		return Resolved{}, fmt.Errorf("%q: %w", alias, ErrBadName)
 	}
-	res, err := r.Run.Run(ctx, execx.Cmd{Name: "ssh", Args: []string{"-G", "--", alias}})
+	cfg, err := r.config(ctx, alias)
 	if err != nil {
-		return Resolved{}, fmt.Errorf("ssh -G %s: %w", alias, err)
+		return Resolved{}, err
 	}
-	if res.ExitCode != 0 {
-		return Resolved{}, fmt.Errorf("ssh -G %s exited %d: %s", alias, res.ExitCode, strings.TrimSpace(string(res.Stderr)))
-	}
-	cfg := parse(string(res.Stdout))
 	if cfg.hostname != "github.com" && cfg.hostname != "ssh.github.com" {
 		return Resolved{}, fmt.Errorf("%s is bound to %q: %w", alias, cfg.hostname, ErrNotGitHub)
 	}
@@ -68,8 +67,20 @@ func (r Resolver) Resolve(ctx context.Context, alias string) (Resolved, error) {
 	if port == "" {
 		port = "22"
 	}
+	if !validPort(port) {
+		return Resolved{}, fmt.Errorf("%s: port %q is not a number from 1 to 65535: %w", alias, port, ErrBadPort)
+	}
+	// ssh -G lists the identity files every host is offered (the defaults, the user's own account
+	// keys, and any named under Host *) beside the alias's own: only the alias's own are its key.
+	offered, err := r.config(ctx, unmatchedHost)
+	if err != nil {
+		return Resolved{}, err
+	}
 	var declared []string
 	for _, id := range cfg.identities {
+		if slices.Contains(offered.identities, id) {
+			continue
+		}
 		path := r.expand(id)
 		declared = append(declared, path)
 		if r.Exists(path) {
@@ -79,6 +90,31 @@ func (r Resolver) Resolve(ctx context.Context, alias string) (Resolved, error) {
 	return Resolved{}, fmt.Errorf("%s is bound to %s:%s but none of its IdentityFile entries exist on disk (%s): %w",
 		alias, cfg.hostname, port, strings.Join(declared, " "), ErrNoKey)
 }
+
+// unmatchedHost is a name no Host stanza names (.invalid is reserved, so it resolves nowhere):
+// ssh -G for it prints only what every host is offered.
+const unmatchedHost = "ccy-no-such-alias.invalid"
+
+// config is what ssh -G prints for host.
+func (r Resolver) config(ctx context.Context, host string) (sshConfig, error) {
+	res, err := r.Run.Run(ctx, execx.Cmd{Name: "ssh", Args: []string{"-G", "--", host}})
+	if err != nil {
+		return sshConfig{}, fmt.Errorf("ssh -G %s: %w", host, err)
+	}
+	if res.ExitCode != 0 {
+		return sshConfig{}, fmt.Errorf("ssh -G %s exited %d: %s", host, res.ExitCode, strings.TrimSpace(string(res.Stderr)))
+	}
+	return parse(string(res.Stdout)), nil
+}
+
+// validPort is a decimal port from 1 to 65535 with no sign, space or leading zero: it goes into
+// a config line and a known_hosts pin, which split on whitespace.
+func validPort(port string) bool {
+	n, err := strconv.Atoi(port)
+	return err == nil && n >= 1 && n <= maxPort && strconv.Itoa(n) == port
+}
+
+const maxPort = 65535
 
 // plainName admits letters, digits, dot, underscore and hyphen, and not a leading hyphen: what
 // every real alias is, and nothing ssh reads as an option, a pattern, a comment or a second line.

@@ -604,7 +604,7 @@ DEBUG_CCY=false
 DEBUG_ENTRYPOINT=false
 DEBUG_CLAUDE=false
 SHOW_DEBUG_CHOOSER=false
-SSH_KEYS=()
+SSH_KEYS=() CCY_SSH_ALIAS_KEYS=()
 CLAUDE_ARGS=()
 NEXT_IS_SSH_KEY=false NEXT_IS_SSH_ALIAS=false CCY_SSH_ALIASES=
 NEXT_IS_TOKEN=false
@@ -704,6 +704,7 @@ for arg in "$@"; do
         if [ "$NEXT_IS_SSH_ALIAS" = true ]; then
             export CCY_SSH_ALIASES="${CCY_SSH_ALIASES:+$CCY_SSH_ALIASES }$arg"
             arg=$(ccy_ssh_alias key "$arg") || exit 1
+            CCY_SSH_ALIAS_KEYS+=("$arg")
             NEXT_IS_SSH_ALIAS=false
         fi
         if [ ! -f "$arg" ]; then

@@ -86,6 +86,15 @@ func TestComposeRefusesAKeyThatIsNotAmongTheLaunchKeys(t *testing.T) {
 	}
 }
 
+// A key given both as --ssh-key and behind an alias would be the account's identity and a deploy
+// key at once: the launch holds alias keys out of the container's agent, which would drop it.
+func TestComposeRefusesAnAliasKeyThatIsAlsoGivenAsAKey(t *testing.T) {
+	_, err := composeRig().resolver().Compose(context.Background(), Input{Aliases: []string{"deploy-a"}, Keys: []string{"/keys/a", "/keys/a"}})
+	if !errors.Is(err, ErrCollision) || !strings.Contains(err.Error(), "deploy-a") {
+		t.Fatalf("%v", err)
+	}
+}
+
 func TestComposeRefusesWhatCheckAndResolveRefuse(t *testing.T) {
 	r := composeRig()
 	keys := []string{"/keys/a", "/keys/b"}

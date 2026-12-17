@@ -1497,7 +1497,7 @@ build_ssh_mounts_and_validate() {
             else
                 SSH_MOUNTS+=("-v" "$key:$container_key_path:ro")
             fi
-            SSH_KEY_PATHS+=("$container_key_path")
+            ccy_ssh_alias_key "$key" || SSH_KEY_PATHS+=("$container_key_path")
             key_label="key $(basename "$key")"
             if [ "$alias_rc" -eq 0 ] && [ "$key" = "$GITHUB_ALIAS_KEY" ]; then
                 alias_container_key="$container_key_path"

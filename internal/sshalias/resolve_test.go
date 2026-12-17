@@ -29,7 +29,17 @@ type rig struct {
 	files map[string]bool
 }
 
-func newRig() *rig { return &rig{fake: &execx.Fake{}, files: map[string]bool{}} }
+const (
+	baseline   = "ccy-no-such-alias.invalid"
+	defaultOne = "~/.ssh/dflt_one"
+	defaultTwo = "~/.ssh/dflt_two"
+)
+
+func newRig() *rig {
+	r := &rig{fake: &execx.Fake{}, files: map[string]bool{}}
+	r.fake.On([]string{"ssh", "-G", "--", baseline}, config(baseline, "22", defaultOne, defaultTwo))
+	return r
+}
 
 func (r *rig) resolver() Resolver {
 	return Resolver{Run: r.fake, Home: home, Exists: func(p string) bool { return r.files[p] }}
@@ -107,6 +117,47 @@ func TestAnSSHThatFailsIsNotReadAsNotAnAlias(t *testing.T) {
 	_, err := r.resolver().Resolve(context.Background(), "deploy-d")
 	if err == nil || errors.Is(err, ErrNotAnAlias) || errors.Is(err, ErrNotGitHub) || !strings.Contains(err.Error(), "deploy-d") {
 		t.Fatalf("%v", err)
+	}
+}
+
+// An alias whose stanza names no IdentityFile gets ssh's default ones, which are the user's own
+// account keys (the baseline is what ssh offers any host): they are not the alias's key and are
+// never mounted for it.
+func TestTheDefaultIdentityFilesAreNeverAnAliasKey(t *testing.T) {
+	r := newRig()
+	r.fake.On([]string{"ssh", "-G", "--", "bare"}, config("github.com", "22", defaultOne, defaultTwo))
+	r.files[home+"/.ssh/dflt_two"] = true
+	if _, err := r.resolver().Resolve(context.Background(), "bare"); !errors.Is(err, ErrNoKey) {
+		t.Fatalf("%v", err)
+	}
+}
+
+func TestAKeyTheAliasNamesItselfIsUsedBesideTheDefaults(t *testing.T) {
+	r := newRig()
+	r.fake.On([]string{"ssh", "-G", "--", "named"}, config("github.com", "22", "~/.ssh/deploy_n", defaultOne, defaultTwo))
+	r.files[home+"/.ssh/deploy_n"], r.files[home+"/.ssh/dflt_two"] = true, true
+	got, err := r.resolver().Resolve(context.Background(), "named")
+	if err != nil || got.Key != home+"/.ssh/deploy_n" {
+		t.Fatalf("%+v %v", got, err)
+	}
+}
+
+func TestAHostWrittenInAnotherCaseIsNotAnAliasEither(t *testing.T) {
+	for _, host := range []string{"GITHUB.COM", "Github.Com", "SSH.GITHUB.COM"} {
+		if _, err := newRig().resolver().Resolve(context.Background(), host); !errors.Is(err, ErrNotAnAlias) {
+			t.Fatalf("%q: %v", host, err)
+		}
+	}
+}
+
+func TestAPortThatIsNotANumberFromOneToSixtyFiveThousandIsRefused(t *testing.T) {
+	for _, port := range []string{"22 evil", "0", "65536", "abc", "-1", "4 43", "0443"} {
+		r := newRig()
+		r.fake.On([]string{"ssh", "-G", "--", "deploy-p"}, config("github.com", port, "/keys/p"))
+		r.files["/keys/p"] = true
+		if _, err := r.resolver().Resolve(context.Background(), "deploy-p"); !errors.Is(err, ErrBadPort) {
+			t.Errorf("port %q: %v", port, err)
+		}
 	}
 }
 

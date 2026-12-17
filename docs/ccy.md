@@ -2271,8 +2271,11 @@ ccy --github-443             # tunnel GitHub SSH over port 443
 
 **`--ssh-alias <alias>`** adds a GitHub deploy key for another repository, named by the alias your
 `~/.ssh/config` gives it. `ssh -G` must bind the alias to `github.com` or `ssh.github.com` with an
-`IdentityFile` that exists; the key is mounted read-only like `--ssh-key` and appears only in that
-alias's own `Host` stanza (`IdentitiesOnly yes`), with its host and port pinned in `known_hosts`.
+`IdentityFile` of its own that exists (the account's default keys, which ssh offers every host, never
+count); the key is mounted read-only like `--ssh-key` and appears only in that alias's own `Host`
+stanza (`IdentitiesOnly yes`): it is not loaded into the container's agent or listed under
+`Host github.com`. Its host and port are pinned in `known_hosts`. Only host, port and key carry
+over: a `ProxyJump`, `ProxyCommand` or `CertificateFile` in your stanza does not.
 The alias must be a plain name (letters, digits, `.`, `_`, `-`) and distinct from the project's own
 alias and from every other `--ssh-alias`; each key serves one alias. A deploy key reaches one
 repository, read-only unless it was registered read/write. Give it after the account key

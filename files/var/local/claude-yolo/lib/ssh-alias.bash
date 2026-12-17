@@ -4,6 +4,17 @@
 # alias's key rides the launch's one key loop (build_ssh_mounts_and_validate), mounted read-only
 # and probed like any --ssh-key. Requires print_error (common-pure.bash).
 
+# ccy_ssh_alias_key <key> — whether the key is an alias's. Such a key is mounted like any key but
+# is not an identity of the container's agent (SSH_KEY_PATHS): the entrypoint loads those into the
+# agent, or lists them under Host github.com, and a deploy key there is offered to every connection.
+ccy_ssh_alias_key() {
+    local alias_key
+    for alias_key in "${CCY_SSH_ALIAS_KEYS[@]:-}"; do
+        [ "$alias_key" = "$1" ] && return 0
+    done
+    return 1
+}
+
 # ccy_ssh_alias <args...> — the command, or 1 naming it when it is not installed: an alias must
 # never be dropped silently, so a launch that asks for one without the command stops.
 ccy_ssh_alias() {

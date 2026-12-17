@@ -26,7 +26,9 @@ Two version numbers move independently — see
   alias's key (`IdentitiesOnly yes`), with its host and port pinned in `known_hosts`. A name that
   could read as an ssh option or start another config line, an alias bound elsewhere, a missing key,
   a key forwarded from an ssh-agent, and a duplicate, colliding or key-sharing alias each stop the
-  launch with the reason. A restore replays `--ssh-alias`; a Quick Launch replays the key, not the
+  launch with the reason. An alias's key is mounted but never loaded into the container's agent nor
+  listed under `Host github.com`, and ssh's default identity files never count as an alias's key.
+  A restore replays `--ssh-alias`; a Quick Launch replays the key, not the
   alias. The image does not change.
 - **New host command `_ccy-ssh-alias`** (`cmd/ccy-ssh-alias`) resolves the aliases and renders the
   stanzas. It must be installed beside the other ccy host commands: a launch with `--ssh-alias`
