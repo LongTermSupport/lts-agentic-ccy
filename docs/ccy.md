@@ -227,6 +227,21 @@ runs `ccy` the normal way, with
 every check and prompt it always has. It is how you get back to work after a crash without
 remembering which projects were open.
 
+### Boot units
+
+ccy owns the three user units that finish a machine restart, and the restore's passphrase drop-in:
+`ccy-sessions-restore.service` (starts the recorded sessions), `ccy-sessions-set-going.service`
+(types into each prompt once it has drawn) and `ccy-sessions-post-boot.service` (finishes a restart
+that `ccy-sessions restart-vm` began, after the other two). `ccy-sessions boot-units enable` writes
+them under `~/.config/systemd/user` where they differ, reloads systemd only when it wrote, and
+enables the restore and the post-boot unit for the next boot. It starts nothing: a restore started
+by an install would restart sessions that are running. Two values are the host's own and are flags
+of `enable`: `--ssh-passphrase-file PATH` (an absolute path, written into the restore's drop-in and
+never read) and `--compact-floor-tokens N` (written into the set-going unit). A flag left out
+removes what it wrote. `boot-units disable` disables without stopping and removes the units and the
+drop-in; `boot-units status` says whether they are installed, enabled and active. The units order
+themselves by each other's names, which exist once, in `internal/unitnames`; a rule fails a copy.
+
 ### Token failover timer
 
 ccy owns the two user units that run the failover: `ccy-token-failover.service` (a one-shot of

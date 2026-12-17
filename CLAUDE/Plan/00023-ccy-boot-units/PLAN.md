@@ -1,6 +1,6 @@
 # Plan 00023: ccy boot units
 
-**Status**: Not Started
+**Status**: In Progress
 **Created**: 2026-12-17
 **Owner**: dev
 **Priority**: Medium
@@ -46,16 +46,16 @@ the values it passes in.
 
 ### Phase 1: The units, test first
 
-- [ ] ⬜ **Task 1.1**: `internal/bootunits`: red tests for the unit texts: names are constants and
+- [x] ✅ **Task 1.1**: `internal/bootunits`: red tests for the unit texts: names are constants and
   referenced by constant, ordering lines name only defined units, every text carries the `PATH` line
   and an absolute `ExecStart`, the drop-in and the floor line appear only when asked for, and a
   relative or empty passphrase path and a non-positive floor are refused with the reason.
 
-- [ ] ⬜ **Task 1.2**: The unit texts, ported from the installing play's current units (restore:
+- [x] ✅ **Task 1.2**: The unit texts, ported from the installing play's current units (restore:
   oneshot, `Wants` set-going, wanted by `default.target`; set-going: exec, after the restore; post-boot:
   exec, after both, waiting out the set-going unit before `restart-vm --post-boot`).
 
-- [ ] ⬜ **Task 1.3**: One home for the names, in the leaf package `internal/unitnames` (the units
+- [x] ✅ **Task 1.3**: One home for the names, in the leaf package `internal/unitnames` (the units
   package imports it, and so can every package below). The restore and set-going names and the
   drop-in path are already literals in `compactfloor`, `tokenfailover`, `sessions` (`refusals`,
   `restore`, `declare`, `setgoing`, `verify`) and `teams/picker`; each switches to the constants. The
@@ -67,12 +67,12 @@ the values it passes in.
 
 ### Phase 2: Install without starting
 
-- [ ] ⬜ **Task 2.1**: `internal/userunit` gains an enable-without-start mode and several enabled
+- [x] ✅ **Task 2.1**: `internal/userunit` gains an enable-without-start mode and several enabled
   units; red test first: no `start`, no `--now`, a running restore is left alone. `failover` keeps its
   behaviour, proven by its existing tests.
-- [ ] ⬜ **Task 2.2**: Disable removes the drop-in directory when it is left empty and never a
+- [x] ✅ **Task 2.2**: Disable removes the drop-in directory when it is left empty and never a
   directory with other files in it; red test first.
-- [ ] ⬜ **Task 2.3**: `ccy-sessions boot-units enable|disable|status` in the sessions verbs, its
+- [x] ✅ **Task 2.3**: `ccy-sessions boot-units enable|disable|status` in the sessions verbs, its
   usage text, the help-verb test list and its docs.
 
 ### Phase 3: Ship
