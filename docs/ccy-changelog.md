@@ -17,6 +17,15 @@ Two version numbers move independently — see
 
 ---
 
+## 0.1.48 — container 2.84.731
+
+- **The released `ccc` carries the image version it needs** (issue 214). The release build linked
+  only the release tag into each command, so `ccc`'s required image version was empty and, once
+  `ccc` is switched on, it would have refused every run; re-running the installing play could not
+  fix a release asset. The release now links it from the same release's launcher
+  (`REQUIRED_CONTAINER_VERSION`) and fails the release if the launcher declares none. A test
+  fails when any command documents a value as set by a link flag that the release does not link.
+
 ## 0.1.47 — container 2.84.731
 
 - **A path ccy could not look at is no longer read as a path that is not there** (issue 212). A

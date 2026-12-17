@@ -1,6 +1,6 @@
 # Plan 00021: stat error is not absence
 
-**Status**: In Progress
+**Status**: Complete (delivered in merge commit f0a995f, released as v0.1.47)
 **Created**: 2026-12-17
 **Owner**: dev
 **Priority**: Low
@@ -39,27 +39,27 @@ blocking in QA, and only then the original fix, test first.
 
 ### Phase 1: The detector, red first
 
-- [ ] ⬜ **Task 1.1**: An `analysistest` fixture of the class (good and bad calls) and the
+- [x] ✅ **Task 1.1**: An `analysistest` fixture of the class (good and bad calls) and the
   analyzer in `qa/rules`, registered in the driver; the fixture proves it red on the bad forms.
-- [ ] ⬜ **Task 1.2**: Run it over the repository and record what it finds, `ci.go` included.
+- [x] ✅ **Task 1.2**: Run it over the repository and record what it finds, `ci.go` included.
 
 ### Phase 2: Sweep, then block
 
-- [ ] ⬜ **Task 2.1**: Fix every instance the sweep finds, the error returned with the path, each
+- [x] ✅ **Task 2.1**: Fix every instance the sweep finds, the error returned with the path, each
   with a test.
-- [ ] ⬜ **Task 2.2**: The rule is blocking in QA (wired and passing in the gate), with its page.
+- [x] ✅ **Task 2.2**: The rule is blocking in QA (wired and passing in the gate), with its page.
 
 ### Phase 3: The original fix and ship
 
-- [ ] ⬜ **Task 3.1**: `ci.go`'s image choice returns an error naming the path, test first.
-- [ ] ⬜ **Task 3.2**: Gate, an independent review, landing, release, issue 212 commented and
+- [x] ✅ **Task 3.1**: `ci.go`'s image choice returns an error naming the path, test first.
+- [x] ✅ **Task 3.2**: Gate, an independent review, landing, release, issue 212 commented and
   closed.
 
 ## Success Criteria
 
-- [ ] The detector is red on the original code and green after the sweep.
-- [ ] A CI job in a checkout it cannot look into fails naming the path.
-- [ ] The Go gate passes and CI is green on the landing merge.
+- [x] The detector is red on the original code and green after the sweep.
+- [x] A CI job in a checkout it cannot look into fails naming the path.
+- [x] The Go gate passes and CI is green on the landing merge.
 
 ## Delivery & Milestones
 
