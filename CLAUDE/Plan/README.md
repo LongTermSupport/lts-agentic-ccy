@@ -26,6 +26,8 @@ folder (e.g. `00001-feature-name/`) with a `PLAN.md` file.
 
 - [00018: liaison seat read only](00018-liaison-seat-read-only/PLAN.md) - In Progress: a teamchat liaison seat's checkout is mounted read-only and the seat holds no write credential, with a proof (issue 203)
 
+- [00023: ccy boot units](00023-ccy-boot-units/PLAN.md) - Not Started: `ccy-sessions boot-units enable|disable|status` writes the restore, set-going and post-boot user units and enables them without starting any, so ccy owns their text and ordering (installing repository's issue 627)
+
 ## Completed Plans
 
 - [00022: release links every required value](Completed/00022-release-links-every-required-value/PLAN.md) - Complete: a value a command takes only from a link flag is linked by the release build, so the released `ccc` carries the image version it needs; delivered in 05586e099 and released as v0.1.48 (issue 214)
@@ -56,6 +58,6 @@ folder (e.g. `00001-feature-name/`) with a `PLAN.md` file.
 
 ## Statistics
 
-- **Total**: 21
-- **Active**: 8
+- **Total**: 22
+- **Active**: 9
 - **Completed**: 13
