@@ -12,13 +12,15 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/unitnames"
 )
 
 const (
 	// Env is the variable the floor is given in.
 	Env = "CCY_RESTORE_COMPACT_FLOOR_TOKENS"
-	// Unit is the user unit the play writes the floor into.
-	Unit = "ccy-sessions-set-going.service"
+	// Unit is the user unit that carries the floor.
+	Unit = unitnames.SetGoingService
 	// DefaultTokens is the floor when the unit sets none: the supervisor's red line on a
 	// 200k-window model.
 	DefaultTokens = 150000

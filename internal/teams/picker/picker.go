@@ -32,6 +32,7 @@ import (
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/teams/settings"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/teams/shutdown"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/teams/winddown"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/unitnames"
 	"github.com/LongTermSupport/lts-agentic-go-kit/gitx"
 	"github.com/LongTermSupport/lts-agentic-go-kit/systemd"
 	"github.com/LongTermSupport/lts-agentic-go-kit/term"
@@ -221,7 +222,7 @@ func (r *run) header(footer, rest string) string {
 
 func (p *Picker) pickerFrame(ctx context.Context) (frame, error) {
 	restore := "off"
-	wants := filepath.Join(p.Home, ".config/systemd/user/default.target.wants/ccy-sessions-restore.service")
+	wants := filepath.Join(p.Home, ".config/systemd/user/default.target.wants", unitnames.RestoreService)
 	if _, err := os.Stat(wants); err == nil {
 		restore = "on"
 	} else if !errors.Is(err, fs.ErrNotExist) {

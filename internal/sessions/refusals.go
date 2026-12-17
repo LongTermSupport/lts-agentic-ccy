@@ -13,6 +13,7 @@ import (
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/engine"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/registry"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/tokens"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/unitnames"
 )
 
 // The words restore --check gives a record whose launch the next boot's restore would see
@@ -28,7 +29,7 @@ const (
 	whySupervisorMissing   = "supervisor-missing"
 	whyPassphraseUnusable  = "passphrase-file-unusable"
 	whyPoolExpired         = "token-pool-expired"
-	unlockDropIn           = ".config/systemd/user/ccy-sessions-restore.service.d/ssh-unlock.conf"
+	unlockDropIn           = unitnames.UnlockDropIn
 	unlockDropInAssignment = "Environment=" + unlockFileEnv + "="
 )
 
