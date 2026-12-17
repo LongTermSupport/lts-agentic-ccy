@@ -1,6 +1,6 @@
 # Plan 00023: ccy boot units
 
-**Status**: In Progress
+**Status**: Complete (delivered in merge commit f03907a01, ccy v0.1.49)
 **Created**: 2026-12-17
 **Owner**: dev
 **Priority**: Medium
@@ -77,16 +77,16 @@ the values it passes in.
 
 ### Phase 3: Ship
 
-- [ ] ⬜ **Task 3.1**: Changelog, `CCY_VERSION`, the Go gate, an independent review, landing and the
+- [x] ✅ **Task 3.1**: Changelog, `CCY_VERSION`, the Go gate, an independent review, landing and the
   release; issue comment, and the installing worker and the coordinator told the tag and the flags.
 
 ## Success Criteria
 
-- [ ] Each test named in Phase 1 and 2 failed before its code existed.
-- [ ] An enable on a host with a running restore changes nothing about what is running.
-- [ ] The unit texts name only units this package defines, proven by a test, not by reading.
-- [ ] The Go gate passes and CI is green on the landing merge commit.
-- [ ] The installing play can drop its three unit templates and call the verb (its change, reported).
+- [x] Each test named in Phase 1 and 2 failed before its code existed.
+- [x] An enable on a host with a running restore changes nothing about what is running.
+- [x] The unit texts name only units this package defines, proven by a test, not by reading.
+- [x] The Go gate passes and CI is green on the landing merge commit.
+- [x] The installing play can drop its three unit templates and call the verb (its change, reported).
 
 ## Delivery & Milestones
 
