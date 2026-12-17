@@ -89,6 +89,13 @@ jobs:
             echo "::error::the launcher's CCY_VERSION is '$launcher_version', the tag $TAG needs '${TAG#v}'"
             exit 1
           fi
+          # ccc refuses to run without the image version this release's launcher requires, which
+          # only a link flag can give it (issue 214): it is read from the launcher, never typed.
+          required_image=$(sed -n 's/^REQUIRED_CONTAINER_VERSION="\([^"]*\)".*/\1/p' files/var/local/claude-yolo/claude-yolo)
+          if [ -z "$required_image" ]; then
+            echo "::error::the launcher declares no REQUIRED_CONTAINER_VERSION: ccc cannot be built without it"
+            exit 1
+          fi
           mkdir dist
           mapfile -t cmds < <(find cmd -mindepth 1 -maxdepth 1 -type d -printf '%f\n' | sort)
           if [ "${#cmds[@]}" -eq 0 ]; then
@@ -98,8 +105,12 @@ jobs:
           ldflags="-X github.com/LongTermSupport/lts-agentic-ccy/version.release=$TAG"
           for arch in amd64 arm64; do
             for cmd in "${cmds[@]}"; do
+              cmd_ldflags="$ldflags"
+              if [ "$cmd" = ccc ]; then
+                cmd_ldflags="$ldflags -X main.RequiredVersion=$required_image"
+              fi
               CGO_ENABLED=0 GOOS=linux GOARCH="$arch" go build -trimpath -buildvcs=false \
-                -ldflags "$ldflags" -o "dist/$cmd-linux-$arch" "./cmd/$cmd"
+                -ldflags "$cmd_ldflags" -o "dist/$cmd-linux-$arch" "./cmd/$cmd"
             done
           done
           # The QA commands of the separate qa module are released with the rest, so a consumer
