@@ -1,0 +1,128 @@
+package sshalias
+
+import (
+	"context"
+	"errors"
+	"strings"
+	"testing"
+
+	"github.com/LongTermSupport/lts-agentic-go-kit/execx"
+)
+
+const home = "/home/dev"
+
+// config is what `ssh -G` prints for an alias: lower-cased keys, the identity files as written.
+func config(hostname, port string, identities ...string) execx.Result {
+	var out strings.Builder
+	out.WriteString("user git\nhostname " + hostname + "\n")
+	if port != "" {
+		out.WriteString("port " + port + "\n")
+	}
+	for _, id := range identities {
+		out.WriteString("identityfile " + id + "\n")
+	}
+	return execx.Result{Stdout: []byte(out.String())}
+}
+
+type rig struct {
+	fake  *execx.Fake
+	files map[string]bool
+}
+
+func newRig() *rig { return &rig{fake: &execx.Fake{}, files: map[string]bool{}} }
+
+func (r *rig) resolver() Resolver {
+	return Resolver{Run: r.fake, Home: home, Exists: func(p string) bool { return r.files[p] }}
+}
+
+func TestAnAliasBoundToGitHubResolvesToItsFirstKeyThatExists(t *testing.T) {
+	r := newRig()
+	r.fake.On([]string{"ssh", "-G", "--", "deploy-a"}, config("github.com", "22", "~/.ssh/gone", "~/.ssh/deploy_a", "~/.ssh/later"))
+	r.files[home+"/.ssh/deploy_a"] = true
+	r.files[home+"/.ssh/later"] = true
+	got, err := r.resolver().Resolve(context.Background(), "deploy-a")
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := Resolved{Host: "deploy-a", Hostname: "github.com", Port: "22", Key: home + "/.ssh/deploy_a"}
+	if got != want {
+		t.Fatalf("got %+v, want %+v", got, want)
+	}
+}
+
+func TestAnAbsoluteIdentityFileIsTakenAsItIsAndAMissingPortIsTwentyTwo(t *testing.T) {
+	r := newRig()
+	r.fake.On([]string{"ssh", "-G", "--", "deploy-b"}, config("ssh.github.com", "", "/keys/b"))
+	r.files["/keys/b"] = true
+	got, err := r.resolver().Resolve(context.Background(), "deploy-b")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.Key != "/keys/b" || got.Port != "22" || got.Hostname != "ssh.github.com" {
+		t.Fatalf("%+v", got)
+	}
+}
+
+// A host written literally, or empty, is not an alias: no ssh call is made for it.
+func TestAHostWrittenLiterallyIsNotAnAlias(t *testing.T) {
+	for _, host := range []string{"", "github.com", "ssh.github.com"} {
+		r := newRig()
+		_, err := r.resolver().Resolve(context.Background(), host)
+		if !errors.Is(err, ErrNotAnAlias) {
+			t.Fatalf("%q: %v", host, err)
+		}
+		if len(r.fake.Calls()) != 0 {
+			t.Fatalf("%q: ssh was asked", host)
+		}
+	}
+}
+
+func TestAnAliasBoundToAnotherHostIsRefusedNamingIt(t *testing.T) {
+	r := newRig()
+	r.fake.On([]string{"ssh", "-G", "--", "elsewhere"}, config("git.example.org", "22", "/keys/x"))
+	r.files["/keys/x"] = true
+	_, err := r.resolver().Resolve(context.Background(), "elsewhere")
+	if !errors.Is(err, ErrNotGitHub) || !strings.Contains(err.Error(), "elsewhere") || !strings.Contains(err.Error(), "git.example.org") {
+		t.Fatalf("%v", err)
+	}
+}
+
+func TestAnAliasWithNoKeyOnDiskIsRefusedNamingTheKeysItDeclared(t *testing.T) {
+	r := newRig()
+	r.fake.On([]string{"ssh", "-G", "--", "deploy-c"}, config("github.com", "22", "~/.ssh/c1", "/keys/c2"))
+	_, err := r.resolver().Resolve(context.Background(), "deploy-c")
+	if !errors.Is(err, ErrNoKey) {
+		t.Fatalf("%v", err)
+	}
+	for _, want := range []string{"deploy-c", home + "/.ssh/c1", "/keys/c2"} {
+		if !strings.Contains(err.Error(), want) {
+			t.Fatalf("%q not in %v", want, err)
+		}
+	}
+}
+
+func TestAnSSHThatFailsIsNotReadAsNotAnAlias(t *testing.T) {
+	r := newRig()
+	r.fake.On([]string{"ssh", "-G", "--", "deploy-d"}, execx.Result{ExitCode: 255, Stderr: []byte("bad config\n")})
+	_, err := r.resolver().Resolve(context.Background(), "deploy-d")
+	if err == nil || errors.Is(err, ErrNotAnAlias) || errors.Is(err, ErrNotGitHub) || !strings.Contains(err.Error(), "deploy-d") {
+		t.Fatalf("%v", err)
+	}
+}
+
+// The alias becomes an argument to ssh and a line of the container's ssh config, so anything that
+// could be read as an option or could start another config line is refused before ssh is asked.
+func TestAnAliasThatCouldInjectAnOptionOrAConfigLineIsRefusedBeforeSSHIsAsked(t *testing.T) {
+	for _, alias := range []string{
+		"-oProxyCommand=touch /x", "-G", "a b", "a\nHost *", "a\r", "a\tb", "a;b", "a*", "a?", "!a", "a,b", "#a", "a/b", "a\x00b",
+	} {
+		r := newRig()
+		_, err := r.resolver().Resolve(context.Background(), alias)
+		if !errors.Is(err, ErrBadName) {
+			t.Fatalf("%q: %v", alias, err)
+		}
+		if len(r.fake.Calls()) != 0 {
+			t.Fatalf("%q: ssh was asked", alias)
+		}
+	}
+}
