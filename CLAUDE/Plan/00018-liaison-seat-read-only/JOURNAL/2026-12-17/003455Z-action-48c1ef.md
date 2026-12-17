@@ -1,0 +1,7 @@
+## 00:34 · action · — — Released in v0.1.44; real-host proof is the remaining task
+
+Released in v0.1.44: the wall and the image mode are on main (landing merge 1899d75, CI 14 green and 1 skipped; tag on 21aac24, release signature verified). The final gate before landing passed every static stage with the baseline set of environment test failures. Issue 203 has its state comment and stays open for the real-host proof, now Task 3.2; the coordinator recorded the check for the first free host seat and no liaison seat launches before it passes.
+
+The second independent review found no bypass. It found that a real launch on a desktop host would have been refused for its display items, GPU device, env copy mount and label-disable option; the wall now removes those and the recorded-launch test holds every recorded session launch to be accepted. Left as known and not changed: project and extra mounts are always refused for a liaison (possibly intended), the imported git configuration is passed whole, a host-kind liaison seat may have no wall (teamchat refuses that declaration), uppercase mount modes are refused, and the runtime writes of the session start step were not checked.
+
+Correction: the design entry says a second /workspace mount "makes the engine refuse the run". The plan's fact check marked that unverifiable here (no engine). The choice of removing and re-adding the checkout mount does not depend on it; the claim is withdrawn until the real-host check shows it.

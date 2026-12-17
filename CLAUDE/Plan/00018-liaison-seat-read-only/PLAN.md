@@ -54,16 +54,22 @@ question.
 
 ### Phase 3: Ship
 
-- [ ] 🔄 **Task 3.1**: Docs and changelog, versions bumped together if the image or launcher
+- [x] ✅ **Task 3.1**: Docs and changelog, versions bumped together if the image or launcher
   changes; gate, independent review, landing, release in the next user-facing tag, issue 203
-  commented and closed.
+  commented. Released in v0.1.44 (landing merge 1899d75, tag on 21aac24); the issue stays open
+  for Task 3.2.
+- [ ] 🔄 **Task 3.2**: The real-host proof. On a host with a rootless engine and ccy's agents
+  slice, in a checkout of the release tag after one launch has rebuilt the image:
+  `CCY_SEATWALL_PROOF_IMAGE=claude-yolo:latest go test ./internal/seatwall/ -run TestRealEngine -v -count=1`
+  passes with no skip. No liaison seat is launched before it does. Then issue 203 is closed and
+  this plan completed.
 
 ## Success Criteria
 
 - [ ] A liaison seat starts with its checkout read-only and no write credential, shown by a
   failing write and an empty credential check.
 - [ ] No other launch changes.
-- [ ] The Go gate passes and CI is green on the landing merge.
+- [x] The Go gate passes and CI is green on the landing merge.
 
 ## Delivery & Milestones
 
