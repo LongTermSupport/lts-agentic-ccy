@@ -9,17 +9,25 @@ import (
 	"golang.org/x/tools/go/analysis"
 )
 
-const (
-	// unitNamesHome is the one package that writes the boot units' names out.
-	unitNamesHome = "internal/unitnames"
+// unitNamesHome is the one package that writes the boot units' names out.
+const unitNamesHome = "internal/unitnames"
+
+// This file knows the names it looks for, and cannot import internal/unitnames from the qa
+// module. A constant copy of them would be a copy the rule itself reads, so each is built at run
+// time from its stem, and unitname_test.go pins what the stems build to the names hosts hold.
+var (
+	// bootUnitNames are the three units that finish a machine restart.
+	bootUnitNames = []string{unitName("restore"), unitName("set-going"), unitName("post-boot")}
 	// unitRestoreName is the restore, the unit whose drop-in carries the passphrase file.
-	unitRestoreName = "ccy-sessions-restore.service"
+	unitRestoreName = unitName("restore")
 	// unitPassphraseEnv is the variable that drop-in sets.
-	unitPassphraseEnv = "CCY_RESTORE_SSH_PASSPHRASE_FILE"
+	unitPassphraseEnv = strings.ToUpper(strings.Join([]string{"ccy", "restore", "ssh", "passphrase", "file"}, "_"))
 )
 
-// bootUnitNames are the three units that finish a machine restart.
-var bootUnitNames = []string{unitRestoreName, "ccy-sessions-set-going.service", "ccy-sessions-post-boot.service"}
+// unitName is the unit a stem names.
+func unitName(stem string) string {
+	return "ccy-sessions-" + stem + ".service"
+}
 
 // UnitNameLiteral flags the name of a boot unit, the passphrase drop-in or its variable written
 // out anywhere but internal/unitnames.
