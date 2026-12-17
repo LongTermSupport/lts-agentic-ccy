@@ -13,7 +13,7 @@ import (
 )
 
 // forgetUsage is the grammar of `seats forget`.
-const forgetUsage = `seats forget <team> [<seat>] [--allow-known-team <team>]`
+const forgetUsage = `seats forget <team> [<member>] [--allow-known-team <team>]`
 
 // forgetArgs is what `seats forget` was asked: a team, and either all of its free seats or the one
 // named. allow is the override that repeats a known team; the one-seat form needs none.

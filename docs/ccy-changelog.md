@@ -19,7 +19,7 @@ Two version numbers move independently — see
 
 ## 0.1.50 — container 2.84.731
 
-- **`ccy-teams seats forget <team> <seat>` takes one named free seat out of the pool** (issue 193).
+- **`ccy-teams seats forget <team> <member>` takes one named free seat out of the pool** (issue 193).
   A seat of a team that is still live can be retired without taking its neighbours, held or free,
   and without `--allow-known-team`, since the team being known is the point. A seat a session holds
   is refused (exit 75) and the message names `seats abandon`; a seat the pool does not have is
