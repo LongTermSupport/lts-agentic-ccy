@@ -13,11 +13,7 @@ const Binary = ".local/bin/_ccy-session-screen-watch"
 // userUnitDir is where the unit goes, under the owner's home.
 const userUnitDir = ".config/systemd/user/"
 
-// service is the detector as a long-running unit: it keeps its hold counters between samples and
-// is sampling every 20 s, which a timer's one run a minute cannot do. A crash is restarted after
-// 30 s; the state file keeps open episodes across it. A start that cannot go on (exit 78: no
-// state home, or a state file that cannot be read) is not restarted: the unit stays failed, which
-// `ccy-sessions screen-watch status` shows, instead of crash-looping where only the journal sees it.
+// serviceHead is the detector's unit as a long-running one up to its command; serviceTail is the rest.
 const serviceHead = `[Unit]
 Description=Tell a team's coordinator of a ccy session left on a screen that is not a normal one
 
@@ -25,6 +21,11 @@ Description=Tell a team's coordinator of a ccy session left on a screen that is 
 Environment=PATH=%h/.local/bin:/usr/local/bin:/usr/bin
 ExecStart=%h/` + Binary
 
+// serviceTail keeps the detector's hold counters between samples and samples every 20 s, which a
+// timer's one run a minute cannot do. A crash is restarted after 30 s; the state file keeps open
+// episodes across it. A start that cannot go on (exit 78: no state home, or a state file that
+// cannot be read) is not restarted: the unit stays failed, which `ccy-sessions screen-watch status`
+// shows, instead of crash-looping where only the journal sees it.
 const serviceTail = `
 Restart=always
 RestartSec=30

@@ -29,16 +29,32 @@ func (a *App) screenWatch(ctx context.Context, args []string) term.ExitCode {
 	return a.unitVerb(ctx, args, cmdScreenWatch, func(home string) unitInstaller {
 		return userunit.Installer{
 			Home: home, Runner: a.Runner, Units: screenwatch.Units(feed), Main: screenwatch.ServiceName,
-			Binary: screenwatch.Binary, RestartRunning: true, Requires: a.teamchatHasNotice,
+			Binary: screenwatch.Binary, RestartRunning: true,
+			Requires: func(ctx context.Context) error { return a.teamchatHasWhatItNeeds(ctx, feed) },
 		}
 	})
 }
 
-// teamchatHasNotice refuses when this host's teamchat has no notice verb: the detector's only way
-// to tell a coordinator is `teamchat notice`, so without it every notice would fail and queue.
-func (a *App) teamchatHasNotice(ctx context.Context) error {
-	if _, err := a.Runner.Run(ctx, execx.Cmd{Name: "teamchat", Args: []string{"help", "notice"}}); err != nil {
-		return fmt.Errorf("screen-watch posts through `teamchat notice`, which this host's teamchat does not have (%w): enable it once teamchat has the verb", err)
+// teamchatHasWhatItNeeds refuses when this host's teamchat lacks a verb the detector goes through.
+// The detector's only way to tell a coordinator is `teamchat notice`, so without it every notice
+// would fail and queue. With the feed on it also reads `teamchat failures`, so without that the
+// feed would fail every cycle: it is refused before anything is written.
+func (a *App) teamchatHasWhatItNeeds(ctx context.Context, feed bool) error {
+	if err := a.teamchatHas(ctx, "notice", "screen-watch posts through"); err != nil {
+		return err
+	}
+
+	if feed {
+		return a.teamchatHas(ctx, "failures", "screen-watch --feed reads")
+	}
+
+	return nil
+}
+
+// teamchatHas asks teamchat whether it knows a verb.
+func (a *App) teamchatHas(ctx context.Context, verb, use string) error {
+	if _, err := a.Runner.Run(ctx, execx.Cmd{Name: "teamchat", Args: []string{"help", verb}}); err != nil {
+		return fmt.Errorf("%s `teamchat %s`, which this host's teamchat does not have (%w): enable it once teamchat has the verb", use, verb, err)
 	}
 
 	return nil

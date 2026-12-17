@@ -355,22 +355,22 @@ Usage:
                                                   when nothing is flagged, 1 when something is
                                                   or the usage cannot be read, 64 for any other
                                                   argument
-  ccy-sessions screen-watch enable [--feed]|disable|status the user service that runs the
-                                                  not-normal-screen detector (ccy owns the
-                                                  unit's text). enable --feed adds --feed to the
-                                                  service's command, so a bounced delivery to a
-                                                  seat is looked at at once; it needs a teamchat
-                                                  with the failures verb, and a plain enable
-                                                  writes the unit without it. enable
+  ccy-sessions screen-watch enable|disable|status the user service that runs the not-normal-screen
+                                                  detector (ccy owns the unit's text). enable
                                                   writes ccy-session-screen-watch.service under
                                                   ~/.config/systemd/user, reloads systemd only
                                                   when it wrote, and enables and starts it: a
                                                   second run changes nothing. disable stops it
                                                   and removes it. enable restarts a running
-                                                  service it rewrote and refuses when
+                                                  service and refuses when
                                                   ~/.local/bin/_ccy-session-screen-watch is not
                                                   installed; after a new binary, run enable
-                                                  again or restart the service. status prints
+                                                  again or restart the service. enable --feed
+                                                  adds --feed to the service's command, so a
+                                                  bounced delivery to a seat is looked at at
+                                                  once; it refuses on a teamchat with no
+                                                  failures verb, and a plain enable writes the
+                                                  unit without it. status prints
                                                   installed, enabled and active (a service that
                                                   could not start reads active=failed). One
                                                   line on stdout:
