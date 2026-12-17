@@ -1,6 +1,6 @@
 # Plan 00020: ccc git confinement
 
-**Status**: In Progress
+**Status**: Complete (delivered in merge commit 2ee5814, released as v0.1.45)
 **Created**: 2026-12-17
 **Owner**: dev
 **Priority**: High
@@ -41,13 +41,15 @@ session's `.git` is read-only, which removes the residual rather than narrowing 
 
 ### Phase 1: Prove or disprove
 
-- [x] ✅ **Task 1.1**: A real-git test through `snapshot`: plant hooks, `core.fsmonitor`,
-  `core.sshCommand`, `core.pager`, `core.editor`, a `core.hooksPath`, a `core.worktree` naming
-  another folder and a gitfile naming another repository. Green: each is inert through the kit's
-  hardening, and a control shows the same plants run under a plain git, so the pass is the
-  protection (`internal/ccc/gitconfine_test.go`). The repository is made with a plain git because
-  the kit's own `InitRepo` fails on a folder with no `.git` under git 2.47 (reported to the kit's
-  owner, who takes it).
+- [x] ✅ **Task 1.1**: Real-git tests through `prepareFolder` and `snapshot`
+  (`internal/ccc/gitconfine_test.go`): one test per plant, each with a control showing the plant
+  runs under a plain git, and the protected run must succeed and commit the session's work. Green
+  for hooks, `core.hooksPath`, `core.fsmonitor` and a `core.worktree` naming another folder;
+  `core.sshCommand` and a gitfile naming another repository are refused, asserted by error
+  identity. `core.pager` and `core.editor` are left out: git starts them only on a terminal, so no
+  control can show them running. The first version of this test passed vacuously (the sshCommand
+  refusal hid the other plants); the independent review found it and the test was rebuilt. The kit's
+  `InitRepo` on a folder with no `.git` failed under git 2.47; the kit fixed it in v0.6.1.
 
 ### Phase 2: Close the residual, test first
 
@@ -60,15 +62,21 @@ session's `.git` is read-only, which removes the residual rather than narrowing 
 
 ### Phase 3: Ship
 
-- [ ] ⬜ **Task 3.1**: Gate, an independent security-focused review (plant-and-run through the real
-  path; the read-only bind leaves the agent's own work untouched), landing, a release whose notes
-  say it fixes issue 213, issue 213 commented and closed, fedora-desktop's seats told.
+- [x] ✅ **Task 3.1**: Gate, an independent security-focused review, landing, a release whose
+  notes say it fixes issue 213, issue 213 commented and closed, fedora-desktop's seats told. The
+  review (`subagent-reports/261217-security-review-ccc-git.md`) found no way to run session code or
+  read outside the folder through `ccc`'s git; its findings on the tests, a `.git` that is a link
+  or file, the guide text and privilege flags were fixed, and nested repositories went to the kit
+  (v0.6.2, taken). Released as v0.1.45.
 
 ## Success Criteria
 
-- [ ] The real-git test passes and was shown red where the code lacked the protection.
-- [ ] The session's `.git` is read-only, shown by a test of the podman argv.
-- [ ] Go gate passes and CI is green; the release note names issue 213.
+- [x] The real-git tests pass; the `.git` refusal and the argv bind were shown red before the fix.
+- [x] The session's `.git` is read-only, shown by a test of the podman argv.
+- [x] Go gate passes and CI is green; the release note names issue 213.
+
+Open outside this plan: a write to `.git` failing inside a real container under podman. It is a
+one-line host command, sent to the coordinator to join the host-seat check; this host has no podman.
 
 ## Delivery & Milestones
 

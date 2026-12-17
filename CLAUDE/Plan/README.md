@@ -26,9 +26,9 @@ folder (e.g. `00001-feature-name/`) with a `PLAN.md` file.
 
 - [00018: liaison seat read only](00018-liaison-seat-read-only/PLAN.md) - In Progress: a teamchat liaison seat's checkout is mounted read-only and the seat holds no write credential, with a proof (issue 203)
 
-- [00020: ccc git confinement](00020-ccc-git-confinement/PLAN.md) - In Progress: a `ccc` session cannot rewrite the `.git` the host's git reads: a real-git proof that planted hooks, programs, worktrees and gitfiles are inert, and a read-only `.git` bind (issue 213)
-
 ## Completed Plans
+
+- [00020: ccc git confinement](Completed/00020-ccc-git-confinement/PLAN.md) - Complete: a `ccc` session binds the folder's `.git` read-only and a `.git` that is a link or file is refused, with real-git proof that planted hooks, programs, worktrees and gitfiles are inert, delivered in 2ee5814 and released as v0.1.45 (issue 213)
 
 - [00017: ccy container cache cap](Completed/00017-ccy-container-cache-cap/PLAN.md) - Complete: a long-lived session's package caches are pruned back under one limit, by a small command in the image, delivered in d87529e and released as v0.1.43 (issue 208)
 
@@ -51,5 +51,5 @@ folder (e.g. `00001-feature-name/`) with a `PLAN.md` file.
 ## Statistics
 
 - **Total**: 18
-- **Active**: 9
-- **Completed**: 9
+- **Active**: 8
+- **Completed**: 10
