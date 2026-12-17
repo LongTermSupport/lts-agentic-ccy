@@ -11,7 +11,9 @@ Options:
   --ssh-key PATH         SSH private key to mount (can be specified multiple times). A
                          key that needs a passphrase, when your ssh-agent holds it, is
                          forwarded from the agent instead: those keys only, no prompt
-  --ssh-agent            Forward the session's ssh-agent ($SSH_AUTH_SOCK, e.g. from ssh -A)
+  --ssh-alias ALIAS      A GitHub ssh-config alias (a deploy key for another repository),
+                         with its own key and stanza; repeatable. Needs _ccy-ssh-alias
+  --ssh-agent           Forward the session's ssh-agent ($SSH_AUTH_SOCK, e.g. from ssh -A)
                          into the container; pushes authenticate as whoever it signs as.
                          Runs that container with SELinux labelling disabled (the only
                          way container_t can reach an unconfined agent's socket).
