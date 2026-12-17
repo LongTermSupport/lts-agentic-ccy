@@ -350,14 +350,19 @@ func (r *runner) noRoom(v *view) outcome {
 // session, the tokens of its list by name and the earliest reset, never a value. The episode is
 // marked only once the message went, so a failed send is tried again on the next run.
 func (r *runner) tellCoordinator(v *view, earliest int64) error {
-	if r.st.alerted(v.l.name) {
+	sent, err := r.st.alerted(v.l.name)
+	if err != nil {
+		return err
+	}
+
+	if sent {
 		return nil
 	}
 
 	text := fmt.Sprintf("WARN token range empty: session %s is limited on %s and no listed token has headroom\ntokens: %s\nearliest reset: %s\n",
 		v.l.name, v.token, strings.Join(v.l.tokens, ", "), time.Unix(earliest, 0).UTC().Format(time.RFC3339))
 
-	_, err := r.deps.Runner.Run(r.ctx, execx.Cmd{Name: "teamchat", Args: []string{"say", "--to-coordinator"}, Stdin: strings.NewReader(text)})
+	_, err = r.deps.Runner.Run(r.ctx, execx.Cmd{Name: "teamchat", Args: []string{"say", "--to-coordinator"}, Stdin: strings.NewReader(text)})
 	if err != nil {
 		var exit *execx.ExitError
 		if errors.As(err, &exit) {

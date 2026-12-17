@@ -1,6 +1,6 @@
 # Plan 00019: ssh extra aliases
 
-**Status**: In Progress
+**Status**: Complete (delivered in merge commit 54a7a15, released as v0.1.46)
 **Created**: 2026-12-17
 **Owner**: dev
 **Priority**: Medium
@@ -66,17 +66,19 @@ where it joins the existing single-alias path without growing the bash is Phase 
 
 ### Phase 3: Ship
 
-- [ ] ⬜ **Task 3.1**: `docs/ccy.md` "SSH and GitHub" names the flag and its limits; the
-  launcher version bumped; gate, an independent security-focused review (each alias key
-  read-only, only to its own stanza, nothing written back; required by the coordinator),
-  landing, release, issue 207 commented and closed.
+- [x] ✅ **Task 3.1**: `docs/ccy.md` "SSH and GitHub" names the flag and its limits; the
+  launcher version bumped to 0.1.46 (issue 213 took 0.1.45); gate, an independent
+  security-focused review (five findings, all fixed test first), landing, release v0.1.46 whose
+  notes name the new host command `_ccy-ssh-alias` for the play's install list, issue 207
+  commented and closed. The help goldens were re-recorded from the bash launcher for the new flag.
 
 ## Success Criteria
 
-- [ ] Two aliases render two stanzas, each naming its own key and nothing else, shown by a test.
-- [ ] A missing key, a non-GitHub alias and a duplicate alias are each refused and start nothing.
-- [ ] One alias, or none, is unchanged.
-- [ ] The Go gate passes and CI is green on the landing merge.
+- [x] Two aliases render two stanzas, each naming its own key and nothing else, shown by a test.
+- [x] A missing key, a non-GitHub alias and a duplicate alias are each refused and start nothing.
+- [x] One alias, or none, is unchanged (the launch goldens did not change; only the help text
+  gained the flag).
+- [x] The Go gate passes and CI is green on the landing merge.
 
 ## Delivery & Milestones
 

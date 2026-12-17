@@ -17,6 +17,7 @@ import (
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/systemd"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/tmuxccy"
 	"github.com/LongTermSupport/lts-agentic-go-kit/execx"
+	"github.com/LongTermSupport/lts-agentic-go-kit/fsx"
 )
 
 const (
@@ -317,14 +318,23 @@ func (r *runner) look(l listed) *view {
 
 // daemonDir is the hooks daemon's runtime directory of a project: the daemon's own checkout keeps
 // it in <dir>/untracked, any other project in <dir>/.claude/hooks-daemon/untracked.
-func daemonDir(dir string) (string, bool) {
+func daemonDir(dir string) (string, bool, error) {
 	for _, candidate := range []string{filepath.Join(dir, ".claude", "hooks-daemon", "untracked"), filepath.Join(dir, "untracked")} {
-		if info, err := os.Stat(candidate); err == nil && info.IsDir() {
-			return candidate, true
+		info, err := os.Stat(candidate)
+		if fsx.Absent(err) {
+			continue
+		}
+
+		if err != nil {
+			return "", false, fmt.Errorf("cannot look at %s: %w", candidate, err)
+		}
+
+		if info.IsDir() {
+			return candidate, true, nil
 		}
 	}
 
-	return "", false
+	return "", false, nil
 }
 
 // usedByOthers names the other sessions, running or recorded, that use dir.
@@ -371,7 +381,11 @@ func (r *runner) judgeRunning(v *view) string {
 
 	dir := filepath.Clean(v.rec.Dir)
 
-	daemon, ok := daemonDir(dir)
+	daemon, ok, dirErr := daemonDir(dir)
+	if dirErr != nil {
+		return fmt.Sprintf("its project's hooks daemon runtime directory cannot be looked at: %v", dirErr)
+	}
+
 	if !ok {
 		return "its project has no hooks daemon runtime directory"
 	}

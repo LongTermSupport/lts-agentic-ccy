@@ -17,6 +17,19 @@ Two version numbers move independently — see
 
 ---
 
+## 0.1.47 — container 2.84.731
+
+- **A path ccy could not look at is no longer read as a path that is not there** (issue 212). A
+  `Stat` or `Lstat` whose error was read only as "not nil" took a permission error, a link loop or
+  an I/O error for an absent file. The CI path's image choice ran a job on the stock image when it
+  could not look at the checkout's project Dockerfile; it now stops, naming the path. The same
+  reading is fixed in the `_ccy-ssh-alias` key lookup (a key it cannot look at is an error naming
+  it, not a later key or none), the CI MCP-config check (the error is in the message), the token
+  failover's hooks-daemon directory lookup and its "coordinator told" mark (an unreadable mark is
+  an error, not "not told yet"). The class is now a blocking QA rule, `project_stat_error_is_absence`.
+- Behaviour change: a CI job whose project Dockerfile cannot be looked at now exits 78 where it ran
+  in the stock image.
+
 ## 0.1.46 — container 2.84.731
 
 - **`--ssh-alias ALIAS` adds a GitHub deploy key for another repository to a launch** (repeatable;

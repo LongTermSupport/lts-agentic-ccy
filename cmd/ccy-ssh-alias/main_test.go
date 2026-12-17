@@ -27,7 +27,7 @@ func newWorld() *world {
 }
 
 func (w *world) run(args ...string) int {
-	return run(args, func(k string) string { return w.env[k] }, w.fake, func(p string) bool { return p == "/keys/a" }, &w.out, &w.err)
+	return run(args, func(k string) string { return w.env[k] }, w.fake, func(p string) (bool, error) { return p == "/keys/a", nil }, &w.out, &w.err)
 }
 
 // answer is the decoded stanza text and the pins of a compose answer.
