@@ -32,6 +32,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"strings"
@@ -155,14 +156,21 @@ func (f Front) ciInputs() (ciJob, term.ExitCode) {
 
 	job.gh = f.getenv(ghTokenEnv)
 
-	job.image = f.ciImage()
+	if job.image, err = f.ciImage(); err != nil {
+		return job, f.failWith(term.ExitConfig, "ccy: "+err.Error())
+	}
 
 	if job.mcp = f.getenv(ciMCPEnv); job.mcp != "" {
 		if !filepath.IsAbs(job.mcp) {
 			return job, f.failWith(term.ExitConfig, "ccy: "+ciMCPEnv+" must be an absolute path, not "+job.mcp)
 		}
 
-		if info, statErr := os.Stat(job.mcp); statErr != nil || !info.Mode().IsRegular() {
+		info, statErr := os.Stat(job.mcp)
+		if statErr != nil {
+			return job, f.failWith(term.ExitConfig, "ccy: "+ciMCPEnv+" names no readable file: "+job.mcp+": "+statErr.Error())
+		}
+
+		if !info.Mode().IsRegular() {
 			return job, f.failWith(term.ExitConfig, "ccy: "+ciMCPEnv+" names no readable file: "+job.mcp)
 		}
 	}
@@ -174,21 +182,28 @@ func (f Front) ciInputs() (ciJob, term.ExitCode) {
 // pick (F34): the one named in CCY_CI_IMAGE, else the checkout's project image when it has a
 // .claude/ccy/Dockerfile, else the base image. A project image is built by `ccy --rebuild` on the
 // runner; this path never builds.
-func (f Front) ciImage() string {
+func (f Front) ciImage() (string, error) {
 	if image := f.getenv(ciImageEnv); image != "" {
-		return image
+		return image, nil
 	}
 
 	checkout, err := filepath.Abs(f.root())
 	if err != nil {
-		return imageName
+		return "", fmt.Errorf("the checkout %q has no absolute path: %w", f.root(), err)
 	}
 
-	if _, err = os.Lstat(filepath.Join(checkout, ".claude", "ccy", "Dockerfile")); err != nil {
-		return imageName
+	dockerfile := filepath.Join(checkout, ".claude", "ccy", "Dockerfile")
+
+	_, err = os.Lstat(dockerfile)
+
+	switch {
+	case errors.Is(err, fs.ErrNotExist):
+		return imageName, nil
+	case err != nil:
+		return "", fmt.Errorf("cannot look at the project Dockerfile %s: %w", dockerfile, err)
 	}
 
-	return "claude-yolo:" + registry.ProjectName(checkout)
+	return "claude-yolo:" + registry.ProjectName(checkout), nil
 }
 
 // ciArgs is F30's command line.

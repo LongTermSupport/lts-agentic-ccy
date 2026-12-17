@@ -45,7 +45,7 @@ type Resolved struct {
 type Resolver struct {
 	Run    execx.Runner
 	Home   string
-	Exists func(path string) bool
+	Exists func(path string) (bool, error)
 }
 
 // Resolve answers for one alias or says why it cannot be used.
@@ -83,7 +83,12 @@ func (r Resolver) Resolve(ctx context.Context, alias string) (Resolved, error) {
 		}
 		path := r.expand(id)
 		declared = append(declared, path)
-		if r.Exists(path) {
+		found, existsErr := r.Exists(path)
+		if existsErr != nil {
+			return Resolved{}, fmt.Errorf("%s: cannot look at its IdentityFile %s: %w", alias, path, existsErr)
+		}
+
+		if found {
 			return Resolved{Host: alias, Hostname: cfg.hostname, Port: port, Key: path}, nil
 		}
 	}

@@ -179,10 +179,10 @@ func (s state) clearWaiting(session string) error {
 	return errors.Join(s.remove(s.path("waiting", session)), s.remove(s.path("alerted", session)))
 }
 
-func (s state) alerted(session string) bool {
-	_, err := os.Stat(s.path("alerted", session))
+func (s state) alerted(session string) (bool, error) {
+	_, found, err := s.read(s.path("alerted", session))
 
-	return err == nil
+	return found, err
 }
 
 func (s state) setAlerted(session string) error {

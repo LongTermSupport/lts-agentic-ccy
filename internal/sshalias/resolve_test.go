@@ -27,6 +27,8 @@ func config(hostname, port string, identities ...string) execx.Result {
 type rig struct {
 	fake  *execx.Fake
 	files map[string]bool
+	// unreadable are the paths a look at fails for a reason that is not their absence.
+	unreadable map[string]error
 }
 
 const (
@@ -36,13 +38,28 @@ const (
 )
 
 func newRig() *rig {
-	r := &rig{fake: &execx.Fake{}, files: map[string]bool{}}
+	r := &rig{fake: &execx.Fake{}, files: map[string]bool{}, unreadable: map[string]error{}}
 	r.fake.On([]string{"ssh", "-G", "--", baseline}, config(baseline, "22", defaultOne, defaultTwo))
 	return r
 }
 
 func (r *rig) resolver() Resolver {
-	return Resolver{Run: r.fake, Home: home, Exists: func(p string) bool { return r.files[p] }}
+	return Resolver{Run: r.fake, Home: home, Exists: func(p string) (bool, error) { return r.files[p], r.unreadable[p] }}
+}
+
+// A key the resolver cannot look at is not a key that is absent (issue 212): the alias is
+// refused naming the path, rather than resolving to a later key or to none.
+func TestAKeyThatCannotBeLookedAtIsAnErrorNamingItNotAnAbsentKey(t *testing.T) {
+	r := newRig()
+	r.fake.On([]string{"ssh", "-G", "--", "deploy-c"}, config("github.com", "22", "~/.ssh/locked", "~/.ssh/later"))
+	r.files[home+"/.ssh/later"] = true
+	cause := errors.New("permission denied")
+	r.unreadable[home+"/.ssh/locked"] = cause
+
+	_, err := r.resolver().Resolve(context.Background(), "deploy-c")
+	if !errors.Is(err, cause) || !strings.Contains(err.Error(), home+"/.ssh/locked") {
+		t.Fatalf("want the look's error naming the key path, got %v", err)
+	}
 }
 
 func TestAnAliasBoundToGitHubResolvesToItsFirstKeyThatExists(t *testing.T) {

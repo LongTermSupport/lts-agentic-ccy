@@ -8,8 +8,10 @@ package main
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"os"
 	"strings"
 
@@ -28,14 +30,22 @@ func main() {
 	if code, asked := version.Answer(os.Args[1:], os.Stdout, os.Stderr); asked {
 		os.Exit(code)
 	}
-	exists := func(path string) bool {
+	exists := func(path string) (bool, error) {
 		info, err := os.Stat(path)
-		return err == nil && info.Mode().IsRegular()
+		if errors.Is(err, fs.ErrNotExist) {
+			return false, nil
+		}
+
+		if err != nil {
+			return false, err
+		}
+
+		return info.Mode().IsRegular(), nil
 	}
 	os.Exit(run(os.Args[1:], os.Getenv, execx.OS{}, exists, os.Stdout, os.Stderr))
 }
 
-func run(args []string, getenv func(string) string, runner execx.Runner, exists func(string) bool, out, errOut io.Writer) int {
+func run(args []string, getenv func(string) string, runner execx.Runner, exists func(string) (bool, error), out, errOut io.Writer) int {
 	resolver := sshalias.Resolver{Run: runner, Home: getenv("HOME"), Exists: exists}
 	switch {
 	case len(args) == 2 && args[0] == "key":

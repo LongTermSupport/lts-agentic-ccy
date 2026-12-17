@@ -210,6 +210,28 @@ func TestACheckoutWithAProjectDockerfileRunsInItsProjectImage(t *testing.T) {
 	}
 }
 
+// A project Dockerfile the job cannot look at is not a project without one (issue 212): a link
+// that points at itself above it makes the look fail, and the job stops naming the path rather
+// than running in the stock image.
+func TestACheckoutWhoseProjectDockerfileCannotBeLookedAtFailsNamingIt(t *testing.T) {
+	r := ciRun(t, "--prompt", "hi")
+	r.link(t, ".claude/ccy", "ccy")
+
+	if code := r.start(t); code == term.ExitOK {
+		t.Fatalf("the job ran though its project Dockerfile could not be looked at")
+	}
+
+	if want := filepath.Join(r.front.Dir, ".claude", "ccy", "Dockerfile"); !strings.Contains(r.stderr.String(), want) {
+		t.Errorf("stderr does not name %s: %q", want, r.stderr)
+	}
+
+	for _, c := range beyondPosture(r.runner) {
+		if isJob(c) {
+			t.Fatalf("the job reached the engine: %v", c.Args)
+		}
+	}
+}
+
 func TestANamedImageOverridesTheProjectImage(t *testing.T) {
 	r := ciRun(t, "--prompt", "hi")
 	r.env(ciImageEnv + "=registry-A/image-B:1")

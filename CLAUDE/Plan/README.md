@@ -26,6 +26,8 @@ folder (e.g. `00001-feature-name/`) with a `PLAN.md` file.
 
 - [00018: liaison seat read only](00018-liaison-seat-read-only/PLAN.md) - In Progress: a teamchat liaison seat's checkout is mounted read-only and the seat holds no write credential, with a proof (issue 203)
 
+- [00021: stat error is not absence](00021-stat-error-is-not-absence/PLAN.md) - In Progress: a Stat or Lstat error is never read as "the file is not there"; a blocking rule, the sweep's fixes and the CI image choice (issue 212)
+
 ## Completed Plans
 
 - [00019: ssh extra aliases](Completed/00019-ssh-extra-aliases/PLAN.md) - Complete: `--ssh-alias` adds a GitHub deploy key for another repository to a launch, with its own key and stanza and a new host command `_ccy-ssh-alias`, delivered in 54a7a15 and released as v0.1.46 (issue 207)
@@ -52,6 +54,6 @@ folder (e.g. `00001-feature-name/`) with a `PLAN.md` file.
 
 ## Statistics
 
-- **Total**: 19
-- **Active**: 8
+- **Total**: 20
+- **Active**: 9
 - **Completed**: 11
