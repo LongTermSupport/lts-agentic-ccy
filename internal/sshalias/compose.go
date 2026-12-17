@@ -11,7 +11,7 @@ import (
 
 // ErrNotMounted means an alias's key is not among the keys the launch mounts, so its stanza
 // would name a file the container does not have.
-var ErrNotMounted = errors.New("alias key is not among the keys this launch mounts")
+var ErrNotMounted = errors.New("alias key is not among the keys this launch mounts as files (a key forwarded from an ssh-agent cannot serve an alias)")
 
 // Input is what the launcher knows when it composes the container's ssh configuration.
 type Input struct {

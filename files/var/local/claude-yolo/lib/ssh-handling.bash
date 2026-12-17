@@ -1608,6 +1608,7 @@ build_ssh_mounts_and_validate() {
         compose_ssh_alias_exports "$GITHUB_ALIAS_HOST" "$GITHUB_ALIAS_HOSTNAME" "$GITHUB_ALIAS_PORT" \
             "$alias_container_key" "$identities_only"
     fi
+    ccy_ssh_alias_extend || return 1
 
     # Get GitHub token from gh CLI
     if ! command_exists gh; then

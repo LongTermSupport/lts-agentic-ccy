@@ -17,6 +17,21 @@ Two version numbers move independently — see
 
 ---
 
+## 0.1.45 — container 2.84.731
+
+- **`--ssh-alias ALIAS` adds a GitHub deploy key for another repository to a launch** (repeatable;
+  issue 207). The alias is the name your `~/.ssh/config` gives the key; `ssh -G` must bind it to
+  `github.com` or `ssh.github.com` with an `IdentityFile` that exists. The key is mounted read-only
+  as `--ssh-key` is, and the container's ssh config gets one `Host` stanza per alias naming only that
+  alias's key (`IdentitiesOnly yes`), with its host and port pinned in `known_hosts`. A name that
+  could read as an ssh option or start another config line, an alias bound elsewhere, a missing key,
+  a key forwarded from an ssh-agent, and a duplicate, colliding or key-sharing alias each stop the
+  launch with the reason. A restore replays `--ssh-alias`; a Quick Launch replays the key, not the
+  alias. The image does not change.
+- **New host command `_ccy-ssh-alias`** (`cmd/ccy-ssh-alias`) resolves the aliases and renders the
+  stanzas. It must be installed beside the other ccy host commands: a launch with `--ssh-alias`
+  and no `_ccy-ssh-alias` stops and names the command; a launch without the flag never calls it.
+
 ## 0.1.44 — container 2.84.731
 
 - **A liaison seat's checkout is read-only and the seat holds no write credential.** A teamchat

@@ -15,6 +15,7 @@ import (
 
 const sshBuildCall = `source "$1/lib/common-pure.bash" || exit 90
 source "$1/lib/ssh-handling.bash" || exit 91
+source "$1/lib/ssh-alias.bash" || exit 95
 source "$1/lib/unattended-stop.bash" || exit 92
 shift
 command_exists() { command -v "$1" >/dev/null; }
@@ -119,6 +120,7 @@ func TestAForwardedKeyIsProbedAsItselfThroughTheOneKeyAgent(t *testing.T) {
 // the words given.
 const sshCallGlobalsNone = `source "$1/lib/common-pure.bash" || exit 90
 source "$1/lib/ssh-handling.bash" || exit 91
+source "$1/lib/ssh-alias.bash" || exit 95
 source "$1/lib/unattended-stop.bash" || exit 92
 shift
 CCY_AGENT_FILTER_KEYS=("$BUILD_FILTER")

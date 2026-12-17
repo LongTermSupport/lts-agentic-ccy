@@ -56,12 +56,13 @@ where it joins the existing single-alias path without growing the bash is Phase 
   and the known_hosts pins, red first.
 - [x] ✅ **Task 2.3**: Refuse a missing key, a non-GitHub alias, a name that could inject an ssh
   option or a config line, and a duplicate, colliding or key-sharing alias, red first.
-- [ ] 🔄 **Task 2.4**: The flag reaches the launch and survives a restore: the launcher's flag
-  parser, `keepValueFlags` in `internal/registry/restore.go`, the recorded-key refusal check in
-  `internal/sessions/refusals.go` (an alias whose key is gone is refused before a restore starts),
-  and the last-launch record in `internal/checkoutpin/lastlaunch.go` so a quick launch replays
-  the aliases and not only their keys; with no extra alias the launch goldens do not change.
-  A project-configuration setting is a separate step, taken once the flag is proven.
+- [x] ✅ **Task 2.4**: The flag reaches the launch and survives a restore: the launcher's flag
+  parser, the new `lib/ssh-alias.bash` (refuses, naming `_ccy-ssh-alias`, when the command is
+  missing), `keepValueFlags` in `internal/registry/restore.go` and the bash list it is held to;
+  with no extra alias the launch goldens do not change (parity suite green). Left out as known
+  limits: a restore-time pre-check of an alias key (the launch itself refuses with the same
+  reason), the last-launch record replaying aliases (a Quick Launch replays the key, which is
+  safe: no stanza, nothing widened), and a project-configuration setting.
 
 ### Phase 3: Ship
 
