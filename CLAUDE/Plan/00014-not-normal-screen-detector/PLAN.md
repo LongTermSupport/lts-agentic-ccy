@@ -192,9 +192,13 @@ point 2.
 
 - [ ] Every acceptance item in #188 and in its two comments passes in a test; the end-to-end
   open-a-dialog check is run on a container session and on a host session after the release is deployed.
-- [ ] An unknown screen is Abnormal, an idle Ready screen stays Normal, both proven by tests.
-- [ ] No raise carries free pane text unless the explicit config key is set.
-- [ ] The full gate is green and coverage holds at or above the repository's floor.
+- [x] An unknown screen is Abnormal, an idle Ready screen stays Normal, both proven by tests
+  (`TestClassifyAScreenNobodyHasSeenIsAbnormal`, `TestAnIdleReadyScreenNeverRaises`).
+- [x] No raise carries free pane text. Stronger than the first wording (design decision 01): there
+  is no config key, a notice carries closed keys only, and
+  `TestAStuckSeatIsOneNoticeOfTheKeysTheVerbTakesAndNothingFromTheScreen` pins it.
+- [x] The full gate is green and coverage holds at or above the repository's floor (the gate on
+  0.1.51's head passed every static stage, and the landing merge commits were green in CI).
 
 ## Delivery & Milestones
 
