@@ -306,7 +306,33 @@ Usage:
                                                   other action, 1 when HOME is unset or
                                                   systemctl fails (status included: a user
                                                   manager that is not running is no answer)
-  ccy-sessions token-report [--json]              the daily token check, read-only and names
+  ccy-sessions boot-units enable|disable|status   the user units that finish a machine restart
+                                                  (ccy owns their text and ordering): the
+                                                  restore, the set-going unit and the
+                                                  post-boot unit, as ccy-sessions-restore,
+                                                  -set-going and -post-boot .service under
+                                                  ~/.config/systemd/user. enable writes them
+                                                  where they differ, reloads systemd only when
+                                                  it wrote, and enables the restore and the
+                                                  post-boot unit for the next boot: it starts
+                                                  nothing, so a running session is never
+                                                  restarted by an install. enable takes
+                                                  --ssh-passphrase-file PATH (an absolute path
+                                                  written into the restore's drop-in; its
+                                                  contents are never read) and
+                                                  --compact-floor-tokens N (written into the
+                                                  set-going unit); a flag left out removes what
+                                                  it wrote. disable disables without stopping
+                                                  and removes the units and the drop-in. One
+                                                  line on stdout: "boot-units ENABLED (units
+                                                  written)", "boot-units ENABLED (already
+                                                  installed)", "boot-units DISABLED",
+                                                  "boot-units nothing to remove" or
+                                                  "boot-units installed=yes enabled=...
+                                                  active=..."; exit 64 for any other action or
+                                                  flag, 1 when a value cannot be written, HOME
+                                                  is unset or systemctl fails
+  ccy-sessions token-report [--json]            the daily token check, read-only and names
                                                   only. Joins ccy's own usage reader (run in
                                                   this process: no ccy on the PATH needed),
                                                   the token each session runs on and the token

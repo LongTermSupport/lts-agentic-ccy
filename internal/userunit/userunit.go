@@ -177,7 +177,9 @@ func (i Installer) Disable(ctx context.Context) (bool, error) {
 	}
 
 	present := i.present()
-	if len(present) == 0 {
+
+	stale := i.onDisk(i.Stale)
+	if len(present) == 0 && len(stale) == 0 {
 		return false, nil
 	}
 
@@ -185,7 +187,7 @@ func (i Installer) Disable(ctx context.Context) (bool, error) {
 		return true, err
 	}
 
-	for _, u := range present {
+	for _, u := range append(present, stale...) {
 		if _, err := i.remove(u); err != nil {
 			return true, err
 		}
@@ -243,9 +245,14 @@ func (i Installer) remove(u Unit) (bool, error) {
 
 // present is the units that are on disk.
 func (i Installer) present() []Unit {
+	return i.onDisk(i.Units)
+}
+
+// onDisk is those of the units whose file is there.
+func (i Installer) onDisk(units []Unit) []Unit {
 	var out []Unit
 
-	for _, u := range i.Units {
+	for _, u := range units {
 		if _, err := rootfs.Stat(filepath.Join(i.Home, u.Path)); err == nil {
 			out = append(out, u)
 		}

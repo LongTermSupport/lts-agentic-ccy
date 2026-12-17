@@ -4,6 +4,7 @@
 package bootunits
 
 import (
+	"context"
 	"fmt"
 	"path/filepath"
 	"strings"
@@ -12,6 +13,7 @@ import (
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/compactfloor"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/unitnames"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/userunit"
+	"github.com/LongTermSupport/lts-agentic-go-kit/execx"
 )
 
 // Unit is one user unit: its name, its path under the owner's home and its text.
@@ -100,6 +102,72 @@ func Units(o Options) ([]Unit, error) {
 	}
 
 	return units, nil
+}
+
+// Installer installs the boot units under a home. The restore and the post-boot unit are enabled
+// for the next boot and nothing is started: a restore started by an install would restart sessions
+// that are running. Options matter to Enable only; Disable and Status ask after the same units.
+type Installer struct {
+	Home    string
+	Runner  execx.Runner
+	Options Options
+}
+
+// Status is what is known of the units.
+type Status = userunit.Status
+
+// installer is the shared installer set up for these units. A passphrase file the host stopped
+// asking for leaves its drop-in on disk, so it is named stale and removed.
+func (i Installer) installer(o Options) (userunit.Installer, error) {
+	units, err := Units(o)
+	if err != nil {
+		return userunit.Installer{}, err
+	}
+
+	in := userunit.Installer{
+		Home:    i.Home,
+		Runner:  i.Runner,
+		Units:   units,
+		Main:    unitnames.RestoreService,
+		Also:    []string{unitnames.PostBootService},
+		NoStart: true,
+	}
+
+	if o.PassphraseFile == "" {
+		in.Stale = []Unit{{Name: filepath.Base(unitnames.UnlockDropIn), Path: unitnames.UnlockDropIn}}
+	}
+
+	return in, nil
+}
+
+// Enable writes the units where they differ and enables the restore and the post-boot unit.
+func (i Installer) Enable(ctx context.Context) (bool, error) {
+	in, err := i.installer(i.Options)
+	if err != nil {
+		return false, err
+	}
+
+	return in.Enable(ctx)
+}
+
+// Disable disables and removes the units, and the drop-in with its emptied directory.
+func (i Installer) Disable(ctx context.Context) (bool, error) {
+	in, err := i.installer(Options{})
+	if err != nil {
+		return false, err
+	}
+
+	return in.Disable(ctx)
+}
+
+// Status says whether the units are installed and what systemd answers of the restore.
+func (i Installer) Status(ctx context.Context) (Status, error) {
+	in, err := i.installer(Options{})
+	if err != nil {
+		return Status{}, err
+	}
+
+	return in.Status(ctx)
 }
 
 // check refuses a value that cannot be written into a unit as it was meant.
