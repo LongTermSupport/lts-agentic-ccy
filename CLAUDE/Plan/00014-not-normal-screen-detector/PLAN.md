@@ -139,7 +139,7 @@ point 2.
   its coordinator, which teamchat resolves from the roster. That verb is asked of the teamchat
   owner and is built as a sibling of teamchat#131; the registry seat adapter and the command wait
   for its shape.
-- [ ] ⬜ **Task 3.2**: Readers: the host-side tmux `capture-pane` poll driven by the registry (a
+- [x] ✅ **Task 3.2**: Readers: the host-side tmux `capture-pane` poll driven by the registry (a
   container seat's window is a host pane too), plus the supervisor's own pty read where one wraps a
   session; the heartbeat stamp. Built: the tmux reader, the sampler, the heartbeat stamp, the
   `TeamchatBus` for the proposed `teamchat notice` verb (teamchat#132), the seat source (a seat per
@@ -164,13 +164,17 @@ point 2.
   `state-unusable`, from teamchat's closed set; nothing reads the heartbeat file yet; a session's placement is read at most
   once in five minutes. The failed-delivery feed is `--feed`, one feed per team the host's seats sit on; the
   unit's `ExecStart` carries `--feed` in the change that lands once `teamchat failures` ships
-  (teamchat#131), because a feed switched on before then fails every cycle. Open: that unit
-  change; the landing is done (2685639).
-- [ ] ⬜ **Task 3.3**: Limit-screen notice and failover hand-off; the failed-delivery consumer of
+  (teamchat#131), because a feed switched on before then fails every cycle. That unit change is
+  `screen-watch enable --feed` (the feed is the host's to ask for, and `enable --feed` refuses where
+  teamchat has no `failures` verb), landed in 174ab7204 and released as 0.1.51. The landing of the
+  rest is 2685639. Still owed outside this task: `enable` refuses without `teamchat notice`
+  (teamchat#132), so the detector cannot yet be turned on.
+- [x] ✅ **Task 3.3**: Limit-screen notice and failover hand-off; the failed-delivery consumer of
   point 11, behind its off-by-default switch. Built: the consumer's poll, bounded against a forged
   time, another team's records and a bad line; the loop polls it when one is set (nil while off) and
-  a failed delivery to a seat on a not-normal screen raises on that sample, without the hold. Open:
-  the command's switch that turns the feed on, which stays off until teamchat#131 lands.
+  a failed delivery to a seat on a not-normal screen raises on that sample, without the hold. The
+  command's switch that turns the feed on is `--feed`, carried by the unit through
+  `screen-watch enable --feed` (0.1.51); it stays off unless a host asks for it.
 
 ### Phase 4: Wire in and release
 
