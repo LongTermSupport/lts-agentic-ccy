@@ -15,7 +15,8 @@ import (
 // A command that needs a value set only by a link flag (-ldflags -X) is released without it unless
 // the release build links it (issue 214: ccc's RequiredVersion was never linked, so the released
 // ccc would refuse every run). The class is judged here: every package-level string a main package
-// documents as set with -X must be linked by .github/workflows/release.yml as main.<Name>=.
+// documents as set with -X must be linked by .github/workflows/release.yml as main.<Name>=, on a
+// line that is not a comment. The workflow itself checks the built ccc holds the value.
 func TestEveryValueACommandTakesFromALinkFlagIsLinkedByTheRelease(t *testing.T) {
 	root := modroot.Dir(t)
 
@@ -39,7 +40,7 @@ func TestEveryValueACommandTakesFromALinkFlagIsLinkedByTheRelease(t *testing.T) 
 		for _, name := range linkedStrings(t, file) {
 			found++
 
-			if want := "main." + name + "="; !strings.Contains(string(workflow), want) {
+			if want := "main." + name + "="; !linksOnALiveLine(string(workflow), want) {
 				t.Errorf("%s declares %s as set with -X, and release.yml never links %s: the released binary would carry it empty",
 					relativeTo(root, file), name, want)
 			}
@@ -110,6 +111,17 @@ func unsetStringNames(spec ast.Spec) []string {
 	}
 
 	return names
+}
+
+// linksOnALiveLine is whether a line of the workflow that is not a comment holds the link.
+func linksOnALiveLine(workflow, link string) bool {
+	for _, line := range strings.Split(workflow, "\n") {
+		if live := strings.TrimSpace(line); !strings.HasPrefix(live, "#") && strings.Contains(live, link) {
+			return true
+		}
+	}
+
+	return false
 }
 
 func relativeTo(root, file string) string {

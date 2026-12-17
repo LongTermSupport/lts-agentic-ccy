@@ -113,6 +113,14 @@ jobs:
                 -ldflags "$cmd_ldflags" -o "dist/$cmd-linux-$arch" "./cmd/$cmd"
             done
           done
+          # --version never reads the linked value, so the smoke job cannot tell a ccc without it:
+          # the binary itself must hold it (issue 214).
+          for arch in amd64 arm64; do
+            if ! grep -qaF -- "$required_image" "dist/ccc-linux-$arch"; then
+              echo "::error::dist/ccc-linux-$arch does not carry the image version $required_image: ccc would refuse every run"
+              exit 1
+            fi
+          done
           # The QA commands of the separate qa module are released with the rest, so a consumer
           # runs the same checks without building them from a checkout (issue 211). Each answers
           # --version with the tag, which the smoke job requires of every binary in dist.
