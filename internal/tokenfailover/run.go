@@ -16,12 +16,13 @@ import (
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/sessprobe"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/systemd"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/tmuxccy"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/unitnames"
 	"github.com/LongTermSupport/lts-agentic-go-kit/execx"
 	"github.com/LongTermSupport/lts-agentic-go-kit/fsx"
 )
 
 const (
-	restoreUnit    = "ccy-sessions-restore.service"
+	restoreUnit    = unitnames.RestoreService
 	usageTimeout   = 60 * time.Second
 	pollEvery      = 2 * time.Second
 	evidenceHold   = 5 * 3600

@@ -17,6 +17,21 @@ Two version numbers move independently — see
 
 ---
 
+## 0.1.49 — container 2.84.731
+
+- **`ccy-sessions boot-units enable|disable|status` writes the units that finish a machine
+  restart** (issue 627 of the installing repository). The restore, the set-going unit and the
+  post-boot unit, and the restore's passphrase drop-in, are ccy's text now, so a host carries no copy
+  and a rename cannot leave an ordering line pointing at nothing. `enable` enables the restore and
+  the post-boot unit and starts nothing, so an install never restarts a running session. The
+  passphrase file and the compact floor are flags of `enable`; a flag left out removes what it
+  wrote. `disable` disables without stopping. The installing play replaces its three unit
+  templates with one call to the verb and keeps linger and the values it passes.
+- **A boot unit's name is written once** (`internal/unitnames`), and a blocking rule,
+  `project_unit_name_literal`, fails a copy. Its sweep found six, in five packages, now fixed.
+- The shared unit installer can enable without starting, enable several units in one call, and
+  remove a unit a host stopped asking for with its emptied drop-in directory. `failover` is unchanged.
+
 ## 0.1.48 — container 2.84.731
 
 - **The released `ccc` carries the image version it needs** (issue 214). The release build linked

@@ -18,12 +18,13 @@ import (
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/screen"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/teams/membership"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/tmuxccy"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/unitnames"
 	"github.com/LongTermSupport/lts-agentic-go-kit/fsx"
 	"github.com/LongTermSupport/lts-agentic-go-kit/term"
 )
 
 // unlockFileEnv names the file holding the SSH key passphrase on a headless server.
-const unlockFileEnv = "CCY_RESTORE_SSH_PASSPHRASE_FILE"
+const unlockFileEnv = unitnames.UnlockFileEnv
 
 // unlockFileFix is what to do about a passphrase file that cannot be used.
 const unlockFileFix = "Re-run play-claude-yolo.yml on this server (it writes the file from github_ssh_passphrase in host_vars)."
@@ -309,7 +310,7 @@ func ownArgs(args []string) []string {
 // manages). A link that points at nothing pulls in nothing at boot, so it counts as off; a link
 // that cannot be looked at is an error, not an answer.
 func (a *App) restoreEnabled() (bool, error) {
-	path := a.Getenv("HOME") + "/.config/systemd/user/default.target.wants/ccy-sessions-restore.service"
+	path := filepath.Join(a.Getenv("HOME"), ".config/systemd/user/default.target.wants", unitnames.RestoreService)
 	_, err := os.Stat(path)
 	switch {
 	case err == nil:
