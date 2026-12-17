@@ -2,18 +2,21 @@ package ccylaunch
 
 import (
 	"os"
-	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
 
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/modroot"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/rootfs"
 )
 
 // lib/ssh-alias.bash hands the launch's aliases to _ccy-ssh-alias and takes the stanzas and pins
 // back. These cases run the real library against a stub command placed first on PATH.
 
-const extendCall = `source "$1/lib/common-pure.bash" || exit 90
+const extendCall = `export PATH="$2:/usr/bin:/bin"
+export STUB_ARGV="$3"
+for kv in "${@:4}"; do export "$kv"; done
+source "$1/lib/common-pure.bash" || exit 90
 source "$1/lib/ssh-handling.bash" || exit 92
 source "$1/lib/ssh-alias.bash" || exit 91
 CCY_AGENT_FILTER_KEYS=()
@@ -44,22 +47,21 @@ func runExtend(t *testing.T, withCommand bool, env ...string) extended {
 		t.Fatal(err)
 	}
 	if withCommand {
-		if err := os.WriteFile(filepath.Join(bin, "_ccy-ssh-alias"), []byte(aliasStub), 0o700); err != nil {
+		if err := rootfs.WriteFile(filepath.Join(bin, "_ccy-ssh-alias"), []byte(aliasStub), 0o700); err != nil {
 			t.Fatal(err)
 		}
 	}
 	argvFile := filepath.Join(dir, "argv")
-	cmd := exec.Command("bash", "-c", extendCall, "bash", filepath.Join(modroot.Dir(t), "files", "var", "local", "claude-yolo"))
-	cmd.Env = append([]string{"PATH=" + bin + ":/usr/bin:/bin", "STUB_ARGV=" + argvFile}, env...)
-	raw, err := cmd.CombinedOutput()
-	if err != nil {
-		t.Fatalf("%v: %s", err, raw)
+	args := append([]string{filepath.Join(modroot.Dir(t), "files", "var", "local", "claude-yolo"), bin, argvFile}, env...)
+	got := runBash(t, extendCall, args...)
+	if got.code != 0 {
+		t.Fatalf("exit %d: %s%s", got.code, got.stdout, got.stderr)
 	}
 	recorded, readErr := os.ReadFile(filepath.Clean(argvFile))
 	if readErr != nil && !os.IsNotExist(readErr) {
 		t.Fatal(readErr)
 	}
-	return extended{out: string(raw), argv: string(recorded)}
+	return extended{out: got.stdout + got.stderr, argv: string(recorded)}
 }
 
 func TestALaunchWithNoAliasNeverReachesTheCommand(t *testing.T) {
