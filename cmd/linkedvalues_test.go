@@ -19,7 +19,7 @@ import (
 func TestEveryValueACommandTakesFromALinkFlagIsLinkedByTheRelease(t *testing.T) {
 	root := modroot.Dir(t)
 
-	workflow, err := os.ReadFile(filepath.Join(root, ".github", "workflows", "release.yml"))
+	workflow, err := os.ReadFile(filepath.Clean(filepath.Join(root, ".github", "workflows", "release.yml")))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -69,27 +69,44 @@ func linkedStrings(t *testing.T, file string) []string {
 
 	for _, decl := range parsed.Decls {
 		gen, ok := decl.(*ast.GenDecl)
-		if !ok || gen.Tok != token.VAR || gen.Doc == nil {
-			continue
-		}
-
-		doc := gen.Doc.Text()
-		if !strings.Contains(doc, "-X") && !strings.Contains(doc, "ldflags") {
+		if !ok || !documentsLinkFlag(gen) {
 			continue
 		}
 
 		for _, spec := range gen.Specs {
-			value, isValue := spec.(*ast.ValueSpec)
-			if !isValue || len(value.Values) != 0 {
-				continue
-			}
-
-			if ident, isIdent := value.Type.(*ast.Ident); isIdent && ident.Name == "string" {
-				for _, n := range value.Names {
-					names = append(names, n.Name)
-				}
-			}
+			names = append(names, unsetStringNames(spec)...)
 		}
+	}
+
+	return names
+}
+
+// documentsLinkFlag is whether a var declaration's comment says a link flag sets it.
+func documentsLinkFlag(gen *ast.GenDecl) bool {
+	if gen.Tok != token.VAR || gen.Doc == nil {
+		return false
+	}
+
+	doc := gen.Doc.Text()
+
+	return strings.Contains(doc, "-X") || strings.Contains(doc, "ldflags")
+}
+
+// unsetStringNames are the names a var spec declares as strings with no value of their own.
+func unsetStringNames(spec ast.Spec) []string {
+	value, isValue := spec.(*ast.ValueSpec)
+	if !isValue || len(value.Values) != 0 {
+		return nil
+	}
+
+	ident, isIdent := value.Type.(*ast.Ident)
+	if !isIdent || ident.Name != "string" {
+		return nil
+	}
+
+	names := make([]string, 0, len(value.Names))
+	for _, n := range value.Names {
+		names = append(names, n.Name)
 	}
 
 	return names
