@@ -30,6 +30,8 @@ folder (e.g. `00001-feature-name/`) with a `PLAN.md` file.
 
 ## Completed Plans
 
+- [00020: ccc git confinement](Completed/00020-ccc-git-confinement/PLAN.md) - Complete: a `ccc` session binds the folder's `.git` read-only and a `.git` that is a link or file is refused, with real-git proof that planted hooks, programs, worktrees and gitfiles are inert, delivered in 2ee5814 and released as v0.1.45 (issue 213)
+
 - [00017: ccy container cache cap](Completed/00017-ccy-container-cache-cap/PLAN.md) - Complete: a long-lived session's package caches are pruned back under one limit, by a small command in the image, delivered in d87529e and released as v0.1.43 (issue 208)
 
 - [00015: fedora-desktop suites covered or ported](Completed/00015-fedora-desktop-suites-covered-or-ported/PLAN.md) - Complete: each of the 17 fedora-desktop test suites ends COVERED by a named ccy test or PORTED to Go before the cut-over, delivered in 97002cc, 772f48f, 1514123 and b358a2b
@@ -50,6 +52,6 @@ folder (e.g. `00001-feature-name/`) with a `PLAN.md` file.
 
 ## Statistics
 
-- **Total**: 18
+- **Total**: 19
 - **Active**: 9
-- **Completed**: 9
+- **Completed**: 10
