@@ -15,6 +15,7 @@ import (
 
 const sshBuildCall = `source "$1/lib/common-pure.bash" || exit 90
 source "$1/lib/ssh-handling.bash" || exit 91
+source "$1/lib/ssh-alias.bash" || exit 95
 source "$1/lib/unattended-stop.bash" || exit 92
 shift
 command_exists() { command -v "$1" >/dev/null; }
@@ -24,6 +25,8 @@ CCY_AGENT_FILTER_KEYS=()
 for k in $BUILD_FILTER; do CCY_AGENT_FILTER_KEYS+=("$k"); done
 CCY_AGENT_FILTER_SOCK=$BUILD_SOCK
 CCY_AGENT_FILTER_DIR=$BUILD_DIR
+CCY_SSH_ALIAS_KEYS=()
+for k in ${BUILD_ALIAS_KEYS:-}; do CCY_SSH_ALIAS_KEYS+=("$k"); done
 CCY_SELINUX_MODE=off
 export GH_TOKEN=fixture-not-a-real-one
 build_ssh_mounts_and_validate ccy </dev/null >"$BUILD_OUT" 2>&1
@@ -119,12 +122,28 @@ func TestAForwardedKeyIsProbedAsItselfThroughTheOneKeyAgent(t *testing.T) {
 // the words given.
 const sshCallGlobalsNone = `source "$1/lib/common-pure.bash" || exit 90
 source "$1/lib/ssh-handling.bash" || exit 91
+source "$1/lib/ssh-alias.bash" || exit 95
 source "$1/lib/unattended-stop.bash" || exit 92
 shift
 CCY_AGENT_FILTER_KEYS=("$BUILD_FILTER")
 CCY_AGENT_FILTER_SOCK=$BUILD_SOCK
 "$@"
 `
+
+// An alias's key is mounted like any key, but it is not one of the container's agent identities
+// (SSH_KEY_PATHS): the entrypoint loads those into the agent, or lists them under Host github.com,
+// and a deploy key there would be offered to every connection, ahead of the account key.
+func TestAnAliasKeyIsMountedButNotListedForTheContainersAgent(t *testing.T) {
+	b := newBuildWorld(t)
+
+	got, out := b.build([]string{greeting("owner/repo"), "BUILD_ALIAS_KEYS=" + b.alpha}, nil, b.locked1, b.alpha)
+
+	for _, want := range []string{"rc=0", "forwarded=0", "paths=1", "mounts=4"} {
+		if !strings.Contains("\n"+got.stdout, "\n"+want+"\n") {
+			t.Errorf("no %q in %q (output %q)", want, got.stdout, out)
+		}
+	}
+}
 
 func TestForwardedKeysAreMountedAsTheOneKeyAgentAndNotAsFiles(t *testing.T) {
 	b := newBuildWorld(t)

@@ -1425,6 +1425,7 @@ are forwarded unchanged.
 | `--token-usage`      | Print each token's usage limits and exit; `--json` for scripts               |
 | `--export-token`     | Export token(s) as a portable import script                                  |
 | `--ssh-key PATH`     | Mount a specific key (repeatable); one your agent holds is forwarded instead |
+| `--ssh-alias ALIAS`  | Add a GitHub ssh-config alias, with its own key and stanza (repeatable)      |
 | `--ssh-agent`        | Forward the session's ssh-agent (SELinux labelling off)                      |
 | `--no-ssh`           | Mount no key (git push will not work; with signing on, the launch refuses)   |
 | `--github-443`       | Route GitHub SSH over `ssh.github.com:443` when port 22 is blocked           |
@@ -2262,10 +2263,25 @@ SELinux labelling disabled (below).
 
 ```bash
 ccy --ssh-key ~/.ssh/<key>   # specific key file (repeatable)
+ccy --ssh-alias <alias>      # a GitHub ssh-config alias and its own key (repeatable)
 ccy --ssh-agent              # forward the session's ssh-agent
 ccy --no-ssh                 # no key: no push, and no signing (refused while signing is on)
 ccy --github-443             # tunnel GitHub SSH over port 443
 ```
+
+**`--ssh-alias <alias>`** adds a GitHub deploy key for another repository, named by the alias your
+`~/.ssh/config` gives it. `ssh -G` must bind the alias to `github.com` or `ssh.github.com` with an
+`IdentityFile` of its own that exists (the account's default keys, which ssh offers every host, never
+count); the key is mounted read-only like `--ssh-key` and appears only in that alias's own `Host`
+stanza (`IdentitiesOnly yes`): it is not loaded into the container's agent or listed under
+`Host github.com`. Its host and port are pinned in `known_hosts`. Only host, port and key carry
+over: a `ProxyJump`, `ProxyCommand` or `CertificateFile` in your stanza does not.
+The alias must be a plain name (letters, digits, `.`, `_`, `-`) and distinct from the project's own
+alias and from every other `--ssh-alias`; each key serves one alias. A deploy key reaches one
+repository, read-only unless it was registered read/write. Give it after the account key
+(`--ssh-key`), which stays the session's identity. A key your ssh-agent holds is forwarded, not
+mounted, and cannot serve an alias. The launch stops, naming the cause, when the alias is refused or
+`_ccy-ssh-alias` is not installed; a Quick Launch replays the key but not the alias.
 
 **`--ssh-agent` disables SELinux labelling for that container.** On an Enforcing host the
 container's `container_t` domain may not connect to a socket served by an unconfined

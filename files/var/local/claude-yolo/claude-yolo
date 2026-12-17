@@ -13,7 +13,7 @@
 # the rebuild banner prints it verbatim to the user. Release notes go in
 # docs/ccy-changelog.md; per-change detail is in git.
 #
-CCY_VERSION="0.1.45"  # Container 2.84.731: ccc's session cannot rewrite the folder's .git (issue 213); see docs/ccy-changelog.md
+CCY_VERSION="0.1.46"  # Container 2.84.731: --ssh-alias adds a GitHub deploy-key alias with its own key; see docs/ccy-changelog.md
 
 # Secrets are never exported for the whole script: every program it starts (getenforce, curl,
 # timedatectl, tmux, whose server would give them to every pane) would get them. A token the
@@ -31,7 +31,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # from lib/ (see CCY_HASH), because a hand-written list of what the program
 # consists of is a list that goes stale — this one omitted common-pure.bash,
 # which common.bash sources, for two months.
-CCY_LIBS=(token-handoff common host-paths token-management unattended-stop token-usable ssh-handling network-management dockerfile-custom docker-health session-registry restart-request session-lifecycle tmux-session agent-bus-membership agent-bus-seats image-build-lock image-build-prune image-build network-policy agent-choice launch-summary container-limits)
+CCY_LIBS=(token-handoff common host-paths token-management unattended-stop token-usable ssh-handling ssh-alias network-management dockerfile-custom docker-health session-registry restart-request session-lifecycle tmux-session agent-bus-membership agent-bus-seats image-build-lock image-build-prune image-build network-policy agent-choice launch-summary container-limits)
 
 # First, before anything that can end this launch: a GitHub token handed on by the launch
 # that started this one is taken, and its file deleted, at once; and the Go front's path, when
@@ -67,6 +67,8 @@ source "$SCRIPT_DIR/lib/unattended-stop.bash"
 source "$SCRIPT_DIR/lib/token-usable.bash"
 # shellcheck source=lib/ssh-handling.bash
 source "$SCRIPT_DIR/lib/ssh-handling.bash"
+# shellcheck source=lib/ssh-alias.bash
+source "$SCRIPT_DIR/lib/ssh-alias.bash"
 # shellcheck source=lib/network-management.bash
 source "$SCRIPT_DIR/lib/network-management.bash"
 # shellcheck source=lib/dockerfile-custom.bash
@@ -210,7 +212,9 @@ Options:
   --ssh-key PATH         SSH private key to mount (can be specified multiple times). A
                          key that needs a passphrase, when your ssh-agent holds it, is
                          forwarded from the agent instead: those keys only, no prompt
-  --ssh-agent            Forward the session's ssh-agent ($SSH_AUTH_SOCK, e.g. from ssh -A)
+  --ssh-alias ALIAS      A GitHub ssh-config alias (a deploy key for another repository),
+                         with its own key and stanza; repeatable. Needs _ccy-ssh-alias
+  --ssh-agent           Forward the session's ssh-agent ($SSH_AUTH_SOCK, e.g. from ssh -A)
                          into the container; pushes authenticate as whoever it signs as.
                          Runs that container with SELinux labelling disabled (the only
                          way container_t can reach an unconfined agent's socket).
@@ -600,9 +604,9 @@ DEBUG_CCY=false
 DEBUG_ENTRYPOINT=false
 DEBUG_CLAUDE=false
 SHOW_DEBUG_CHOOSER=false
-SSH_KEYS=()
+SSH_KEYS=() CCY_SSH_ALIAS_KEYS=()
 CLAUDE_ARGS=()
-NEXT_IS_SSH_KEY=false
+NEXT_IS_SSH_KEY=false NEXT_IS_SSH_ALIAS=false CCY_SSH_ALIASES=
 NEXT_IS_TOKEN=false
 NEXT_IS_CONNECT=false
 NEXT_IS_NETWORK=false
@@ -697,6 +701,12 @@ for arg in "$@"; do
         export CONTAINER_ENGINE
         NEXT_IS_ENGINE=false
     elif [ "$NEXT_IS_SSH_KEY" = true ]; then
+        if [ "$NEXT_IS_SSH_ALIAS" = true ]; then
+            export CCY_SSH_ALIASES="${CCY_SSH_ALIASES:+$CCY_SSH_ALIASES }$arg"
+            arg=$(ccy_ssh_alias key "$arg") || exit 1
+            CCY_SSH_ALIAS_KEYS+=("$arg")
+            NEXT_IS_SSH_ALIAS=false
+        fi
         if [ ! -f "$arg" ]; then
             print_error "SSH key not found: $arg"
             exit 1
@@ -807,6 +817,8 @@ for arg in "$@"; do
         NEXT_IS_ENGINE=true
     elif [ "$arg" = "--ssh-key" ]; then
         NEXT_IS_SSH_KEY=true
+    elif [ "$arg" = "--ssh-alias" ]; then
+        NEXT_IS_SSH_KEY=true NEXT_IS_SSH_ALIAS=true
     elif [ "$arg" = "--token" ]; then
         NEXT_IS_TOKEN=true
     elif [ "$arg" = "--create-token" ]; then
