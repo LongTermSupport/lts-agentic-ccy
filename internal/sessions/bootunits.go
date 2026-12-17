@@ -42,7 +42,7 @@ func (a *App) bootUnits(ctx context.Context, args []string) term.ExitCode {
 func bootUnitsOptions(action string, rest []string) (bootunits.Options, error) {
 	var opts bootunits.Options
 
-	if action != "enable" {
+	if action != verbEnable {
 		if len(rest) > 0 {
 			return opts, fmt.Errorf("%s takes no argument after %s", cmdBootUnits, action)
 		}

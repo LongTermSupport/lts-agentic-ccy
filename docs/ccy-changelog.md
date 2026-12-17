@@ -17,6 +17,15 @@ Two version numbers move independently — see
 
 ---
 
+## 0.1.51 — container 2.84.731
+
+- **`ccy-sessions screen-watch enable --feed` turns the failed-delivery feed on** (issue 188, Plan
+  00014 Task 3.3). The detector already read teamchat's `failures` record behind `--feed`; the unit's
+  command line had no way to carry it. `enable --feed` writes the unit with it, so a delivery that
+  bounces to a seat is a reason to look at that seat's screen at once. It is the host's to ask for,
+  on a host whose teamchat has the verb: a plain `enable` writes the unit without it, and a
+  running unit is restarted either way.
+
 ## 0.1.50 — container 2.84.731
 
 - **`ccy-teams seats forget <team> <member>` takes one named free seat out of the pool** (issue 193).

@@ -362,10 +362,15 @@ Usage:
                                                   when it wrote, and enables and starts it: a
                                                   second run changes nothing. disable stops it
                                                   and removes it. enable restarts a running
-                                                  service it rewrote and refuses when
+                                                  service and refuses when
                                                   ~/.local/bin/_ccy-session-screen-watch is not
                                                   installed; after a new binary, run enable
-                                                  again or restart the service. status prints
+                                                  again or restart the service. enable --feed
+                                                  adds --feed to the service's command, so a
+                                                  bounced delivery to a seat is looked at at
+                                                  once; it refuses on a teamchat with no
+                                                  failures verb, and a plain enable writes the
+                                                  unit without it. status prints
                                                   installed, enabled and active (a service that
                                                   could not start reads active=failed). One
                                                   line on stdout:

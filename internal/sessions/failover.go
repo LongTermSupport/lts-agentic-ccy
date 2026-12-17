@@ -15,6 +15,9 @@ import (
 // cmdFailover names the subcommand that installs the token failover's timer (ccy#176).
 const cmdFailover = "failover"
 
+// verbEnable is the verb every ccy user unit takes to be installed.
+const verbEnable = "enable"
+
 // failoverMarker is the empty file the host's play writes to opt the host in to ccy's own
 // failover timer (issue 197): $XDG_STATE_HOME/ccy/failover-autostart, else under ~/.local/state.
 // A host that runs another scheduler, or none, never has it, so restore leaves its timer alone.
@@ -89,7 +92,7 @@ type unitInstaller interface {
 // unitVerb is the enable, disable and status of one ccy user unit, its one line of stdout led by
 // label.
 func (a *App) unitVerb(ctx context.Context, args []string, label string, installer func(home string) unitInstaller) term.ExitCode {
-	if len(args) != 1 || (args[0] != "enable" && args[0] != "disable" && args[0] != "status") {
+	if len(args) != 1 || (args[0] != verbEnable && args[0] != "disable" && args[0] != "status") {
 		return a.usageError(label + " takes one of enable, disable or status.")
 	}
 
@@ -103,7 +106,7 @@ func (a *App) unitVerb(ctx context.Context, args []string, label string, install
 	in := installer(home)
 
 	switch args[0] {
-	case "enable":
+	case verbEnable:
 		changed, err := in.Enable(ctx)
 		if err != nil {
 			return a.failed(err)

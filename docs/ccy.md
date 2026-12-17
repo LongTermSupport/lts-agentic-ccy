@@ -310,7 +310,9 @@ a restart raises nothing again, and a heartbeat file beside it shows it is sampl
 It refuses, naming the verb, on a host whose teamchat has no `teamchat notice`, since every notice
 would fail there.
 `--feed` makes it look at a session at once when a delivery to it fails, for every team its
-sessions sit on; it is off until teamchat's failed-delivery record ships. A state file it cannot use
+sessions sit on; it is off unless asked for: `ccy-sessions screen-watch enable --feed` writes the
+unit with it and refuses, writing nothing, on a host whose teamchat has no `teamchat failures` (a
+plain `enable` writes the unit without it, so the flag left out switches it off). A state file it cannot use
 (not JSON, or of another layout) leaves the service failed, shown by `ccy-sessions screen-watch status`, and tells each team that nothing is being watched (reason code `state-unusable`). Deleting
 `ccy/screenwatch/state.json` under the state home starts the detector fresh, which raises any open
 episode again. A read that merely failed is tried three times and then left to the unit to restart. `ccy-sessions verify-restore` judges a restored session by the same classifier, so a
