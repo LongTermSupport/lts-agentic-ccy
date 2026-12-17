@@ -32,8 +32,11 @@ Two version numbers move independently — see
   the folder's own mount; the bind is shown in the session's arguments, not yet by a run under
   podman. A `.git` that is a link or a file is refused before the session, and the session's
   guide file says the history is read-only. Inside a `ccc` session `git add` and `git commit`
-  therefore fail: `ccc` commits the folder itself when the session ends. A repository nested in
-  the folder is still staged as a gitlink (the kit's, tracked there).
+  therefore fail: `ccc` commits the folder itself when the session ends. The kit moves to v0.6.2,
+  which also makes the first run in a new folder work under git 2.47 and refuses a repository
+  nested in the folder before staging it as a gitlink. Behaviour change: a folder that holds a
+  nested repository its `.gitignore` does not ignore now fails at its first snapshot, where it
+  used to succeed once and fail from the second on; an ignored nested repository still commits.
 
 ## 0.1.44 — container 2.84.731
 
