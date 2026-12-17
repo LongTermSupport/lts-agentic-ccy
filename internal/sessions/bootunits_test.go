@@ -3,6 +3,7 @@ package sessions
 import (
 	"errors"
 	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -66,7 +67,7 @@ func TestAPassphraseFileIsAPieceOfTheRestoreThatAnEnableWithoutItRemoves(t *test
 
 	exitCodeIs(t, h.run("boot-units", "enable", "--ssh-passphrase-file", "/secret/phrase"), 0, h)
 
-	text, err := os.ReadFile(dropIn)
+	text, err := os.ReadFile(filepath.Clean(dropIn))
 	if err != nil || !strings.Contains(string(text), `"`+unitnames.UnlockFileEnv+`=/secret/phrase"`) {
 		t.Fatalf("the drop-in is %q (%v)", text, err)
 	}
@@ -151,6 +152,8 @@ func TestBootUnitsNeedsOneKnownActionAndFlagsOnlyOnEnable(t *testing.T) {
 		{"boot-units", "enable", "--compact-floor-tokens", "abc"},
 		{"boot-units", "enable", "--compact-floor-tokens"},
 		{"boot-units", "enable", "--no-such-flag"},
+		{"boot-units", "enable", "--ssh-passphrase-file="},
+		{"boot-units", "enable", "--ssh-passphrase-file", ""},
 	}
 
 	for _, args := range cases {

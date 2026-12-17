@@ -20,17 +20,16 @@ import (
 // refused before its session starts, from what is on disk or one read-only question to the
 // container engine (fedora-desktop#284).
 const (
-	whySSHKeyMissing       = "ssh-key-missing"
-	whyNetworkMissing      = "network-missing"
-	whyNetworkCheckFailed  = "network-check-failed"
-	whyEngineUnusable      = "engine-unusable"
-	whyHostNotAllowed      = "host-not-allowed"
-	whyHostCheckFailed     = "host-check-failed"
-	whySupervisorMissing   = "supervisor-missing"
-	whyPassphraseUnusable  = "passphrase-file-unusable"
-	whyPoolExpired         = "token-pool-expired"
-	unlockDropIn           = unitnames.UnlockDropIn
-	unlockDropInAssignment = "Environment=" + unlockFileEnv + "="
+	whySSHKeyMissing      = "ssh-key-missing"
+	whyNetworkMissing     = "network-missing"
+	whyNetworkCheckFailed = "network-check-failed"
+	whyEngineUnusable     = "engine-unusable"
+	whyHostNotAllowed     = "host-not-allowed"
+	whyHostCheckFailed    = "host-check-failed"
+	whySupervisorMissing  = "supervisor-missing"
+	whyPassphraseUnusable = "passphrase-file-unusable"
+	whyPoolExpired        = "token-pool-expired"
+	unlockDropIn          = unitnames.UnlockDropIn
 )
 
 // keptAt ends a refusal's sentence: the record stays in file, the one it was read from. With no
@@ -122,7 +121,7 @@ func (a *App) dropInPassphraseFile() (string, string) {
 	}
 	file := ""
 	for line := range strings.Lines(string(raw)) {
-		if value, found := strings.CutPrefix(strings.TrimSpace(line), unlockDropInAssignment); found {
+		if value, found := dropInAssignment(strings.TrimSpace(line)); found {
 			file = value
 		}
 	}
@@ -130,6 +129,22 @@ func (a *App) dropInPassphraseFile() (string, string) {
 		return "", "the restore unit's drop-in " + path + " names its passphrase file with a systemd specifier other than %h, which this check cannot read: " + file + "."
 	}
 	return strings.ReplaceAll(file, "%h", a.Getenv("HOME")), ""
+}
+
+// dropInAssignment is the passphrase file an Environment= line of the drop-in sets: the line as
+// the play writes it, or with the whole assignment in quotes as ccy-sessions boot-units does, which
+// systemd reads the same.
+func dropInAssignment(line string) (string, bool) {
+	rest, found := strings.CutPrefix(line, "Environment=")
+	if !found {
+		return "", false
+	}
+
+	if n := len(rest); n >= 2 && (rest[0] == '"' || rest[0] == '\'') && rest[n-1] == rest[0] {
+		rest = rest[1 : n-1]
+	}
+
+	return strings.CutPrefix(rest, unlockFileEnv+"=")
 }
 
 // hostRefusal is the launcher's hostname rule (check_allowed_hostname, allowedhosts) for this

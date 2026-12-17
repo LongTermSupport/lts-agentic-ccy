@@ -93,6 +93,30 @@ func (i Installer) Enable(ctx context.Context) (bool, error) {
 		}
 	}
 
+	changed, err := i.put(ctx)
+	if err != nil {
+		return changed, err
+	}
+
+	if i.NoStart {
+		return changed, i.systemctl(ctx, append([]string{"enable", i.Main}, i.Also...)...)
+	}
+
+	// enable --now leaves a unit that is already running as it is, so a running process would carry
+	// on with the old text, or the old binary after an upgrade; a unit that is not running is left
+	// for enable to start.
+	if i.RestartRunning {
+		if err := i.systemctl(ctx, "try-restart", i.Main); err != nil {
+			return changed, err
+		}
+	}
+
+	return changed, i.systemctl(ctx, "enable", "--now", i.Main)
+}
+
+// put makes the files what they should be: each unit written where it differs, each stale unit
+// removed, and systemd reloaded when any of that changed anything. It reports whether it did.
+func (i Installer) put(ctx context.Context) (bool, error) {
 	for _, u := range i.Units {
 		if err := os.MkdirAll(filepath.Dir(filepath.Join(i.Home, u.Path)), 0o700); err != nil {
 			return false, fmt.Errorf("make the directory of %s: %w", u.Path, err)
@@ -125,20 +149,7 @@ func (i Installer) Enable(ctx context.Context) (bool, error) {
 		}
 	}
 
-	if i.NoStart {
-		return changed, i.systemctl(ctx, append([]string{"enable", i.Main}, i.Also...)...)
-	}
-
-	// enable --now leaves a unit that is already running as it is, so a running process would carry
-	// on with the old text, or the old binary after an upgrade; a unit that is not running is left
-	// for enable to start.
-	if i.RestartRunning {
-		if err := i.systemctl(ctx, "try-restart", i.Main); err != nil {
-			return changed, err
-		}
-	}
-
-	return changed, i.systemctl(ctx, "enable", "--now", i.Main)
+	return changed, nil
 }
 
 // write puts one unit's text at its path unless it is already exactly there.
@@ -236,7 +247,7 @@ func (i Installer) remove(u Unit) (bool, error) {
 		return true, nil
 	}
 
-	if err := os.Remove(dir); err != nil && !errors.Is(err, syscall.ENOTEMPTY) && !errors.Is(err, fs.ErrNotExist) {
+	if err := os.Remove(dir); err != nil && !errors.Is(err, syscall.ENOTEMPTY) && !errors.Is(err, syscall.EEXIST) && !errors.Is(err, fs.ErrNotExist) {
 		return true, fmt.Errorf("remove the drop-in directory %s: %w", dir, err)
 	}
 

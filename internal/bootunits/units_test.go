@@ -97,7 +97,7 @@ func TestNoUnitTextNamesAUnitThatIsNotDefined(t *testing.T) {
 	named := regexp.MustCompile(`ccy-[a-z-]+\.(service|timer)`)
 	defined := []string{unitnames.RestoreService, unitnames.SetGoingService, unitnames.PostBootService}
 
-	for _, u := range mustUnits(t, Options{PassphraseFile: "/secret/phrase", CompactFloorTokens: 90000}) {
+	for _, u := range mustUnits(t, Options{UnlockFile: "/secret/phrase", CompactFloorTokens: 90000}) {
 		for _, n := range named.FindAllString(u.Text, -1) {
 			if !slices.Contains(defined, n) {
 				t.Errorf("%s names %q, which no unit here defines", u.Name, n)
@@ -129,7 +129,7 @@ func TestAPassphraseFileIsADropInOnTheRestoreOnlyWhenAsked(t *testing.T) {
 		t.Fatalf("a drop-in was written with no passphrase file asked for")
 	}
 
-	units := mustUnits(t, Options{PassphraseFile: "/home/o/my phrase"})
+	units := mustUnits(t, Options{UnlockFile: "/home/o/my phrase"})
 	last := units[len(units)-1]
 
 	if last.Path != unitnames.UnlockDropIn {
@@ -146,9 +146,9 @@ func TestAValueThatCannotBeWrittenSafelyIsRefusedWithTheReason(t *testing.T) {
 		opts Options
 		want string
 	}{
-		"relative path":   {Options{PassphraseFile: "phrase"}, "not absolute"},
-		"newline in path": {Options{PassphraseFile: "/a\n[Service]"}, "control character"},
-		"specifier":       {Options{PassphraseFile: "/a/%h"}, "systemd specifier"},
+		"relative path":   {Options{UnlockFile: "phrase"}, "not absolute"},
+		"newline in path": {Options{UnlockFile: "/a\n[Service]"}, "control character"},
+		"specifier":       {Options{UnlockFile: "/a/%h"}, "systemd specifier"},
 		"negative floor":  {Options{CompactFloorTokens: -1}, "floor"},
 	}
 

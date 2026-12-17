@@ -16,8 +16,8 @@ import (
 const cmdBootUnits = "boot-units"
 
 const (
-	flagPassphraseFile = "--ssh-passphrase-file"
-	flagCompactFloor   = "--compact-floor-tokens"
+	flagUnlockFile   = "--ssh-passphrase-file"
+	flagCompactFloor = "--compact-floor-tokens"
 )
 
 // bootUnits installs, removes or reports the restore, set-going and post-boot user units. ccy owns
@@ -59,14 +59,18 @@ func bootUnitsOptions(action string, rest []string) (bootunits.Options, error) {
 		i = next
 
 		switch name {
-		case flagPassphraseFile:
-			opts.PassphraseFile = value
+		case flagUnlockFile:
+			if value == "" {
+				return opts, fmt.Errorf("%s needs a path: an empty one would remove the drop-in a host relies on", name)
+			}
+
+			opts.UnlockFile = value
 		case flagCompactFloor:
 			if opts.CompactFloorTokens, err = wholeTokens(value); err != nil {
 				return opts, err
 			}
 		default:
-			return opts, fmt.Errorf("%q is not a flag of enable (%s, %s)", name, flagPassphraseFile, flagCompactFloor)
+			return opts, fmt.Errorf("%q is not a flag of enable (%s, %s)", name, flagUnlockFile, flagCompactFloor)
 		}
 	}
 

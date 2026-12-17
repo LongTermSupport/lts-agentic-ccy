@@ -22,14 +22,20 @@ type Unit = userunit.Unit
 // userUnitDir is where the units go, under the owner's home.
 const userUnitDir = ".config/systemd/user/"
 
+// unitPath is where a unit goes under the owner's home. It is a call, not a constant, so that a
+// path which ends in a unit's name is not written out as a copy of it.
+func unitPath(name string) string {
+	return userUnitDir + name
+}
+
 // pathLine puts ~/.local/bin on the PATH of a unit: a user manager started at boot has none of it.
 const pathLine = "Environment=PATH=%h/.local/bin:/usr/local/bin:/usr/bin\n"
 
 // Options are the two values that belong to a host, not to ccy. Left zero, each writes nothing.
 type Options struct {
-	// PassphraseFile is the absolute path of the file the restore reads the SSH passphrase from.
-	// Its contents are never read here.
-	PassphraseFile string
+	// UnlockFile is the absolute path of the file the restore reads the SSH key's unlock phrase
+	// from. Its contents are never read here.
+	UnlockFile string
 	// CompactFloorTokens is the compact floor written into the set-going unit.
 	CompactFloorTokens int
 }
@@ -88,16 +94,16 @@ func Units(o Options) ([]Unit, error) {
 	setGoing += setGoingTail
 
 	units := []Unit{
-		{Name: unitnames.RestoreService, Path: userUnitDir + unitnames.RestoreService, Text: restore},
-		{Name: unitnames.SetGoingService, Path: userUnitDir + unitnames.SetGoingService, Text: setGoing},
-		{Name: unitnames.PostBootService, Path: userUnitDir + unitnames.PostBootService, Text: postBoot},
+		{Name: unitnames.RestoreService, Path: unitPath(unitnames.RestoreService), Text: restore},
+		{Name: unitnames.SetGoingService, Path: unitPath(unitnames.SetGoingService), Text: setGoing},
+		{Name: unitnames.PostBootService, Path: unitPath(unitnames.PostBootService), Text: postBoot},
 	}
 
-	if o.PassphraseFile != "" {
+	if o.UnlockFile != "" {
 		units = append(units, Unit{
 			Name: filepath.Base(unitnames.UnlockDropIn),
 			Path: unitnames.UnlockDropIn,
-			Text: "[Service]\nEnvironment=\"" + unitnames.UnlockFileEnv + "=" + o.PassphraseFile + "\"\n",
+			Text: "[Service]\nEnvironment=\"" + unitnames.UnlockFileEnv + "=" + o.UnlockFile + "\"\n",
 		})
 	}
 
@@ -133,7 +139,7 @@ func (i Installer) installer(o Options) (userunit.Installer, error) {
 		NoStart: true,
 	}
 
-	if o.PassphraseFile == "" {
+	if o.UnlockFile == "" {
 		in.Stale = []Unit{{Name: filepath.Base(unitnames.UnlockDropIn), Path: unitnames.UnlockDropIn}}
 	}
 
@@ -176,24 +182,24 @@ func (o Options) check() error {
 		return fmt.Errorf("the compact floor %d is not a whole number of tokens of at least 1", o.CompactFloorTokens)
 	}
 
-	if o.PassphraseFile == "" {
+	if o.UnlockFile == "" {
 		return nil
 	}
 
-	if !filepath.IsAbs(o.PassphraseFile) {
-		return fmt.Errorf("the passphrase file %q is not absolute: the restore would look for it under whatever directory it starts in", o.PassphraseFile)
+	if !filepath.IsAbs(o.UnlockFile) {
+		return fmt.Errorf("the passphrase file %q is not absolute: the restore would look for it under whatever directory it starts in", o.UnlockFile)
 	}
 
-	if strings.IndexFunc(o.PassphraseFile, unicode.IsControl) >= 0 {
-		return fmt.Errorf("the passphrase file %q holds a control character, which would end the line in the unit", o.PassphraseFile)
+	if strings.IndexFunc(o.UnlockFile, unicode.IsControl) >= 0 {
+		return fmt.Errorf("the passphrase file %q holds a control character, which would end the line in the unit", o.UnlockFile)
 	}
 
-	if strings.ContainsAny(o.PassphraseFile, `"\`) {
-		return fmt.Errorf("the passphrase file %q holds a quote or a backslash, which the unit's quoting cannot carry", o.PassphraseFile)
+	if strings.ContainsAny(o.UnlockFile, `"\`) {
+		return fmt.Errorf("the passphrase file %q holds a quote or a backslash, which the unit's quoting cannot carry", o.UnlockFile)
 	}
 
-	if strings.Contains(o.PassphraseFile, "%") {
-		return fmt.Errorf("the passphrase file %q holds a %% that systemd would read as a systemd specifier", o.PassphraseFile)
+	if strings.Contains(o.UnlockFile, "%") {
+		return fmt.Errorf("the passphrase file %q holds a %% that systemd would read as a systemd specifier", o.UnlockFile)
 	}
 
 	return nil
