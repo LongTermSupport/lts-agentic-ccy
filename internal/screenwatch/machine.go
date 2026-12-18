@@ -21,6 +21,9 @@ type Config struct {
 	PromptHold time.Duration
 	// StalledHold is how long a Busy screen whose spinner or timer line has not advanced is held.
 	StalledHold time.Duration
+	// TypedHold is how long a typed line in the input box may stay unchanged and unsent before the
+	// seat is raised as stalled; zero or less leaves a typed box unwatched (#189).
+	TypedHold time.Duration
 	// ClearAfter is how many consecutive normal samples clear a raised episode.
 	ClearAfter int
 	// ReminderFirst is when the first reminder follows the raise; ReminderEvery the later ones.
@@ -86,6 +89,10 @@ type Sample struct {
 	// change from sample to sample is the sign the turn advances.
 	Busy     bool
 	BusyLine string
+	// Typed and TypedKey describe a drawn box that holds an unsent line: TypedKey is a hash of the
+	// line, never the line, whose sameness from sample to sample is the sign nobody is typing.
+	Typed    bool
+	TypedKey string
 	// ClientActiveAt is the last activity of a tmux client attached to the seat's session; the zero
 	// time means no client is attached.
 	ClientActiveAt time.Time
@@ -113,6 +120,10 @@ type episode struct {
 	busySeen  bool
 	busyLine  string
 	busySince time.Time
+
+	typedSeen  bool
+	typedKey   string
+	typedSince time.Time
 }
 
 // Machine holds every seat's episode.
@@ -180,6 +191,7 @@ func (m *Machine) judge(ep *episode, s Sample) (bad, bool) {
 		return m.judgeDrawn(ep, s)
 	case screen.Ended:
 		ep.busySeen, ep.busyLine = false, ""
+		ep.typedSeen, ep.typedKey = false, ""
 		return bad{}, false
 	case screen.LauncherPrompt:
 		return bad{cause: CausePrompt, hold: m.cfg.PromptHold}, true
@@ -192,13 +204,14 @@ func (m *Machine) judge(ep *episode, s Sample) (bad, bool) {
 	return bad{cause: CauseAbnormal, hold: m.cfg.Hold}, true
 }
 
-// judgeDrawn reads a drawn input box: idle or typed is fine however long it lasts; a turn
-// running is fine while its line advances.
+// judgeDrawn reads a drawn input box: an idle one is fine however long it lasts; a typed one is
+// fine while its line changes; a turn running is fine while its line advances.
 func (m *Machine) judgeDrawn(ep *episode, s Sample) (bad, bool) {
 	if !s.Busy {
 		ep.busySeen, ep.busyLine = false, ""
-		return bad{}, false
+		return m.judgeTyped(ep, s)
 	}
+	ep.typedSeen, ep.typedKey = false, ""
 	// busySeen, not an empty line, says a turn has been watched: a pane whose progress text is
 	// empty is still a turn that has just begun.
 	if !ep.busySeen || s.BusyLine != ep.busyLine {
@@ -207,6 +220,24 @@ func (m *Machine) judgeDrawn(ep *episode, s Sample) (bad, bool) {
 	}
 	if s.At.Sub(ep.busySince) >= m.cfg.StalledHold {
 		return bad{cause: CauseStalled, since: ep.busySince, immediate: true}, true
+	}
+	return bad{}, false
+}
+
+// judgeTyped reads a box that is not busy: a typed line unchanged for TypedHold is a stalled seat,
+// not a different screen, so it is its own cause rather than a class. The first sample of a line,
+// and any change to it, start the hold again.
+func (m *Machine) judgeTyped(ep *episode, s Sample) (bad, bool) {
+	if !s.Typed || m.cfg.TypedHold <= 0 {
+		ep.typedSeen, ep.typedKey = false, ""
+		return bad{}, false
+	}
+	if !ep.typedSeen || s.TypedKey != ep.typedKey {
+		ep.typedSeen, ep.typedKey, ep.typedSince = true, s.TypedKey, s.At
+		return bad{}, false
+	}
+	if s.At.Sub(ep.typedSince) >= m.cfg.TypedHold {
+		return bad{cause: CauseStalled, since: ep.typedSince, immediate: true}, true
 	}
 	return bad{}, false
 }

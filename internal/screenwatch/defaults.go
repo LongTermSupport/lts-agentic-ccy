@@ -13,6 +13,7 @@ func DefaultConfig() Config {
 		Hold:          60 * time.Second,
 		PromptHold:    10 * time.Minute,
 		StalledHold:   10 * time.Minute,
+		TypedHold:     15 * time.Minute,
 		ClearAfter:    2,
 		ReminderFirst: 15 * time.Minute,
 		ReminderEvery: time.Hour,

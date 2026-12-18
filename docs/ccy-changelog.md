@@ -17,6 +17,15 @@ Two version numbers move independently — see
 
 ---
 
+## 0.1.54 — container 2.84.732
+
+- **The screen watch raises a seat whose input box holds an unsent typed line for a long time
+  (issue 189).** A drawn box with a half-typed message that nobody sends was a normal screen to
+  the watch, so the seat was never flagged. A typed line unchanged for `TypedHold` (15 minutes by
+  default; zero turns it off) now raises as `stalled`, held since the line was first seen; an edit
+  restarts the hold, and sending or clearing the line clears the raise. Only a hash of the line is
+  compared and kept, never its text, and a restart keeps a hold that began before it.
+
 ## 0.1.53 — container 2.84.732
 
 - **The image names `xz-utils` and `gitleaks` and fails its build without them** (issue 215). Neither

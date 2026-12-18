@@ -2,8 +2,11 @@ package screenwatch
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"errors"
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/screen"
@@ -93,7 +96,10 @@ func read(ctx context.Context, screens Screens, seat Seat, now time.Time) (Readi
 	switch screen.ClaudeState(pane) {
 	case screen.Busy:
 		r.Sample.Busy, r.Sample.BusyLine = true, screen.Progress(pane)
-	case screen.Ready, screen.Typed, screen.NotDrawn:
+	case screen.Typed:
+		sum := sha256.Sum256([]byte(strings.TrimSpace(screen.Plain(screen.InputLine(pane)))))
+		r.Sample.Typed, r.Sample.TypedKey = true, hex.EncodeToString(sum[:])
+	case screen.Ready, screen.NotDrawn:
 	}
 	if active, clientErr := screens.ClientActive(ctx, seat.session()); clientErr == nil {
 		r.Sample.ClientActiveAt = active

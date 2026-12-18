@@ -13,7 +13,7 @@
 # the rebuild banner prints it verbatim to the user. Release notes go in
 # docs/ccy-changelog.md; per-change detail is in git.
 #
-CCY_VERSION="0.1.53"  # Container 2.84.732: the image names xz-utils and gitleaks and checks them at build; see docs/ccy-changelog.md
+CCY_VERSION="0.1.54"  # Container 2.84.732: the screen watch raises an unsent typed line left for a long time; see docs/ccy-changelog.md
 
 # Secrets are never exported for the whole script: every program it starts (getenforce, curl,
 # timedatectl, tmux, whose server would give them to every pane) would get them. A token the
