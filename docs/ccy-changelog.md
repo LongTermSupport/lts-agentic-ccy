@@ -17,6 +17,17 @@ Two version numbers move independently — see
 
 ---
 
+## 0.1.62 — container 2.84.734
+
+- **`set-going` waits out an image build, and `verify-restore` reads the screen again (issue 224).**
+  A restored session still building its project image has no prompt yet. `set-going` now
+  recognises a pane whose last line is a build's output, restarts its wait from each look while
+  the build runs, and gives up at six times the wait at most, naming the build
+  (`image-build-running-after-Ns`). `verify-restore` re-reads the pane for a session `set-going`
+  gave up on because its prompt had not drawn: one now working is OK, one now at an idle prompt
+  says `prompt-drawn-after-Ns` (never set going, so a person types `continue`), and any other
+  screen stands as recorded. The image is unchanged, so no rebuild.
+
 ## 0.1.61 — container 2.84.734
 
 - **`ccy-sessions set-going` takes session names (issue 223).** `set-going <name>...` sets

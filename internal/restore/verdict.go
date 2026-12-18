@@ -130,7 +130,7 @@ func (v Verdict) Ended() bool {
 // when the launcher stopped where nobody could answer (its record is kept).
 func Judge(prefix string, live bool, pane string, container ContainerState, going GoingOutcome) Verdict {
 	if going.Kind == OutcomeNotStarted {
-		return goingVerdict(going)
+		return goingVerdict(going, pane)
 	}
 	if !live {
 		return Verdict{StateDead, "session-not-running"}
@@ -168,7 +168,7 @@ func Judge(prefix string, live bool, pane string, container ContainerState, goin
 	default:
 		return Verdict{StateDead, "unknown-launcher-" + prefix}
 	}
-	return goingVerdict(going)
+	return goingVerdict(going, pane)
 }
 
 // Settled is a verdict from Judge held to the standard of a session that should be running: an OK
@@ -200,14 +200,41 @@ func notNormal(pane string) (Verdict, bool) {
 	return Verdict{}, false
 }
 
-func goingVerdict(going GoingOutcome) Verdict {
+// gaveUpOn are the details set-going records when it stopped waiting on a pane that had not
+// drawn its prompt: the screen may have drawn it since, by another route, so it is read again.
+var gaveUpOn = []string{"prompt-not-drawn", "image-build-running"}
+
+// reread is a set-going failure recorded when set-going gave up on a prompt that had not drawn,
+// judged against the pane as it is now (lts-agentic-ccy#224): a session working is OK, however it
+// came to be; one at an idle prompt was never set going and says its prompt has since drawn; any
+// other pane, and any other failure, stands as recorded.
+func reread(detail, pane string) Verdict {
+	for _, prefix := range gaveUpOn {
+		waited, found := strings.CutPrefix(detail, prefix+"-after-")
+		if !found {
+			continue
+		}
+
+		switch screen.ClaudeState(pane) {
+		case screen.Busy:
+			return Verdict{State: StateOK}
+		case screen.Ready, screen.Typed:
+			return Verdict{StateNotSetGoing, "prompt-drawn-after-" + waited}
+		case screen.NotDrawn:
+		}
+	}
+
+	return Verdict{StateNotSetGoing, detail}
+}
+
+func goingVerdict(going GoingOutcome, pane string) Verdict {
 	switch going.Kind {
 	case OutcomeNone, OutcomeStarted:
 		return Verdict{State: StateOK}
 	case OutcomeSettingGoing:
 		return Verdict{State: StateSettingGoing}
 	case OutcomeFailed:
-		return Verdict{StateNotSetGoing, going.Detail}
+		return reread(going.Detail, pane)
 	case OutcomeNotStarted:
 		return Verdict{StateNotStarted, going.Detail}
 	}
