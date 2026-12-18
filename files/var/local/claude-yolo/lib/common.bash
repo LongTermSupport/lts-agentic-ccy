@@ -597,9 +597,9 @@ check_ccy_gitignore_safety() {
 # host file it points at. Empty when there is no file.
 ccy_env_local_mount_args() {
     CCY_ENV_LOCAL_MOUNT=()
-    local spec
+    local spec tok
     spec=$("$SCRIPT_DIR/claude-yolo" --private-mounts "$PWD" "${CONFIG_TEMP:?}" "${CCY_MOUNT_RELABEL:-}") || return 1
-    [ -z "$spec" ] || mapfile -t CCY_ENV_LOCAL_MOUNT <<<"$spec"
+    [ -z "$spec" ] || while IFS= read -r tok; do CCY_ENV_LOCAL_MOUNT+=("$tok"); done <<<"$spec"
 }
 
 ccy_env_local_dist_sync() {
