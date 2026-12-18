@@ -631,6 +631,9 @@ func (r *restoreRun) record(ctx context.Context, rec registry.Record, file strin
 		return
 	}
 	command := []string{"env", "CCY_SESSION_RESTORE=1"}
+	if rec.Prefix == prefixCC {
+		command = append(command, a.hostAgentEnv(rec.Name)...)
+	}
 	if r.passphrase != "" && rec.Prefix == prefixCcy {
 		command = append(command, unlockFileEnv+"="+r.passphrase)
 	}
