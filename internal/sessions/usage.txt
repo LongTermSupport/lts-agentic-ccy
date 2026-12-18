@@ -261,6 +261,18 @@ Usage:
                                                   while it runs, even with --replace; declare
                                                   again after it stops). The name defaults to
                                                   ccy's for DIR. Run as the session's user
+  ccy-sessions record-token cc-NAME TOKEN         what cc runs once a person has chosen a
+                                                  token at its chooser: put `--token TOKEN`
+                                                  (a pool token's NAME, never its value) into
+                                                  host cc session cc-NAME's record, so the
+                                                  boot restore starts it on that token with
+                                                  no chooser. Never replaces a name the
+                                                  record holds (exit 1 if it differs), and
+                                                  refuses a ccy session (exit 1) and a word
+                                                  that is no token's name (exit 64). One
+                                                  line on stdout: "<name> TOKEN-RECORDED",
+                                                  "<name> TOKEN-UNCHANGED" or "<name>
+                                                  NO-RECORD" (exit 0: nothing to record into)
   ccy-sessions forget [--] NAME                   remove session NAME's record, so no later
                                                   restore tries it (the way out for a stale
                                                   record): the file the record was read from,

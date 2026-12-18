@@ -113,7 +113,7 @@ func splitArgs(words []string) (string, error) {
 		case strings.Contains(w, "\n"):
 			return "", fmt.Errorf("%w: a word holding a newline cannot be passed on", errUsage)
 		case strings.HasPrefix(w, flagToken+"="):
-			return "", fmt.Errorf("%w: %s is written %s NAME", errUsage, w, flagToken)
+			return "", fmt.Errorf("%w: %s=... is written %s NAME", errUsage, flagToken, flagToken)
 		case w != flagToken:
 			rest = append(rest, w)
 			continue
@@ -124,6 +124,9 @@ func splitArgs(words []string) (string, error) {
 		}
 		i++
 		if err := tokens.ValidName(words[i]); err != nil {
+			if errors.Is(err, tokens.ErrTokenValue) {
+				return "", fmt.Errorf("%w: %s: %w", errUsage, flagToken, err)
+			}
 			return "", fmt.Errorf("%w: %s %s: %w", errUsage, flagToken, words[i], err)
 		}
 		name, given = words[i], true

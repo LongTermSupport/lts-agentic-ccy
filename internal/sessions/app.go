@@ -55,6 +55,8 @@ const (
 	cmdReboot = "reboot"
 	// cmdDeclare names the subcommand that writes a record for a session that is not running.
 	cmdDeclare = "declare"
+	// cmdRecordToken names the subcommand cc runs once a person has chosen a token at its chooser.
+	cmdRecordToken = "record-token"
 	// flagDryRun is the flag that says what would be done and does none of it.
 	flagDryRun = "--dry-run"
 	// maxTries is how many refused picks end the picker.
@@ -259,6 +261,7 @@ var verbs = []verb{
 	{"set-going", (*App).setGoing},
 	{"verify-restore", (*App).verifyRestore},
 	{cmdDeclare, (*App).declareSession},
+	{cmdRecordToken, (*App).recordToken},
 	{cmdWindDown, (*App).windDownSessions},
 	{cmdRestartVM, (*App).restartVM},
 	{cmdForget, (*App).forget},

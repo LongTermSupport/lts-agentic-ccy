@@ -90,6 +90,28 @@ func TestArgsRefusesATokenWithNoName(t *testing.T) {
 	}
 }
 
+// A token's value given where a name belongs is refused as a value, and no message repeats it: a
+// refusal reaches a terminal, a log and a record of what ran.
+func TestArgsAndFileNeverRepeatATokensValue(t *testing.T) {
+	w := newWorld(t)
+	for _, args := range [][]string{
+		{"args", "--token", goodValue},
+		{"args", "--token=" + goodValue},
+		{"file", goodValue},
+	} {
+		code := w.run(args...)
+		if code == term.ExitOK || w.out.Len() != 0 {
+			t.Errorf("%q: exit %d, stdout %q", args, code, w.out.String())
+		}
+		if strings.Contains(w.err.String(), "oat01") || strings.Contains(w.err.String(), "aaaa") {
+			t.Errorf("%q: the refusal repeats the value: %q", args[:len(args)-1], w.err.String())
+		}
+	}
+	if code := w.run("args", "--token", goodValue); !strings.Contains(w.err.String(), "token's value, not its name") || code != term.ExitUsage {
+		t.Errorf("exit %d, stderr %q; want 64 saying it is a value", code, w.err.String())
+	}
+}
+
 // K3: a name starts on its earliest-dated file of the pool, as ccy's --token NAME does; the
 // others are warned of.
 func TestFileIsTheNamesEarliestFile(t *testing.T) {
