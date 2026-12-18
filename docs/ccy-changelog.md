@@ -17,6 +17,17 @@ Two version numbers move independently — see
 
 ---
 
+## 0.1.60 — container 2.84.734
+
+- **A restored host seat is given the user's ssh-agent socket (issue 226).** A restore started at
+  boot has no login's environment, so a restored `cc` seat had no agent and `git` over ssh failed
+  with `publickey`. The restore now launches a host seat with `SSH_AUTH_SOCK` set to the socket in
+  its own environment, else to the user's agent under the runtime directory (`ssh-agent.socket`,
+  `gcr/ssh`, `keyring/ssh`). With no socket the seat still starts, since a host whose keys are
+  plain default files restores today, and the restore says "no SSH agent socket". A ccy session is
+  never given one. The socket is looked for, not asked for its keys, so a stale socket file is
+  carried as found. The image is unchanged, so no rebuild.
+
 ## 0.1.59 — container 2.84.734
 
 - **A failed self-update of the host launcher no longer ends the start (issue 221).** `cc` ran
