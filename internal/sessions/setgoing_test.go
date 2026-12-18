@@ -243,12 +243,84 @@ func TestSetGoingSkipsASessionTheRestoreCouldNotStart(t *testing.T) {
 	}
 }
 
-func TestSetGoingTakesNoArguments(t *testing.T) {
+// lts-agentic-ccy#223: set-going takes the names of sessions, and sets only those going, so one
+// team restored late is set going and another left idle.
+func TestSetGoingWithNamesSetsOnlyThoseGoing(t *testing.T) {
 	h := goingHost(t)
-	exitCodeIs(t, h.run("set-going", "now"), 64, h)
-	if h.stderr() != "ccy-sessions: 'set-going' takes no arguments. See ccy-sessions --help.\n" {
-		t.Fatalf("%q", h.stderr())
+	a, b := realDir(t, h, "a"), realDir(t, h, "b")
+	writeTranscript(t, ccyTranscript(a), 5000)
+	writeTranscript(t, ccyTranscript(b), 5000)
+	writeEntries(t, h, pending("ccy-a", "ccy", a), pending("ccy-b", "ccy", b))
+	h.sessions("ccy-a 0 "+a, "ccy-b 0 "+b)
+	showScreen(h, "ccy-a", promptScreen)
+	showScreen(h, "ccy-b", promptScreen)
+
+	exitCodeIs(t, h.run("set-going", "ccy-a"), 0, h)
+
+	if got := typedInto(h, "ccy-a"); got != "-l continue|Enter" {
+		t.Fatalf("ccy-a was typed %q", got)
 	}
+
+	if got := typedInto(h, "ccy-b"); got != "" {
+		t.Fatalf("ccy-b, not named, was typed %q", got)
+	}
+
+	if e := entryNamed(t, h, "ccy-b"); e.Going != restore.GoingPending {
+		t.Fatalf("ccy-b is still waiting to be set going: %+v", e)
+	}
+
+	contains(t, "report", h.stderr(), "set ccy-a going: continue.\n")
+}
+
+// A name the manifest does not hold is refused, naming it, and nothing is typed: a mistyped name
+// must not read as a session that was set going.
+func TestSetGoingWithAnUnknownNameSetsNothingGoing(t *testing.T) {
+	h := goingHost(t)
+	a := realDir(t, h, "a")
+	writeTranscript(t, ccyTranscript(a), 5000)
+	writeEntries(t, h, pending("ccy-a", "ccy", a))
+	h.sessions("ccy-a 0 " + a)
+	showScreen(h, "ccy-a", promptScreen)
+
+	exitCodeIs(t, h.run("set-going", "ccy-a", "ccy-typo"), 1, h)
+
+	if got := typedInto(h, "ccy-a"); got != "" {
+		t.Fatalf("nothing is typed when a name is unknown: %q", got)
+	}
+
+	contains(t, "refusal", h.stderr(), "ccy-typo", "not in this boot's restore manifest")
+}
+
+// A named session that is not waiting is said not to be, with what its entry says, and is not an
+// error: it was set going already.
+func TestSetGoingWithANameNotWaitingSaysSo(t *testing.T) {
+	h := goingHost(t)
+	b := realDir(t, h, "b")
+	done := pending("ccy-b", "ccy", b)
+	done.Going = restore.GoingNone
+	writeEntries(t, h, done)
+
+	exitCodeIs(t, h.run("set-going", "ccy-b"), 0, h)
+	contains(t, "report", h.stderr(), "ccy-b: not waiting to be set going")
+}
+
+// An argument that is not a name is a usage error.
+func TestSetGoingTakesNamesAndNotFlags(t *testing.T) {
+	h := goingHost(t)
+	exitCodeIs(t, h.run("set-going", "--now"), 64, h)
+	contains(t, "usage", h.stderr(), "'set-going' takes session names")
+}
+
+// A restore run after the boot's set-going unit has finished names the command that sets its
+// sessions going, since nothing else will.
+func TestARestoreSaysHowItsSessionsAreSetGoing(t *testing.T) {
+	h := newHarness(t)
+	restoreHost(h)
+
+	a := realDir(t, h, "a")
+	record(t, h, registry.Record{Name: "cc-a", Dir: a, Launcher: "/launch/cc", Prefix: "cc", Restore: true, Args: []string{"--bus"}})
+	exitCodeIs(t, h.run("restore"), 0, h)
+	contains(t, "progress", h.stderr(), "ccy-sessions set-going cc-a")
 }
 
 // fedora-desktop#290: a restored session is never compacted. Its context, however large, is not

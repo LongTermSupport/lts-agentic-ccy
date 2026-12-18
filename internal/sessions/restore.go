@@ -565,7 +565,30 @@ func (r *restoreRun) restoreAll(ctx context.Context, reading registry.Reading, m
 	} else {
 		a.sayf("ccy session restore: %d started, %d failed.\n", r.started, r.failures)
 	}
+	r.sayHowSetGoing()
 	return r.result()
+}
+
+// sayHowSetGoing names the command that sets the sessions this restore started going. The boot's
+// set-going unit does it once, as the boot's restore finishes; a restore run after it has nothing
+// else to do it (lts-agentic-ccy#223).
+func (r *restoreRun) sayHowSetGoing() {
+	if r.dryRun {
+		return
+	}
+
+	var names []string
+
+	for _, e := range r.entries {
+		if e.Going == restore.GoingPending {
+			names = append(names, e.Name)
+		}
+	}
+
+	if len(names) > 0 {
+		r.app.sayf("set-going: the boot's set-going unit does this once; a restore after it needs: ccy-sessions set-going %s\n",
+			strings.Join(names, " "))
+	}
 }
 
 // notStarted counts a session the restore could not start and puts it in the manifest as

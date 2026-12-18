@@ -17,6 +17,16 @@ Two version numbers move independently — see
 
 ---
 
+## 0.1.61 — container 2.84.734
+
+- **`ccy-sessions set-going` takes session names (issue 223).** `set-going <name>...` sets
+  only the named sessions going and leaves the other pending ones as they are, so one team
+  restored late is set going while another stays idle. A name the restore manifest does not
+  hold fails the run before anything is typed; a named session that is not waiting is said not
+  to be, with what its entry says, and is not an error. A restore now names the command that
+  sets the sessions it started going, because only the boot's set-going unit did it before and
+  a restore run after that unit sat at SETTING-GOING. The image is unchanged, so no rebuild.
+
 ## 0.1.60 — container 2.84.734
 
 - **A restored host seat is given the user's ssh-agent socket (issue 226).** A restore started at
