@@ -67,6 +67,50 @@ func isRealDir(checkout, rel string) (bool, error) {
 	return info.IsDir(), nil
 }
 
+// mountOptions is the option list of every bind: read-only, and the SELinux label when the launcher
+// passes one. A label that is not one of the two mount labels is not ok, so it can never add an
+// option or a second mount.
+func mountOptions(relabel string) (options string, ok bool) {
+	switch relabel {
+	case "":
+		return "ro", true
+	case "z", "Z":
+		return "ro," + relabel, true
+	default:
+		return "", false
+	}
+}
+
+// privateMountLines copies each private file the checkout holds into dir and is the -v pair that
+// binds each copy, a token a line.
+func privateMountLines(checkout, dir, options string) (string, error) {
+	var out strings.Builder
+
+	for _, file := range privateFiles {
+		if file.under != "" {
+			isDir, err := isRealDir(checkout, file.under)
+			if err != nil {
+				return "", err
+			}
+
+			if !isDir {
+				continue
+			}
+		}
+
+		copied, present, err := checkoutpin.CopyOut(checkout, file.rel, dir)
+		if err != nil {
+			return "", err
+		}
+
+		if present {
+			out.WriteString("-v\n" + copied + ":" + file.target + ":" + options + "\n")
+		}
+	}
+
+	return out.String(), nil
+}
+
 // privateMounts is F25's copy.
 func (f Front) privateMounts() term.ExitCode {
 	if len(f.Args) < 3 || len(f.Args) > 4 || !filepath.IsAbs(f.Args[1]) || !filepath.IsAbs(f.Args[2]) {
@@ -76,35 +120,20 @@ func (f Front) privateMounts() term.ExitCode {
 	if err != nil {
 		return f.fail("ccy: " + err.Error())
 	}
-	options := "ro"
-	if len(f.Args) == 4 && f.Args[3] != "" {
-		if f.Args[3] != "z" && f.Args[3] != "Z" {
-			return f.usage(privateUsage)
-		}
-		options += "," + f.Args[3]
+	relabel := ""
+	if len(f.Args) == 4 {
+		relabel = f.Args[3]
 	}
-	var out strings.Builder
-	for _, file := range privateFiles {
-		if file.under != "" {
-			isDir, err := isRealDir(checkout, file.under)
-			if err != nil {
-				return f.fail("ccy: not binding this checkout's own files: " + err.Error())
-			}
-
-			if !isDir {
-				continue
-			}
-		}
-		copied, present, err := checkoutpin.CopyOut(checkout, file.rel, f.Args[2])
-		if err != nil {
-			return f.fail("ccy: not binding this checkout's own files: " + err.Error())
-		}
-		if present {
-			out.WriteString("-v\n" + copied + ":" + file.target + ":" + options + "\n")
-		}
+	options, ok := mountOptions(relabel)
+	if !ok {
+		return f.usage(privateUsage)
+	}
+	mounts, err := privateMountLines(checkout, f.Args[2], options)
+	if err != nil {
+		return f.fail("ccy: not binding this checkout's own files: " + err.Error())
 	}
 	var p term.Printer
-	p.Print(f.Stdout, out.String())
+	p.Print(f.Stdout, mounts)
 	if err := p.Err(); err != nil {
 		return f.fail("ccy: could not write the mounts: " + err.Error())
 	}
