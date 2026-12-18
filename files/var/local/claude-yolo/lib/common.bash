@@ -597,9 +597,9 @@ check_ccy_gitignore_safety() {
 # host file it points at. Empty when there is no file.
 ccy_env_local_mount_args() {
     CCY_ENV_LOCAL_MOUNT=()
-    local copy
-    copy=$("$SCRIPT_DIR/claude-yolo" --env-local-copy "$PWD" "${CONFIG_TEMP:?}") || return 1
-    [ -z "$copy" ] || CCY_ENV_LOCAL_MOUNT+=(-v "$copy:/workspace/.claude/ccy/ccy.env.local:ro${CCY_MOUNT_RELABEL:+,$CCY_MOUNT_RELABEL}")
+    local spec
+    spec=$("$SCRIPT_DIR/claude-yolo" --private-mounts "$PWD" "${CONFIG_TEMP:?}" "${CCY_MOUNT_RELABEL:-}") || return 1
+    [ -z "$spec" ] || mapfile -t CCY_ENV_LOCAL_MOUNT <<<"$spec"
 }
 
 ccy_env_local_dist_sync() {

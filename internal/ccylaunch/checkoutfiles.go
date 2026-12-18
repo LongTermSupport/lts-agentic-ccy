@@ -2,6 +2,7 @@ package ccylaunch
 
 import (
 	"path/filepath"
+	"strings"
 
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/checkoutpin"
 	"github.com/LongTermSupport/lts-agentic-go-kit/term"
@@ -12,10 +13,12 @@ import (
 // os.Root of the checkout (internal/checkoutpin C1-C3): a link a container put at one of them, or a
 // .claude/ccy linked out of the checkout, is exit 1 naming the file, never followed.
 //
-//   - `--env-local-copy CHECKOUT DIR` copies the checkout's .claude/ccy/ccy.env.local into a new
-//     private file of DIR (the launch's own temporary directory) and prints the copy's path, which
-//     the launcher binds read-only over the workspace's copy: the bytes judged are the bytes bound,
-//     and a link swapped in after the check binds nothing. No file is exit 0 and nothing.
+//   - `--private-mounts CHECKOUT DIR [RELABEL]` copies each private file the checkout holds, the
+//     .claude/ccy/ccy.env.local and the pinned private-terms list the git hooks read, into a new
+//     private file of DIR (the launch's own temporary directory) and prints, a token a line, the
+//     -v pair that binds each copy read-only over the workspace's own: the bytes judged are the
+//     bytes bound, and a link swapped in after the check binds nothing. The copy is taken at launch,
+//     so a list pinned later is seen from the next launch. No file is exit 0 and nothing.
 //   - `--checkout-files CHECKOUT gitignore` writes .claude/ccy/.gitignore as F12's prelude does
 //     (rewritten without its ignore-everything line, each missing exception added), its words on
 //     stdout; `--checkout-files CHECKOUT dist` is the prelude's ccy.env.local.dist and its
@@ -24,32 +27,51 @@ import (
 // CHECKOUT and DIR are absolute; anything else is exit 64. Answered under CCY_LEGACY too: the bash
 // launcher asks them.
 const (
-	envLocalCopyFlag  = "--env-local-copy"
+	privateMountsFlag = "--private-mounts"
 	checkoutFilesFlag = "--checkout-files"
-	envLocalCopyUsage = "usage: claude-yolo " + envLocalCopyFlag + " CHECKOUT DIR\n"
+	privateUsage      = "usage: claude-yolo " + privateMountsFlag + " CHECKOUT DIR [RELABEL]\n"
 	filesUsage        = "usage: claude-yolo " + checkoutFilesFlag + " CHECKOUT gitignore|dist\n"
+
+	// pinnedTermsRel is the private-terms list the install's IaC pins in the git common directory,
+	// which a launched checkout holds at its root.
+	pinnedTermsRel = ".git/private-terms-pinned"
 )
 
-// envLocalCopy is F25's copy.
-func (f Front) envLocalCopy() term.ExitCode {
-	if len(f.Args) != 3 || !filepath.IsAbs(f.Args[1]) || !filepath.IsAbs(f.Args[2]) {
-		return f.usage(envLocalCopyUsage)
+// privateFile is a checkout file bound read-only at its workspace path.
+type privateFile struct{ rel, target string }
+
+var privateFiles = []privateFile{
+	{localRel, "/workspace/" + localRel},
+	{pinnedTermsRel, "/workspace/" + pinnedTermsRel},
+}
+
+// privateMounts is F25's copy.
+func (f Front) privateMounts() term.ExitCode {
+	if len(f.Args) < 3 || len(f.Args) > 4 || !filepath.IsAbs(f.Args[1]) || !filepath.IsAbs(f.Args[2]) {
+		return f.usage(privateUsage)
 	}
 	checkout, err := checkoutpin.RealCheckout(f.Args[1])
 	if err != nil {
 		return f.fail("ccy: " + err.Error())
 	}
-	copied, present, err := checkoutpin.CopyOut(checkout, localRel, f.Args[2])
-	if err != nil {
-		return f.fail("ccy: not binding this checkout's own settings: " + err.Error())
+	options := "ro"
+	if len(f.Args) == 4 && f.Args[3] != "" {
+		options += "," + f.Args[3]
 	}
-	if !present {
-		return term.ExitOK
+	var out strings.Builder
+	for _, file := range privateFiles {
+		copied, present, err := checkoutpin.CopyOut(checkout, file.rel, f.Args[2])
+		if err != nil {
+			return f.fail("ccy: not binding this checkout's own files: " + err.Error())
+		}
+		if present {
+			out.WriteString("-v\n" + copied + ":" + file.target + ":" + options + "\n")
+		}
 	}
 	var p term.Printer
-	p.Print(f.Stdout, copied+"\n")
+	p.Print(f.Stdout, out.String())
 	if err := p.Err(); err != nil {
-		return f.fail("ccy: could not write the copy's path: " + err.Error())
+		return f.fail("ccy: could not write the mounts: " + err.Error())
 	}
 	return term.ExitOK
 }
