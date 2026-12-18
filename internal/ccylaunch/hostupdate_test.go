@@ -11,7 +11,8 @@ import (
 // The host launcher runs under set -e, so a bare `claude update` that cannot reach the npm registry
 // ends the start with exit 1 (issue 221): four seats of one batch of parallel starts never started.
 // The self-update is a convenience; the launcher says it failed, with the version it carries on
-// with, and goes on. Every call of it is the condition of an if, which set -e does not act on.
+// with, and goes on. Every call of it is the negated condition of an if, which set -e does not act
+// on and which runs the fallback on the failure.
 func TestAFailedSelfUpdateOfTheHostLauncherDoesNotEndTheStart(t *testing.T) {
 	text := fileText(t, filepath.Join(modroot.Dir(t), "files", "var", "local", "claude-code", "cc"))
 
@@ -25,8 +26,8 @@ func TestAFailedSelfUpdateOfTheHostLauncherDoesNotEndTheStart(t *testing.T) {
 
 		calls++
 
-		if !strings.HasPrefix(trimmed, "if ") {
-			t.Errorf("cc line %d runs the self-update where its failure ends the start: %q", i+1, trimmed)
+		if !strings.HasPrefix(trimmed, "if ! claude update; then") {
+			t.Errorf("cc line %d runs the self-update where its failure ends the start, or where only its success is handled: %q", i+1, trimmed)
 		}
 	}
 
