@@ -1,6 +1,9 @@
 package ccylaunch
 
 import (
+	"errors"
+	"fmt"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"strings"
@@ -47,11 +50,21 @@ var privateFiles = []privateFile{
 	{pinnedTermsRel, "/workspace/" + pinnedTermsRel, ".git"},
 }
 
-// isRealDir is whether checkout/rel is a directory itself, not a link to one.
-func isRealDir(checkout, rel string) bool {
-	info, err := os.Lstat(filepath.Join(checkout, rel))
+// isRealDir is whether checkout/rel is a directory itself, not a link to one; a path that is not
+// there is no directory, and one that cannot be looked at is an error naming it.
+func isRealDir(checkout, rel string) (bool, error) {
+	path := filepath.Join(checkout, rel)
 
-	return err == nil && info.IsDir()
+	info, err := os.Lstat(path)
+	if errors.Is(err, fs.ErrNotExist) {
+		return false, nil
+	}
+
+	if err != nil {
+		return false, fmt.Errorf("%s: %w", path, err)
+	}
+
+	return info.IsDir(), nil
 }
 
 // privateMounts is F25's copy.
@@ -72,8 +85,15 @@ func (f Front) privateMounts() term.ExitCode {
 	}
 	var out strings.Builder
 	for _, file := range privateFiles {
-		if file.under != "" && !isRealDir(checkout, file.under) {
-			continue
+		if file.under != "" {
+			isDir, err := isRealDir(checkout, file.under)
+			if err != nil {
+				return f.fail("ccy: not binding this checkout's own files: " + err.Error())
+			}
+
+			if !isDir {
+				continue
+			}
 		}
 		copied, present, err := checkoutpin.CopyOut(checkout, file.rel, f.Args[2])
 		if err != nil {
