@@ -399,11 +399,15 @@ func TestSeatResumeRefusesWhatCannotBeMeant(t *testing.T) {
 		"unknown flag":        {"--again", "1@team-a", "--"},
 		"fresh with a resume": {"--fresh", "1@team-a", "--", "--resume", seatConvID},
 		"fresh with continue": {"--fresh", "1@team-a", "--", "-c"},
-		"rebind with no id":   {"--rebind", "1@team-a", "--"},
-		"rebind with fresh":   {"--rebind", "--fresh", "1@team-a", "--"},
-		"resume of a non-id":  {"1@team-a", "--", "--resume", "my-chat"},
-		"a malformed list":    {"alpha", "--"},
-		"two resumes":         {"1@team-a", "--", "--resume", seatConvID, "--session-id", otherConvID},
+		// A bare --resume is taken as the plain launch only when it is the one selector (issue 218).
+		"fresh with a bare resume":    {"--fresh", "1@team-a", "--", "--resume"},
+		"rebind with a bare resume":   {"--rebind", "1@team-a", "--", "--resume"},
+		"a bare resume and an id too": {"1@team-a", "--", "--resume", "--session-id", otherConvID},
+		"rebind with no id":           {"--rebind", "1@team-a", "--"},
+		"rebind with fresh":           {"--rebind", "--fresh", "1@team-a", "--"},
+		"resume of a non-id":          {"1@team-a", "--", "--resume", "my-chat"},
+		"a malformed list":            {"alpha", "--"},
+		"two resumes":                 {"1@team-a", "--", "--resume", seatConvID, "--session-id", otherConvID},
 	} {
 		if got := run(t, t.TempDir(), term.ExitUsage, args...); got.out != "" || got.err == "" {
 			t.Errorf("%s: stdout %q, stderr %q", name, got.out, got.err)
