@@ -3,6 +3,7 @@ package ccylaunch
 import (
 	"encoding/json"
 	"fmt"
+	"maps"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -21,7 +22,7 @@ var managedDenied = []string{"AskUserQuestion", "EnterPlanMode", "ExitPlanMode"}
 // managedEnv is the one thing the file sets in the environment: switches that stop a prompt or a
 // dialog drawing, never one that grants anything.
 var managedEnv = map[string]string{
-	"DISABLE_AUTOUPDATER":                  "1",
+	"DISABLE_AUTOUPDATER":                 "1",
 	"CLAUDE_CODE_DISABLE_FEEDBACK_SURVEY": "1",
 }
 
@@ -49,13 +50,13 @@ func managedProblems(raw string) []string {
 		problems = append(problems, "the key "+key+" appears twice in one object: parsers disagree on which one counts")
 	}
 
-	for key := range top {
+	for _, key := range slices.Sorted(maps.Keys(top)) {
 		if key != "permissions" && key != "env" {
 			problems = append(problems, "the top-level key "+key+" is not allowed: only permissions and env")
 		}
 	}
 
-	for key := range file.Permissions {
+	for _, key := range slices.Sorted(maps.Keys(file.Permissions)) {
 		if key != "deny" && key != "denyInsteadOfPrompting" {
 			problems = append(problems, "permissions."+key+" is not allowed: only deny and denyInsteadOfPrompting (no allow, no mode, no bypass)")
 		}
@@ -80,8 +81,8 @@ func managedProblems(raw string) []string {
 		problems = append(problems, fmt.Sprintf("env holds %v, want exactly %v", file.Env, managedEnv))
 	}
 
-	for name, want := range managedEnv {
-		if got := file.Env[name]; got != want {
+	for _, name := range slices.Sorted(maps.Keys(managedEnv)) {
+		if got, want := file.Env[name], managedEnv[name]; got != want {
 			problems = append(problems, fmt.Sprintf("env.%s is %q, want %q", name, got, want))
 		}
 	}
@@ -174,8 +175,8 @@ func TestTheManagedSettingsAllowlistRefusesWhatLoosens(t *testing.T) {
 		"not JSON":           `{`,
 		// A parser that keeps the first of two equal keys reads a different file from one that
 		// keeps the last, so a repeated key is refused whichever value is clean.
-		"a repeated nested key":  `{"permissions":{"denyInsteadOfPrompting":false,` + base + `},` + env + `}`,
-		"a repeated env switch":  `{"permissions":{` + base + `},"env":{"DISABLE_AUTOUPDATER":"0","DISABLE_AUTOUPDATER":"1","CLAUDE_CODE_DISABLE_FEEDBACK_SURVEY":"1"}}`,
+		"a repeated nested key":    `{"permissions":{"denyInsteadOfPrompting":false,` + base + `},` + env + `}`,
+		"a repeated env switch":    `{"permissions":{` + base + `},"env":{"DISABLE_AUTOUPDATER":"0","DISABLE_AUTOUPDATER":"1","CLAUDE_CODE_DISABLE_FEEDBACK_SURVEY":"1"}}`,
 		"a repeated top-level key": `{"env":{},"permissions":{` + base + `},` + env + `}`,
 	} {
 		if len(managedProblems(raw)) == 0 {
