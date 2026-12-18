@@ -43,6 +43,13 @@ func TestVerdictGoldenCases(t *testing.T) {
 		{"set going and taken", "ccy", true, screentest.Ready, ContainerUp, started, "OK"},
 		{"not yet set going", "cc", true, screentest.Ready, ContainerNone, setting, "SETTING-GOING"},
 		{"left alone", "ccy", true, screentest.Ready, ContainerUp, GoingOutcome{OutcomeFailed, "busy-before-set-going"}, "NOT-SET-GOING busy-before-set-going"},
+		// lts-agentic-ccy#224: set-going recorded that it gave up on a prompt that had not drawn (or
+		// a build that had not ended); the screen is read again, and what it shows now is reported.
+		{"gave up on a prompt, which is now working", "ccy", true, "✻ Thinking… (3s · esc to interrupt)\n" + screentest.Ready, ContainerUp, GoingOutcome{OutcomeFailed, "prompt-not-drawn-after-1200s"}, "OK"},
+		{"gave up on a build, which is now working", "ccy", true, "✻ Thinking… (3s · esc to interrupt)\n" + screentest.Ready, ContainerUp, GoingOutcome{OutcomeFailed, "image-build-running-after-1200s"}, "OK"},
+		{"gave up on a prompt, which has drawn since", "ccy", true, screentest.Ready, ContainerUp, GoingOutcome{OutcomeFailed, "prompt-not-drawn-after-1200s"}, "NOT-SET-GOING prompt-drawn-after-1200s"},
+		{"gave up on a prompt that still has not drawn", "ccy", true, "STEP 3/12: RUN x\n", ContainerUp, GoingOutcome{OutcomeFailed, "prompt-not-drawn-after-1200s"}, "NOT-SET-GOING prompt-not-drawn-after-1200s"},
+		{"another fault is not re-read", "ccy", true, "✻ Thinking… (3s · esc to interrupt)\n" + screentest.Ready, ContainerUp, GoingOutcome{OutcomeFailed, "send-failed"}, "NOT-SET-GOING send-failed"},
 		{"starting outranks setting-going", "ccy", true, "", ContainerStarting, setting, "STARTING"},
 		{"prompt outranks not-set-going", "cc", true, "Select token [0-2]: ", ContainerNone, GoingOutcome{OutcomeFailed, "waiting-at-prompt-token-select-after-1200s"}, "WAITING-AT-PROMPT token-select"},
 		{"blank trailing lines with whitespace", "ccy", true, "Select token [0-2]: \n   \n\t\n", ContainerNone, none, "WAITING-AT-PROMPT token-select"},
@@ -111,7 +118,7 @@ func TestASessionTheRestoreNeverStartedIsNotStarted(t *testing.T) {
 			t.Errorf("%+v: got %q", c, got)
 		}
 	}
-	if got := goingVerdict(never).String(); got != "NOT-STARTED no-conversation" {
+	if got := goingVerdict(never, "").String(); got != "NOT-STARTED no-conversation" {
 		t.Errorf("goingVerdict: got %q", got)
 	}
 }

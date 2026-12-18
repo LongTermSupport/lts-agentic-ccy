@@ -502,6 +502,57 @@ func TestSetGoingHandsASessionAtAPromptToAPersonWithoutFailing(t *testing.T) {
 	}
 }
 
+const buildScreen = "Project Dockerfile changed, rebuilding image...\nSTEP 4/12: RUN dnf install -y thing\n"
+
+// lts-agentic-ccy#224: a session still building its project image when the wait runs out is not
+// a session whose prompt never drew. The wait starts again while the build runs, and the
+// session is set going once its prompt has drawn.
+func TestSetGoingWaitsOutASlowImageBuildAndSetsTheSessionGoing(t *testing.T) {
+	h := goingHost(t)
+	h.env["CCY_SESSIONS_SET_GOING_WAIT"] = "5"
+	h.env["CCY_SESSIONS_POLL_SECONDS"] = "2"
+	a := realDir(t, h, "a")
+	writeTranscript(t, ccyTranscript(a), 5000)
+	writeEntries(t, h, pending("ccy-a", "ccy", a))
+	h.sessions("ccy-a 0 " + a)
+
+	looks := 0
+
+	h.fake.OnFunc([]string{"tmux", "-L", "ccy", "capture-pane"}, func(execx.Cmd) (execx.Result, error) {
+		looks++
+		// Six seconds of building at one look every two: past the 5 s wait, inside the bound.
+		if looks <= 4 {
+			return execx.Result{Stdout: []byte(buildScreen)}, nil
+		}
+
+		return execx.Result{Stdout: []byte(promptScreen)}, nil
+	})
+
+	exitCodeIs(t, h.run("set-going"), 0, h)
+
+	if got := typedInto(h, "ccy-a"); got != "-l continue|Enter" {
+		t.Fatalf("ccy-a was typed %q after %d looks", got, looks)
+	}
+}
+
+// A build that never ends is not waited on for ever: the wait is a bounded multiple of the
+// set-going wait, and the session left alone says it was building.
+func TestSetGoingGivesUpOnAnImageBuildThatNeverEnds(t *testing.T) {
+	h := goingHost(t)
+	h.env["CCY_SESSIONS_SET_GOING_WAIT"] = "5"
+	a := realDir(t, h, "a")
+	writeEntries(t, h, pending("ccy-a", "ccy", a))
+	h.sessions("ccy-a 0 " + a)
+	showScreen(h, "ccy-a", buildScreen)
+
+	exitCodeIs(t, h.run("set-going"), 1, h)
+	contains(t, "building", h.stderr(), "left ccy-a untouched: image-build-running-after-30s\n")
+
+	if got := typedInto(h, "ccy-a"); got != "" {
+		t.Fatalf("nothing is typed into a build: %q", got)
+	}
+}
+
 // Every fault is named in the failure, and an expected outcome beside them is not.
 func TestSetGoingNamesEveryFaultAndFailsForThem(t *testing.T) {
 	h := goingHost(t)

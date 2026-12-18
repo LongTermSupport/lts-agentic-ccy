@@ -36,7 +36,12 @@ const (
 	lookNotDrawn
 	lookBusy
 	lookTyped
+	lookBuilding
 )
+
+// buildWaitFactor bounds the wait on an image build: a build restarts the wait while it runs, up
+// to this many times the wait, so a build that never ends is still a fault (lts-agentic-ccy#224).
+const buildWaitFactor = 6
 
 // look is one look at a session's pane: what it shows, and for a dead or waiting pane which.
 type look struct {
@@ -73,7 +78,7 @@ func (l look) expectedWhy() string {
 		return whyAttached
 	case lookTyped:
 		return whyTyped + "; its box line reads " + l.detail
-	case lookReady, lookUnreadable, lookDead, lookNotDrawn, lookBusy:
+	case lookReady, lookUnreadable, lookDead, lookNotDrawn, lookBusy, lookBuilding:
 	}
 	return ""
 }
@@ -97,6 +102,8 @@ type goingRun struct {
 	faults   []string
 	// only is the names a run was given; nil means every session still pending.
 	only []string
+	// building is whether a pass saw a session at an image build: the wait starts again.
+	building bool
 }
 
 // setGoing types each restored session's first input, continue, once its prompt has drawn. It
@@ -246,8 +253,11 @@ func (g *goingRun) leaveAll(names []string, reason string) error {
 // deadline passes.
 func (g *goingRun) loop(ctx context.Context, work []string) error {
 	a := g.app
-	deadline := a.Now().Add(a.cfg.SetGoingWait)
+	start := a.Now()
+	deadline := start.Add(a.cfg.SetGoingWait)
+	limit := start.Add(buildWaitFactor * a.cfg.SetGoingWait)
 	for {
+		g.building = false
 		live, attached, err := g.liveSessions(ctx)
 		if err != nil {
 			a.failErr(err)
@@ -267,17 +277,36 @@ func (g *goingRun) loop(ctx context.Context, work []string) error {
 		if work = g.workLeft(); len(work) == 0 {
 			return nil
 		}
+		deadline = g.extended(deadline, limit)
 		if !a.Now().Before(deadline) {
-			return g.giveUp(work)
+			return g.giveUp(work, deadline.Sub(start))
 		}
 		a.Pause(a.cfg.Poll, nil)
 	}
 }
 
+// extended is the deadline once a pass has been seen. A build in progress is not a prompt that
+// failed to draw: the wait starts again from this look, up to limit.
+func (g *goingRun) extended(deadline, limit time.Time) time.Time {
+	if !g.building {
+		return deadline
+	}
+
+	if again := g.app.Now().Add(g.app.cfg.SetGoingWait); again.After(deadline) {
+		deadline = again
+	}
+
+	if deadline.After(limit) {
+		return limit
+	}
+
+	return deadline
+}
+
 // giveUp leaves every session still waiting alone, naming what it waited on. One still at a
 // launch prompt is a person's to answer, as expected; any other wait that never ended is a fault.
-func (g *goingRun) giveUp(work []string) error {
-	waitedFor := strconv.FormatFloat(g.app.cfg.SetGoingWait.Seconds(), 'f', -1, 64)
+func (g *goingRun) giveUp(work []string, waited time.Duration) error {
+	waitedFor := strconv.FormatFloat(waited.Seconds(), 'f', -1, 64)
 	for _, name := range work {
 		i := g.manifest.Index(name)
 		if i < 0 {
@@ -425,6 +454,9 @@ func (g *goingRun) lookAt(ctx context.Context, name, prefix string, attached int
 		return look{kind: lookTyped, detail: strconv.Quote(screen.InputLine(pane))}
 	case screen.NotDrawn:
 	}
+	if screen.AtImageBuild(pane) {
+		return look{kind: lookBuilding}
+	}
 	return look{kind: lookNotDrawn}
 }
 
@@ -462,6 +494,7 @@ func (g *goingRun) setOne(ctx context.Context, name string, live bool, attached 
 	l := g.lookAt(ctx, name, e.Prefix, attached)
 	if reason, wait, ready := g.notReady(l); !ready && l.kind != lookBusy {
 		if wait {
+			g.building = g.building || l.kind == lookBuilding
 			g.waited[name] = waitedOn{reason: reason, why: l.expectedWhy()}
 			return nil
 		}
@@ -541,6 +574,8 @@ func (g *goingRun) notReady(l look) (string, bool, bool) {
 		return "waiting-at-prompt-" + l.detail, !l.atCodeModeConfirmation(), false
 	case lookNotDrawn:
 		return "prompt-not-drawn", true, false
+	case lookBuilding:
+		return "image-build-running", true, false
 	case lookAttached:
 		return "attached", false, false
 	case lookBusy:
