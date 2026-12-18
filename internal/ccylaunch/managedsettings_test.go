@@ -45,6 +45,10 @@ func managedProblems(raw string) []string {
 
 	var problems []string
 
+	for _, key := range repeatedKeys(raw) {
+		problems = append(problems, "the key "+key+" appears twice in one object: parsers disagree on which one counts")
+	}
+
 	for key := range top {
 		if key != "permissions" && key != "env" {
 			problems = append(problems, "the top-level key "+key+" is not allowed: only permissions and env")
@@ -85,6 +89,61 @@ func managedProblems(raw string) []string {
 	return problems
 }
 
+// repeatedKeys is every key that appears twice in one object of raw, at any depth. encoding/json
+// keeps the last of two equal keys; another parser may keep the first.
+func repeatedKeys(raw string) []string {
+	dec := json.NewDecoder(strings.NewReader(raw))
+
+	var repeated []string
+
+	// seen holds the keys of each open object, innermost last; a nil entry is an open array.
+	var seen []map[string]bool
+
+	expectKey := []bool{}
+
+	for {
+		tok, err := dec.Token()
+		if err != nil {
+			return repeated
+		}
+
+		switch v := tok.(type) {
+		case json.Delim:
+			switch v {
+			case '{':
+				seen, expectKey = append(seen, map[string]bool{}), append(expectKey, true)
+			case '[':
+				seen, expectKey = append(seen, nil), append(expectKey, false)
+			default:
+				seen, expectKey = seen[:len(seen)-1], expectKey[:len(expectKey)-1]
+				markValueDone(expectKey, seen)
+			}
+		case string:
+			top := len(seen) - 1
+			if top >= 0 && seen[top] != nil && expectKey[top] {
+				if seen[top][v] {
+					repeated = append(repeated, v)
+				}
+
+				seen[top][v], expectKey[top] = true, false
+
+				continue
+			}
+
+			markValueDone(expectKey, seen)
+		default:
+			markValueDone(expectKey, seen)
+		}
+	}
+}
+
+// markValueDone says the innermost open object has finished a value, so its next token is a key.
+func markValueDone(expectKey []bool, seen []map[string]bool) {
+	if top := len(seen) - 1; top >= 0 && seen[top] != nil {
+		expectKey[top] = true
+	}
+}
+
 func TestTheManagedSettingsOnlyTightenAndHoldNothingElse(t *testing.T) {
 	raw := fileText(t, filepath.Join(launcherDir(t), managedSettingsFile))
 
@@ -113,6 +172,11 @@ func TestTheManagedSettingsAllowlistRefusesWhatLoosens(t *testing.T) {
 		"prompting back on":  `{"permissions":{"deny":["AskUserQuestion","EnterPlanMode","ExitPlanMode"],"denyInsteadOfPrompting":false},` + env + `}`,
 		"another env switch": `{"permissions":{` + base + `},"env":{"DISABLE_AUTOUPDATER":"1","CLAUDE_CODE_DISABLE_FEEDBACK_SURVEY":"1","ANTHROPIC_BASE_URL":"x"}}`,
 		"not JSON":           `{`,
+		// A parser that keeps the first of two equal keys reads a different file from one that
+		// keeps the last, so a repeated key is refused whichever value is clean.
+		"a repeated nested key":  `{"permissions":{"denyInsteadOfPrompting":false,` + base + `},` + env + `}`,
+		"a repeated env switch":  `{"permissions":{` + base + `},"env":{"DISABLE_AUTOUPDATER":"0","DISABLE_AUTOUPDATER":"1","CLAUDE_CODE_DISABLE_FEEDBACK_SURVEY":"1"}}`,
+		"a repeated top-level key": `{"env":{},"permissions":{` + base + `},` + env + `}`,
 	} {
 		if len(managedProblems(raw)) == 0 {
 			t.Errorf("%s is not reported", name)

@@ -1677,17 +1677,20 @@ A seat reachable only through the team bus cannot answer a dialog drawn in its o
 image therefore ships `/etc/claude-code/managed-settings.json`
 (`files/var/local/claude-yolo/managed-settings.json`), the one settings source a seat's own
 settings, project settings and flags cannot loosen. It withdraws the question tool and the
-plan-mode enter and exit tools, makes a call that would have asked a person a refusal, and
-switches off the background updater and the feedback survey. It only tightens: a test holds the
-allowlist (issue 217).
+plan-mode enter and exit tools, makes every call that would have asked a person a refusal (not
+only those three tools; a run of refusals can end the turn), and switches off the background
+updater and the feedback survey. It only tightens: a test holds the allowlist (issue 217).
 
-A seat already running picks it up without a restart, from its next tool call, when a host seat
-copies the file in: `podman cp files/var/local/claude-yolo/managed-settings.json <container>:/etc/claude-code/managed-settings.json`. Claude Code's documentation says managed
-settings reload when the file changes but does not say whether the directory is watched when it
-did not exist as the session started, which is the case for a container started before this
-image. Where a seat does not show the change, the fallback is a restart, which costs the
-conversation's resume (`--resume`). The other prompts (trust, onboarding, update, resume picker,
-login) are covered at launch or listed as not coverable in issue 217.
+A seat already running can be given it without a restart, from its next tool call, by a host seat.
+A container started before this image has no `/etc/claude-code/` directory, and the file is
+root-owned, so the directory is made first, as root:
+`podman exec -u root <container> mkdir -p /etc/claude-code`, then
+`podman cp files/var/local/claude-yolo/managed-settings.json <container>:/etc/claude-code/managed-settings.json`.
+Claude Code's documentation says managed settings reload when the file changes but does not say
+whether a directory that did not exist when the session started is watched. Where a seat does not
+show the change, the fallback is a restart with `ccy --resume`. The other prompts (trust,
+onboarding, update, resume picker, login) are covered at launch or listed as not coverable in
+issue 217.
 
 ### Sub-agent limits in long unattended sessions
 
