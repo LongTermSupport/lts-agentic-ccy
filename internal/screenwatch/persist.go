@@ -25,6 +25,9 @@ type EpisodeState struct {
 	BusySeen     bool
 	BusyLine     string
 	BusySince    time.Time
+	TypedSeen    bool
+	TypedKey     string
+	TypedSince   time.Time
 }
 
 // HeldState is a raise held back by a classifier mismatch.
@@ -86,6 +89,7 @@ func (m *Machine) Snapshot() map[string]EpisodeState {
 			Raised: ep.raised, Cause: ep.cause, Since: ep.since, Reminders: ep.reminders,
 			NextRemind: ep.nextRemind, Normals: ep.normals, Misses: ep.misses,
 			BusySeen: ep.busySeen, BusyLine: ep.busyLine, BusySince: ep.busySince,
+			TypedSeen: ep.typedSeen, TypedKey: ep.typedKey, TypedSince: ep.typedSince,
 		}
 	}
 	return out
@@ -100,6 +104,7 @@ func (m *Machine) Restore(episodes map[string]EpisodeState) {
 			raised: e.Raised, cause: e.Cause, since: e.Since, reminders: e.Reminders,
 			nextRemind: e.NextRemind, normals: e.Normals, misses: e.Misses,
 			busySeen: e.BusySeen, busyLine: e.BusyLine, busySince: e.BusySince,
+			typedSeen: e.TypedSeen, typedKey: e.TypedKey, typedSince: e.TypedSince,
 		}
 	}
 }

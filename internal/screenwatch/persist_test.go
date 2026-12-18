@@ -48,6 +48,17 @@ func TestARestoredMachineDoesNotRaiseAnEpisodeAgain(t *testing.T) {
 	}
 }
 
+func TestARestoredMachineKeepsATypedHoldThatBeganBeforeTheRestart(t *testing.T) {
+	m := NewMachine(testConfig())
+	m.Observe(typed("seat-a", at(0), "half a thought"))
+	back := NewMachine(testConfig())
+	back.Restore(m.Snapshot())
+	ev := back.Observe(typed("seat-a", at(15*time.Minute), "half a thought"))
+	if len(ev) != 1 || ev[0].Kind != Raise || ev[0].Cause != CauseStalled || ev[0].Since != t0 {
+		t.Fatalf("a restart forgot the typed hold: %+v", ev)
+	}
+}
+
 func TestARestoredRouterKeepsItsCeilingAndWhatWasAnnounced(t *testing.T) {
 	r := NewRouter(routeConfig())
 	for i := range 6 {

@@ -214,6 +214,18 @@ func TestInputLineIsTheRawBoxLine(t *testing.T) {
 	}
 }
 
+// A message that wraps or holds a newline goes on below the arrow line, inside the same frame,
+// so the text a person is typing is the whole of it and not the first line alone.
+func TestInputTextIsEveryLineOfTheBoxAsShown(t *testing.T) {
+	box := lines(rule, "❯ \x1b[39mfirst line\x1b[K", "  second line", rule, "  ? for shortcuts")
+	if got, want := InputText(box), "❯ first line\n  second line"; got != want {
+		t.Fatalf("got %q, want %q", got, want)
+	}
+	if got := InputText(lines(rule, "❯ ")); got != "" {
+		t.Fatalf("an unframed arrow is not the box: got %q", got)
+	}
+}
+
 // The fixtures are tmux captures of Claude Code 2.1.303 run as `claude --resume` in a
 // project with saved conversations, at several pane widths: the footer wraps differently at
 // each, so only the header is the same on every one.

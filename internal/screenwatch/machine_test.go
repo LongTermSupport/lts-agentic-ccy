@@ -17,6 +17,7 @@ func testConfig() Config {
 		Hold:          60 * time.Second,
 		PromptHold:    10 * time.Minute,
 		StalledHold:   10 * time.Minute,
+		TypedHold:     15 * time.Minute,
 		ClearAfter:    2,
 		ReminderFirst: 15 * time.Minute,
 		ReminderEvery: time.Hour,
@@ -153,6 +154,77 @@ func TestABusyScreenThatAdvancesStaysQuietAndOneThatStallsRaises(t *testing.T) {
 	}
 	if raise == nil || raise.Cause != CauseStalled || raise.Since != t0 {
 		t.Fatalf("a frozen spinner: %+v, want a Raise of cause stalled held since the start", raise)
+	}
+}
+
+func typed(seat string, now time.Time, key string) Sample {
+	s := normal(seat, now)
+	s.Typed, s.TypedKey = true, key
+	return s
+}
+
+func raisedBy(m *Machine, from, to time.Duration, sample func(time.Duration) Sample) *Event {
+	var raise *Event
+	for d := from; d <= to; d += 20 * time.Second {
+		for _, e := range m.Observe(sample(d)) {
+			if e.Kind == Raise && raise == nil {
+				e := e
+				raise = &e
+			}
+		}
+	}
+	return raise
+}
+
+func TestATypedLineLeftUnsentForTheHoldRaisesAsStalled(t *testing.T) {
+	m := NewMachine(testConfig())
+	raise := raisedBy(m, 0, 30*time.Minute, func(d time.Duration) Sample { return typed("s", at(d), "half a thought") })
+	if raise == nil || raise.Cause != CauseStalled || raise.Since != t0 {
+		t.Fatalf("an unsent line: %+v, want a Raise of cause stalled held since the first sample", raise)
+	}
+	m = NewMachine(testConfig())
+	if raise := raisedBy(m, 0, 15*time.Minute-20*time.Second, func(d time.Duration) Sample { return typed("s", at(d), "half a thought") }); raise != nil {
+		t.Fatalf("raised before the typed hold: %+v", raise)
+	}
+}
+
+func TestALineThatIsBeingTypedOrAnEmptyBoxStaysQuiet(t *testing.T) {
+	m := NewMachine(testConfig())
+	if raise := raisedBy(m, 0, 2*time.Hour, func(d time.Duration) Sample { return typed("s", at(d), d.String()) }); raise != nil {
+		t.Fatalf("a changing line raised: %+v", raise)
+	}
+	m = NewMachine(testConfig())
+	if raise := raisedBy(m, 0, 2*time.Hour, func(d time.Duration) Sample { return normal("s", at(d)) }); raise != nil {
+		t.Fatalf("an empty box raised: %+v", raise)
+	}
+}
+
+func TestATypedLineThatChangesRestartsTheHoldAndSendingItClearsTheRaise(t *testing.T) {
+	m := NewMachine(testConfig())
+	raisedBy(m, 0, 14*time.Minute, func(d time.Duration) Sample { return typed("s", at(d), "one") })
+	if raise := raisedBy(m, 14*time.Minute+20*time.Second, 28*time.Minute, func(d time.Duration) Sample { return typed("s", at(d), "two") }); raise != nil {
+		t.Fatalf("an edit did not restart the hold: %+v", raise)
+	}
+	if raise := raisedBy(m, 28*time.Minute+20*time.Second, 40*time.Minute, func(d time.Duration) Sample { return typed("s", at(d), "two") }); raise == nil {
+		t.Fatal("a line unchanged for the hold after an edit was not raised")
+	}
+	var cleared bool
+	for d := 41 * time.Minute; d <= 42*time.Minute; d += 20 * time.Second {
+		for _, e := range m.Observe(normal("s", at(d))) {
+			cleared = cleared || e.Kind == Clear
+		}
+	}
+	if !cleared {
+		t.Fatal("sending the line did not clear the raise")
+	}
+}
+
+func TestATypedLineIsNotHeldWithoutATypedHold(t *testing.T) {
+	cfg := testConfig()
+	cfg.TypedHold = 0
+	m := NewMachine(cfg)
+	if raise := raisedBy(m, 0, 6*time.Hour, func(d time.Duration) Sample { return typed("s", at(d), "x") }); raise != nil {
+		t.Fatalf("a zero typed hold still raised: %+v", raise)
 	}
 }
 
