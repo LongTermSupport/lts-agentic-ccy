@@ -17,6 +17,15 @@ Two version numbers move independently — see
 
 ---
 
+## 0.1.56 — container 2.84.733
+
+- **A host seat cannot block on the question tool or plan-mode approval (issue 217).** The deny
+  rules a team launch of a host seat hands to Claude Code (`cc-teams-settings.json`) now take away
+  `AskUserQuestion`, `EnterPlanMode` and `ExitPlanMode`, as the image's managed settings do for a
+  container seat. Only a team launch reads that file, so a person's own session is untouched. A
+  seat already running keeps what it started with: it takes the rule at its next start. The image
+  is unchanged, so no rebuild.
+
 ## 0.1.55 — container 2.84.733
 
 - **A seat cannot block on the question tool or plan-mode approval (issue 217).** The image ships a

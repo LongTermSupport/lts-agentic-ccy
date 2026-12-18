@@ -1,6 +1,9 @@
 {
   "permissions": {
     "deny": [
+      "AskUserQuestion",
+      "EnterPlanMode",
+      "ExitPlanMode",
       "Read(~/.var/app/im.riot.Riot/**)",
       "Edit(~/.var/app/im.riot.Riot/**)",
       "Read(~/.config/Element/**)",
