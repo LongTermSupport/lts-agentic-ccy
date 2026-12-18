@@ -17,6 +17,24 @@ Two version numbers move independently — see
 
 ---
 
+## 0.1.64 — container 2.84.735
+
+- **A host `cc` seat started at the token chooser is restored with its token (issue 225).** After a
+  person chooses a token, `cc` puts that token's name (never its value) into the seat's restore
+  record as `--token NAME`, through the new `ccy-sessions record-token cc-NAME TOKEN`, so the boot
+  restore starts the seat on it with nobody there. A seat started before this release has no name
+  in its record: it is restarted by hand once. The record never replaces a name it holds, a name
+  the token pool no longer resolves fails that seat with the fix and never opens the chooser, and
+  a seat started with `--token NAME` records nothing new.
+- **The chooser is a person's.** A `cc` that an agent started as a command inside a ccy session's
+  pane has no session of its own and is refused at the chooser (exit 78) with the way out: start
+  `cc` at a terminal outside ccy's tmux, or name the token with `--token NAME`. It cannot be told
+  from a person's keystrokes sent to a pane that is already at the chooser; that pane is the
+  person's, and what is typed into it is typed as them.
+- **A token's value is never taken for its name.** A word that starts `sk-ant-` is refused where a
+  name belongs, and no message repeats it; a name that starts with `-` is refused too, since it
+  would be read as an option.
+
 ## 0.1.63 — container 2.84.735
 
 - **The image's teamchat is v0.1.25.** It carries the rule that an answer to a human's top-level

@@ -36,25 +36,32 @@ fails that seat with the fix, never a prompt and never another token.
 
 ### Phase 1: the chooser is not drivable by an agent (before the record write)
 
-- [ ] ⬜ **Task 1.1**: Read how `cc` decides where it may run (`ccy_tmux_insulate`, the exit 78
-  paths) and state which launches can reach the chooser from inside ccy's tmux. Test first.
-- [ ] ⬜ **Task 1.2**: Refuse the chooser from inside ccy's tmux (exit 78, one message naming the
-  terminal to start at). A launch with `--token NAME` still starts, since it asks nothing.
+- [x] ✅ **Task 1.1**: Read how `cc` decides where it may run. Finding: the chooser always runs
+  in a pane of ccy's tmux (the insulation re-executes cc there first), so the line is not "inside
+  ccy's tmux" but "the pane's own launcher" (`ccy_tmux_current_session` names the session only
+  then). An agent's command in a pane gets none. Typing into a pane that is already at the
+  chooser (send-keys) is not detectable and is said so in the changelog.
+- [x] ✅ **Task 1.2**: `cc` refuses the chooser to a command in a pane of ccy's tmux that is not
+  the pane's launcher (exit 78, naming the way out). `--token NAME` still starts. Held by a text
+  test, since cc needs a terminal.
 
 ### Phase 2: the record names the chosen token
 
-- [ ] ⬜ **Task 2.1**: After `select_token` succeeds, `cc` writes the chosen NAME into the seat's
-  record: derived from the chosen file's name, never its content, and not for the Desktop entry
-  (that seat stays without a token and stays declined). Written in Go, not in bash.
-- [ ] ⬜ **Task 2.2**: Canary test: a pool file holding a known sentinel and the `oat` prefix;
-  after a launch neither appears in any record, log or process argument.
+- [x] ✅ **Task 2.1**: After the chooser, `cc` runs `cc-token record SESSION FILE`, which hands the
+  file's NAME (never its content; the Desktop entry has no file and records nothing) to
+  `ccy-sessions record-token`. A failed record stops the start.
+- [x] ✅ **Task 2.2**: Canary test (`TestRecordHandsOverTheFilesNameNeverItsValue`): a pool file
+  holding a sentinel; it and the prefix appear in no command, environment, output or record. A
+  value given where a name belongs is refused without being repeated, in `tokens.ValidName`,
+  `cc-token`, and the registry's refusal.
 
 ### Phase 3: the restore starts a host seat from its record
 
-- [ ] ⬜ **Task 3.1**: The seat pass starts a host seat whose record has the cc launcher and a
-  `--token` word, and keeps declining one without (a ccy seat with a `--token` word is not read
-  as a host seat). Test both, and that the replay of a record without `--token` cannot reach the
-  chooser (cc then needs a terminal and fails, which is right).
+- [ ] ⬜ **Task 3.1**: A record the boot restore reads (cc launcher, `--token NAME`) is already
+  started by the record-based restore, as `declare --name cc-NAME` records show; the seat pass
+  declines only a seat that has no record. Test that a record written by `record-token` is judged
+  by `restore --check`, and that a replay without `--token` cannot reach the chooser (cc then
+  needs a terminal and fails, which is right).
 - [ ] ⬜ **Task 3.2**: A token that is refused (missing, expired, shadowed) is reported in the
   seat's restore result as `not started: token NAME <refusal>`, counted as needing a person, once
   per boot with no retry loop. The shadow warning of a name that two pool files share is written
