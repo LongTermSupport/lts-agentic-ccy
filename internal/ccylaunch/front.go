@@ -415,7 +415,7 @@ var bashQuestions = map[string]func(Front, context.Context) term.ExitCode{
 	removeNetworkFlag:  Front.removeNetwork,
 	writeConfigFlag:    func(f Front, _ context.Context) term.ExitCode { return f.writeLaunchConfig() },
 	launchNetworkFlag:  func(f Front, _ context.Context) term.ExitCode { return f.launchNetwork() },
-	envLocalCopyFlag:   func(f Front, _ context.Context) term.ExitCode { return f.envLocalCopy() },
+	privateMountsFlag:  func(f Front, _ context.Context) term.ExitCode { return f.privateMounts() },
 	checkoutFilesFlag:  func(f Front, _ context.Context) term.ExitCode { return f.checkoutFiles() },
 	checkoutFileFlag:   func(f Front, _ context.Context) term.ExitCode { return f.checkoutFile() },
 	compactWindowFlag:  func(f Front, _ context.Context) term.ExitCode { return f.compactWindow() },

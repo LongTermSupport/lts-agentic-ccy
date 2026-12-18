@@ -180,7 +180,7 @@ func unrefused(answered, refused []string) []string {
 func TestScanFrontReadsEveryForm(t *testing.T) {
 	text := `# the sibling front ($SCRIPT_DIR/claude-yolo) answers it
 x=$("$SCRIPT_DIR/claude-yolo" --checkout-file "$PWD" read f) || exit 1
-"${SCRIPT_DIR}/claude-yolo" --env-local-copy "$PWD" "$tmp"
+"${SCRIPT_DIR}/claude-yolo" --private-mounts "$PWD" "$tmp"
 "$SCRIPT_DIR/claude-yolo" \
     --checkout-files "$PWD" gitignore
 print_error "ccy $1 is answered by the Go front, $SCRIPT_DIR/claude-yolo; run it"
@@ -188,7 +188,7 @@ if [ "$SCRIPT_DIR/claude-yolo" -ef "${BASH_SOURCE[0]}" ]; then
 [ "$(realpath -e -- "$CCY_LAUNCHER_FRONT")" = "$(realpath -e -- "$SCRIPT_DIR/claude-yolo")" ]
 `
 	s := scanFront(text)
-	if want := []string{"--checkout-file", "--env-local-copy", "--checkout-files"}; !slices.Equal(s.flags, want) {
+	if want := []string{"--checkout-file", "--private-mounts", "--checkout-files"}; !slices.Equal(s.flags, want) {
 		t.Errorf("flags %v, want %v", s.flags, want)
 	}
 	want := map[string]int{"call": 3, "comment": 1, "message": 1, "self-guard": 1, "realpath": 1}

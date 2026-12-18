@@ -13,7 +13,7 @@
 # the rebuild banner prints it verbatim to the user. Release notes go in
 # docs/ccy-changelog.md; per-change detail is in git.
 #
-CCY_VERSION="0.1.51"  # Container 2.84.731: ccy-sessions screen-watch enable --feed; see docs/ccy-changelog.md
+CCY_VERSION="0.1.52"  # Container 2.84.731: the pinned private-terms list is bound read-only; see docs/ccy-changelog.md
 
 # Secrets are never exported for the whole script: every program it starts (getenforce, curl,
 # timedatectl, tmux, whose server would give them to every pane) would get them. A token the
@@ -190,7 +190,7 @@ CCY_SELF_FRONT_HELP="Run ccy through the Go front, or lay it out as play-claude-
 if [[ "$1" = "--build-lock" || "$1" = "--read-launch-config" || "$1" = "--write-launch-config" || "$1" = "--launch-network" || "$1" = "--check-token" ||
     "$1" = "--check-network" || "$1" = "--claude-versions" || "$1" = "--list-containers" ||
     "$1" = "--stop-containers" || "$1" = "--remove-network" || "$1" = "--stop" || "$1" = "--secret-screen" ||
-    "$1" = "--checkout-file" || "$1" = "--checkout-files" || "$1" = "--env-local-copy" ||
+    "$1" = "--checkout-file" || "$1" = "--checkout-files" || "$1" = "--private-mounts" ||
     "$1" = "--token-usage" || "$1" = "--compact-window" || "$1" = "--network-policy-file" ]]; then
     ccy_front_lead="but " ccy_front_advice=" is this bash launcher itself. $CCY_SELF_FRONT_HELP"
     [ "$SCRIPT_DIR/claude-yolo" -ef "${BASH_SOURCE[0]}" ] || ccy_front_lead="" ccy_front_advice="; run it without CCY_LEGACY."

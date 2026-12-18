@@ -67,38 +67,82 @@ func (r *run) refused(t *testing.T, rel string) {
 	}
 }
 
-// F25: --env-local-copy copies the checkout's ccy.env.local into the launch's private directory
-// and prints the copy's path, which the launcher binds: nothing for no file.
-func TestEnvLocalCopy(t *testing.T) {
+// F25: --private-mounts copies each private file the checkout holds (ccy.env.local, the pinned
+// private-terms list) into the launch's private directory and prints the -v pair that binds each
+// copy read-only at its workspace path, the relabel after: nothing for no file.
+func TestPrivateMounts(t *testing.T) {
 	into := t.TempDir()
-	r := filesRun(t, envLocalCopyFlag, "CHECKOUT", into)
+	r := filesRun(t, privateMountsFlag, "CHECKOUT", into, "")
 	r.answered(t, term.ExitOK)
 	if r.stdout.Len() != 0 {
 		t.Fatalf("no file printed %q", r.stdout)
 	}
-	r = filesRun(t, envLocalCopyFlag, "CHECKOUT", into)
+	r = filesRun(t, privateMountsFlag, "CHECKOUT", into, "z")
 	r.write(t, localRel, "export ROLE=a\n")
+	r.write(t, pinnedTermsRel, "# Generated\nterm-a\n")
 	r.answered(t, term.ExitOK)
-	copied := filepath.Join(into, "ccy.env.local")
-	if r.stdout.String() != copied+"\n" {
-		t.Fatalf("stdout %q, want %q", r.stdout, copied)
+	want := "-v\n" + filepath.Join(into, "ccy.env.local") + ":/workspace/.claude/ccy/ccy.env.local:ro,z\n" +
+		"-v\n" + filepath.Join(into, "private-terms-pinned") + ":/workspace/.git/private-terms-pinned:ro,z\n"
+	if r.stdout.String() != want {
+		t.Fatalf("stdout %q, want %q", r.stdout, want)
 	}
-	if raw, err := rootfs.ReadFile(copied); err != nil || string(raw) != "export ROLE=a\n" {
-		t.Fatalf("the copy holds %q %v", raw, err)
+	for name, content := range map[string]string{"ccy.env.local": "export ROLE=a\n", "private-terms-pinned": "# Generated\nterm-a\n"} {
+		if raw, err := rootfs.ReadFile(filepath.Join(into, name)); err != nil || string(raw) != content {
+			t.Fatalf("the copy %s holds %q %v", name, raw, err)
+		}
 	}
 }
 
-// F25: a link at ccy.env.local is refused, named, and not followed: nothing is copied, so the
-// launch binds no host file a container chose (Plan 00266 review finding 1).
-func TestEnvLocalCopyRefusesALink(t *testing.T) {
-	into, host := t.TempDir(), hostFile(t)
-	r := filesRun(t, envLocalCopyFlag, "CHECKOUT", into)
-	r.link(t, localRel, host)
-	r.refused(t, localRel)
-	if entries, err := os.ReadDir(into); err != nil || len(entries) != 0 {
-		t.Fatalf("a refused copy left %v %v", entries, err)
+// F25: the pinned list alone is bound, with no relabel when none is given.
+func TestPrivateMountsBindsThePinnedListAlone(t *testing.T) {
+	into := t.TempDir()
+	r := filesRun(t, privateMountsFlag, "CHECKOUT", into, "")
+	r.write(t, pinnedTermsRel, "term-a\n")
+	r.answered(t, term.ExitOK)
+	want := "-v\n" + filepath.Join(into, "private-terms-pinned") + ":/workspace/.git/private-terms-pinned:ro\n"
+	if r.stdout.String() != want {
+		t.Fatalf("stdout %q, want %q", r.stdout, want)
 	}
-	for _, args := range [][]string{{envLocalCopyFlag}, {envLocalCopyFlag, "rel", into}, {envLocalCopyFlag, "CHECKOUT", "rel"}} {
+}
+
+// F25: a checkout whose .git is a file (a linked worktree or a submodule) holds no pinned list at
+// that path, so it binds nothing for it and the launch goes on, ccy.env.local still bound.
+func TestPrivateMountsSkipsThePinnedListWhereGitIsAFile(t *testing.T) {
+	into := t.TempDir()
+	r := filesRun(t, privateMountsFlag, "CHECKOUT", into, "")
+	r.write(t, ".git", "gitdir: /elsewhere\n")
+	r.write(t, localRel, "export ROLE=a\n")
+	r.answered(t, term.ExitOK)
+	want := "-v\n" + filepath.Join(into, "ccy.env.local") + ":/workspace/.claude/ccy/ccy.env.local:ro\n"
+	if r.stdout.String() != want {
+		t.Fatalf("stdout %q, want %q", r.stdout, want)
+	}
+}
+
+// F25: the relabel is one of the two values the launcher passes, never a string that adds a mount
+// option or a second mount.
+func TestPrivateMountsRefusesARelabelThatIsNotAMountLabel(t *testing.T) {
+	for _, relabel := range []string{"z,rw", "z:/x", "Z,z", "x"} {
+		filesRun(t, privateMountsFlag, "CHECKOUT", t.TempDir(), relabel).answered(t, term.ExitUsage)
+	}
+	for _, relabel := range []string{"z", "Z", ""} {
+		filesRun(t, privateMountsFlag, "CHECKOUT", t.TempDir(), relabel).answered(t, term.ExitOK)
+	}
+}
+
+// F25: a link at either file is refused, named, and not followed: nothing is printed, so the
+// launch binds no host file a container chose (Plan 00266 review finding 1).
+func TestPrivateMountsRefusesALink(t *testing.T) {
+	for _, rel := range []string{localRel, pinnedTermsRel} {
+		into, host := t.TempDir(), hostFile(t)
+		r := filesRun(t, privateMountsFlag, "CHECKOUT", into, "")
+		r.link(t, rel, host)
+		r.refused(t, rel)
+		if entries, err := os.ReadDir(into); err != nil || len(entries) != 0 {
+			t.Fatalf("a refused copy of %s left %v %v", rel, entries, err)
+		}
+	}
+	for _, args := range [][]string{{privateMountsFlag}, {privateMountsFlag, "rel", t.TempDir(), ""}, {privateMountsFlag, "CHECKOUT", "rel", ""}, {privateMountsFlag, "CHECKOUT", t.TempDir(), "z", "extra"}} {
 		filesRun(t, args...).answered(t, term.ExitUsage)
 	}
 }
