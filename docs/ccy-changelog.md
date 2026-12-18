@@ -17,6 +17,17 @@ Two version numbers move independently — see
 
 ---
 
+## 0.1.52 — container 2.84.731
+
+- **The pinned private-terms list is bound read-only into the container** (issue 201). The git
+  hooks' private-names check reads a list the install pins in the checkout's git directory
+  (`.git/private-terms-pinned`). A launched checkout never showed it to the container, so a commit
+  there could not be checked against it. The launcher now binds a private copy of it read-only at
+  that path, as it already did for `ccy.env.local`: a link a container put there is refused, a
+  missing file binds nothing, and the copy is taken at launch, so a list pinned later is seen from
+  the next launch. One Go question, `--private-mounts`, now answers both files and replaces
+  `--env-local-copy`.
+
 ## 0.1.51 — container 2.84.731
 
 - **`ccy-sessions screen-watch enable --feed` turns the failed-delivery feed on** (issue 188, Plan

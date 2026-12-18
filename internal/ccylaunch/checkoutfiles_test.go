@@ -117,7 +117,7 @@ func TestPrivateMountsRefusesALink(t *testing.T) {
 			t.Fatalf("a refused copy of %s left %v %v", rel, entries, err)
 		}
 	}
-	for _, args := range [][]string{{privateMountsFlag}, {privateMountsFlag, "rel", t.TempDir(), ""}, {privateMountsFlag, "CHECKOUT", "rel", ""}, {privateMountsFlag, "CHECKOUT", t.TempDir()}} {
+	for _, args := range [][]string{{privateMountsFlag}, {privateMountsFlag, "rel", t.TempDir(), ""}, {privateMountsFlag, "CHECKOUT", "rel", ""}, {privateMountsFlag, "CHECKOUT", t.TempDir(), "z", "extra"}} {
 		filesRun(t, args...).answered(t, term.ExitUsage)
 	}
 }
