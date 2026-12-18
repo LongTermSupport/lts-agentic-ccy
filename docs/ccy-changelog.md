@@ -17,6 +17,14 @@ Two version numbers move independently — see
 
 ---
 
+## 0.1.59 — container 2.84.734
+
+- **A failed self-update of the host launcher no longer ends the start (issue 221).** `cc` ran
+  `claude update` under `set -e`, so when the registry could not be reached (several seats started
+  at once, or no network) the start ended with exit 1 and the seat never started. It now says the
+  update failed and goes on with the installed version. `ccy`'s own in-place update already did
+  this. The image is unchanged, so no rebuild.
+
 ## 0.1.58 — container 2.84.734
 
 - **The image carries teamchat v0.1.24** (was v0.1.14), the release the team's seats need; `go.mod`
