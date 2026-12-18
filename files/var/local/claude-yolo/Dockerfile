@@ -111,7 +111,7 @@ ARG DOCKERFILE_HASH="unknown"
 # ⚠️  THIS VALUE MUST MATCH REQUIRED_CONTAINER_VERSION in claude-yolo script!
 #     If they don't match, users get infinite rebuild loops.
 #     Update BOTH files together: this label AND the script variable.
-LABEL claude-yolo-version="2.84.732"
+LABEL claude-yolo-version="2.84.733"
 LABEL description="Claude Code YOLO Mode - Isolated container for dangerously-skip-permissions"
 # NOTE: the claude-yolo-dockerfile-hash LABEL is set at the END of the final `full` stage
 # (PERF-02) so a Dockerfile edit — which changes DOCKERFILE_HASH — only invalidates that
@@ -618,6 +618,13 @@ RUN arch="$(dpkg --print-architecture)" \
 # belongs to the hooks-daemon PTY supervisor's Ctrl+Z guard (hooks-daemon Plan
 # 00173, .claude/ccy/claude-supervise.py: strip_suspend() + the SIGTSTP/SIGQUIT
 # input-signal guards). See CLAUDE/ContainerRules.md.
+
+# Managed settings (issue 217): the one settings source no seat's own settings, project settings or
+# flags can loosen, and Claude Code reloads it when it changes. It only takes away what waits on a
+# person at a terminal (internal/ccylaunch/managedsettings_test.go holds the allowlist), so no seat
+# can block on a dialog nobody is there to answer.
+COPY managed-settings.json /etc/claude-code/managed-settings.json
+RUN chmod 444 /etc/claude-code/managed-settings.json
 
 # Copy and set up entrypoint script
 COPY entrypoint.sh /usr/local/bin/entrypoint.sh
