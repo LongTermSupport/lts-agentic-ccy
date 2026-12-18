@@ -17,6 +17,25 @@ Two version numbers move independently — see
 
 ---
 
+## 0.1.57 — container 2.84.733
+
+- **A restart resumes a seat and never adds one that is running (issue 218).** Three ways a restart
+  with nobody at the terminal used to dead-end:
+
+  - `ccy --teams <team> --resume` (either order) used to refuse with a lecture about Claude Code's
+    picker. A bare `--resume` alone now means what a plain launch means: the seats' recorded
+    conversation, with the bare flag dropped so no picker opens. With `--fresh` or `--rebind` it is
+    still refused.
+  - When every seat of a team is held by a running session, the seat question's default was the
+    new-seat row, so a launch that took the default ran `ccy-teams seats add` and made a duplicate
+    seat. The default is now the re-attach of the held seat that ran last; a new seat is a row
+    someone must choose.
+  - A seat whose recorded conversation a `cc` session ran was refused with "no conversation can be
+    resumed" and a repair that could not work. The refusal now says whose conversation it is, gives
+    the one command that resumes it and the fresh start, and offers no repair.
+
+  The image is unchanged, so no rebuild.
+
 ## 0.1.56 — container 2.84.733
 
 - **A host seat cannot block on the question tool or plan-mode approval (issue 217).** The deny
