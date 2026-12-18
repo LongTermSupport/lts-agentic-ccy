@@ -351,9 +351,18 @@ func (r *Restart) askToRestart(ctx context.Context, j *job) {
 // start starts the stopped session on ccy's tmux, as ccy-sessions restore does.
 func (r *Restart) start(ctx context.Context, j *job) {
 	env := []string{"env", "CCY_SESSION_RESTORE=1"}
-	if sock := tmuxccy.AgentSocket(r.Getenv); sock != "" && j.rec.Prefix == membership.KindCC {
+	if j.rec.Prefix == membership.KindCC {
 		// A host seat reaches git over ssh through the user's agent (lts-agentic-ccy#226).
-		env = append(env, tmuxccy.AgentSocketEnv+"="+sock)
+		sock, err := tmuxccy.AgentSocket(r.Getenv)
+		if err != nil {
+			j.done(resultFailed, "could not start it: "+err.Error())
+
+			return
+		}
+
+		if sock != "" {
+			env = append(env, tmuxccy.AgentSocketEnv+"="+sock)
+		}
 	}
 	command := append(append(env, j.launcher), j.args...)
 	spec := tmuxccy.StartSpec{

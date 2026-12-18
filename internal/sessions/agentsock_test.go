@@ -25,7 +25,11 @@ func listenAt(t *testing.T, dir, name string) string {
 		t.Fatal(err)
 	}
 
-	t.Cleanup(func() { l.Close() })
+	t.Cleanup(func() {
+		if err := l.Close(); err != nil {
+			t.Error(err)
+		}
+	})
 
 	return path
 }
@@ -38,7 +42,11 @@ func shortDir(t *testing.T) string {
 		t.Fatal(err)
 	}
 
-	t.Cleanup(func() { os.RemoveAll(dir) })
+	t.Cleanup(func() {
+		if err := os.RemoveAll(dir); err != nil {
+			t.Error(err)
+		}
+	})
 
 	return dir
 }
