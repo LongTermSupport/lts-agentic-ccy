@@ -312,6 +312,12 @@ func (r *runner) look(l listed) *view {
 		return v
 	}
 
+	if strings.HasPrefix(l.name, hostSeatPrefix) {
+		v.unknown = "it is a host cc seat, which runs on the host with no container to move"
+
+		return v
+	}
+
 	v.unknown = r.judgeRunning(v)
 
 	return v

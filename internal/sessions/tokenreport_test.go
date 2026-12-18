@@ -67,6 +67,25 @@ func TestTokenReportJoinsUsageWithTheSessionsOnEachTokenAndFlagsWhatNeedsLooking
 	lacks(t, "a token under the limit is not flagged", out, "ABOVE 70%: spare")
 }
 
+// lts-agentic-ccy#222: a host cc seat in the token lists is read like a ccy session, where one
+// such line used to fail the whole report.
+func TestTokenReportReadsAHostCcSeatsLineBesideACcySessions(t *testing.T) {
+	h := tokenReportHost(t, usageDocument)
+
+	regdir, err := registry.Dir(h.app.Getenv)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if err = os.WriteFile(tokenfailover.ListsPath(regdir), []byte("ccy-a spare\ncc-b spare\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	exitCodeIs(t, h.run("token-report"), term.ExitFailure, h)
+	lacks(t, "the lists file is read", h.stderr(), "token lists")
+	contains(t, "the report as ever", h.stdout(), "NOT PERMITTED: ccy-a on work (declared: spare)")
+}
+
 func TestTokenReportWithNothingFlaggedExitsZero(t *testing.T) {
 	h := tokenReportHost(t, strings.ReplaceAll(usageDocument, `"seven_day_pct": 82`, `"seven_day_pct": 30`))
 	regdir, err := registry.Dir(h.app.Getenv)

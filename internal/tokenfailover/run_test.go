@@ -78,6 +78,30 @@ func TestQuietSessionIsOK(t *testing.T) {
 	}
 }
 
+// lts-agentic-ccy#222: a host cc seat listed beside a ccy session is read, and left alone: it
+// runs on the host, with no container to move, so the failover never ends or restores it.
+func TestAHostCcSeatInTheListsIsLeftAlone(t *testing.T) {
+	r := newRig(t)
+	r.seat("ccy-a", dirA, "alpha", "beta")
+	r.seat("cc-b", dirB, "alpha", "beta")
+	r.must(r.store.Write(registry.Record{Name: "cc-b", Dir: dirB, Launcher: "cc", Prefix: "cc", Restore: true}))
+	delete(r.containers, "ccy-session=cc-b")
+	r.snapshot(dirB, 100)
+
+	res := r.run()
+	if res.code != 0 || !strings.HasPrefix(res.line("ccy-a"), "ccy-a OK ") {
+		t.Fatalf("the ccy session beside it is judged as ever: %+v", res)
+	}
+
+	if !strings.HasPrefix(res.line("cc-b"), "cc-b UNKNOWN ") || !strings.Contains(res.line("cc-b"), "host cc seat") {
+		t.Fatalf("the cc seat is named, as one the failover does not move: %q", res.line("cc-b"))
+	}
+
+	if len(r.killed) != 0 || len(r.restores) != 0 {
+		t.Fatalf("a cc seat was moved: %v %v", r.killed, r.restores)
+	}
+}
+
 // E6: the lists file missing or malformed, or another run holding the lock, is exit 5.
 func TestInputsAndLockAreExit5(t *testing.T) {
 	r := newRig(t)

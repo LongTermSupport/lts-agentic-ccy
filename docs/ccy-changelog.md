@@ -17,6 +17,16 @@ Two version numbers move independently — see
 
 ---
 
+## 0.1.63 — container 2.84.734
+
+- **`token-report` reads a host `cc` seat's line (issue 222).** The token lists and the session
+  declarations accepted only `ccy-` names, so one `cc-` line failed the whole report and left
+  every session unread, with a token at its limit unseen. They now accept both. The failover
+  names a listed `cc-` seat as one it does not move (it runs on the host, with no container),
+  and judges the ccy sessions beside it as before. The one-command seat move to another token
+  that checks the target's usage first is not part of this and stays open on the issue. The image
+  is unchanged, so no rebuild.
+
 ## 0.1.62 — container 2.84.734
 
 - **`set-going` waits out an image build, and `verify-restore` reads the screen again (issue 224).**

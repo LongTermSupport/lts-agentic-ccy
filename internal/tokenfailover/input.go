@@ -229,7 +229,14 @@ type listed struct {
 	tiers  [][]string
 }
 
-var sessionName = regexp.MustCompile(`^ccy-[A-Za-z0-9][A-Za-z0-9_.-]*$`)
+// sessionName is a ccy session (`ccy-...`) or a host cc seat (`cc-...`): both are declared a token
+// list, and one line naming the other kind must not make the whole file unreadable
+// (lts-agentic-ccy#222).
+var sessionName = regexp.MustCompile(`^cc(?:y)?-[A-Za-z0-9][A-Za-z0-9_.-]*$`)
+
+// hostSeatPrefix starts the name of a seat that runs on the host: it has no container for the
+// failover to move.
+const hostSeatPrefix = "cc-"
 
 // parseLists reads the token lists file (C2, E6): `<session> <token>...` lines, # comments.
 func parseLists(data []byte) ([]listed, error) {
