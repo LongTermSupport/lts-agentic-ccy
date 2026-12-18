@@ -78,6 +78,58 @@ func TestQuietSessionIsOK(t *testing.T) {
 	}
 }
 
+// lts-agentic-ccy#222: a host cc seat listed beside a ccy session is read, and left alone: it
+// runs on the host, with no container to move, so the failover never ends or restores it.
+func TestAHostCcSeatInTheListsIsLeftAlone(t *testing.T) {
+	r := newRig(t)
+	r.seat("ccy-a", dirA, "alpha", "beta")
+	r.seat("cc-b", dirB, "alpha", "beta")
+	// A record naming a token the report puts over the limit: a ccy session would be moved off it
+	// and its record rewritten.
+	record := registry.Record{Name: "cc-b", Dir: dirB, Launcher: "cc", Prefix: "cc", Restore: true, Args: []string{"--token", "beta"}}
+	r.must(r.store.Write(record))
+	r.setUsage(map[string]float64{"alpha": 10, "beta": 95})
+	delete(r.containers, "ccy-session=cc-b")
+	r.snapshot(dirB, 100)
+
+	res := r.run()
+	if res.code != 0 || !strings.HasPrefix(res.line("ccy-a"), "ccy-a OK ") {
+		t.Fatalf("the ccy session beside it is judged as ever: %+v", res)
+	}
+
+	if !strings.HasPrefix(res.line("cc-b"), "cc-b UNKNOWN ") || !strings.Contains(res.line("cc-b"), "host cc seat") {
+		t.Fatalf("the cc seat is named, as one the failover does not move: %q", res.line("cc-b"))
+	}
+
+	if len(r.killed) != 0 || len(r.restores) != 0 {
+		t.Fatalf("a cc seat was moved: %v %v", r.killed, r.restores)
+	}
+
+	got, err := r.store.Get("cc-b")
+	if err != nil || !slices.Equal(got.Args, record.Args) {
+		t.Fatalf("the cc seat's record is rewritten: %+v, %v", got, err)
+	}
+}
+
+// A running host cc seat with no record, its pane at the launcher's exit, is not taken for a
+// session that lost its record: nothing is ended or declared for it.
+func TestAHostCcSeatWithNoRecordIsNotRedeclared(t *testing.T) {
+	r := newRig(t)
+	r.seat("ccy-a", dirA, "alpha", "beta")
+	r.lists = "ccy-a alpha beta\ncc-c alpha beta\n"
+	r.tmux["cc-c"] = fmt.Sprintf("%d %s", now-3600, dirB)
+	r.panes["cc-c"] = "ccy exited with status 1. Press Enter to close this session.\n"
+
+	res := r.run()
+	if !strings.HasPrefix(res.line("cc-c"), "cc-c UNKNOWN ") {
+		t.Fatalf("got %q", res.line("cc-c"))
+	}
+
+	if len(r.killed) != 0 || len(r.restores) != 0 {
+		t.Fatalf("a cc seat with no record was ended or declared: %v %v", r.killed, r.restores)
+	}
+}
+
 // E6: the lists file missing or malformed, or another run holding the lock, is exit 5.
 func TestInputsAndLockAreExit5(t *testing.T) {
 	r := newRig(t)

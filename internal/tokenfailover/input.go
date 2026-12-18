@@ -229,7 +229,19 @@ type listed struct {
 	tiers  [][]string
 }
 
-var sessionName = regexp.MustCompile(`^ccy-[A-Za-z0-9][A-Za-z0-9_.-]*$`)
+// sessionName is a ccy session (`ccy-...`) or a host cc seat (`cc-...`): both are declared a token
+// list, and one line naming the other kind must not make the whole file unreadable
+// (lts-agentic-ccy#222).
+var sessionName = regexp.MustCompile(`^cc(?:y)?-[A-Za-z0-9][A-Za-z0-9_.-]*$`)
+
+// hostSeatPrefix starts the name of a seat that runs on the host: it has no container for the
+// failover to move, no record of its own for the failover to rewrite and no tmux session for it
+// to end, so a run never acts on one.
+const hostSeatPrefix = "cc-"
+
+const hostSeatWhy = "it is a host cc seat, which runs on the host with no container to move"
+
+func isHostSeat(name string) bool { return strings.HasPrefix(name, hostSeatPrefix) }
 
 // parseLists reads the token lists file (C2, E6): `<session> <token>...` lines, # comments.
 func parseLists(data []byte) ([]listed, error) {

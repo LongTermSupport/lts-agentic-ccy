@@ -17,6 +17,23 @@ Two version numbers move independently — see
 
 ---
 
+## 0.1.63 — container 2.84.735
+
+- **The image's teamchat is v0.1.25.** It carries the rule that an answer to a human's top-level
+  post names its question threads and teamchat posts the link message itself. The Dockerfile
+  pins the release's per-arch sha256 and its commit, and go.mod pins the same version. The
+  container moves to 2.84.735: rebuild once. A running seat keeps the teamchat it started with
+  until it is restarted.
+- **`token-report` reads a host `cc` seat's line (issue 222).** The token lists and the session
+  declarations accepted only `ccy-` names, so one `cc-` line failed the whole report and left
+  every session unread, with a token at its limit unseen. They now accept both: the report is
+  read again. A host seat is read and not attributed to a token (it has no container to read one
+  from), so a host seat on a token at its limit is still not shown against that token. The
+  failover prints a listed `cc-` seat as `UNKNOWN` with that reason on each run, exit 0, moves
+  nothing for it and judges the ccy sessions beside it as before. The one-command seat move to
+  another token that checks the target's usage first is not part of this and stays open on the
+  issue.
+
 ## 0.1.62 — container 2.84.734
 
 - **`set-going` waits out an image build, and `verify-restore` reads the screen again (issue 224).**
