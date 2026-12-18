@@ -315,7 +315,6 @@ func (r *runner) look(l listed) *view {
 		return v
 	}
 
-
 	v.unknown = r.judgeRunning(v)
 
 	return v
