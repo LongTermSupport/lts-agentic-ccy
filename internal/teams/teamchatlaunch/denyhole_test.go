@@ -71,6 +71,21 @@ func TestNoDenyRuleRefusesTheChatClientInfoCommand(t *testing.T) {
 	}
 }
 
+// waitOnATerminal are the tools that stop a seat for a person at a terminal. A host seat has the
+// same ones taken away as a container seat has (issue 217): the deny file is read only by a team
+// launch, so a person's own interactive session on the same user is never touched.
+var waitOnATerminal = []string{"AskUserQuestion", "EnterPlanMode", "ExitPlanMode"}
+
+func TestTheDenyFileTakesAwayEveryToolThatWaitsOnATerminal(t *testing.T) {
+	rules := denyRulesOf(t, readDenySettings(t))
+
+	for _, want := range waitOnATerminal {
+		if n := countOf(rules, want); n != 1 {
+			t.Errorf("%s: %q appears %d times in the deny list, want once", repoDenySettings, want, n)
+		}
+	}
+}
+
 func countOf(rules []string, want string) int {
 	n := 0
 
