@@ -17,6 +17,17 @@ Two version numbers move independently — see
 
 ---
 
+## 0.1.53 — container 2.84.732
+
+- **The image names `xz-utils` and `gitleaks` and fails its build without them** (issue 215). Neither
+  was ever installed by name: both were on the image only because the base image or another package
+  brought them, and a rebuild on a newer base dropped them, so a project's tests that unpack `.xz`
+  archives, and its pre-push secret scan, failed inside a seat. `xz-utils` is now in the apt line and
+  gitleaks is a pinned release download (version and a sha256 for each of amd64 and arm64, checked
+  before it is unpacked), each followed by a `command -v` check in the same build step. The container
+  version moves to 2.84.732, so the next launch rebuilds the image once. A test holds the list of
+  tools the image must install and check, so the next one is a line there.
+
 ## 0.1.52 — container 2.84.731
 
 - **The pinned private-terms list is bound read-only into the container** (issue 201). The git

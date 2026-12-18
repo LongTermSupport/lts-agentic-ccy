@@ -35,6 +35,7 @@ image:/usr/local/bin/ccy-session-token-name	HUMAN	ccy	-	-
 image:/usr/local/bin/claude	BOTH	-	-	-
 image:/usr/local/bin/entrypoint.sh	MACHINE	ccy	the container ENTRYPOINT, run by the engine; images projects build FROM claude-yolo:base name it	-
 image:/usr/local/bin/fzf	HUMAN	-	-	-
+image:/usr/local/bin/gitleaks	BOTH	-	-	-
 image:/usr/local/bin/go	HUMAN	-	-	-
 image:/usr/local/bin/gofmt	HUMAN	-	-	-
 image:/usr/local/bin/intelephense	MACHINE	ccy	an upstream program under its upstream name	-

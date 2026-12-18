@@ -111,7 +111,7 @@ ARG DOCKERFILE_HASH="unknown"
 # ⚠️  THIS VALUE MUST MATCH REQUIRED_CONTAINER_VERSION in claude-yolo script!
 #     If they don't match, users get infinite rebuild loops.
 #     Update BOTH files together: this label AND the script variable.
-LABEL claude-yolo-version="2.84.731"
+LABEL claude-yolo-version="2.84.732"
 LABEL description="Claude Code YOLO Mode - Isolated container for dangerously-skip-permissions"
 # NOTE: the claude-yolo-dockerfile-hash LABEL is set at the END of the final `full` stage
 # (PERF-02) so a Dockerfile edit — which changes DOCKERFILE_HASH — only invalidates that
@@ -177,8 +177,30 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     tini \
     tree \
     shellcheck \
+    xz-utils \
     && apt-get clean \
-    && rm -rf /var/lib/apt/lists/*
+    && rm -rf /var/lib/apt/lists/* \
+    && command -v xz
+
+# gitleaks from its upstream release, the secret scan the git hooks of a project run in a seat. It is
+# named here, with the sha256 the project publishes in gitleaks_<version>_checksums.txt for each
+# asset, because nothing else puts it on the image: a build without it fails here, not in a seat.
+ARG GITLEAKS_VERSION=8.30.1
+ARG GITLEAKS_SHA256_AMD64=551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
+ARG GITLEAKS_SHA256_ARM64=e4a487ee7ccd7d3a7f7ec08657610aa3606637dab924210b3aee62570fb4b080
+RUN arch="$(dpkg --print-architecture)" \
+    && case "${arch}" in \
+        amd64) asset=x64; sha="${GITLEAKS_SHA256_AMD64}" ;; \
+        arm64) asset=arm64; sha="${GITLEAKS_SHA256_ARM64}" ;; \
+        *) echo "no gitleaks release for ${arch}" >&2; exit 1 ;; \
+    esac \
+    && curl -fsSL --retry 5 -o /tmp/gitleaks.tar.gz \
+        "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_${asset}.tar.gz" \
+    && echo "${sha}  /tmp/gitleaks.tar.gz" | sha256sum -c - \
+    && tar -xzf /tmp/gitleaks.tar.gz -C /usr/local/bin gitleaks \
+    && rm -f /tmp/gitleaks.tar.gz \
+    && command -v gitleaks \
+    && gitleaks version | grep -qx "${GITLEAKS_VERSION}"
 
 # fzf from its upstream release, not the Debian package (many releases behind, and without
 # options the pickers and the Ctrl+R search use). The sha256 is the one the project publishes in
