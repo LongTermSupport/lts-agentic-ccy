@@ -1,12 +1,13 @@
 module github.com/LongTermSupport/lts-agentic-ccy
 
-go 1.26.0
+go 1.26.10
 
 toolchain go1.26.12
 
 require (
+	github.com/LongTermSupport/fedora-desktop/src-go/qa v0.0.0-20261218152649-1385c8dcf333
 	github.com/LongTermSupport/lts-agentic-go-kit v0.6.2
-	github.com/LongTermSupport/lts-agentic-teamchat v0.1.14
+	github.com/LongTermSupport/lts-agentic-teamchat v0.1.24
 	go.yaml.in/yaml/v3 v3.0.5
 	golang.org/x/sys v0.50.0
 )
@@ -29,6 +30,6 @@ require (
 	github.com/rivo/uniseg v0.4.7 // indirect
 	github.com/xo/terminfo v1.0.0 // indirect
 	github.com/yuin/goldmark v1.8.6 // indirect
-	golang.org/x/sync v0.22.0 // indirect
+	golang.org/x/sync v0.24.0 // indirect
 	golang.org/x/text v0.39.0 // indirect
 )

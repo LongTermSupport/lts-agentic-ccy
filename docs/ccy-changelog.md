@@ -17,6 +17,14 @@ Two version numbers move independently — see
 
 ---
 
+## 0.1.58 — container 2.84.734
+
+- **The image carries teamchat v0.1.24** (was v0.1.14). Every seat container gets the threads of
+  questions and the registration fix; `go.mod` requires the same version. A test now refuses an
+  image that bundles a teamchat older than the one the seats need.
+- The container moves to 2.84.734: rebuild once. A running seat keeps the teamchat it started
+  with, so restart each seat on the new image.
+
 ## 0.1.57 — container 2.84.733
 
 - **A restart resumes a seat and never adds one that is running (issue 218).** Three ways a restart

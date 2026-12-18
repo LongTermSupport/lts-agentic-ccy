@@ -59,10 +59,10 @@ RUN set -eu; \
     git -C /repo archive FETCH_HEAD -- go.mod go.sum cmd/ccy-start-claude cmd/ccy-defect-report cmd/ccy-session-token-name cmd/ccy-pin-host-keys cmd/ccy-cache-cap internal/cachecap internal/ccystart internal/defectreport internal/sessiontoken internal/hostkeys internal/launchpolicy internal/rootfs version | tar -x -C /src
 WORKDIR /src
 ENV GOTOOLCHAIN=local CGO_ENABLED=0
-ARG TEAMCHAT_VERSION="v0.1.14"
-ARG TEAMCHAT_SHA256_AMD64="c4d259e302172d10207f2883740ef3594846cbf41574a3e6cf26f7ef6894b369"
-ARG TEAMCHAT_SHA256_ARM64="1239f7d497ce83e090060b294c1b82192eaf6d46ca24842e4db25d5e967f4447"
-ARG TEAMCHAT_COMMIT="c471f536a67a6611d18299c842c0c40e14c962a6"
+ARG TEAMCHAT_VERSION="v0.1.24"
+ARG TEAMCHAT_SHA256_AMD64="80fefd38335990cd3e20b6fd3682f8427c22cb301013caeea3d0542f56df7447"
+ARG TEAMCHAT_SHA256_ARM64="7dccd082d3f2f36d6fa5796f19a0a76ab759531f2d824b786c2e652f2f357524"
+ARG TEAMCHAT_COMMIT="918237d31538f79fcce36e44122b91101a6ae13f"
 RUN set -eu; \
     pinned="$(awk '$1 == "toolchain" { print $2 }' go.mod)"; \
     have="$(go env GOVERSION)"; \
@@ -111,7 +111,7 @@ ARG DOCKERFILE_HASH="unknown"
 # ⚠️  THIS VALUE MUST MATCH REQUIRED_CONTAINER_VERSION in claude-yolo script!
 #     If they don't match, users get infinite rebuild loops.
 #     Update BOTH files together: this label AND the script variable.
-LABEL claude-yolo-version="2.84.733"
+LABEL claude-yolo-version="2.84.734"
 LABEL description="Claude Code YOLO Mode - Isolated container for dangerously-skip-permissions"
 # NOTE: the claude-yolo-dockerfile-hash LABEL is set at the END of the final `full` stage
 # (PERF-02) so a Dockerfile edit — which changes DOCKERFILE_HASH — only invalidates that
