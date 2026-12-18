@@ -1671,6 +1671,24 @@ that is not a JSON object stops the launch, naming it. In ccy, an `export` in th
 entrypoint sources it after this environment is in place; the launch line says so when the file
 names the variable.
 
+### Seats that cannot block on a terminal prompt
+
+A seat reachable only through the team bus cannot answer a dialog drawn in its own terminal. The
+image therefore ships `/etc/claude-code/managed-settings.json`
+(`files/var/local/claude-yolo/managed-settings.json`), the one settings source a seat's own
+settings, project settings and flags cannot loosen. It withdraws the question tool and the
+plan-mode enter and exit tools, makes a call that would have asked a person a refusal, and
+switches off the background updater and the feedback survey. It only tightens: a test holds the
+allowlist (issue 217).
+
+A seat already running picks it up without a restart, from its next tool call, when a host seat
+copies the file in: `podman cp files/var/local/claude-yolo/managed-settings.json <container>:/etc/claude-code/managed-settings.json`. Claude Code's documentation says managed
+settings reload when the file changes but does not say whether the directory is watched when it
+did not exist as the session started, which is the case for a container started before this
+image. Where a seat does not show the change, the fallback is a restart, which costs the
+conversation's resume (`--resume`). The other prompts (trust, onboarding, update, resume picker,
+login) are covered at launch or listed as not coverable in issue 217.
+
 ### Sub-agent limits in long unattended sessions
 
 Long autonomous sessions delegate heavily: QA runners, parallel triage sweeps, read-only
