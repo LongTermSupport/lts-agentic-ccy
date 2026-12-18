@@ -134,7 +134,7 @@ func (c *Chooser) teamchatSeat(ctx context.Context, h ui.Heading, team, memberTy
 		rows, rowSeat = append(rows, seatchoice.Row(s, team, nowMS, bootMS)), append(rowSeat, i)
 	}
 	rows = append(rows, seatchoice.NewRow(team, memberType))
-	def := rows[len(rows)-1]
+	var def string
 	if anyFree {
 		def = seatchoice.Row(free, team, nowMS, bootMS)
 	} else {
