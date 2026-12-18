@@ -1,6 +1,7 @@
 package ccylaunch
 
 import (
+	"fmt"
 	"io/fs"
 	"path/filepath"
 	"regexp"
@@ -64,6 +65,27 @@ func TestTheImagesTeamchatIsTheReleaseGoModPins(t *testing.T) {
 
 	if dockerfile[1] != goMod[1] {
 		t.Errorf("the image takes teamchat %s, go.mod pins %s", dockerfile[1], goMod[1])
+	}
+}
+
+// The seats' threads of questions and the registration fix need teamchat 0.1.24: an image that
+// bundles an older one leaves every seat container without them, whatever the host runs.
+func TestTheImagesTeamchatIsNotOlderThanTheOneTheSeatsNeed(t *testing.T) {
+	const wantMajor, wantMinor, wantPatch = 0, 1, 24
+
+	dockerfile := dockerfileTeamchat.FindStringSubmatch(fileText(t, filepath.Join(launcherDir(t), "Dockerfile")))
+	if dockerfile == nil {
+		t.Fatal(`the Dockerfile has no ARG TEAMCHAT_VERSION="vX.Y.Z"`)
+	}
+
+	var major, minor, patch int
+	if _, err := fmt.Sscanf(dockerfile[1], "v%d.%d.%d", &major, &minor, &patch); err != nil {
+		t.Fatalf("the image's teamchat %q is not vX.Y.Z: %v", dockerfile[1], err)
+	}
+
+	got, want := [3]int{major, minor, patch}, [3]int{wantMajor, wantMinor, wantPatch}
+	if got[0] < want[0] || (got[0] == want[0] && (got[1] < want[1] || (got[1] == want[1] && got[2] < want[2]))) {
+		t.Errorf("the image bundles teamchat %s, the seats need v%d.%d.%d or newer", dockerfile[1], wantMajor, wantMinor, wantPatch)
 	}
 }
 
