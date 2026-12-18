@@ -25,6 +25,8 @@ func failure(format string, args ...any) outcome {
 // act is what a run does for one session, before its record is judged (E10 to E19, E22).
 func (r *runner) act(v *view) outcome {
 	switch {
+	case isHostSeat(v.l.name):
+		return unknown(hostSeatWhy)
 	case !v.running:
 		return r.notRunning(v)
 	case v.unknown != "":

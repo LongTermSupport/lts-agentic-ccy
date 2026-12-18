@@ -252,7 +252,10 @@ func (r *runner) emit(text string) { r.out = append(r.out, text) }
 
 // finish applies the record judgement (E20, E21), then prints the session's line.
 func (r *runner) finish(v *view, out outcome) {
-	out = r.retargetRecord(v, out)
+	if !isHostSeat(v.l.name) {
+		out = r.retargetRecord(v, out)
+	}
+
 	r.codes[out.code] = true
 	r.emit(fmt.Sprintf("%s %s %s", v.l.name, out.state, out.detail))
 }
@@ -312,11 +315,6 @@ func (r *runner) look(l listed) *view {
 		return v
 	}
 
-	if strings.HasPrefix(l.name, hostSeatPrefix) {
-		v.unknown = "it is a host cc seat, which runs on the host with no container to move"
-
-		return v
-	}
 
 	v.unknown = r.judgeRunning(v)
 
