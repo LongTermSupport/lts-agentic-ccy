@@ -24,8 +24,10 @@ var imageBuildLine = regexp.MustCompile(`^(?:` +
 // Only the last line counts, so a launch that has gone on from a finished build, and then hangs,
 // is not taken for one that is still building.
 func AtImageBuild(pane string) bool {
-	if ClaudeState(pane) != NotDrawn {
+	switch ClaudeState(pane) {
+	case Ready, Busy, Typed:
 		return false
+	case NotDrawn:
 	}
 
 	lines := strings.Split(strings.TrimRight(Plain(pane), " \t\r\n"), "\n")

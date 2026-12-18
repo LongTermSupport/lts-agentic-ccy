@@ -277,21 +277,30 @@ func (g *goingRun) loop(ctx context.Context, work []string) error {
 		if work = g.workLeft(); len(work) == 0 {
 			return nil
 		}
-		if g.building {
-			// A build in progress is not a prompt that failed to draw: the wait starts again from
-			// this look, to a bound.
-			if again := a.Now().Add(a.cfg.SetGoingWait); again.After(deadline) {
-				deadline = again
-			}
-			if deadline.After(limit) {
-				deadline = limit
-			}
-		}
+		deadline = g.extended(deadline, limit)
 		if !a.Now().Before(deadline) {
 			return g.giveUp(work, deadline.Sub(start))
 		}
 		a.Pause(a.cfg.Poll, nil)
 	}
+}
+
+// extended is the deadline once a pass has been seen. A build in progress is not a prompt that
+// failed to draw: the wait starts again from this look, up to limit.
+func (g *goingRun) extended(deadline, limit time.Time) time.Time {
+	if !g.building {
+		return deadline
+	}
+
+	if again := g.app.Now().Add(g.app.cfg.SetGoingWait); again.After(deadline) {
+		deadline = again
+	}
+
+	if deadline.After(limit) {
+		return limit
+	}
+
+	return deadline
 }
 
 // giveUp leaves every session still waiting alone, naming what it waited on. One still at a
