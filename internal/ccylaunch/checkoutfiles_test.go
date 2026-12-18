@@ -105,6 +105,31 @@ func TestPrivateMountsBindsThePinnedListAlone(t *testing.T) {
 	}
 }
 
+// F25: a checkout whose .git is a file (a linked worktree or a submodule) holds no pinned list at
+// that path, so it binds nothing for it and the launch goes on, ccy.env.local still bound.
+func TestPrivateMountsSkipsThePinnedListWhereGitIsAFile(t *testing.T) {
+	into := t.TempDir()
+	r := filesRun(t, privateMountsFlag, "CHECKOUT", into, "")
+	r.write(t, ".git", "gitdir: /elsewhere\n")
+	r.write(t, localRel, "export ROLE=a\n")
+	r.answered(t, term.ExitOK)
+	want := "-v\n" + filepath.Join(into, "ccy.env.local") + ":/workspace/.claude/ccy/ccy.env.local:ro\n"
+	if r.stdout.String() != want {
+		t.Fatalf("stdout %q, want %q", r.stdout, want)
+	}
+}
+
+// F25: the relabel is one of the two values the launcher passes, never a string that adds a mount
+// option or a second mount.
+func TestPrivateMountsRefusesARelabelThatIsNotAMountLabel(t *testing.T) {
+	for _, relabel := range []string{"z,rw", "z:/x", "Z,z", "x"} {
+		filesRun(t, privateMountsFlag, "CHECKOUT", t.TempDir(), relabel).answered(t, term.ExitUsage)
+	}
+	for _, relabel := range []string{"z", "Z", ""} {
+		filesRun(t, privateMountsFlag, "CHECKOUT", t.TempDir(), relabel).answered(t, term.ExitOK)
+	}
+}
+
 // F25: a link at either file is refused, named, and not followed: nothing is printed, so the
 // launch binds no host file a container chose (Plan 00266 review finding 1).
 func TestPrivateMountsRefusesALink(t *testing.T) {

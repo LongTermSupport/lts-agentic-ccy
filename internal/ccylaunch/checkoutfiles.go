@@ -1,6 +1,7 @@
 package ccylaunch
 
 import (
+	"os"
 	"path/filepath"
 	"strings"
 
@@ -37,12 +38,20 @@ const (
 	pinnedTermsRel = ".git/private-terms-pinned"
 )
 
-// privateFile is a checkout file bound read-only at its workspace path.
-type privateFile struct{ rel, target string }
+// privateFile is a checkout file bound read-only at its workspace path; under, when set, is the
+// directory it lives in, which a linked worktree or a submodule has as a file, so it has no such file.
+type privateFile struct{ rel, target, under string }
 
 var privateFiles = []privateFile{
-	{localRel, "/workspace/" + localRel},
-	{pinnedTermsRel, "/workspace/" + pinnedTermsRel},
+	{localRel, "/workspace/" + localRel, ""},
+	{pinnedTermsRel, "/workspace/" + pinnedTermsRel, ".git"},
+}
+
+// isRealDir is whether checkout/rel is a directory itself, not a link to one.
+func isRealDir(checkout, rel string) bool {
+	info, err := os.Lstat(filepath.Join(checkout, rel))
+
+	return err == nil && info.IsDir()
 }
 
 // privateMounts is F25's copy.
@@ -56,10 +65,16 @@ func (f Front) privateMounts() term.ExitCode {
 	}
 	options := "ro"
 	if len(f.Args) == 4 && f.Args[3] != "" {
+		if f.Args[3] != "z" && f.Args[3] != "Z" {
+			return f.usage(privateUsage)
+		}
 		options += "," + f.Args[3]
 	}
 	var out strings.Builder
 	for _, file := range privateFiles {
+		if file.under != "" && !isRealDir(checkout, file.under) {
+			continue
+		}
 		copied, present, err := checkoutpin.CopyOut(checkout, file.rel, f.Args[2])
 		if err != nil {
 			return f.fail("ccy: not binding this checkout's own files: " + err.Error())
