@@ -139,6 +139,9 @@ func (c *Chooser) teamchatSeat(ctx context.Context, h ui.Heading, team, memberTy
 		def = seatchoice.Row(free, team, nowMS, bootMS)
 	} else {
 		c.say("Every seat of " + team + " in this checkout is held by a running session: re-attach one, or start a new seat.")
+		// A launch that only takes the default must not add a seat while every one is running: the
+		// default is the re-attach of the one that ran last, and a new seat is a row to choose.
+		def = seatchoice.Row(lastRanHeld(seats), team, nowMS, bootMS)
 	}
 	head := h.Push("Seat").About("team " + team + " · on teamchat · " + strconv.Itoa(len(seats)) +
 		" seats in this checkout, " + strconv.Itoa(held) + " held")
@@ -159,6 +162,19 @@ func (c *Chooser) teamchatSeat(ctx context.Context, h ui.Heading, team, memberTy
 		return "", c.reattach(ctx, team, memberType, seats[rowSeat[i]], seats)
 	}
 	return seats[rowSeat[i]].Name + "@" + team, term.ExitOK
+}
+
+// lastRanHeld is the held seat that ran most recently, the lowest of equal ones: seats are in seat
+// order, so the first of equal is kept. seats is not empty and, where this is used, all are held.
+func lastRanHeld(seats []seatchoice.Seat) seatchoice.Seat {
+	best := seats[0]
+	for _, s := range seats[1:] {
+		if s.LastRanMS > best.LastRanMS {
+			best = s
+		}
+	}
+
+	return best
 }
 
 // pickedWords says, in words, the seat a launch took without asking.

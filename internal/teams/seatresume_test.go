@@ -11,6 +11,7 @@ import (
 	"testing"
 
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/conversation"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/registry"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/rootfs"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/teams/membership"
 	"github.com/LongTermSupport/lts-agentic-go-kit/term"
@@ -87,6 +88,10 @@ func run(t *testing.T, checkout string, want term.ExitCode, args ...string) laun
 	var kept []string
 	if sep := slices.Index(args, "--"); sep >= 0 {
 		kept = slices.DeleteFunc(slices.Clone(args[sep+1:]), func(a string) bool { return a == "--fresh" || a == "--rebind" })
+	}
+	// A bare --resume alone is taken out too (issue 218): it would open claude's picker.
+	if sel := registry.Selectors(kept); sel.Picker && sel.Count() == 1 && !slices.Contains(args, "--fresh") && !slices.Contains(args, "--rebind") {
+		kept = registry.WithoutPicker(kept)
 	}
 	printed := strings.Split(strings.TrimSuffix(out.String(), "\x00"), "\x00")
 	head := append([]string{strconv.Itoa(len(kept))}, kept...)
@@ -323,22 +328,54 @@ func TestSeatResumeRefusesContinueNamingThePlainForm(t *testing.T) {
 	}
 }
 
-// Issue 170: a bare --resume in a team seat would hand the person Claude Code's picker, whose
-// first entry is any conversation of the checkout and not the seat's. It is refused, naming the
-// conversation the seat recorded and the plain launch that resumes it; nothing is printed.
-func TestSeatResumeRefusesTheBarePickerNamingTheSeatsRecordedConversation(t *testing.T) {
+// Issue 218 (it replaces issue 170's refusal): a bare --resume in a team seat would hand the
+// person Claude Code's picker, whose first entry is any conversation of the checkout and not the
+// seat's. A restart has nobody to choose, so the bare flag means what a plain launch means: the
+// conversation the seat recorded. The bare flag is dropped from claude's arguments, so claude gets
+// one --resume, with the recorded id, and no picker opens.
+func TestSeatResumeTakesABareResumeAsTheSeatsRecordedConversation(t *testing.T) {
 	checkout := t.TempDir()
 	plantTranscript(t, checkout, seatConvID)
 	plantSeatRecord(t, checkout, "1@team-a", seatConvID)
 	for _, args := range [][]string{{"--resume", "--model", "opus"}, {"-r"}, {"--model", "opus", "--resume"}} {
-		got := run(t, checkout, term.ExitUsage, append([]string{"1@team-a", "--"}, args...)...)
-		if got.out != "" {
-			t.Fatalf("%v: stdout %q", args, got.out)
-		}
-		for _, want := range []string{"picker", seatConvID, membership.Launch("ccy", "1@team-a")} {
-			if !strings.Contains(got.err, want) {
-				t.Errorf("%v: the refusal lacks %q: %q", args, want, got.err)
+		got := run(t, checkout, term.ExitOK, append([]string{"1@team-a", "--"}, args...)...)
+		fields := strings.Split(strings.TrimSuffix(got.out, "|"), "|")
+		var at []int
+		for i, f := range fields {
+			if f == "--resume" || f == "-r" {
+				at = append(at, i)
 			}
+		}
+		if len(at) != 1 || at[0]+1 >= len(fields) || fields[at[0]+1] != seatConvID {
+			t.Errorf("%v: claude is not given exactly one --resume with the recorded id: %q", args, got.out)
+		}
+		if strings.Contains(got.err, "picker") {
+			t.Errorf("%v: a picker was named, not taken: %q", args, got.err)
+		}
+	}
+}
+
+// Issue 218: seats whose recorded conversation a cc session ran are not a dead end for ccy. The
+// refusal says whose conversation it is and gives the one command that resumes it; it does not
+// offer a repair (--rebind onto an id ccy cannot resume) and does not say no conversation exists.
+func TestSeatResumeOfAnotherLaunchersConversationGivesTheOneCommandThatResumesIt(t *testing.T) {
+	checkout := t.TempDir()
+	if err := conversation.RecordSeatsOf(membership.KindCC, checkout, "1@team-a", seatConvID, conversation.SourceLaunch, 1); err != nil {
+		t.Fatal(err)
+	}
+
+	got := run(t, checkout, term.ExitUsage, "1@team-a", "--")
+	if got.out != "" {
+		t.Fatalf("stdout %q", got.out)
+	}
+	for _, want := range []string{"last ran under cc", membership.Launch("cc", "1@team-a"), "--fresh"} {
+		if !strings.Contains(got.err, want) {
+			t.Errorf("the refusal lacks %q: %q", want, got.err)
+		}
+	}
+	for _, not := range []string{"no conversation of the seats", "Repair:", "--rebind"} {
+		if strings.Contains(got.err, not) {
+			t.Errorf("the refusal still says %q, which is no way on for another launcher's conversation: %q", not, got.err)
 		}
 	}
 }

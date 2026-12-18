@@ -226,10 +226,28 @@ func TestATeamchatTeamsOneSeatHeldIsNeverTaken(t *testing.T) {
 	if strings.Contains(r.stderr(), "this checkout's one podman seat of it") {
 		t.Fatalf("the held seat was taken:\n%s", r.stderr())
 	}
-	if got := r.gumDefault(t); !strings.HasPrefix(got, seatchoice.NewRow(v2Team, seatchoice.KindPodman)) {
-		t.Fatalf("with no seat free the default is a new seat: %s", got)
+	if got := r.gumDefault(t); !strings.HasPrefix(got, r.row("2")) {
+		t.Fatalf("with every seat held the default is the re-attach of the held seat, never a new one: %s", got)
 	}
 	contains(t, "the question", r.Script.GumLog[0], r.row("2"))
+}
+
+// Issue 218: a restart that finds every seat running used to default to the new-seat row, so a
+// launch that only took the default ran `ccy-teams seats add` and made a duplicate seat. The
+// default is the re-attach of the held seat that ran last, whatever order the seats are listed in,
+// and the new seat stays a row a person must choose.
+func TestWithEverySeatHeldTheDefaultIsTheHeldSeatThatRanLast(t *testing.T) {
+	r := newTeamchatRig(t, alphaCovers, map[string][]string{v2Team: {"2", "3", "5"}})
+	r.held["2"], r.held["3"], r.held["5"] = "ccy-a", "ccy-b", "ccy-c"
+	r.lastRan["2"] = r.c.Now().UnixMilli() - 5*60*60*1000
+	r.lastRan["3"] = r.c.Now().UnixMilli() - 60*60*1000
+	r.lastRan["5"] = r.c.Now().UnixMilli() - 3*60*60*1000
+	r.Script.Gum = []string{"CANCEL"}
+	exit(t, r.run("--type=podman", v2Team), term.ExitOK, r.rig)
+	if got := r.gumDefault(t); !strings.HasPrefix(got, r.row("3")) {
+		t.Fatalf("the default is not the held seat that ran last, 3: %s", got)
+	}
+	contains(t, "the question", r.Script.GumLog[0], seatchoice.NewRow(v2Team, seatchoice.KindPodman))
 }
 
 // The "no free seat" outcome is one seam (Teamchat.NewSeat): unwired, the new-seat row says the

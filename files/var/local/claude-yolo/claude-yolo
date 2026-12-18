@@ -13,7 +13,7 @@
 # the rebuild banner prints it verbatim to the user. Release notes go in
 # docs/ccy-changelog.md; per-change detail is in git.
 #
-CCY_VERSION="0.1.56"  # Container 2.84.733: a host seat has the tools that wait on a terminal taken away at its next start; see docs/ccy-changelog.md
+CCY_VERSION="0.1.57"  # Container 2.84.733: a restart resumes a seat's conversation and never adds a seat that is running; see docs/ccy-changelog.md
 
 # Secrets are never exported for the whole script: every program it starts (getenforce, curl,
 # timedatectl, tmux, whose server would give them to every pane) would get them. A token the
