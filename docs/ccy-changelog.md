@@ -17,6 +17,17 @@ Two version numbers move independently — see
 
 ---
 
+## 0.1.55 — container 2.84.733
+
+- **A seat cannot block on the question tool or plan-mode approval (issue 217).** The image ships a
+  managed settings file at `/etc/claude-code/managed-settings.json`, the one settings source no
+  seat's own settings, project settings or flags can loosen, which Claude Code reloads when it
+  changes. It withdraws the question tool and the plan-mode enter and exit tools, makes a call that
+  would have asked a person a refusal instead, and switches off the background updater and the
+  feedback survey. It only tightens: no allow rule, no permission mode, no bypass key, and a test
+  holds that allowlist. It covers every container seat, `ccc` sessions included, with or without the
+  hooks daemon. Each host rebuilds the image once on its next launch.
+
 ## 0.1.54 — container 2.84.732
 
 - **The screen watch raises a seat whose input box holds an unsent typed line for a long time

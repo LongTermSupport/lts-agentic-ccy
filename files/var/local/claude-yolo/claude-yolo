@@ -13,7 +13,7 @@
 # the rebuild banner prints it verbatim to the user. Release notes go in
 # docs/ccy-changelog.md; per-change detail is in git.
 #
-CCY_VERSION="0.1.54"  # Container 2.84.732: the screen watch raises an unsent typed line left for a long time; see docs/ccy-changelog.md
+CCY_VERSION="0.1.55"  # Container 2.84.733: the image ships managed settings that take away the tools that wait on a terminal; see docs/ccy-changelog.md
 
 # Secrets are never exported for the whole script: every program it starts (getenforce, curl,
 # timedatectl, tmux, whose server would give them to every pane) would get them. A token the
@@ -110,7 +110,7 @@ ccy_container_limits || exit 1
 # ⚠️  THIS VALUE MUST MATCH the "claude-yolo-version" LABEL in Dockerfile!
 #     If they don't match, users get infinite rebuild loops.
 #     Update BOTH files together: Dockerfile label AND this variable.
-REQUIRED_CONTAINER_VERSION="2.84.732"
+REQUIRED_CONTAINER_VERSION="2.84.733"
 
 set -e
 
