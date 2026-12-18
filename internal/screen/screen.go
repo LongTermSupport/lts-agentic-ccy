@@ -255,6 +255,22 @@ func InputLine(screen string) string {
 	return rawLines[i]
 }
 
+// InputText is the whole of the input box as shown, escapes removed: the arrow line and every
+// line below it up to the rule that closes the frame (empty when no framed box is drawn). A
+// message that wraps or holds a newline goes on below the arrow line, so InputLine alone is only
+// its first line.
+func InputText(screen string) string {
+	_, plain, i := inputBox(screen)
+	if i < 0 {
+		return ""
+	}
+	end := i + 1
+	for end < len(plain) && !strings.HasPrefix(plain[end], rulePrefix) {
+		end++
+	}
+	return strings.Join(plain[i:end], "\n")
+}
+
 // AboveTheBox is the nearest line above the box's top rule with something on it, as shown and
 // trimmed ("" when no framed box is drawn): where Claude Code puts a notice such as "Removed 1
 // invisible character · review and press Enter to send" when it holds a line back.

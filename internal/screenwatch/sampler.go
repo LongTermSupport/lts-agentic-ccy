@@ -97,7 +97,7 @@ func read(ctx context.Context, screens Screens, seat Seat, now time.Time) (Readi
 	case screen.Busy:
 		r.Sample.Busy, r.Sample.BusyLine = true, screen.Progress(pane)
 	case screen.Typed:
-		sum := sha256.Sum256([]byte(strings.TrimSpace(screen.Plain(screen.InputLine(pane)))))
+		sum := sha256.Sum256([]byte(strings.TrimSpace(screen.InputText(pane))))
 		r.Sample.Typed, r.Sample.TypedKey = true, hex.EncodeToString(sum[:])
 	case screen.Ready, screen.NotDrawn:
 	}

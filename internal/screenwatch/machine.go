@@ -263,7 +263,10 @@ func (m *Machine) good(ep *episode, s Sample) []Event {
 		return nil
 	}
 	ev := Event{Kind: Clear, Seat: s.Seat, Cause: ep.cause, Since: ep.since, Ended: s.Class == screen.Ended}
-	*ep = episode{busySeen: ep.busySeen, busyLine: ep.busyLine, busySince: ep.busySince}
+	*ep = episode{
+		busySeen: ep.busySeen, busyLine: ep.busyLine, busySince: ep.busySince,
+		typedSeen: ep.typedSeen, typedKey: ep.typedKey, typedSince: ep.typedSince,
+	}
 	return []Event{ev}
 }
 

@@ -130,6 +130,20 @@ func TestATypedBoxCarriesAKeyThatChangesWithTheLineAndNeverTheLine(t *testing.T)
 	}
 }
 
+func TestATypedKeyChangesWhenOnlyALineBelowTheArrowChanges(t *testing.T) {
+	read := func(second string) string {
+		pane := strings.Join([]string{rule, "❯ a long message that wrapped", "  " + second, rule, ""}, "\n")
+		got, err := Take(context.Background(), fakeSeats{seats: []Seat{{Name: "s"}}}, fakeScreens{panes: map[string]string{"s": pane}}, at(0))
+		if err != nil {
+			t.Fatal(err)
+		}
+		return got[0].Sample.TypedKey
+	}
+	if read("still typing") == read("still typing more") {
+		t.Fatal("the key ignores the lines below the arrow: a person typing there would be raised as stalled")
+	}
+}
+
 func TestAUsageLimitScreenCarriesItsResetTime(t *testing.T) {
 	seats := fakeSeats{seats: []Seat{{Name: "s"}}}
 	scr := fakeScreens{panes: map[string]string{"s": "5-hour limit reached ∙ resets 3pm (UTC)\n"}}
