@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -94,15 +95,21 @@ type goingRun struct {
 	waited   map[string]waitedOn
 	expected int
 	faults   []string
+	// only is the names a run was given; nil means every session still pending.
+	only []string
 }
 
 // setGoing types each restored session's first input, continue, once its prompt has drawn. It
 // waits (SetGoingWait at most) for the
 // prompts to draw. One set-going runs at a time: a second restore in the same boot starts
-// another, which waits here and then finds whatever that restore added still pending.
+// another, which waits here and then finds whatever that restore added still pending. With
+// names it sets only those going (lts-agentic-ccy#223), so one team restored late is set going
+// and another left as it is.
 func (a *App) setGoing(ctx context.Context, args []string) term.ExitCode {
-	if len(args) > 0 {
-		return a.usageError("'set-going' takes no arguments.")
+	for _, arg := range args {
+		if strings.HasPrefix(arg, "-") {
+			return a.usageError("'set-going' takes session names, not '" + arg + "'.")
+		}
 	}
 	regdir, err := registry.Dir(a.Getenv)
 	if err != nil {
@@ -125,6 +132,12 @@ func (a *App) setGoing(ctx context.Context, args []string) term.ExitCode {
 		return term.ExitFailure
 	}
 	work := g.workLeft()
+	if len(args) > 0 {
+		if work, err = g.named(args); err != nil {
+			return term.ExitFailure
+		}
+		g.only = work
+	}
 	if len(work) == 0 {
 		a.sayf("No session this boot's restore started is waiting to be set going.\n")
 		return term.ExitOK
@@ -174,11 +187,45 @@ func (g *goingRun) begin() error {
 func (g *goingRun) workLeft() []string {
 	var names []string
 	for _, e := range g.manifest.Entries {
-		if e.Going == restore.GoingPending {
+		if e.Going == restore.GoingPending && (g.only == nil || slices.Contains(g.only, e.Name)) {
 			names = append(names, e.Name)
 		}
 	}
 	return names
+}
+
+// named is the sessions of names that are waiting to be set going. A name the manifest does not
+// hold fails the run before anything is typed or said of the others, so a mistyped name never
+// reads as a session that was set going; a name that holds no pending entry is said not to be
+// waiting, and is no error.
+func (g *goingRun) named(names []string) ([]string, error) {
+	var unknown, work, notWaiting []string
+
+	for _, name := range names {
+		i := g.manifest.Index(name)
+
+		switch {
+		case i < 0:
+			unknown = append(unknown, name)
+		case g.manifest.Entries[i].Going != restore.GoingPending:
+			notWaiting = append(notWaiting, fmt.Sprintf("%s: not waiting to be set going (%s)\n", name, g.manifest.Entries[i].Going))
+		case !slices.Contains(work, name):
+			work = append(work, name)
+		}
+	}
+
+	if len(unknown) > 0 {
+		g.app.fail("not in this boot's restore manifest: " + strings.Join(unknown, ", ") +
+			"; verify-restore lists the sessions this boot's restore started.")
+
+		return nil, errReported
+	}
+
+	for _, line := range notWaiting {
+		g.app.sayf("%s", line)
+	}
+
+	return work, nil
 }
 
 // leaveAll leaves every named session alone for the same reason, as the entry now stands.
