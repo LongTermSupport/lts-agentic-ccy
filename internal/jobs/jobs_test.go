@@ -171,19 +171,24 @@ func TestALinkInAParentAndADotDotAreRefused(t *testing.T) {
 	if err := os.Symlink(root, linkToRoot); err != nil {
 		t.Fatal(err)
 	}
-	cases := map[string]func(q *Request){
-		"link in the job file's parent":   func(q *Request) { q.JobFile = filepath.Join(linkToRoot, "job.txt") },
-		"link in the inputs' parent":      func(q *Request) { q.InputsDir = filepath.Join(linkToRoot, "in") },
-		"dot-dot in the job file":         func(q *Request) { q.JobFile = root + "/in/../job.txt" },
-		"dot-dot in the inputs directory": func(q *Request) { q.InputsDir = root + "/in/../in" },
-		"repeated slash":                  func(q *Request) { q.JobFile = root + "//job.txt" },
+	const plainest, linked = "plainest form", "has a link in it"
+	cases := map[string]struct {
+		mutate func(q *Request)
+		why    string
+	}{
+		"link in the job file's parent":   {func(q *Request) { q.JobFile = filepath.Join(linkToRoot, "job.txt") }, linked},
+		"link in the inputs' parent":      {func(q *Request) { q.InputsDir = filepath.Join(linkToRoot, "in") }, linked},
+		"dot-dot in the job file":         {func(q *Request) { q.JobFile = root + "/in/../job.txt" }, plainest},
+		"dot-dot in the inputs directory": {func(q *Request) { q.InputsDir = root + "/in/../in" }, plainest},
+		"repeated slash":                  {func(q *Request) { q.JobFile = root + "//job.txt" }, plainest},
 	}
-	for name, mutate := range cases {
+	for name, c := range cases {
 		t.Run(name, func(t *testing.T) {
 			q := r.request()
-			mutate(&q)
-			if _, err := r.run.Start(context.Background(), q); err == nil {
-				t.Fatalf("%s was accepted", name)
+			c.mutate(&q)
+			_, err := r.run.Start(context.Background(), q)
+			if err == nil || !strings.Contains(err.Error(), c.why) {
+				t.Fatalf("err %v, want a refusal that says %q", err, c.why)
 			}
 			if ids := r.ids(); len(ids) != 0 {
 				t.Fatalf("records %v written", ids)
@@ -193,21 +198,25 @@ func TestALinkInAParentAndADotDotAreRefused(t *testing.T) {
 }
 
 // A job that cannot be fully made leaves no half job: an empty directory would be listed and could
-// not be read.
+// not be read. Two ways it fails after its directory exists: the result directory cannot be made
+// (its parent is missing), and the record cannot be written (a directory is where it goes).
 func TestAJobThatCannotBeMadeLeavesNothingBehind(t *testing.T) {
-	r := newRig(t)
-	// A file where the result directory goes makes its Mkdir fail after the job directory exists.
-	r.run.Rand = bytes.NewReader(counting(256))
-	id := "job-" + "0001020304050607"
-	if err := os.MkdirAll(r.dir, 0o700); err != nil {
-		t.Fatal(err)
+	const id = "job-0001020304050607"
+	cases := map[string]func(dir string) string{
+		"the result directory cannot be made": func(dir string) string { return filepath.Join(dir, id, "missing", "result") },
+		"the record cannot be written":        func(dir string) string { return filepath.Join(dir, id, recordFile) },
 	}
-	rec := Record{ID: id, ResultDir: filepath.Join(r.dir, id, "result", "deeper"), State: StateStarting}
-	if err := r.run.Store.create(rec); err == nil {
-		t.Fatal("a job with an impossible result directory was made")
-	}
-	if ids := r.ids(); len(ids) != 0 {
-		t.Fatalf("a half job is left: %v", ids)
+	for name, resultAt := range cases {
+		t.Run(name, func(t *testing.T) {
+			r := newRig(t)
+			rec := Record{ID: id, ResultDir: resultAt(r.dir), State: StateStarting}
+			if err := r.run.Store.create(rec); err == nil {
+				t.Fatal("a job that could not be made was made")
+			}
+			if ids := r.ids(); len(ids) != 0 {
+				t.Fatalf("a half job is left: %v", ids)
+			}
+		})
 	}
 }
 

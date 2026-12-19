@@ -111,9 +111,14 @@ func TestARestoreLeavesAJobRecordAlone(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	t.Logf("restore exit %d", h.run("restore"))
-	if strings.Contains(h.stderr()+h.stdout(), id) {
-		t.Fatalf("the restore mentioned the job:\n%s%s", h.stdout(), h.stderr())
+	// The same restore on a host with no job is what this one must match, in its exit and its words.
+	bare := staleHost(t)
+	want := bare.run("restore")
+	if got := h.run("restore"); got != want {
+		t.Fatalf("restore exits %d with a job record and %d without one", got, want)
+	}
+	if h.stdout() != bare.stdout() || strings.Contains(h.stderr()+h.stdout(), id) {
+		t.Fatalf("the restore noticed the job:\n%s%s\nwithout one:\n%s%s", h.stdout(), h.stderr(), bare.stdout(), bare.stderr())
 	}
 	rec, err := store.Read(id)
 	if err != nil || rec.State != jobs.StateStarting {
