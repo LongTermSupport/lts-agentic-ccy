@@ -43,7 +43,7 @@ that a copy cannot work.
 ## Success Criteria
 
 - [ ] No doc tells a person to copy the file into a running container.
-- [ ] A test fails when the launch finds the file missing or not 0444.
+- [ ] A test fails when the launch finds the file missing, not 0444 or not owned by root.
 
 ## Delivery & Milestones
 
