@@ -116,12 +116,60 @@ agreed with that project before anything is built; go-qa-ci reviews the plan.
 - Whether Claude Code can switch project settings and project hooks off for one seat (point 6),
   for instance by a managed-settings switch; if not, the inputs rule alone carries it.
 
+## Prior art (surveyed against Claude Code 2.1.353; docs read, nothing built)
+
+| Source                                                                                                                                   | What it gives                                                                                                                                                                                                                                                                                                                                                                                          | What it does not cover                                                                                                                                                                                                                                                                                      |
+| :--------------------------------------------------------------------------------------------------------------------------------------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Agent definition files, `.claude/agents/*.md` ([sub-agents](https://code.claude.com/docs/en/sub-agents))                                 | Frontmatter: `tools` (an allowlist; omitted means all), `disallowedTools` (applied first), `model`, `permissionMode`, `maxTurns`, `mcpServers`, `hooks`, `skills`, `initialPrompt`, `isolation`. Looked up in managed settings, `--agents`, project, user, plugin.                                                                                                                                     | These define a sub-agent inside a session, not a session. They give no network, mount or credential isolation, and no job hand-in or result.                                                                                                                                                                |
+| `claude -p` flags ([headless](https://code.claude.com/docs/en/headless))                                                                 | `--allowedTools`, `--disallowedTools`, `--mcp-config`, `--append-system-prompt`, `--settings`, `--json-schema`, `--output-format`, `--permission-mode`, `--permission-prompts none`, `--bare`, `--resume`. The local `--help` also lists `--tools` (built-in tools, `""` for none), `--setting-sources` (user, project, local), `--strict-mcp-config`, `--no-session-persistence`, `--max-budget-usd`. | `-p` is one non-interactive turn loop. Some flags say they work only with `--print`, so they are not available to an interactive tmux seat, which is what receives bus messages. `--bare` skips hooks, including hooks passed by `--settings`, so it cannot be used where the daemon's guards must stay on. |
+| Managed settings ([settings](https://code.claude.com/docs/en/settings), [reference](https://code.claude.com/docs/en/settings-reference)) | A policy file that outranks every other source: `permissions.allow` and `deny`, `permissions.denyInsteadOfPrompting`, `allowManagedHooksOnly`, `allowManagedPermissionRulesOnly`, `allowManagedMcpServersOnly`. The reference documents no tools allowlist key and no key that ignores project settings.                                                                                               | It is a file, not a profile: nothing validates it per job, starts the session, or hands in a job.                                                                                                                                                                                                           |
+| Claude Agent SDK ([overview](https://docs.claude.com/en/docs/agent-sdk/overview))                                                        | Python and TypeScript packages and the `-p` CLI: the same agent loop, tool approval callbacks, structured output. The page was not fully read here.                                                                                                                                                                                                                                                    | A programmatic loop, not the interactive session the bus talks to.                                                                                                                                                                                                                                          |
+| Self-hosted runner ([configuration](https://code.claude.com/docs/en/self-hosted-environments-configuration))                             | A wrapper script and lifecycle hooks (`checkout`, `command`, `post-session`) around a session, a per-session config directory, flags such as `--confine-repo-settings`.                                                                                                                                                                                                                                | It documents no profile format or schema, and does not say whether it uses a terminal UI.                                                                                                                                                                                                                   |
+| Open-source job runners                                                                                                                  | A search found none that takes a declarative profile of tools, prompt and MCP servers and starts a session from it; the results were official flags and blog posts. This is a statement about one search, not a proof of absence.                                                                                                                                                                      |                                                                                                                                                                                                                                                                                                             |
+
+Reading across: every piece of a profile has a Claude Code mechanism, and none ties them together
+into a validated, per-job unit with isolation and a hand-in. That gap is what the starter fills.
+
+## Job profile and starter
+
+A **job profile** is a JSON document, checked against a JSON Schema kept in the repository:
+
+- `name`, `description`, `version`;
+- `tools`: the built-in tool allowlist (`--tools`), plus `disallowedTools`;
+- `systemPrompt`: text appended to the default prompt;
+- `mcpServers`: the servers the job may use, with strict mode on so no other loads;
+- `settingSources`: which of user, project and local settings load (none by default);
+- `hooksProfile`: the hooks daemon profile the seat runs, so its guards stay on;
+- `model`, `effort`, and `limits`: a wall-clock deadline and a result size cap;
+- `isolation`: network (none or named hosts), mounts (read-only inputs, one writable result
+  directory), credentials present (default none).
+
+A generic **starter** takes a profile and a job. It validates the profile against the schema,
+turns it into Claude Code configuration (flags and a settings file made when the container is
+made, never copied into a running one), starts the seat, hands in the job from the coordinator,
+waits for the single answer, and ends the seat as in point 7. Flags that work only with `--print`
+are not used; which of the rest an interactive seat honours is checked first (Task 1.3), and a
+profile field with no working mechanism is left out of the schema rather than accepted and
+ignored.
+
+### Standalone tool or part of ccy
+
+Recommendation: build it inside ccy first, as a Go package with no ccy imports (the schema, the
+validator and the profile-to-configuration step), and the container, tmux and restore parts in
+ccy around it. Reasons: the starter's isolation, record and close all lean on ccy's container
+start, managed settings route and restore skip, which a separate repository would have to
+duplicate or call; and an interface kept narrow from the start lets the package be moved out
+whole if a second user appears. A new repository is the owner's decision, so none is created
+here; the move-out is a later, separate step.
+
 ## Tasks
 
 ### Phase 1: Agree
 
 - [ ] ⬜ **Task 1.1**: Settle design points 1, 2 and 9 with the teamchat project and the two open points; record the wording here.
 - [ ] ⬜ **Task 1.2**: go-qa-ci review of the agreed plan.
+- [ ] ⬜ **Task 1.3**: Check on the installed Claude Code which profile flags an interactive seat honours (`--tools`, `--setting-sources`, `--strict-mcp-config`, `--append-system-prompt`, `--mcp-config`, `--settings`), and whether project hooks and settings can be switched off for one seat; write the result into the schema's field list.
+- [ ] ⬜ **Task 1.4**: Write the job-profile JSON Schema and its tests (a valid profile, each field wrong, an unknown field refused).
 
 ### Phase 2: Standby
 
@@ -132,7 +180,8 @@ agreed with that project before anything is built; go-qa-ci reviews the plan.
 - [ ] ⬜ **Task 3.1**: The start subcommand, with the record written first, and restore skipping job records.
 - [ ] ⬜ **Task 3.2**: The end: wait for `/clear` to take effect, `/exit`, container removed, tested through the tmux fakes.
 - [ ] ⬜ **Task 3.3**: The deadline and reaper for a job that never answers.
-- [ ] ⬜ **Task 3.4**: The tool profile file and the isolation for the first job kind.
+- [ ] ⬜ **Task 3.4**: The profile-to-configuration step (flags, the profile's settings file made when the container is made, the isolation) behind the start subcommand.
+- [ ] ⬜ **Task 3.5**: The first profile, for the untrusted-data reader, and its end-to-end check on a host with a rootless engine.
 
 ## Success Criteria
 
