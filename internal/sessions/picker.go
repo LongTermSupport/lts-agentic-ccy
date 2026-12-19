@@ -7,6 +7,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/registry"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/sessclose"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/tmuxccy"
 	"github.com/LongTermSupport/lts-agentic-go-kit/execx"
@@ -318,7 +319,13 @@ func (a *App) confirmEnd(ctx context.Context, name string) step {
 		a.sayf("Kept '%s'.\n", name)
 		return redraw
 	}
-	gone, err := a.endSession(ctx, name)
+	gone, err := a.killSession(ctx, name)
+	if err == nil {
+		var store *registry.Store
+		if store, err = registry.Locate(a.Getenv); err == nil {
+			err = store.RemoveSession(name)
+		}
+	}
 	if err != nil {
 		a.failErr(err)
 		return leave(term.ExitFailure)

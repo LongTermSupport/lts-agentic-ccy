@@ -12,21 +12,16 @@ import (
 // cmdEndStopped names the subcommand that ends every stopped ccy session (#232).
 const cmdEndStopped = "end-stopped"
 
-// endSession ends a session and everything in it, and removes its record: an ended session is
-// not a session to restore, and a kill-session never lets the pane's trampoline remove the
-// record. gone is true when the session had already ended. The record is found by reading the
-// registry, since its file need not be named after the session (fedora-desktop#398).
-func (a *App) endSession(ctx context.Context, name string) (gone bool, err error) {
+// killSession ends a session and everything in it. gone is true when the session had already
+// ended. It leaves the record alone: each caller that ends a session for good removes the record
+// itself, so the record-removal rule judges the caller (project_record_removed_off_end).
+func (a *App) killSession(ctx context.Context, name string) (gone bool, err error) {
 	if killErr := a.Tmux.KillSession(ctx, name); errors.Is(killErr, tmuxccy.ErrSessionGone) {
-		gone = true
+		return true, nil
 	} else if killErr != nil {
 		return false, killErr
 	}
-	store, err := registry.Locate(a.Getenv)
-	if err == nil {
-		err = store.RemoveSession(name)
-	}
-	return gone, err
+	return false, nil
 }
 
 // endStopped ends every ccy session that has no container and no ccy launcher running, the ones
@@ -61,7 +56,16 @@ func (a *App) endStopped(ctx context.Context, args []string) term.ExitCode {
 			a.out("would end " + s.Name + "\n")
 			continue
 		}
-		if _, err = a.endSession(ctx, s.Name); err != nil {
+		_, err = a.killSession(ctx, s.Name)
+		if err == nil {
+			// An ended session is not a session to restore; the record's file need not be named
+			// after the session (fedora-desktop#398), so the registry finds it.
+			var store *registry.Store
+			if store, err = registry.Locate(a.Getenv); err == nil {
+				err = store.RemoveSession(s.Name)
+			}
+		}
+		if err != nil {
 			a.failErr(err)
 			return term.ExitFailure
 		}
