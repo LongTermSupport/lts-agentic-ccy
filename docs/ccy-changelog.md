@@ -17,6 +17,18 @@ Two version numbers move independently — see
 
 ---
 
+## 0.1.65 — container 2.84.735
+
+- **A token's name has a length cap.** A token's value written without its `sk-ant-` prefix is 90
+  or more characters a name may hold, so it passed as a name and could be written into a record or
+  repeated in a message. A name is now at most 64 characters, and a word past that is refused
+  without being shown, by `cc --token`, `cc-token`, `ccy-sessions record-token` and the
+  restore's own check of a record.
+- **Held by tests, not changed:** the restore already reports a host cc seat whose recorded token
+  is gone, expired, used up or unreadable, with the fix; the tests now cover the missing and
+  expired cases for a cc seat, and a record `record-token` wrote is judged restorable by
+  `restore --check`.
+
 ## 0.1.64 — container 2.84.735
 
 - **A host `cc` seat started at the token chooser is restored with its token (issue 225).** After a

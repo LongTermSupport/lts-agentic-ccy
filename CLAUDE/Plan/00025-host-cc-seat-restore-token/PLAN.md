@@ -43,9 +43,15 @@ fails that seat with the fix, never a prompt and never another token.
   ccy's tmux" but "the pane's own launcher" (`ccy_tmux_current_session` names the session only
   then). An agent's command in a pane gets none. Typing into a pane that is already at the
   chooser (send-keys) is not detectable and is said so in the changelog.
+
 - [x] ✅ **Task 1.2**: `cc` refuses the chooser to a command in a pane of ccy's tmux that is not
   the pane's launcher (exit 78, naming the way out). `--token NAME` still starts. Held by a text
   test, since cc needs a terminal.
+
+- [ ] ⬜ **Task 1.3**: A real-tmux test that a command started as `bash -c cc` in a pane is
+  refused at the chooser, and a pane's own launcher is not (the helper accepts the pane's first
+  process or its parent). It needs a host with tmux; this sandbox has none, and a test that cannot
+  be run here could turn CI red unseen. Open.
 
 ### Phase 2: the record names the chosen token
 
