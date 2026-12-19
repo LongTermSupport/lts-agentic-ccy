@@ -93,16 +93,17 @@ agreed with that project before anything is built; go-qa-ci reviews the plan.
   sender and dropped at the reader. A failed job is not a verb the seat sends: the host side posts
   it as a notice, so a compromised seat can neither fake nor suppress it. The result path is
   checked against the closed schema by teamchat before the coordinator reads it.
-- **Membership (9).** Needs the owner's choice. Shape A: one or a few standing job accounts
-  declared once by a human, each running one job at a time, the seat's token not outliving its
-  container. Shape B: an account minted per job by the admin side, stronger and a larger build,
-  later. A job seat has no standing membership in any room: it posts its one answer and reads only
+- **Membership (9).** Decided by the team's coordinator as an engineering trade-off: shape A
+  first, B as a later phase. Shape A: one or a few standing job accounts declared once, each
+  running one job at a time, the seat's token not outliving its container. Declaring the accounts
+  is the owner's roster step when this is built, put to them then as a step. Shape B: an account
+  minted per job by the admin side, stronger and a larger build. To reverse: replace the
+  standing accounts with minted ones behind the same start subcommand, which only asks the
+  bus side for an identity. A job seat has no standing membership in any room: it posts its one answer and reads only
   its own job message. The exit signal is ccy's own host-side record, with the bus answer as the
   success path only.
 
 ### Open points
-
-- The owner's choice between shapes A and B for job accounts.
 
 - Who posts the job message when the coordinator holds no shell: a coordinator verb in its skill,
   limited to one live job per seat. Teamchat's Plan 00024 Task 1.3 waits on the job runner.
