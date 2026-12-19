@@ -1,0 +1,230 @@
+package jobs
+
+import (
+	"bytes"
+	"context"
+	"errors"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+	"time"
+)
+
+var epoch = time.Unix(1_000_000, 0)
+
+// seatFake is a Starter that records what the store held when it was called.
+type seatFake struct {
+	store *Store
+	err   error
+	seen  *Record
+}
+
+func (f *seatFake) Start(_ context.Context, r Record) error {
+	got, err := f.store.Read(r.ID)
+	if err != nil {
+		return err
+	}
+	f.seen = &got
+	return f.err
+}
+
+// rig is a runner over a temporary store with a job file and an inputs directory made.
+type rig struct {
+	t      *testing.T
+	dir    string
+	file   string
+	inputs string
+	fake   *seatFake
+	run    *Runner
+}
+
+func newRig(t *testing.T) *rig {
+	t.Helper()
+	root := t.TempDir()
+	r := &rig{t: t, dir: filepath.Join(root, "jobs"), file: filepath.Join(root, "job.txt"), inputs: filepath.Join(root, "in")}
+	if err := os.WriteFile(r.file, []byte("read the item"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Mkdir(r.inputs, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	store := NewStore(r.dir)
+	r.fake = &seatFake{store: store}
+	r.run = &Runner{
+		Store: store, Starter: r.fake, Now: func() time.Time { return epoch },
+		Rand: bytes.NewReader(counting(256)),
+	}
+	return r
+}
+
+// counting is n bytes 0, 1, 2, ... so that no two successive ids are alike.
+func counting(n int) []byte {
+	b := make([]byte, n)
+	for i := range b {
+		b[i] = byte(i)
+	}
+	return b
+}
+
+func (r *rig) request() Request {
+	return Request{Kind: "mail-reader", JobFile: r.file, InputsDir: r.inputs, Limit: 10 * time.Minute}
+}
+
+// ids is every job id in the store; a store that cannot be listed fails the test.
+func (r *rig) ids() []string {
+	r.t.Helper()
+	ids, err := r.run.Store.IDs()
+	if err != nil {
+		r.t.Fatal(err)
+	}
+	return ids
+}
+
+// The record is on disk, in the starting state, before the starter is called: a crash between
+// the two leaves a record and no seat, never a seat with no record.
+func TestTheRecordIsWrittenBeforeTheSeatStarts(t *testing.T) {
+	r := newRig(t)
+	id, err := r.run.Start(context.Background(), r.request())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if r.fake.seen == nil {
+		t.Fatal("the starter was not called")
+	}
+	if r.fake.seen.State != StateStarting || r.fake.seen.ID != id {
+		t.Fatalf("the starter saw %+v, want the starting record of %s", *r.fake.seen, id)
+	}
+	if r.fake.seen.Kind != "mail-reader" || r.fake.seen.JobFile != r.file || r.fake.seen.InputsDir != r.inputs {
+		t.Fatalf("the record does not carry the request: %+v", *r.fake.seen)
+	}
+	if want := epoch.Add(10 * time.Minute); !r.fake.seen.Deadline.Equal(want) {
+		t.Fatalf("deadline %v, want %v", r.fake.seen.Deadline, want)
+	}
+	info, err := os.Stat(r.fake.seen.ResultDir)
+	if err != nil || !info.IsDir() || info.Mode().Perm() != 0o700 {
+		t.Fatalf("the result directory is made, owner only: %v %v", info, err)
+	}
+}
+
+// A seat that cannot be started is a failed job, kept and reported, never a silent retry.
+func TestAStarterFailureKeepsAFailedRecordAndNamesTheJob(t *testing.T) {
+	r := newRig(t)
+	r.fake.err = errors.New("no engine")
+	id, err := r.run.Start(context.Background(), r.request())
+	if err == nil || id != "" {
+		t.Fatalf("id %q err %v, want a failure and no id", id, err)
+	}
+	ids := r.ids()
+	if len(ids) != 1 {
+		t.Fatalf("ids %v, want the one failed record kept", ids)
+	}
+	if !strings.Contains(err.Error(), ids[0]) || !strings.Contains(err.Error(), "no engine") {
+		t.Fatalf("the error names the job and the cause: %v", err)
+	}
+	rec, readErr := r.run.Store.Read(ids[0])
+	if readErr != nil || rec.State != StateFailed || !strings.Contains(rec.Reason, "no engine") {
+		t.Fatalf("record %+v %v, want failed with the reason", rec, readErr)
+	}
+}
+
+// Nothing is written for a request that is not valid.
+func TestAnInvalidRequestWritesNothing(t *testing.T) {
+	cases := map[string]func(r *rig, q *Request){
+		"empty kind":              func(_ *rig, q *Request) { q.Kind = "" },
+		"kind with a slash":       func(_ *rig, q *Request) { q.Kind = "a/b" },
+		"upper-case kind":         func(_ *rig, q *Request) { q.Kind = "Mail" },
+		"relative job file":       func(_ *rig, q *Request) { q.JobFile = "job.txt" },
+		"missing job file":        func(r *rig, q *Request) { q.JobFile = filepath.Join(r.inputs, "nope") },
+		"job file is a directory": func(r *rig, q *Request) { q.JobFile = r.inputs },
+		"relative inputs":         func(_ *rig, q *Request) { q.InputsDir = "in" },
+		"inputs is a file":        func(r *rig, q *Request) { q.InputsDir = r.file },
+		"no limit":                func(_ *rig, q *Request) { q.Limit = 0 },
+		"limit over a day":        func(_ *rig, q *Request) { q.Limit = 25 * time.Hour },
+	}
+	for name, mutate := range cases {
+		t.Run(name, func(t *testing.T) {
+			r := newRig(t)
+			q := r.request()
+			mutate(r, &q)
+			if id, err := r.run.Start(context.Background(), q); err == nil || id != "" {
+				t.Fatalf("id %q err %v, want a refusal", id, err)
+			}
+			if r.fake.seen != nil {
+				t.Fatal("the starter ran for an invalid request")
+			}
+			if ids := r.ids(); len(ids) != 0 {
+				t.Fatalf("records %v written for an invalid request", ids)
+			}
+		})
+	}
+}
+
+// A job file that is a link is refused: the file a seat is told to read is the one named.
+func TestAJobFileThatIsALinkIsRefused(t *testing.T) {
+	r := newRig(t)
+	link := filepath.Join(filepath.Dir(r.file), "link.txt")
+	if err := os.Symlink(r.file, link); err != nil {
+		t.Fatal(err)
+	}
+	q := r.request()
+	q.JobFile = link
+	if _, err := r.run.Start(context.Background(), q); err == nil {
+		t.Fatal("a link was accepted as the job file")
+	}
+}
+
+// A random source that fails makes no record: an id that cannot be minted is no job.
+func TestAnIDThatCannotBeMintedWritesNothing(t *testing.T) {
+	r := newRig(t)
+	r.run.Rand = bytes.NewReader(nil)
+	if _, err := r.run.Start(context.Background(), r.request()); err == nil {
+		t.Fatal("a job started with no id")
+	}
+	if ids := r.ids(); len(ids) != 0 {
+		t.Fatalf("records %v", ids)
+	}
+}
+
+// Two jobs get two ids, and an id is never reused.
+func TestIDsAreDistinct(t *testing.T) {
+	r := newRig(t)
+	a, err := r.run.Start(context.Background(), r.request())
+	if err != nil {
+		t.Fatal(err)
+	}
+	b, err := r.run.Start(context.Background(), r.request())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if a == b {
+		t.Fatalf("both jobs are %s", a)
+	}
+}
+
+// An id that is already a record is never used again: the job refuses and the first record stays.
+func TestAnIDInUseIsNeverReused(t *testing.T) {
+	r := newRig(t)
+	first, err := r.run.Start(context.Background(), r.request())
+	if err != nil {
+		t.Fatal(err)
+	}
+	r.run.Rand = bytes.NewReader(counting(256)) // the same bytes: the same id
+	if _, err = r.run.Start(context.Background(), r.request()); err == nil {
+		t.Fatal("an id in use was reused")
+	}
+	rec, err := r.run.Store.Read(first)
+	if err != nil || rec.State != StateStarting {
+		t.Fatalf("the first record is intact: %+v %v", rec, err)
+	}
+}
+
+// An id from outside the store is never used as a path.
+func TestReadRefusesAnIDThatIsNotOurs(t *testing.T) {
+	r := newRig(t)
+	for _, id := range []string{"", "..", "../x", "job-ZZ", "a/b", "job-" + strings.Repeat("a", 64)} {
+		if _, err := r.run.Store.Read(id); err == nil {
+			t.Errorf("Read(%q) was accepted", id)
+		}
+	}
+}

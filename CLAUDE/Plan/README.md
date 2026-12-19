@@ -30,7 +30,7 @@ folder (e.g. `00001-feature-name/`) with a `PLAN.md` file.
 
 - [00027: dead pane of a failed start](00027-dead-pane-of-a-failed-start/PLAN.md) - In Progress: restore treats a session holding only a failed start's dead pane as not running, closes it and starts the session; the list reads it as not started (issue 102)
 
-- [00029: seat standby and job seats](00029-seat-standby-and-job-seats/PLAN.md) - Not Started: a standby seat is compacted and shut down to be resumed; a job seat takes one job, runs /clear and exits, never resumed
+- [00029: seat standby and job seats](00029-seat-standby-and-job-seats/PLAN.md) - In Progress: a standby seat is compacted and shut down to be resumed; a job seat takes one job, runs /clear and exits, never resumed
 
 ## Completed Plans
 
