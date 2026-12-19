@@ -301,6 +301,23 @@ Usage:
                                                   nothing. One line on stdout per session:
                                                   "<name> ENDED" or "would end <name>"; "no
                                                   stopped ccy sessions" when none
+  ccy-sessions job-start --kind KIND --job-file FILE --inputs DIR [--limit DURATION]
+                                                  start a job seat for one job: a seat that
+                                                  answers once and is gone. The job's record is
+                                                  written first, apart from the session
+                                                  records, so no restore ever resumes it. KIND
+                                                  is a lower-case word; FILE and DIR are
+                                                  absolute paths with no link in any part and
+                                                  no .. in them, checked when the job is asked
+                                                  for (the seat's own sandbox is the
+                                                  guarantee); DURATION (15m when not given, at
+                                                  most 24h) is how long the job may run. The
+                                                  jobs directory must be owner only. One line
+                                                  on stdout, the job id,
+                                                  once the seat has started. Until the seat's
+                                                  isolated configuration is built, no seat
+                                                  starts: the job is kept as failed, the reason
+                                                  is on stderr, and the exit is 1
   ccy-sessions retire-conversation [--] CHECKOUT NAME
                                                   retire the conversation record CHECKOUT
                                                   keeps under session NAME (its

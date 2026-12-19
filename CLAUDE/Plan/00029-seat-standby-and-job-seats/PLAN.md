@@ -1,6 +1,6 @@
 # Plan 00029: seat standby and job seats
 
-**Status**: Not Started
+**Status**: In Progress
 **Created**: 2026-12-19
 **Owner**: dev
 **Priority**: Medium
@@ -182,10 +182,10 @@ narrow interface.
 
 ### Phase 3: Job seats
 
-- [ ] ⬜ **Task 3.1**: The start subcommand, with the record written first, and restore skipping job records.
+- [x] ✅ **Task 3.1**: The start subcommand, with the record written first, and restore skipping job records. (`ccy-sessions job-start` and the `internal/jobs` package; the seat itself starts in Task 3.4, until then the job is kept as failed.)
 - [ ] ⬜ **Task 3.2**: The end: wait for `/clear` to take effect, `/exit`, container removed, tested through the tmux fakes.
-- [ ] ⬜ **Task 3.3**: The deadline and reaper for a job that never answers.
-- [ ] ⬜ **Task 3.4**: The profile-to-configuration step (flags, the profile's settings file made when the container is made, the isolation) behind the start subcommand.
+- [ ] ⬜ **Task 3.3**: The deadline and reaper for a job that never answers. Nothing yet moves a `starting` record past its deadline to `failed`; this task carries that. Before the reaper writes or deletes in a record's result directory it checks the directory is under the store's own job directory, since a record is trusted only for its id today.
+- [ ] ⬜ **Task 3.4**: The profile-to-configuration step (flags, the profile's settings file made when the container is made, the isolation) behind the start subcommand. It replaces `noSeatYet`, the starter that starts nothing. It checks the record's result directory is under the store's job directory before it mounts it.
 - [ ] ⬜ **Task 3.5**: The first profile, for the untrusted-data reader, and its end-to-end check on a host with a rootless engine. Each isolation field is proved from inside the seat, one test per field, and a field with no such test is left out of the schema: a tool not named is absent; with network none a connection attempt fails; a credential not named is in neither the environment nor the filesystem; a write outside the result directory fails; a second answer is refused.
 
 ## Success Criteria
