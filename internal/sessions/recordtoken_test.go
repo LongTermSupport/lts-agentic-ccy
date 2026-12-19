@@ -132,11 +132,15 @@ func TestRecordTokenTakesOnlyANameFromWords(t *testing.T) {
 		{"record-token", "cc-proj", "--model"},
 		{"record-token", "cc-proj", "a b"},
 		{"record-token", "cc-proj", "sk-ant-oat01-" + strings.Repeat("x", 80)},
+		{"record-token", "cc-proj", strings.Repeat("q", 90)},
 		{"record-token", "ccz-proj", "fine"},
 	} {
 		h.errOut.Reset()
 		if code := h.run(args...); code != 64 {
 			t.Fatalf("%q: exit %d, want 64; stderr %q", args, code, h.stderr())
+		}
+		if strings.Contains(h.stderr(), "xxxx") || strings.Contains(h.stderr(), "qqqq") {
+			t.Fatalf("%q: the refusal repeats the word: %q", args, h.stderr())
 		}
 	}
 	if got := recordOf(t, h).Args; len(got) != 0 {

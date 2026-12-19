@@ -98,6 +98,38 @@ func TestValidNameRefusesATokensValueWithoutRepeatingIt(t *testing.T) {
 	}
 }
 
+// A pool name is short, and a token's value is not: a value written without its prefix is 90 or
+// more characters a name may hold, so a name past the cap is refused, without repeating it, and
+// whatever prints a refused word asks Shown first.
+func TestValidNameHasALengthCapAndNeverRepeatsALongWord(t *testing.T) {
+	if err := ValidName(strings.Repeat("a", MaxNameLength)); err != nil {
+		t.Fatalf("a name of the cap's length: %v", err)
+	}
+	long := "SENTINEL" + strings.Repeat("x", 90)
+	err := ValidName(long)
+	if !errors.Is(err, ErrNameTooLong) {
+		t.Fatalf("ValidName(a long word) = %v, want ErrNameTooLong", err)
+	}
+	if strings.Contains(err.Error(), "SENTINEL") {
+		t.Fatalf("the refusal repeats the word: %v", err)
+	}
+	// Past the cap is refused as too long before its characters are judged, so a word with a
+	// character no name has is not echoed through the bad-name message either.
+	if err := ValidName(long + "."); !errors.Is(err, ErrNameTooLong) || strings.Contains(err.Error(), "SENTINEL") {
+		t.Fatalf("ValidName(a long word with a dot) = %v", err)
+	}
+	for err, shown := range map[error]bool{
+		ValidName("a.b"):                   true,
+		ValidName(long):                    false,
+		ValidName("sk-ant-oat01-whatever"): false,
+		ValidName("work"):                  true,
+	} {
+		if Shown(err) != shown {
+			t.Errorf("Shown(%v) = %v, want %v", err, Shown(err), shown)
+		}
+	}
+}
+
 // The expiry-stamp boundary cases of scripts/test-ccy-token-mode.bash.
 func TestStatusAndIsValid(t *testing.T) {
 	cases := []struct {
