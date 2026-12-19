@@ -55,7 +55,9 @@ type fakeTokens struct {
 	usage   map[string]ccylaunch.Usability
 	// failed makes a token's file one that cannot be looked at, with the error.
 	failed map[string]error
-	asked  int
+	// shadowed is the other pool files of a name a launch does not read.
+	shadowed map[string][]string
+	asked    int
 }
 
 func (f *fakeTokens) LaunchFile(token string) (string, bool, error) {
@@ -69,6 +71,10 @@ func (f *fakeTokens) LaunchFile(token string) (string, bool, error) {
 		return "/tokens/" + token + ".1969-01-01.token", true, nil
 	}
 	return "/tokens/" + token + ".2099-01-01.token", true, nil
+}
+
+func (f *fakeTokens) Shadowed(token string) ([]string, error) {
+	return f.shadowed[token], nil
 }
 
 func (f *fakeTokens) Usability(_ context.Context, file string) ccylaunch.Usability {
