@@ -310,7 +310,7 @@ func TestRestoreClosesAFailedStartsDeadPaneAndStartsTheSessionButNeverALiveOne(t
 }
 
 // The closed pane's text is the only record of why the start failed, so the report carries its
-// last lines, bounded, and nothing token-shaped (go-kit.11's review of issue 102).
+// last lines, bounded, and nothing token-shaped (issue 102).
 func TestRestoreReportsTheLastLinesOfAClosedDeadPaneWithoutAnythingTokenShaped(t *testing.T) {
 	h := newHarness(t)
 	restoreHost(h)

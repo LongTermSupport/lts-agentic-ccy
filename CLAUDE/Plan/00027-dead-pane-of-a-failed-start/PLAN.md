@@ -10,7 +10,7 @@
 Issue 102: a launch that is refused ends at its "did not start" pane, a tmux session whose only
 pane's process has exited. The restore reads that session as already running and skips it, the
 list shows it as detached, and nobody can start the seat until a person presses Enter in the pane,
-which an agent seat may not do. On one VM 97 such panes held names, and later starts made `-2` to
+which an agent seat may not do. On one install 97 such panes held names, and later starts made `-2` to
 `-8` duplicates beside them. It blocks unattended restores.
 
 A session is dead when every pane it has is dead (`#{pane_dead}`): no process, so no container and
