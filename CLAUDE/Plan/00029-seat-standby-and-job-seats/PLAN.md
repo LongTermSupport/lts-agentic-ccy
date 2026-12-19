@@ -64,7 +64,11 @@ agreed with that project before anything is built; go-qa-ci reviews the plan.
    that a tool not named is absent. The deny layer is a **separate file** from the shipped managed
    settings, which keep their no-allow-rule test (Plan 00028). It is in place when the container
    is made: root-owned, 0444, built in or mounted read-only, and it passes the same uid 0 and 0444
-   check. Whether an interactive seat honours `--tools` is still Task 1.3.
+   check. A lost flag would mean no allowlist and nothing else would say so, so the start checks that
+   `--tools` is in the launched command line and refuses to start the seat when it is missing, with
+   a test. Whether an interactive seat honours `--tools` is still Task 1.3; whether a bus message
+   reaches an SDK-driven session at all is open and unrun, so nothing here claims it, and the choice
+   between the SDK and the CLI stays open until that run.
 5. **Isolation.** For a job seat the plan states: network (none, or only what the job names),
    credentials and tokens present (none beyond the bus identity), directories (inputs read-only,
    one writable result directory, nothing else), and bus identity (may answer once and nothing
