@@ -57,12 +57,14 @@ agreed with that project before anything is built; go-qa-ci reviews the plan.
 3. **Start.** A ccy subcommand a coordinator's host seat runs, taking the job file, the inputs
    directory and the job kind, printing the job id. **The job record is written before the seat
    starts**, so a crash between the two cannot leave a resumable seat. Restore skips job records.
-4. **Tool profile.** An allowlist of the tools the job names (the mechanism is checked against what
-   Claude Code offers, a tools flag or setting, and settled before build), with a managed deny as
-   the second layer, and a test that a tool not named is absent. It is a **separate file** from the
-   shipped managed settings, which keep their no-allow-rule test (Plan 00028). It is in place when
-   the container is made: root-owned, 0444, built in or mounted read-only, and it passes the same
-   uid 0 and 0444 check.
+4. **Tool profile.** The documentation shows the allowlist of built-in tools as a launch flag
+   (`--tools`) and an SDK option (`tools`), and no settings-file key for it (the whole settings
+   reference was read). So the allowlist is the `--tools` flag ccy sets when it starts the seat,
+   which the seat cannot change from inside, with a managed deny as the second layer, and a test
+   that a tool not named is absent. The deny layer is a **separate file** from the shipped managed
+   settings, which keep their no-allow-rule test (Plan 00028). It is in place when the container
+   is made: root-owned, 0444, built in or mounted read-only, and it passes the same uid 0 and 0444
+   check. Whether an interactive seat honours `--tools` is still Task 1.3.
 5. **Isolation.** For a job seat the plan states: network (none, or only what the job names),
    credentials and tokens present (none beyond the bus identity), directories (inputs read-only,
    one writable result directory, nothing else), and bus identity (may answer once and nothing
