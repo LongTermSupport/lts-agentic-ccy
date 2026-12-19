@@ -115,7 +115,7 @@ func TestAnAnsweredSeatIsClearedThenExitedAndLeavesNoContainer(t *testing.T) {
 	if !slices.Equal(r.seat.typed, []string{"/clear", "/exit"}) {
 		t.Fatalf("typed %q, want /clear then /exit", r.seat.typed)
 	}
-	if !res.Cleared || !res.Exited || res.RemovedContainer || len(r.eng.removed) != 0 {
+	if !res.ScreenChanged || !res.Exited || res.RemovedContainer || len(r.eng.removed) != 0 {
 		t.Fatalf("result %+v removed %v", res, r.eng.removed)
 	}
 }
@@ -253,5 +253,27 @@ func TestACancelledContextStopsTheEnd(t *testing.T) {
 	cancel()
 	if _, err := r.end.End(ctx, "container-A"); !errors.Is(err, context.Canceled) {
 		t.Fatalf("err %v", err)
+	}
+}
+
+// A name that could read as an engine option, or none, is refused before anything is typed.
+func TestABadContainerNameIsRefusedBeforeAnythingIsTyped(t *testing.T) {
+	for _, name := range []string{"", "-f", "--all", "a b", "a/b"} {
+		r := newRig(t, ready("answer"))
+		if _, err := r.end.End(context.Background(), name); err == nil {
+			t.Fatalf("%q was accepted", name)
+		}
+		if len(r.seat.typed) != 0 {
+			t.Fatalf("%q: typed %q", name, r.seat.typed)
+		}
+	}
+}
+
+// An Ender without its clock is an error, not a nil call.
+func TestAnEnderWithoutItsClockIsRefused(t *testing.T) {
+	r := newRig(t, ready("answer"))
+	r.end.Now = nil
+	if _, err := r.end.End(context.Background(), "container-A"); err == nil {
+		t.Fatal("an Ender with no clock ran")
 	}
 }

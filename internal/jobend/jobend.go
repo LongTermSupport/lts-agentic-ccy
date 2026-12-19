@@ -1,6 +1,7 @@
-// Package jobend ends a job seat that has answered (Plan 00029 Task 3.2): its conversation is
-// cleared, so nothing of the untrusted input it read stays in a session anyone could resume, then
-// it exits, and the container it ran in is confirmed gone. It acts only through the Pane and
+// Package jobend ends a job seat that has answered (Plan 00029 Task 3.2): /clear is typed and
+// seen to change the screen, then /exit, and the container the seat ran in is confirmed gone. The
+// job's guarantee is that removed container (E4); /clear is defence in depth, and a changed screen
+// is not proof of a cleared conversation, so no result says it is. It acts only through the Pane and
 // Engine it is given, so it is tested through fakes and holds no tmux or engine command.
 //
 // Intended behaviour, each held by a test:
@@ -8,21 +9,24 @@
 //   - E1. /clear is typed only at a ready, empty box. A busy box is waited for and never
 //     interrupted; unsent text is never typed over; a box not ready within Waits.Ready types
 //     nothing and fails.
-//   - E2. /exit is typed only once the /clear has taken effect, which is a ready box showing a
-//     screen other than the one that was there when /clear was typed. A screen that does not
-//     change within Waits.Clear fails the end, /exit untyped, the seat left running.
+//   - E2. /exit is typed only once the screen has changed to a ready box, a screen other than the
+//     one that was there when /clear was typed. A screen that does not change within Waits.Clear
+//     fails the end, /exit untyped, the seat left running.
 //   - E3. A seat not gone within Waits.Exit of /exit fails the end as still running; its
 //     container is not removed under it.
 //   - E4. A container still there once the seat is gone is removed, and the end fails unless it
 //     is gone afterwards: the job's guarantee is a container that no longer exists.
 //   - E5. What cannot be read or typed fails the end, carrying its cause; a cancelled context
 //     stops it.
+//   - E6. A container name that is empty or not a plain engine name (it could read as an option)
+//     and an Ender missing its clock or sleep are refused before anything is typed.
 package jobend
 
 import (
 	"context"
 	"errors"
 	"fmt"
+	"regexp"
 	"time"
 
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/screen"
@@ -60,10 +64,13 @@ type Waits struct {
 
 // Result says what the end did.
 type Result struct {
-	Cleared          bool
+	ScreenChanged    bool
 	Exited           bool
 	RemovedContainer bool
 }
+
+// engineName is what a container engine accepts as a name, which cannot start with a dash.
+var engineName = regexp.MustCompile(`^[a-zA-Z0-9][a-zA-Z0-9_.-]*$`)
 
 // Ender ends a job seat.
 type Ender struct {
@@ -77,6 +84,12 @@ type Ender struct {
 // End clears the seat, exits it and confirms its container gone.
 func (e *Ender) End(ctx context.Context, container string) (Result, error) {
 	var res Result
+	if !engineName.MatchString(container) {
+		return res, fmt.Errorf("%q is not a container name this end will pass to the engine", container)
+	}
+	if e.Now == nil || e.Sleep == nil || e.Pane == nil || e.Engine == nil {
+		return res, errors.New("the job end is missing its pane, engine, clock or sleep")
+	}
 	before, err := e.untilReady(ctx)
 	if err != nil {
 		return res, err
@@ -87,7 +100,7 @@ func (e *Ender) End(ctx context.Context, container string) (Result, error) {
 	if err := e.untilCleared(ctx, before); err != nil {
 		return res, err
 	}
-	res.Cleared = true
+	res.ScreenChanged = true
 	if err := e.Pane.Type(ctx, exitCommand); err != nil {
 		return res, fmt.Errorf("typing /exit into the job seat: %w", err)
 	}
