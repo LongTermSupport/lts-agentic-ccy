@@ -752,8 +752,12 @@ func TestRestoreCheckJudgesTheRecordsTokenAsTheLaunchWould(t *testing.T) {
 		record(t, h, registry.Record{Name: name, Dir: dir, Launcher: "/launch/ccy", Prefix: "ccy", Restore: true, Args: args})
 	}
 	record(t, h, registry.Record{Name: "cc-spent", Dir: realDir(t, h, "c"), Launcher: "/launch/cc", Prefix: "cc", Restore: true, Args: []string{"--bus", "--token", "spent"}})
+	// A host cc seat whose recorded token left the pool or expired is named, with the fix, as a ccy
+	// session is (issue 225): its start would stop at cc-token, which never opens the chooser.
+	record(t, h, registry.Record{Name: "cc-gone", Dir: realDir(t, h, "g"), Launcher: "/launch/cc", Prefix: "cc", Restore: true, Args: []string{"--bus", "--token", "gone"}})
+	record(t, h, registry.Record{Name: "cc-old", Dir: realDir(t, h, "o"), Launcher: "/launch/cc", Prefix: "cc", Restore: true, Args: []string{"--bus", "--token", "old"}})
 	exitCodeIs(t, h.run("restore", "--check"), 1, h)
-	want := "cc-spent UNRESTORABLE token-used-up\nccy-broken UNRESTORABLE token-check-failed\nccy-dark RESTORABLE\nccy-fine RESTORABLE\n" +
+	want := "cc-gone UNRESTORABLE token-missing\ncc-old UNRESTORABLE token-expired\ncc-spent UNRESTORABLE token-used-up\nccy-broken UNRESTORABLE token-check-failed\nccy-dark RESTORABLE\nccy-fine RESTORABLE\n" +
 		"ccy-gone UNRESTORABLE token-missing\nccy-none RESTORABLE\nccy-old UNRESTORABLE token-expired\nccy-spent UNRESTORABLE token-used-up\n"
 	if h.stdout() != want {
 		t.Fatalf("stdout %q, want %q; stderr %q", h.stdout(), want, h.stderr())
@@ -761,10 +765,12 @@ func TestRestoreCheckJudgesTheRecordsTokenAsTheLaunchWould(t *testing.T) {
 	contains(t, "why", h.stderr(),
 		"ERROR: ccy-spent cannot be restored: its token spent has no usage left (7-day limit used up; clears tomorrow 08:00, in 23h), and with nobody to choose another its launch would stop. Check again once it clears, or declare it with another token",
 		"ERROR: ccy-gone cannot be restored: its --token gone names no token file in the pool, so its launch would stop at once.",
+		"ERROR: cc-gone cannot be restored: its --token gone names no token file in the pool, so its launch would stop at once.",
+		"ERROR: cc-old cannot be restored: its token file old.1969-01-01.token has expired or expires today",
 		"ERROR: ccy-old cannot be restored: its token file old.1969-01-01.token has expired or expires today, and renewing it needs a person at a browser: ccy --update-token=old",
 		"ERROR: ccy-broken cannot be restored: the usage left on its token broken could not be checked (needs curl (run play-claude-yolo.yml)), and the launch stops when its usage check fails (the record is kept at",
 		"ccy-dark: the usage left on its token dark could not be read (could not reach the API); the launch starts on it anyway, so it counts as restorable.\n",
-		"ERROR: 5 recorded session(s) could not be restored after a reboot: cc-spent, ccy-broken, ccy-gone, ccy-old, ccy-spent.")
+		"ERROR: 7 recorded session(s) could not be restored after a reboot: cc-gone, cc-old, cc-spent, ccy-broken, ccy-gone, ccy-old, ccy-spent.")
 	if h.tokens.asked != 5 {
 		t.Fatalf("usage read %d times, want once per valid token (5)", h.tokens.asked)
 	}
@@ -773,7 +779,7 @@ func TestRestoreCheckJudgesTheRecordsTokenAsTheLaunchWould(t *testing.T) {
 	h.errOut.Reset()
 	// The restore starts every record, whatever its token.
 	exitCodeIs(t, h.run("restore"), 0, h)
-	if calls := startedSessions(h); len(calls) != len(recs)+1 {
+	if calls := startedSessions(h); len(calls) != len(recs)+3 {
 		t.Fatalf("the restore starts every record (%d): %v", len(calls), h.ran())
 	}
 }

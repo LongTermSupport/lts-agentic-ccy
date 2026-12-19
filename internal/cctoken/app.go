@@ -134,7 +134,7 @@ func splitArgs(words []string) (string, error) {
 		}
 		i++
 		if err := tokens.ValidName(words[i]); err != nil {
-			if errors.Is(err, tokens.ErrTokenValue) {
+			if !tokens.Shown(err) {
 				return "", fmt.Errorf("%w: %s: %w", errUsage, flagToken, err)
 			}
 			return "", fmt.Errorf("%w: %s %s: %w", errUsage, flagToken, words[i], err)

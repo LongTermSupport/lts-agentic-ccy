@@ -85,14 +85,16 @@ func TestTokenNameRefusal(t *testing.T) {
 // A record that holds a token's value where a name belongs is refused, and what the refusal
 // hands back for a message is not that value: the callers print it.
 func TestTokenNameRefusalNeverHandsBackAValue(t *testing.T) {
-	value := "sk-ant-oat01-SENTINELvalue0123456789"
-	token, why := TokenNameRefusal(Record{Args: []string{"--token", value}})
-	if why == "" {
-		t.Fatal("a value was taken for a name")
-	}
-	for _, s := range []string{token, why} {
-		if strings.Contains(s, "SENTINEL") || strings.Contains(s, "oat01") {
-			t.Fatalf("the refusal hands back the value: %q, %q", token, why)
+	// The second is a value without its prefix: only long.
+	for _, value := range []string{"sk-ant-oat01-SENTINELvalue0123456789", "SENTINEL" + strings.Repeat("x", 90)} {
+		token, why := TokenNameRefusal(Record{Args: []string{"--token", value}})
+		if why == "" {
+			t.Fatalf("a value was taken for a name: %q", value)
+		}
+		for _, s := range []string{token, why} {
+			if strings.Contains(s, "SENTINEL") || strings.Contains(s, "oat01") {
+				t.Fatalf("the refusal hands back the value: %q, %q", token, why)
+			}
 		}
 	}
 }

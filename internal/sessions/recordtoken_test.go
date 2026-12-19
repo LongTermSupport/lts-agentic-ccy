@@ -4,6 +4,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/registry"
 )
@@ -60,6 +61,34 @@ func TestRecordTokenPutsTheChosenNameIntoTheRecord(t *testing.T) {
 	if !sameRecord(got, before) {
 		t.Fatalf("something besides the arguments changed:\n%+v\n%+v", got, before)
 	}
+}
+
+// A record record-token wrote is one the restore judges as it judges a declared one: the seat
+// starts on the recorded token with no chooser, so `restore --check` calls it restorable, and
+// when the token has left the pool since, calls it UNRESTORABLE token-missing with the fix.
+func TestARecordRecordTokenWroteIsJudgedByTheRestoreCheck(t *testing.T) {
+	h := newHarness(t)
+	restoreHost(h)
+	restoreOn(h, true)
+	h.clock = time.Date(2030, 3, 4, 9, 0, 0, 0, time.UTC)
+	record(t, h, registry.Record{Name: "cc-proj", Dir: realDir(t, h, "c"), Launcher: "/launch/cc", Prefix: "cc", Restore: true, Args: []string{"--bus"}})
+	exitCodeIs(t, h.run("record-token", "cc-proj", "fine"), 0, h)
+	h.out.Reset()
+	h.errOut.Reset()
+
+	exitCodeIs(t, h.run("restore", "--check"), 0, h)
+	if h.stdout() != "cc-proj RESTORABLE\n" {
+		t.Fatalf("stdout %q; stderr %q", h.stdout(), h.stderr())
+	}
+
+	h.out.Reset()
+	h.errOut.Reset()
+	h.tokens.missing = map[string]bool{"fine": true}
+	exitCodeIs(t, h.run("restore", "--check"), 1, h)
+	if h.stdout() != "cc-proj UNRESTORABLE token-missing\n" {
+		t.Fatalf("stdout %q; stderr %q", h.stdout(), h.stderr())
+	}
+	contains(t, "the fix", h.stderr(), "its --token fine names no token file in the pool", "Declare it with a token that exists")
 }
 
 // With no words of claude's the name goes last; the same name again is a no-op.
@@ -132,11 +161,15 @@ func TestRecordTokenTakesOnlyANameFromWords(t *testing.T) {
 		{"record-token", "cc-proj", "--model"},
 		{"record-token", "cc-proj", "a b"},
 		{"record-token", "cc-proj", "sk-ant-oat01-" + strings.Repeat("x", 80)},
+		{"record-token", "cc-proj", strings.Repeat("q", 90)},
 		{"record-token", "ccz-proj", "fine"},
 	} {
 		h.errOut.Reset()
 		if code := h.run(args...); code != 64 {
 			t.Fatalf("%q: exit %d, want 64; stderr %q", args, code, h.stderr())
+		}
+		if strings.Contains(h.stderr(), "xxxx") || strings.Contains(h.stderr(), "qqqq") {
+			t.Fatalf("%q: the refusal repeats the word: %q", args, h.stderr())
 		}
 	}
 	if got := recordOf(t, h).Args; len(got) != 0 {

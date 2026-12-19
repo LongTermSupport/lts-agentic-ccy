@@ -98,12 +98,15 @@ func TestArgsAndFileNeverRepeatATokensValue(t *testing.T) {
 		{"args", "--token", goodValue},
 		{"args", "--token=" + goodValue},
 		{"file", goodValue},
+		// A value written without its prefix is only long.
+		{"args", "--token", strings.Repeat("q", 90)},
+		{"file", strings.Repeat("q", 90)},
 	} {
 		code := w.run(args...)
 		if code == term.ExitOK || w.out.Len() != 0 {
 			t.Errorf("%q: exit %d, stdout %q", args, code, w.out.String())
 		}
-		if strings.Contains(w.err.String(), "oat01") || strings.Contains(w.err.String(), "aaaa") {
+		if strings.Contains(w.err.String(), "oat01") || strings.Contains(w.err.String(), "aaaa") || strings.Contains(w.err.String(), "qqqq") {
 			t.Errorf("%q: the refusal repeats the value: %q", args[:len(args)-1], w.err.String())
 		}
 	}

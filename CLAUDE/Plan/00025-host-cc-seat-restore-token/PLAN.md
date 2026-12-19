@@ -43,9 +43,15 @@ fails that seat with the fix, never a prompt and never another token.
   ccy's tmux" but "the pane's own launcher" (`ccy_tmux_current_session` names the session only
   then). An agent's command in a pane gets none. Typing into a pane that is already at the
   chooser (send-keys) is not detectable and is said so in the changelog.
+
 - [x] ✅ **Task 1.2**: `cc` refuses the chooser to a command in a pane of ccy's tmux that is not
   the pane's launcher (exit 78, naming the way out). `--token NAME` still starts. Held by a text
   test, since cc needs a terminal.
+
+- [ ] ⬜ **Task 1.3**: A real-tmux test that a command started as `bash -c cc` in a pane is
+  refused at the chooser, and a pane's own launcher is not (the helper accepts the pane's first
+  process or its parent). It needs a host with tmux; this sandbox has none, and a test that cannot
+  be run here could turn CI red unseen. Open.
 
 ### Phase 2: the record names the chosen token
 
@@ -59,15 +65,17 @@ fails that seat with the fix, never a prompt and never another token.
 
 ### Phase 3: the restore starts a host seat from its record
 
-- [ ] ⬜ **Task 3.1**: A record the boot restore reads (cc launcher, `--token NAME`) is already
-  started by the record-based restore, as `declare --name cc-NAME` records show; the seat pass
-  declines only a seat that has no record. Test that a record written by `record-token` is judged
-  by `restore --check`, and that a replay without `--token` cannot reach the chooser (cc then
-  needs a terminal and fails, which is right).
-- [ ] ⬜ **Task 3.2**: A token that is refused (missing, expired, shadowed) is reported in the
-  seat's restore result as `not started: token NAME <refusal>`, counted as needing a person, once
-  per boot with no retry loop. The shadow warning of a name that two pool files share is written
-  into the same line, not left on a stderr nobody reads.
+- [x] ✅ **Task 3.1**: A record the boot restore reads (cc launcher, `--token NAME`) is already
+  started by the record-based restore; the seat pass declines only a seat that has no record.
+  `TestARecordRecordTokenWroteIsJudgedByTheRestoreCheck` shows a record `record-token` wrote is
+  RESTORABLE, and UNRESTORABLE token-missing once the token leaves the pool. A replay of a record
+  with no `--token` reaches the chooser only through cc's own terminal requirement (it fails with
+  no terminal, which is right); the restore does not refuse such a record.
+- [x] ✅ **Task 3.2**: A token that is gone, expired, used up or unreadable is reported by the
+  restore as UNRESTORABLE with the fix, counted in the end-of-run line, once per boot with no retry
+  loop; already so for cc records (`TestRestoreCheckJudgesTheRecordsTokenAsTheLaunchWould`, which
+  now holds the missing and expired cc cases). Open: the shadow warning of a name that two pool
+  files share is printed by `cc-token file` on stderr only, not in the restore's line.
 
 ## Success Criteria
 
