@@ -1685,7 +1685,9 @@ A seat already running gets it by a resume into a container made from the curren
 copying the file in. A trial (issue 217) found that putting the file back where its directory had
 also been removed did not take, and a copy lands the file as mode 0600 owned by the copying user,
 where the image has root-owned 0444, which a seat could edit. A copy with the directory already
-present was not tried, and is not the route. The other prompts (trust,
+present was not tried, and is not the route. To see whether a running container has the file, a
+host seat runs `podman exec <container> stat -c '%a %U' /etc/claude-code/managed-settings.json`:
+`444 root` is right, anything else, or no file, needs a resume. The other prompts (trust,
 onboarding, update, resume picker, login) are covered at launch or listed as not coverable in
 issue 217.
 

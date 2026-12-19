@@ -37,13 +37,18 @@ that a copy cannot work.
 ### Phase 1: Route
 
 - [x] ✅ **Task 1.1**: Replace the `podman cp` paragraph in `docs/ccy.md` with the resume route.
-- [ ] ⬜ **Task 1.2**: Make a launch into an existing container check the file is present, owned by uid 0 and mode 0444 (a copy by a non-root exec can be 0444 and still seat-owned, so a seat could edit it). When it is not, the launch is refused with a message naming the resume into a fresh container; a warning alone would leave the seat able to block on a prompt.
-- [ ] ⬜ **Task 1.3**: Test the refusal for absent, wrong mode and wrong owner, and the pass, through the exec fakes; add a changelog line.
+- [x] ✅ **Task 1.2**: Give the docs the one read-only check a host seat runs on a running container: `podman exec <container> stat -c '%a %U' <path>`, where `444 root` is right.
+- [ ] ⬜ **Task 1.3**: Add a changelog line in the batch release's entry, when that release is cut.
+
+Dropped, on the coordinator's word: a launch-time check of the file's presence, owner and mode. A
+start or restore always makes a new container from the image, which carries the file root-owned
+0444, so such a check would always pass; and a subcommand that lists the seats needing a resume
+is more than a one-off question needs.
 
 ## Success Criteria
 
-- [ ] No doc tells a person to copy the file into a running container.
-- [ ] A test fails when the launch finds the file missing, not 0444 or not owned by root.
+- [x] No doc tells a person to copy the file into a running container.
+- [x] The docs name the read-only check for a running container.
 
 ## Delivery & Milestones
 
