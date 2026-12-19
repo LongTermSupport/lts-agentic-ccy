@@ -16,6 +16,13 @@ which an agent seat may not do. On one VM 97 such panes held names, and later st
 A session is dead when every pane it has is dead (`#{pane_dead}`): no process, so no container and
 no agent. A session with any live pane is never dead, so nothing running is ever closed.
 
+A dead session is not only a failed start: a seat quit on purpose in a kept pane reads dead too,
+and the restore starts it again. That is wanted: a record saying restore means the seat runs
+after a restore; whoever wants one down forgets it or turns its restore off. The closed pane's
+text is the only record of why a start failed, so the restore says its last lines (bounded,
+nothing token-shaped) before closing, and reads the session again just before the close so a pane
+that came back to life is left alone.
+
 ## Goals
 
 - The restore closes a dead start's session and starts the session; a dry run says it would.

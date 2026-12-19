@@ -309,6 +309,45 @@ func TestRestoreClosesAFailedStartsDeadPaneAndStartsTheSessionButNeverALiveOne(t
 	}
 }
 
+// The closed pane's text is the only record of why the start failed, so the report carries its
+// last lines, bounded, and nothing token-shaped (go-kit.11's review of issue 102).
+func TestRestoreReportsTheLastLinesOfAClosedDeadPaneWithoutAnythingTokenShaped(t *testing.T) {
+	h := newHarness(t)
+	restoreHost(h)
+	a := realDir(t, h, "a")
+	record(t, h, registry.Record{Name: "ccy-dead", Dir: a, Launcher: "/launch/ccy", Prefix: "ccy", Restore: true})
+	h.sessions("ccy-dead 0 " + a)
+	h.deadPanes = "ccy-dead 1\n"
+	h.tmuxOut("kill-session", "")
+	long := strings.Repeat("x", 300)
+	h.tmuxOut("capture-pane", "early line one\nearly line two\nearly line three\nearly line four\n\nccy: the token sk-ant-oat01-SECRETVALUE has no usage left\n"+
+		"a "+strings.Repeat("q", 60)+" run\n"+long+"\nccy-dead did not start: no token. Press Enter to close.\n")
+	exitCodeIs(t, h.run("restore"), 0, h)
+	got := h.stderr()
+	contains(t, "the reason", got, "ccy-dead did not start: no token. Press Enter to close.")
+	for _, bad := range []string{"SECRETVALUE", "sk-ant-", strings.Repeat("q", 60), long, "early line one"} {
+		if strings.Contains(got, bad) {
+			t.Fatalf("the report holds %q:\n%s", bad, got)
+		}
+	}
+}
+
+// A dead pane that is no longer dead when it is read again just before the close is left alone.
+func TestRestoreLeavesASessionAloneWhoseDeadPaneCameBackToLife(t *testing.T) {
+	h := newHarness(t)
+	restoreHost(h)
+	a := realDir(t, h, "a")
+	record(t, h, registry.Record{Name: "ccy-back", Dir: a, Launcher: "/launch/ccy", Prefix: "ccy", Restore: true})
+	h.sessions("ccy-back 0 " + a)
+	h.deadPanesSeq = []string{"ccy-back 1\n", "ccy-back 1\nccy-back 0\n"}
+	h.tmuxOut("kill-session", "")
+	exitCodeIs(t, h.run("restore"), 0, h)
+	if h.count("tmux -L ccy kill-session") != 0 {
+		t.Fatalf("a session with a live pane was closed: %v", h.ran())
+	}
+	contains(t, "left alone", h.stderr(), "skip ccy-back: already running.\n")
+}
+
 // A dry run says what it would close and closes nothing.
 func TestRestoreDryRunSaysItWouldCloseAFailedStartsDeadPaneAndKillsNothing(t *testing.T) {
 	h := newHarness(t)
