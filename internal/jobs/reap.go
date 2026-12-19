@@ -18,7 +18,9 @@ type Seat interface {
 
 // Reaper ends the jobs that never answered, or answered and were never ended (Plan 00029 Task
 // 3.3). A job still starting or ending whose deadline has passed is stopped whatever the seat is
-// doing and its record failed; nothing it wrote is kept.
+// doing and its record failed; nothing it wrote is kept, and a failed job whose result is still
+// on disk has it removed on the next pass. There is one reaper per store: the re-read before a
+// record is failed narrows, and does not close, the window between two reapers.
 type Reaper struct {
 	Store *Store
 	Seat  Seat
@@ -60,6 +62,9 @@ func (r *Reaper) reapOne(ctx context.Context, id string) (bool, error) {
 	if err != nil {
 		return false, fmt.Errorf("job %s cannot be read, so its seat was not stopped and it was not reaped: %w", id, err)
 	}
+	if rec.State == StateFailed {
+		return false, r.discard(rec)
+	}
 	if !open(rec) || r.Now().Before(rec.Deadline) {
 		return false, nil
 	}
@@ -86,12 +91,19 @@ func (r *Reaper) reapOne(ctx context.Context, id string) (bool, error) {
 	if err = r.Store.write(rec); err != nil {
 		return false, fmt.Errorf("job %s was stopped but its record could not be failed: %w", id, err)
 	}
-	if own {
-		if err = os.RemoveAll(rec.ResultDir); err != nil {
-			return true, fmt.Errorf("job %s is failed, but its result could not be discarded: %w", id, err)
-		}
+	return true, r.discard(rec)
+}
+
+// discard removes the result of a failed job, which is never an answer, when it is the job's own
+// directory. A removal that failed is tried again on the next pass.
+func (r *Reaper) discard(rec Record) error {
+	if rec.ResultDir != filepath.Join(r.Store.dir, rec.ID, resultDir) {
+		return nil
 	}
-	return true, nil
+	if err := os.RemoveAll(rec.ResultDir); err != nil {
+		return fmt.Errorf("job %s is failed, but its result could not be discarded: %w", rec.ID, err)
+	}
+	return nil
 }
 
 // open is a job that has not ended: its seat may still be running.

@@ -245,3 +245,43 @@ func TestAReaperWithoutItsPartsIsRefused(t *testing.T) {
 		t.Fatal("a reaper with no seat ran")
 	}
 }
+
+// A failed job whose result is still on disk has it removed on a later pass, so what an
+// untrusted seat wrote does not sit there; a result directory that is not the job's own is not
+// touched.
+func TestAFailedJobsLeftoverResultIsRemoved(t *testing.T) {
+	r := newReapRig(t)
+	rec := r.record()
+	rec.State = StateFailed
+	if err := r.run.Store.write(rec); err != nil {
+		t.Fatal(err)
+	}
+	left := filepath.Join(rec.ResultDir, "left.txt")
+	if err := os.WriteFile(left, []byte("x"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := r.reap.Reap(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(rec.ResultDir); !os.IsNotExist(err) {
+		t.Fatalf("the failed job's result is still there: %v", err)
+	}
+	if len(r.seat.stopped) != 0 {
+		t.Fatalf("a failed job's seat was stopped again: %v", r.seat.stopped)
+	}
+}
+
+// A record that cannot be read once the seat is stopped is an error and the job is not failed.
+func TestARecordLostWhileTheSeatIsStoppedIsReported(t *testing.T) {
+	r := newReapRig(t)
+	r.reap.Seat = losingSeat{path: filepath.Join(r.run.Store.dir, r.id, recordFile)}
+	reaped, err := r.reap.Reap(context.Background())
+	if err == nil || !strings.Contains(err.Error(), "read again") || len(reaped) != 0 {
+		t.Fatalf("reaped %v err %v", reaped, err)
+	}
+}
+
+// losingSeat removes the job's record as the seat is stopped.
+type losingSeat struct{ path string }
+
+func (l losingSeat) Stop(context.Context, string) error { return os.Remove(l.path) }
