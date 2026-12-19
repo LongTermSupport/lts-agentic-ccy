@@ -289,6 +289,18 @@ Usage:
                                                   does not hold back a fresh start there (see
                                                   retire-conversation). One line on stdout:
                                                   "<name> FORGOTTEN"
+  ccy-sessions end-stopped [--dry-run]            end every stopped ccy session: one with no
+                                                  container and no ccy launcher running, which
+                                                  the reboot warning lists as "Left out,
+                                                  stopped" at every warning. Its record goes
+                                                  with it, as when it is ended from the list.
+                                                  Only when asked, never by itself; a session at
+                                                  ccy's startup prompts and a cc session are
+                                                  left alone, and a session list that cannot be
+                                                  read ends nothing (exit 1). --dry-run ends
+                                                  nothing. One line on stdout per session:
+                                                  "<name> ENDED" or "would end <name>"; "no
+                                                  stopped ccy sessions" when none
   ccy-sessions retire-conversation [--] CHECKOUT NAME
                                                   retire the conversation record CHECKOUT
                                                   keeps under session NAME (its

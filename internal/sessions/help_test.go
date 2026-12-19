@@ -44,6 +44,7 @@ func TestHelpVerbsAreTheRoutedVerbs(t *testing.T) {
 		{"wind-down"},
 		{"restart-vm"},
 		{"forget"},
+		{"end-stopped"},
 		{"retire-conversation"},
 		{"failover"},
 		{"boot-units"},
