@@ -104,6 +104,25 @@ func TestRestoreRefusesARecordWhoseTokenIsAPath(t *testing.T) {
 	if want := "ccy-dots UNRESTORABLE token-not-a-name\nccy-path UNRESTORABLE token-not-a-name\n"; h.stdout() != want {
 		t.Fatalf("stdout %q, want %q", h.stdout(), want)
 	}
-	contains(t, "why", h.stderr(), "ccy-path cannot be restored: its --token "+path+
-		" is not a token's name (a token name is letters, digits, _ and - only)")
+	contains(t, "why", h.stderr(), "ccy-dots cannot be restored: its --token .. is not a token's name (a token name is letters, digits, _ and - only)")
+	// The path is past the length cap, so its length is the reason given and the word is not shown.
+	contains(t, "why", h.stderr(), "ccy-path cannot be restored: its --token (a token's value, not shown) is not a token's name (a token name is at most 64 characters")
+}
+
+// A name of valid characters but past the length cap is told its length is the fault, and the
+// long word is not repeated.
+func TestRestoreTellsALongTokenNameItIsTooLongAndDoesNotRepeatIt(t *testing.T) {
+	h := newHarness(t)
+	restoreHost(h)
+	restoreOn(h, true)
+	long := strings.Repeat("q", 90)
+	record(t, h, registry.Record{
+		Name: "ccy-long", Dir: realDir(t, h, "a"), Launcher: "/launch/ccy", Prefix: "ccy", Restore: true, Compose: "declined",
+		Args: []string{"--token", long},
+	})
+	exitCodeIs(t, h.run("restore", "--check"), 1, h)
+	if strings.Contains(h.stderr(), long) || strings.Contains(h.stderr(), "letters, digits") {
+		t.Fatalf("stderr %q", h.stderr())
+	}
+	contains(t, "why", h.stderr(), "ccy-long cannot be restored: its --token (a token's value, not shown) is not a token's name (")
 }

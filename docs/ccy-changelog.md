@@ -23,7 +23,10 @@ Two version numbers move independently — see
   or more characters a name may hold, so it passed as a name and could be written into a record or
   repeated in a message. A name is now at most 64 characters, and a word past that is refused
   without being shown, by `cc --token`, `cc-token`, `ccy-sessions record-token` and the
-  restore's own check of a record.
+  restore's own check of a record. A pool token file whose name is over 64 characters stops
+  working by name; rename it. The restore tells a too-long name its length is the fault.
+- **`ccc` no longer repeats a token's value.** `ccc --token=VALUE` or a bare value as an argument
+  was echoed in the usage error; it now says `--token NAME` and shows nothing of the value.
 - **Held by tests, not changed:** the restore already reports a host cc seat whose recorded token
   is gone, expired, used up or unreadable, with the fix; the tests now cover the missing and
   expired cases for a cc seat, and a record `record-token` wrote is judged restorable by

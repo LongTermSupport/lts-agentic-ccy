@@ -101,6 +101,15 @@ func TestValidNameRefusesATokensValueWithoutRepeatingIt(t *testing.T) {
 // A pool name is short, and a token's value is not: a value written without its prefix is 90 or
 // more characters a name may hold, so a name past the cap is refused, without repeating it, and
 // whatever prints a refused word asks Shown first.
+// A token's value without its sk-ant- prefix is at least 77 characters long, so a cap under 77
+// keeps even a stripped value from passing as a name.
+func TestTheNameCapIsUnderAStrippedValuesLength(t *testing.T) {
+	const strippedValueMin = 77
+	if MaxNameLength >= strippedValueMin {
+		t.Fatalf("MaxNameLength %d lets a stripped token value pass as a name", MaxNameLength)
+	}
+}
+
 func TestValidNameHasALengthCapAndNeverRepeatsALongWord(t *testing.T) {
 	if err := ValidName(strings.Repeat("a", MaxNameLength)); err != nil {
 		t.Fatalf("a name of the cap's length: %v", err)

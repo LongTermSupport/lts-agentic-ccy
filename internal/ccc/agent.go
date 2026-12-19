@@ -3,6 +3,7 @@ package ccc
 import (
 	"errors"
 	"fmt"
+	"strings"
 
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/tokens"
 )
@@ -89,8 +90,14 @@ func parseArgs(args []string) (options, error) {
 			}
 			o.Token = args[i]
 		default:
+			if strings.HasPrefix(arg, "--token=") {
+				return o, usageErr("--token takes its name as a separate word: --token NAME")
+			}
 			agent, ok := agentByFlag(arg)
 			if !ok {
+				if strings.HasPrefix(arg, "sk-ant-") {
+					return o, usageErr("unknown argument (a token's value, not shown)")
+				}
 				return o, usageErr("unknown argument %q", arg)
 			}
 			if chosen {
