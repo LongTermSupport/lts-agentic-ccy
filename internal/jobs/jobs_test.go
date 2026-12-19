@@ -4,10 +4,12 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
+	"testing/fstest"
 	"time"
 )
 
@@ -157,6 +159,71 @@ func TestAnInvalidRequestWritesNothing(t *testing.T) {
 				t.Fatalf("records %v written for an invalid request", ids)
 			}
 		})
+	}
+}
+
+// A link in a parent directory, and a ".." segment, are refused for both paths: the path a seat is
+// told to read is the one named, as of the request.
+func TestALinkInAParentAndADotDotAreRefused(t *testing.T) {
+	r := newRig(t)
+	root := filepath.Dir(r.file)
+	linkToRoot := filepath.Join(filepath.Dir(root), "linked-root")
+	if err := os.Symlink(root, linkToRoot); err != nil {
+		t.Fatal(err)
+	}
+	cases := map[string]func(q *Request){
+		"link in the job file's parent":   func(q *Request) { q.JobFile = filepath.Join(linkToRoot, "job.txt") },
+		"link in the inputs' parent":      func(q *Request) { q.InputsDir = filepath.Join(linkToRoot, "in") },
+		"dot-dot in the job file":         func(q *Request) { q.JobFile = root + "/in/../job.txt" },
+		"dot-dot in the inputs directory": func(q *Request) { q.InputsDir = root + "/in/../in" },
+		"repeated slash":                  func(q *Request) { q.JobFile = root + "//job.txt" },
+	}
+	for name, mutate := range cases {
+		t.Run(name, func(t *testing.T) {
+			q := r.request()
+			mutate(&q)
+			if _, err := r.run.Start(context.Background(), q); err == nil {
+				t.Fatalf("%s was accepted", name)
+			}
+			if ids := r.ids(); len(ids) != 0 {
+				t.Fatalf("records %v written", ids)
+			}
+		})
+	}
+}
+
+// A job that cannot be fully made leaves no half job: an empty directory would be listed and could
+// not be read.
+func TestAJobThatCannotBeMadeLeavesNothingBehind(t *testing.T) {
+	r := newRig(t)
+	// A file where the result directory goes makes its Mkdir fail after the job directory exists.
+	r.run.Rand = bytes.NewReader(counting(256))
+	id := "job-" + "0001020304050607"
+	if err := os.MkdirAll(r.dir, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	rec := Record{ID: id, ResultDir: filepath.Join(r.dir, id, "result", "deeper"), State: StateStarting}
+	if err := r.run.Store.create(rec); err == nil {
+		t.Fatal("a job with an impossible result directory was made")
+	}
+	if ids := r.ids(); len(ids) != 0 {
+		t.Fatalf("a half job is left: %v", ids)
+	}
+}
+
+// A store directory whose mode lets the group or others in is refused, not trusted.
+func TestAWideStoreDirectoryIsRefused(t *testing.T) {
+	fsys := fstest.MapFS{
+		"wide": {Mode: fs.ModeDir | 0o750}, "open": {Mode: fs.ModeDir | 0o755}, "own": {Mode: fs.ModeDir | 0o700},
+	}
+	for name, wantErr := range map[string]bool{"wide": true, "open": true, "own": false} {
+		info, err := fs.Stat(fsys, name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err = ownerOnly(name, info); (err != nil) != wantErr {
+			t.Errorf("%s: err %v, want an error: %v", name, err, wantErr)
+		}
 	}
 }
 

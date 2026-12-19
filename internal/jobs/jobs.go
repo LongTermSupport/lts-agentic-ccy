@@ -15,6 +15,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -122,13 +123,34 @@ func (s *Store) create(r Record) error {
 	if err := os.MkdirAll(s.dir, 0o700); err != nil {
 		return fmt.Errorf("job store: %w", err)
 	}
-	if err := os.Mkdir(filepath.Join(s.dir, r.ID), 0o700); err != nil {
-		return fmt.Errorf("job store: job %s: %w", r.ID, err)
-	}
-	if err := os.Mkdir(r.ResultDir, 0o700); err != nil {
+	info, err := os.Stat(s.dir)
+	if err != nil {
 		return fmt.Errorf("job store: %w", err)
 	}
-	return s.write(r)
+	if err = ownerOnly(s.dir, info); err != nil {
+		return err
+	}
+	jobDir := filepath.Join(s.dir, r.ID)
+	if err = os.Mkdir(jobDir, 0o700); err != nil {
+		return fmt.Errorf("job store: job %s: %w", r.ID, err)
+	}
+	// The directory just made holds nothing of anyone's yet, so a failure below takes it away
+	// again rather than leave an empty job that is listed and cannot be read.
+	if err = os.Mkdir(r.ResultDir, 0o700); err == nil {
+		err = s.write(r)
+	}
+	if err != nil {
+		return errors.Join(fmt.Errorf("job store: %w", err), os.RemoveAll(jobDir))
+	}
+	return nil
+}
+
+// ownerOnly refuses a store directory whose mode lets anyone but its owner in.
+func ownerOnly(dir string, info fs.FileInfo) error {
+	if info.Mode().Perm()&0o077 != 0 {
+		return fmt.Errorf("job store: %s is %v, wider than owner only", dir, info.Mode().Perm())
+	}
+	return nil
 }
 
 // Starter starts the seat for a job whose record is already written.
@@ -194,8 +216,8 @@ func (r *Runner) mint() (string, error) {
 
 // validate refuses a request that names no seat a job could be handed to safely: a kind that is
 // not a plain word, a job file that is not a plain file, inputs that are not a plain directory,
-// or a deadline that is not a bounded wait. A link is refused for both paths, so what a seat is
-// told to read is what was named.
+// or a deadline that is not a bounded wait. A path with a link anywhere in it is refused, so what
+// a seat is told to read is what was named, as of the request.
 func validate(q Request) error {
 	if !kindPattern.MatchString(q.Kind) {
 		return fmt.Errorf("job kind %q is not a lower-case word of up to 32 letters, digits and hyphens", q.Kind)
@@ -212,17 +234,27 @@ func validate(q Request) error {
 	return nil
 }
 
-// plain is a path that is absolute and, itself and not a link's target, of the wanted kind.
+// plain is a path that is absolute, already in its cleanest form (no "..", no doubled slash),
+// has no link in any of its parts, and is of the wanted kind. That is a check at the time of the
+// request: the seat reads the path later, so it is not a guarantee that nothing is swapped since;
+// the seat's own sandbox is the guarantee.
 func plain(path, what string, ok func(os.FileMode) bool, want string) error {
-	if !filepath.IsAbs(path) {
-		return fmt.Errorf("the %s %q is not an absolute path", what, path)
+	if !filepath.IsAbs(path) || filepath.Clean(path) != path {
+		return fmt.Errorf("the %s %q is not an absolute path in its plainest form (no .., no repeated slash)", what, path)
+	}
+	resolved, err := filepath.EvalSymlinks(path)
+	if err != nil {
+		return fmt.Errorf("the %s: %w", what, err)
+	}
+	if resolved != path {
+		return fmt.Errorf("the %s %q has a link in it (it leads to %q)", what, path, resolved)
 	}
 	info, err := os.Lstat(path)
 	if err != nil {
 		return fmt.Errorf("the %s: %w", what, err)
 	}
 	if !ok(info.Mode()) {
-		return fmt.Errorf("the %s %q is not %s (a link is refused)", what, path, want)
+		return fmt.Errorf("the %s %q is not %s", what, path, want)
 	}
 	return nil
 }
