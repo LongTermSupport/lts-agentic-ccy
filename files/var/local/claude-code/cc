@@ -249,6 +249,13 @@ select_token_rc=0
 if [ -n "$CC_TOKEN_NAME" ]; then
     SELECTED_TOKEN=$(/var/local/claude-code/cc-token file "$CC_TOKEN_NAME") || exit 1
 else
+    # A command an agent starts in a pane of ccy's tmux is no session's own launcher and would
+    # answer the chooser for a person, whose choice the restore record then keeps (issue 225).
+    if [[ "${TMUX%%,*}" == */"$CCY_TMUX_SOCKET" ]] && [ -z "$(ccy_tmux_current_session)" ]; then
+        print_error "the token chooser is a person's to answer, and this cc was started inside a ccy session's pane."
+        echo "  Start cc at a terminal outside ccy's tmux, or name the token: cc --token NAME" >&2
+        exit 78
+    fi
     select_token "$TOKEN_DIR" "host" || select_token_rc=$?
 fi
 case "$select_token_rc" in
@@ -294,6 +301,12 @@ if [ -n "$SELECTED_TOKEN" ]; then
     TOKEN_NAME="${TOKEN_FILENAME%.*.token}"
     echo "Token: $TOKEN_NAME"
     write_status_token "$TOKEN_NAME"
+    # A token a person chose at the chooser goes, by its name, into this seat's restore record,
+    # so a boot restore starts the seat on it with nobody there (issue 225). Only the pane's own
+    # launcher has a session; a --token launch already holds the name.
+    if [ -z "$CC_TOKEN_NAME" ] && [ -n "$(ccy_tmux_current_session)" ]; then
+        /var/local/claude-code/cc-token record "$(ccy_tmux_current_session)" "$SELECTED_TOKEN" || exit 1
+    fi
 
     export CLAUDE_CODE_OAUTH_TOKEN="$TOKEN_CONTENT"
 

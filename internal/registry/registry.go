@@ -226,7 +226,22 @@ func (s *Store) Get(name string) (Record, error) {
 // restore or keep out. A record gone by the time it would be rewritten belongs to a session
 // that ended meanwhile and is not written back.
 func (s *Store) SetRestore(name string, restore bool) error {
+	return s.Rewrite(name, func(r Record) (Record, error) {
+		r.Restore = restore
+		return r, nil
+	})
+}
+
+// Rewrite reads session name's record, lets change alter it, and writes the result back, unless
+// the record has gone by then: a session that ended while it was being changed (its end removes
+// its record) is an error wrapping ErrNoRecord, and nothing is written, so a record is never
+// brought back for a session that is over. A refusal of change is returned as it is.
+func (s *Store) Rewrite(name string, change func(Record) (Record, error)) error {
 	rec, err := s.Get(name)
+	if err != nil {
+		return err
+	}
+	rec, err = change(rec)
 	if err != nil {
 		return err
 	}
@@ -236,7 +251,6 @@ func (s *Store) SetRestore(name string, restore bool) error {
 		}
 		return fmt.Errorf("session %s ended while its record was being changed; nothing was written: %w", name, ErrNoRecord)
 	}
-	rec.Restore = restore
 	return s.Write(rec)
 }
 

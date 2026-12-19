@@ -46,11 +46,24 @@ const dateLayout = "2006-01-02"
 // ErrBadName is a token name outside letters, digits, _ and -.
 var ErrBadName = errors.New("a token name is letters, digits, _ and - only")
 
-var namePattern = regexp.MustCompile(`^[A-Za-z0-9_-]+$`)
+// ErrTokenValue is a word that starts as a token's value does. Its characters are all ones a name
+// allows, so it would pass as one and be written into a record, a file name and a message.
+var ErrTokenValue = errors.New("that is a token's value, not its name (a name is what ccy --list-tokens shows)")
+
+// valuePrefix starts every token value the pool holds.
+const valuePrefix = "sk-ant-"
+
+// namePattern does not start with - : a name that did would be read as an option wherever it is
+// passed on (a record's --token --model).
+var namePattern = regexp.MustCompile(`^[A-Za-z0-9_][A-Za-z0-9_-]*$`)
 
 // ValidName refuses a name outside letters, digits, _ and -: a name is written into file names
-// and into the import script.
+// and into the import script. A word that starts as a token's value does is refused as one, and
+// the refusal never repeats it.
 func ValidName(name string) error {
+	if strings.HasPrefix(name, valuePrefix) {
+		return ErrTokenValue
+	}
 	if !namePattern.MatchString(name) {
 		return fmt.Errorf("%w: %q", ErrBadName, name)
 	}

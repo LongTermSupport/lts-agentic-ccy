@@ -3,6 +3,7 @@ package tokens
 import (
 	"errors"
 	"slices"
+	"strings"
 	"testing"
 	"time"
 )
@@ -70,9 +71,29 @@ func TestValidName(t *testing.T) {
 		}
 	}
 	// The import-cleanup suite's case: a name outside letters, digits, _ and - is refused.
-	for _, bad := range []string{"bad.name", "", "a b", "a/b", "émile", "a'b"} {
+	// A name that starts with - would be read as an option wherever it is passed on.
+	for _, bad := range []string{"bad.name", "", "a b", "a/b", "émile", "a'b", "-x", "--model"} {
 		if err := ValidName(bad); !errors.Is(err, ErrBadName) {
 			t.Errorf("ValidName(%q) = %v, want ErrBadName", bad, err)
+		}
+	}
+}
+
+// A token's value is made of the characters a name allows, so a pasted value would pass as a
+// name and be written into a record, a file name and an error message. It is refused as a value,
+// and the refusal never repeats it.
+func TestValidNameRefusesATokensValueWithoutRepeatingIt(t *testing.T) {
+	value := "sk-ant-oat01-SENTINELvalue0123456789_abcdef-ghij"
+	err := ValidName(value)
+	if !errors.Is(err, ErrTokenValue) {
+		t.Fatalf("ValidName(a value) = %v, want ErrTokenValue", err)
+	}
+	if strings.Contains(err.Error(), "SENTINEL") || strings.Contains(err.Error(), "oat01") {
+		t.Fatalf("the refusal repeats the value: %v", err)
+	}
+	for _, name := range []string{"sk-ant", "sk_ant-oat", "my-sk-ant-key"} {
+		if err := ValidName(name); err != nil {
+			t.Errorf("ValidName(%q) = %v", name, err)
 		}
 	}
 }

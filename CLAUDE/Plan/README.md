@@ -26,6 +26,8 @@ folder (e.g. `00001-feature-name/`) with a `PLAN.md` file.
 
 - [00018: liaison seat read only](00018-liaison-seat-read-only/PLAN.md) - In Progress: a teamchat liaison seat's checkout is mounted read-only and the seat holds no write credential, with a proof (issue 203)
 
+- [00025: host cc seat restore token](00025-host-cc-seat-restore-token/PLAN.md) - In Progress: a host cc seat started at the token chooser records the chosen token's name, so the boot restore starts it with no person (issue 225)
+
 ## Completed Plans
 
 - [00023: ccy boot units](Completed/00023-ccy-boot-units/PLAN.md) - Complete: `ccy-sessions boot-units enable|disable|status` writes the restore, set-going and post-boot user units and enables them without starting any, so ccy owns their text and ordering, with a blocking rule that keeps their names in one package; delivered in f03907a01 and released as v0.1.49 (installing repository's issue 627)
@@ -58,6 +60,6 @@ folder (e.g. `00001-feature-name/`) with a `PLAN.md` file.
 
 ## Statistics
 
-- **Total**: 22
-- **Active**: 8
+- **Total**: 23
+- **Active**: 9
 - **Completed**: 14
