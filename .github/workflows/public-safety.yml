@@ -23,6 +23,10 @@ on:
     tags: ["**"]
   pull_request:
   workflow_dispatch:
+  # The scan reads only the commits a change adds; this weekly run is the full audit of every ref,
+  # which reports an old leak the per-change runs never reach.
+  schedule:
+    - cron: "17 4 * * 1"
 
 permissions:
   contents: read
@@ -35,8 +39,14 @@ concurrency:
 
 jobs:
   public-safety:
-    uses: LongTermSupport/go-qa-ci/.github/workflows/reusable-public-safety.yml@f32db5b499440b300441d66fd28f8cafbbf2f9ff
+    uses: LongTermSupport/go-qa-ci/.github/workflows/reusable-public-safety.yml@f37caf6eadf29a12d8a0767a403f26cad0ee5487
     with:
-      go-qa-ci-ref: f32db5b499440b300441d66fd28f8cafbbf2f9ff
+      go-qa-ci-ref: f37caf6eadf29a12d8a0767a403f26cad0ee5487
+      # The owner's decision (Q166): the scan does not read the patch of the commits listed in the
+      # repository variable, every other commit is still checked. The variable is the authority,
+      # set by an administrator, so a pull request cannot change it; the file records it and the
+      # scan fails if the two differ.
+      history-skip-commits: ${{ vars.PUBLIC_SAFETY_SKIP_COMMITS }}
+      history-skip-commits-file: .github/public-safety-skip-commits.txt
     secrets:
       PRIVATE_TERMS: ${{ secrets.PRIVATE_TERMS }}
