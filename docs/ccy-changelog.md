@@ -17,6 +17,12 @@ Two version numbers move independently — see
 
 ---
 
+## 0.1.66 — container 2.84.735
+
+- **`ccc` repeats no pasted token value.** A word given to `ccc` that is a token's value, with or
+  without its `sk-ant-` prefix, was echoed in the usage error; it is judged by the same name check
+  as every other path and never shown.
+
 ## 0.1.65 — container 2.84.735
 
 - **A token's name has a length cap.** A token's value written without its `sk-ant-` prefix is 90
