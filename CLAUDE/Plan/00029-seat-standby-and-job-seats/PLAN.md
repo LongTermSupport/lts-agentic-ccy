@@ -81,11 +81,37 @@ agreed with that project before anything is built; go-qa-ci reviews the plan.
 9. **What teamchat adds.** The job message kind, the single-answer rule, a job-seat membership
    that is not a standing roster entry, and an exit signal a coordinator can wait on.
 
+### Agreed with teamchat (their answer, not yet built)
+
+- **Hand-in (1).** A new protocol kind, not a config change: a content key, a verdict kind whose
+  authority line reads direction from the coordinator for this one job, the member-side render
+  and a golden-corpus case. The job id is unique per team and never reused. One live job per seat
+  is checked by the sender's engine and again by the receiving seat's judge. Inputs are paths
+  only, never content; the instruction is the coordinator's own text.
+- **Hand-back (2).** A closed verb whose only fields are the job id and a result path, checked to
+  sit under the job's writable result directory; a second answer for a job id is refused at the
+  sender and dropped at the reader. A failed job is not a verb the seat sends: the host side posts
+  it as a notice, so a compromised seat can neither fake nor suppress it. The result path is
+  checked against the closed schema by teamchat before the coordinator reads it.
+- **Membership (9).** Needs the owner's choice. Shape A: one or a few standing job accounts
+  declared once by a human, each running one job at a time, the seat's token not outliving its
+  container. Shape B: an account minted per job by the admin side, stronger and a larger build,
+  later. A job seat has no standing membership in any room: it posts its one answer and reads only
+  its own job message. The exit signal is ccy's own host-side record, with the bus answer as the
+  success path only.
+
 ### Open points
 
+- The owner's choice between shapes A and B for job accounts.
+
+- Who posts the job message when the coordinator holds no shell: a coordinator verb in its skill,
+  limited to one live job per seat. Teamchat's Plan 00024 Task 1.3 waits on the job runner.
+
 - Network policy for the email reader's job kind: none, or one named host.
+
 - Whether the tools flag or setting exists in the installed Claude Code, or the profile must be
   the deny layer alone with a closed built-in list.
+
 - Whether Claude Code can switch project settings and project hooks off for one seat (point 6),
   for instance by a managed-settings switch; if not, the inputs rule alone carries it.
 
