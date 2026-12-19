@@ -28,7 +28,10 @@ import (
 // moves it on; a failed one keeps its reason.
 const (
 	StateStarting = "starting"
-	StateFailed   = "failed"
+	// StateEnding is a job that answered and whose seat is being ended; its deadline is the end's
+	// own, and the reaper stops a seat that is still there past it.
+	StateEnding = "ending"
+	StateFailed = "failed"
 )
 
 const (
@@ -115,6 +118,20 @@ func (s *Store) write(r Record) error {
 		return fmt.Errorf("job store: %w", err)
 	}
 	return fsx.WriteAtomic(filepath.Join(s.dir, r.ID, recordFile), "job record", raw, 0o600)
+}
+
+// Ending moves a starting job to ending with the deadline by which its seat must be gone. A job
+// that is not starting is refused: only a job nothing has failed yet can be ended.
+func (s *Store) Ending(id string, by time.Time) error {
+	rec, err := s.Read(id)
+	if err != nil {
+		return err
+	}
+	if rec.State != StateStarting {
+		return fmt.Errorf("job store: job %s is %s, not starting, so it cannot be ended", id, rec.State)
+	}
+	rec.State, rec.Deadline = StateEnding, by
+	return s.write(rec)
 }
 
 // create makes the job's directory and its result directory, both owner only, and writes the

@@ -163,7 +163,7 @@ func TestAnUnreadableRecordIsReportedAndTheRestReaped(t *testing.T) {
 		t.Fatal(err)
 	}
 	reaped, err := r.reap.Reap(context.Background())
-	if err == nil || !strings.Contains(err.Error(), "job-ffffffffffffffff") {
+	if err == nil || !strings.Contains(err.Error(), "job-ffffffffffffffff") || !strings.Contains(err.Error(), "seat was not stopped") {
 		t.Fatalf("err %v, want the unreadable job named", err)
 	}
 	if !slices.Equal(reaped, []string{r.id}) {
@@ -181,5 +181,67 @@ func TestACancelledContextStopsTheReaper(t *testing.T) {
 	}
 	if len(r.seat.stopped) != 0 {
 		t.Fatalf("stopped %v", r.seat.stopped)
+	}
+}
+
+// A job that answers while its seat is being stopped is left as it answered: not failed, its
+// result not removed.
+func TestAJobThatAnswersWhileItsSeatIsStoppedIsLeftAlone(t *testing.T) {
+	r := newReapRig(t)
+	rec := r.record()
+	keep := filepath.Join(rec.ResultDir, "answer.txt")
+	if err := os.WriteFile(keep, []byte("x"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	r.reap.Seat = answeringSeat{store: r.run.Store, rec: rec}
+	reaped, err := r.reap.Reap(context.Background())
+	if err != nil || len(reaped) != 0 {
+		t.Fatalf("reaped %v %v", reaped, err)
+	}
+	if got := r.record(); got.State != "answered" {
+		t.Fatalf("record %+v", got)
+	}
+	if _, err := os.Stat(keep); err != nil {
+		t.Fatalf("the answer was removed: %v", err)
+	}
+}
+
+// answeringSeat records an answer in the job as it is stopped.
+type answeringSeat struct {
+	store *Store
+	rec   Record
+}
+
+func (a answeringSeat) Stop(context.Context, string) error {
+	a.rec.State = "answered"
+	return a.store.write(a.rec)
+}
+
+// An ending job past the deadline its end was given is reaped like a starting one, and only a
+// starting job can be moved to ending.
+func TestAnEndingJobPastItsEndDeadlineIsReaped(t *testing.T) {
+	r := newReapRig(t)
+	by := r.clock.Add(-time.Minute)
+	if err := r.run.Store.Ending(r.id, by.Add(time.Hour)); err != nil {
+		t.Fatal(err)
+	}
+	if reaped, err := r.reap.Reap(context.Background()); err != nil || len(reaped) != 0 {
+		t.Fatalf("an ending job before its end deadline was reaped: %v %v", reaped, err)
+	}
+	r.clock = by.Add(2 * time.Hour)
+	if reaped, err := r.reap.Reap(context.Background()); err != nil || len(reaped) != 1 {
+		t.Fatalf("reaped %v %v", reaped, err)
+	}
+	if err := r.run.Store.Ending(r.id, r.clock); err == nil {
+		t.Fatal("a failed job was moved to ending")
+	}
+}
+
+// A reaper missing its parts is an error, not a nil call.
+func TestAReaperWithoutItsPartsIsRefused(t *testing.T) {
+	r := newReapRig(t)
+	r.reap.Seat = nil
+	if _, err := r.reap.Reap(context.Background()); err == nil {
+		t.Fatal("a reaper with no seat ran")
 	}
 }
