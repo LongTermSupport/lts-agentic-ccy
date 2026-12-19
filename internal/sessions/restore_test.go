@@ -321,11 +321,11 @@ func TestRestoreReportsTheLastLinesOfAClosedDeadPaneWithoutAnythingTokenShaped(t
 	h.tmuxOut("kill-session", "")
 	long := strings.Repeat("x", 300)
 	h.tmuxOut("capture-pane", "early line one\nearly line two\nearly line three\nearly line four\n\nccy: the token sk-ant-oat01-SECRETVALUE has no usage left\n"+
-		"a "+strings.Repeat("q", 60)+" run\n"+long+"\nccy-dead did not start: no token. Press Enter to close.\n")
+		"a "+strings.Repeat("q", 60)+" run "+strings.Repeat("g", 40)+"\n"+long+"\nccy-dead did not start: no token. Press Enter to close.\n")
 	exitCodeIs(t, h.run("restore"), 0, h)
 	got := h.stderr()
 	contains(t, "the reason", got, "ccy-dead did not start: no token. Press Enter to close.")
-	for _, bad := range []string{"SECRETVALUE", "sk-ant-", strings.Repeat("q", 60), long, "early line one"} {
+	for _, bad := range []string{strings.Repeat("g", 40), "SECRETVALUE", "sk-ant-", strings.Repeat("q", 60), long, "early line one"} {
 		if strings.Contains(got, bad) {
 			t.Fatalf("the report holds %q:\n%s", bad, got)
 		}

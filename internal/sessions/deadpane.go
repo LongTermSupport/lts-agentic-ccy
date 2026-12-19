@@ -16,7 +16,7 @@ const (
 	deadPaneLines    = 5
 	deadPaneLineRune = 200
 	// longestPlainWord is the longest word said as it is: a longer one may be a token's value.
-	longestPlainWord = 40
+	longestPlainWord = 32
 	tokenValuePrefix = "sk-ant-"
 	redacted         = "[not shown]"
 )
