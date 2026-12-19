@@ -44,6 +44,45 @@ func (t *Tmux) Panes(ctx context.Context) ([]Pane, error) {
 	return panes, nil
 }
 
+// DeadSessions are the sessions every one of whose panes is dead: a launch that was refused ends
+// at its "did not start" pane, whose process has exited and which tmux keeps for a person to
+// read (issue 102). Such a session holds no container and no agent, so it is not running; a
+// session with any live pane is never in the set. No server yet is an empty set.
+func (t *Tmux) DeadSessions(ctx context.Context) (map[string]bool, error) {
+	res, err := t.Run(ctx, "list-panes", "-a", "-F", "#{session_name} #{pane_dead}")
+	if err != nil {
+		if goneAnswer(err, serverGone) {
+			return map[string]bool{}, nil
+		}
+		return nil, fmt.Errorf("tmux list-panes failed: %w", err)
+	}
+	dead := map[string]bool{}
+	alive := map[string]bool{}
+	for line := range strings.SplitSeq(string(res.Stdout), "\n") {
+		if strings.TrimSpace(line) == "" {
+			continue
+		}
+		// The flag is last; the session name before it may hold a space.
+		cut := strings.LastIndex(line, " ")
+		if cut < 0 {
+			return nil, fmt.Errorf("tmux list-panes: unreadable line %q", line)
+		}
+		name, flag := line[:cut], line[cut+1:]
+		switch flag {
+		case "1":
+			dead[name] = true
+		case "0":
+			alive[name] = true
+		default:
+			return nil, fmt.Errorf("tmux list-panes: pane_dead in %q is not 0 or 1", line)
+		}
+	}
+	for name := range alive {
+		delete(dead, name)
+	}
+	return dead, nil
+}
+
 // paneTarget is the target of a pane command on a session. The trailing colon is required: real
 // tmux refuses the bare =name form for pane commands ("can't find pane").
 func paneTarget(name string) string { return "=" + name + ":" }

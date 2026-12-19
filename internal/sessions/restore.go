@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"maps"
 	"os"
 	"path/filepath"
 	"slices"
@@ -502,7 +503,42 @@ func (a *App) restoreSessions(ctx context.Context, dryRun bool, names []string) 
 	for _, s := range sessions {
 		run.live[s.Name] = true
 	}
+	if err = run.closeDeadStarts(ctx); err != nil {
+		return err
+	}
 	return run.restoreAll(ctx, reading, manifest)
+}
+
+// closeDeadStarts takes out of the live set each session whose tmux session holds only the dead
+// pane of a failed start (issue 102): it has no container and no agent, so it is not running,
+// and its "did not start" pane would otherwise hold the name against the start for good. The
+// session is closed so the start can take the name; a dry run says it would. A session with any
+// live pane is never in the dead set and is left alone.
+func (r *restoreRun) closeDeadStarts(ctx context.Context) error {
+	a := r.app
+	dead, err := a.Tmux.DeadSessions(ctx)
+	if err != nil {
+		a.failErr(err)
+		a.fail("the dead panes could not be read, so nothing is restored: a session held by one would be skipped as running.")
+		return errReported
+	}
+	for _, name := range slices.Sorted(maps.Keys(dead)) {
+		if !r.live[name] {
+			continue
+		}
+		delete(r.live, name)
+		if r.dryRun {
+			a.sayf("would close %s: it holds only the dead pane of a start that failed.\n", name)
+			continue
+		}
+		if killErr := a.Tmux.KillSession(ctx, name); killErr != nil && !errors.Is(killErr, tmuxccy.ErrSessionGone) {
+			a.failErr(killErr)
+			a.fail("the dead pane of " + name + " could not be closed, so nothing is restored: it would be skipped as running.")
+			return errReported
+		}
+		a.sayf("closed %s: it held only the dead pane of a start that failed.\n", name)
+	}
+	return nil
 }
 
 // registryListable says whether the registry directory is absent (an empty registry), and

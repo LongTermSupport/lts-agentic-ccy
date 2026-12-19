@@ -37,6 +37,8 @@ type harness struct {
 	interruptAt int
 	tty         bool
 	signals     chan os.Signal
+	// deadPanes is tmux's answer to which panes are dead, "session 0|1" a line; none by default.
+	deadPanes string
 	// p is the pair of projects a test scripted, when it did.
 	p pair
 	// tokens stands in for the token pool and its usage reader: every token exists, is valid
@@ -164,6 +166,9 @@ func (h *harness) pause(d time.Duration, sig <-chan os.Signal) bool {
 // run is the command with args, as its exit code.
 func (h *harness) run(args ...string) term.ExitCode {
 	h.t.Helper()
+	// Set last so it wins over a test's broader list-panes answer: the dead-pane question, which
+	// reads "none dead" unless the test says which panes are (deadPanes, "name 0|1" lines).
+	h.fake.On([]string{"tmux", "-L", "ccy", "list-panes", "-a", "-F", "#{session_name} #{pane_dead}"}, execx.Result{Stdout: []byte(h.deadPanes)})
 	return h.app.Run(args)
 }
 

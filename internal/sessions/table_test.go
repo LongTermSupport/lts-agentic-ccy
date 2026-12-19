@@ -44,6 +44,35 @@ func TestListPrintsTheHeadingThenOneRowPerSessionOnStdout(t *testing.T) {
 	}
 }
 
+// Issue 102: a session that holds only the dead pane of a failed start reads "not started", not
+// "detached", and a live session beside it keeps its own state.
+func TestListShowsAFailedStartsDeadPaneAsNotStarted(t *testing.T) {
+	h := newHarness(t)
+	probeTables(h, h.env["HOME"])
+	h.deadPanes = "ccy-a 1\ncc-b 0\n"
+	exitCodeIs(t, h.run("--list"), 0, h)
+	lines := strings.Split(strings.TrimSuffix(h.stdout(), "\n"), "\n")
+	if f := strings.Fields(lines[1]); f[0] != "ccy-a" || f[1] != "not" || f[2] != "started" {
+		t.Fatalf("the dead pane's session row %q", lines[1])
+	}
+	if !strings.Contains(lines[2], "open elsewhere") {
+		t.Fatalf("the live session lost its state: %q", lines[2])
+	}
+}
+
+// A dead pane that tmux cannot report on never fails the whole list: the list is shown, the
+// failure is said, and the sessions read as before.
+func TestListIsStillShownWhenTheDeadPaneQuestionFails(t *testing.T) {
+	h := newHarness(t)
+	probeTables(h, h.env["HOME"])
+	h.deadPanes = "ccy-a maybe\n"
+	exitCodeIs(t, h.run("--list"), 0, h)
+	if lines := strings.Split(strings.TrimSuffix(h.stdout(), "\n"), "\n"); len(lines) != 3 {
+		t.Fatalf("the list is whole: %q", h.stdout())
+	}
+	contains(t, "said", h.stderr(), "list-panes")
+}
+
 // A redraw asks the host each question once: the same command twice is a wasted process.
 func TestOneDrawRunsNoCommandTwice(t *testing.T) {
 	h := newHarness(t)

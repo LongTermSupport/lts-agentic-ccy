@@ -285,6 +285,46 @@ func TestRestoreSkipsNoRestoreRecordsAndRunningSessionsKeepingTheirManifestEntry
 	}
 }
 
+// Issue 102: a session whose tmux session holds only the dead pane of a failed start is not
+// running. The restore closes that pane and starts the session; a session with a live pane is
+// skipped as running and never closed.
+func TestRestoreClosesAFailedStartsDeadPaneAndStartsTheSessionButNeverALiveOne(t *testing.T) {
+	h := newHarness(t)
+	restoreHost(h)
+	a := realDir(t, h, "a")
+	record(t, h, registry.Record{Name: "ccy-dead", Dir: a, Launcher: "/launch/ccy", Prefix: "ccy", Restore: true})
+	record(t, h, registry.Record{Name: "ccy-live", Dir: a, Launcher: "/launch/ccy", Prefix: "ccy", Restore: true})
+	h.sessions("ccy-dead 0 "+a, "ccy-live 0 "+a)
+	h.deadPanes = "ccy-dead 1\nccy-live 0\n"
+	h.tmuxOut("kill-session", "")
+	exitCodeIs(t, h.run("restore"), 0, h)
+	contains(t, "the dead one", h.stderr(), "closed ccy-dead: it held only the dead pane of a start that failed.\n")
+	contains(t, "the live one", h.stderr(), "skip ccy-live: already running.\n")
+	if h.count("tmux -L ccy kill-session -t =ccy-dead") != 1 || h.count("tmux -L ccy kill-session -t =ccy-live") != 0 {
+		t.Fatalf("only the dead pane's session is closed: %v", h.ran())
+	}
+	started := startedSessions(h)
+	if len(started) != 1 || !strings.Contains(strings.Join(started[0].Args, " "), "ccy-dead") {
+		t.Fatalf("exactly the dead one is started, got %v", started)
+	}
+}
+
+// A dry run says what it would close and closes nothing.
+func TestRestoreDryRunSaysItWouldCloseAFailedStartsDeadPaneAndKillsNothing(t *testing.T) {
+	h := newHarness(t)
+	restoreHost(h)
+	restoreOn(h, true)
+	a := realDir(t, h, "a")
+	record(t, h, registry.Record{Name: "ccy-dead", Dir: a, Launcher: "/launch/ccy", Prefix: "ccy", Restore: true})
+	h.sessions("ccy-dead 0 " + a)
+	h.deadPanes = "ccy-dead 1\n"
+	exitCodeIs(t, h.run("restore", "--dry-run"), 0, h)
+	contains(t, "would", h.stderr()+h.stdout(), "would close ccy-dead")
+	if h.count("tmux -L ccy kill-session") != 0 {
+		t.Fatalf("a dry run closed a session: %v", h.ran())
+	}
+}
+
 // Issue lts-agentic-ccy#64: a checkout that cannot be looked in (its path is a file) does not
 // stop a session that already runs: it is kept and the note says why supervised= is no. One that
 // is not running is not started, and says it could not look for the supervisor.
