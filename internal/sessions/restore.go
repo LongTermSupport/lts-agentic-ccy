@@ -502,6 +502,9 @@ func (a *App) restoreSessions(ctx context.Context, dryRun bool, names []string) 
 	for _, s := range sessions {
 		run.live[s.Name] = true
 	}
+	if err = run.closeDeadStarts(ctx); err != nil {
+		return err
+	}
 	return run.restoreAll(ctx, reading, manifest)
 }
 

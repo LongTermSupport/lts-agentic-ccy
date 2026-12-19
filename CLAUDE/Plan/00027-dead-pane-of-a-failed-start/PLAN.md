@@ -1,0 +1,62 @@
+# Plan 00027: dead pane of a failed start
+
+**Status**: In Progress
+**Created**: 2026-12-19
+**Owner**: dev
+**Priority**: High
+
+## Overview
+
+Issue 102: a launch that is refused ends at its "did not start" pane, a tmux session whose only
+pane's process has exited. The restore reads that session as already running and skips it, the
+list shows it as detached, and nobody can start the seat until a person presses Enter in the pane,
+which an agent seat may not do. On one VM 97 such panes held names, and later starts made `-2` to
+`-8` duplicates beside them. It blocks unattended restores.
+
+A session is dead when every pane it has is dead (`#{pane_dead}`): no process, so no container and
+no agent. A session with any live pane is never dead, so nothing running is ever closed.
+
+A dead session is not only a failed start: a seat quit on purpose in a kept pane reads dead too,
+and the restore starts it again. That is wanted: a record saying restore means the seat runs
+after a restore; whoever wants one down forgets it or turns its restore off. The closed pane's
+text is the only record of why a start failed, so the restore says its last lines (bounded,
+nothing token-shaped) before closing, and reads the session again just before the close so a pane
+that came back to life is left alone.
+
+## Goals
+
+- The restore closes a dead start's session and starts the session; a dry run says it would.
+- The list shows such a session as "not started", and one pane that tmux cannot report on never
+  fails the whole list.
+
+## Non-Goals
+
+- Failover reusing a dead pane, and forgetting the dead `-2` to `-8` duplicates that older starts
+  left beside live copies: separate units under the issue.
+
+## Tasks
+
+### Phase 1: the restore and the list
+
+- [x] ✅ **Task 1.1**: `Tmux.DeadSessions` (every pane dead), tested first with fakes: one live
+  pane among dead ones keeps the session live; a name with a space; no server; a line it cannot
+  read is an error.
+- [x] ✅ **Task 1.2**: the restore takes dead sessions out of its live set, closes them and says
+  so; a dry run says "would close"; a live pane's session is skipped and never closed.
+- [x] ✅ **Task 1.3**: the list and the card read "not started"; a failing dead-pane question is
+  said and the list is still shown.
+
+### Phase 2: what a real server shows
+
+- [ ] ⬜ **Task 2.1**: a real-tmux test of `pane_dead` on a session whose command exited
+  (remain-on-exit), and the `strconv.Atoi` list failure a peer reported from a dead pane, which is
+  not reproduced here (no tmux on this seat). Waits on a tmux host.
+
+## Success Criteria
+
+- [ ] A restore after a failed start starts the session with nobody pressing Enter.
+- [ ] `ccy-sessions --list` shows every session, the dead one as "not started".
+
+## Delivery & Milestones
+
+- Not delivered.

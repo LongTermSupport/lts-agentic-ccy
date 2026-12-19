@@ -17,6 +17,19 @@ Two version numbers move independently — see
 
 ---
 
+## 0.1.67 — container 2.84.735
+
+- **`restore` no longer skips a failed start's dead pane.** A session whose panes have all exited
+  (a launcher that failed, or a seat quit on purpose) was counted as already running, so its seat
+  stayed down. The restore now closes it, says its last lines (at most five, each cut short, and
+  never a word that is token-shaped or longer than 32 characters), and starts the session again.
+  A seat quit on purpose that still has a restore record is started again too; forget its record,
+  or turn restore off, to keep it down. `restore --dry-run` says what it would close, and
+  `ccy-sessions list` shows such a session as `not started`. A session whose pane came back to
+  life between the read and the close is left alone.
+- **`restore` names the pool files a recorded token's launch never reads.** When a seat has a
+  recorded token, the restore now says which pool files its launch will not read.
+
 ## 0.1.66 — container 2.84.735
 
 - **`ccc` repeats no pasted token value.** A word given to `ccc` that is a token's value, with or

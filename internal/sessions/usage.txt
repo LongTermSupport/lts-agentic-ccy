@@ -126,7 +126,11 @@ Usage:
                                                   windows and the reboot time as well.
                                                   --post-boot finishes a restart
   ccy-sessions restore [--dry-run] [--] [NAME...] start every session recorded as running
-                                                  at the last shutdown (the boot unit). With
+                                                  at the last shutdown (the boot unit). A
+                                                  session whose panes have all exited (a
+                                                  failed or quit start) is closed, its last
+                                                  lines said, and started again: forget a
+                                                  record to keep its seat down. With
                                                   NAMEs, only those records are restored and
                                                   judged, so another record cannot fail the
                                                   run (a NAME with no record is a usage
