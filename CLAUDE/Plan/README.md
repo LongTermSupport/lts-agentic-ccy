@@ -28,7 +28,7 @@ folder (e.g. `00001-feature-name/`) with a `PLAN.md` file.
 
 - [00025: host cc seat restore token](00025-host-cc-seat-restore-token/PLAN.md) - In Progress: a host cc seat started at the token chooser records the chosen token's name, so the boot restore starts it with no person (issue 225)
 
-- [00029: seat standby and job seats](00029-seat-standby-and-job-seats/PLAN.md) - Not Started: a standby seat is compacted and shut down to be resumed; a job seat takes one job, runs /clear and exits, never resumed (owner Q163)
+- [00029: seat standby and job seats](00029-seat-standby-and-job-seats/PLAN.md) - Not Started: a standby seat is compacted and shut down to be resumed; a job seat takes one job, runs /clear and exits, never resumed
 
 ## Completed Plans
 
