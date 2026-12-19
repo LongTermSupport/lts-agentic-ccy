@@ -285,3 +285,32 @@ func TestARecordLostWhileTheSeatIsStoppedIsReported(t *testing.T) {
 type losingSeat struct{ path string }
 
 func (l losingSeat) Stop(context.Context, string) error { return os.Remove(l.path) }
+
+// A record that names another job is refused, and nothing is removed for it: a failed job's
+// result is only ever removed under the id it was found under.
+func TestARecordNamingAnotherJobRemovesNothing(t *testing.T) {
+	r := newReapRig(t)
+	other := "job-00000000000000ff"
+	otherResult := filepath.Join(r.run.Store.dir, other, resultDir)
+	if err := os.MkdirAll(otherResult, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	keep := filepath.Join(otherResult, "answer.txt")
+	if err := os.WriteFile(keep, []byte("x"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	liar := r.record()
+	liar.ID, liar.State, liar.ResultDir = other, StateFailed, otherResult
+	if err := r.run.Store.write(liar); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Rename(filepath.Join(r.run.Store.dir, other, recordFile), filepath.Join(r.run.Store.dir, r.id, recordFile)); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := r.reap.Reap(context.Background()); err == nil || !strings.Contains(err.Error(), "names job") {
+		t.Fatalf("err %v, want the mismatch named", err)
+	}
+	if _, err := os.Stat(keep); err != nil {
+		t.Fatalf("another job's result was removed: %v", err)
+	}
+}

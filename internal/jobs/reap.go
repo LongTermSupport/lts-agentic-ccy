@@ -63,7 +63,7 @@ func (r *Reaper) reapOne(ctx context.Context, id string) (bool, error) {
 		return false, fmt.Errorf("job %s cannot be read, so its seat was not stopped and it was not reaped: %w", id, err)
 	}
 	if rec.State == StateFailed {
-		return false, r.discard(rec)
+		return false, r.discard(id, rec)
 	}
 	if !open(rec) || r.Now().Before(rec.Deadline) {
 		return false, nil
@@ -91,17 +91,19 @@ func (r *Reaper) reapOne(ctx context.Context, id string) (bool, error) {
 	if err = r.Store.write(rec); err != nil {
 		return false, fmt.Errorf("job %s was stopped but its record could not be failed: %w", id, err)
 	}
-	return true, r.discard(rec)
+	return true, r.discard(id, rec)
 }
 
-// discard removes the result of a failed job, which is never an answer, when it is the job's own
-// directory. A removal that failed is tried again on the next pass.
-func (r *Reaper) discard(rec Record) error {
-	if rec.ResultDir != filepath.Join(r.Store.dir, rec.ID, resultDir) {
+// discard removes the result of a failed job when it is the job's own directory, the one for the
+// id it was found under, never one a record names. A failed job is never an answer, and nothing
+// else marks a job failed and keeps its output for a person: a path that wants that must not use
+// this state. A removal that failed is tried again on the next pass.
+func (r *Reaper) discard(id string, rec Record) error {
+	if rec.ResultDir != filepath.Join(r.Store.dir, id, resultDir) {
 		return nil
 	}
 	if err := os.RemoveAll(rec.ResultDir); err != nil {
-		return fmt.Errorf("job %s is failed, but its result could not be discarded: %w", rec.ID, err)
+		return fmt.Errorf("job %s is failed, but its result could not be discarded: %w", id, err)
 	}
 	return nil
 }
