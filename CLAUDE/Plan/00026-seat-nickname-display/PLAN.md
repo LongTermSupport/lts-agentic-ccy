@@ -43,9 +43,12 @@ nothing is released until teamchat ships the field and ccy pins it.
 
 - [x] ✅ **Task 2.1**: the `ccy-sessions` list, the picker card and the Enter menu heading show
   the label (id first, nickname after), through `App.Nicknames` (a `Lookup`, none by default).
-  Open under it: the status and attach-hint lines, if they name a session.
-- [ ] ⬜ **Task 2.2**: tmux window and session titles carry the cleaned nickname.
-- [ ] ⬜ **Task 2.3**: wire the lookup to the roster's `nickname` once teamchat ships it.
+  There is no separate status or attach-hint line that names a session; the restore and verify
+  lines name sessions in a machine-read form and are left as they are.
+- [ ] ⬜ **Task 2.2**: tmux window and session titles carry the cleaned nickname. Blocked: it needs
+  a host with tmux to check, which the coordinator routes to the laptop host seat.
+- [ ] ⬜ **Task 2.3**: wire the lookup to the roster's `nickname` once teamchat ships it. Blocked:
+  teamchat v0.1.25 has no such field.
 
 ## Success Criteria
 
