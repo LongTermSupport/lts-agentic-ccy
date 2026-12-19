@@ -41,7 +41,7 @@ func TestLabelShowsTheNicknameNextToTheIdAndNeverInsteadOfIt(t *testing.T) {
 	const id = "ccy-7a3"
 	cases := []struct{ nick, want string }{
 		{"", id},
-		{"Reviewer", "Reviewer (" + id + ")"},
+		{"Reviewer", id + " (Reviewer)"},
 		{"bad\nname", id},
 		{strings.Repeat("a", 30), id},
 	}

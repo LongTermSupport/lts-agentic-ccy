@@ -7,6 +7,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/nickname"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/registry"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/teams/hot"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/teams/membership"
@@ -135,7 +136,7 @@ func (r tableRow) card(home string) string {
 		state = "open elsewhere"
 	}
 	lines := []string{
-		r.title(),
+		nickname.Label(r.title(), r.Nickname),
 		cardIndent + state + " · " + labelled("CPU", r.CPU) + " · " + term.AbbrevHome(r.Dir, home),
 	}
 	switch {

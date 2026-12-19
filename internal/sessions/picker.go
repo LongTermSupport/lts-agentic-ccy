@@ -7,6 +7,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/nickname"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/registry"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/sessclose"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/tmuxccy"
@@ -220,7 +221,7 @@ func sessionMenu(r tableRow) ui.Menu {
 		Title:   "Session",
 		Header:  ui.Header("Enter choose   Esc or q back to the list", r.Name+": what to do"),
 		Actions: acts,
-		Heading: ui.Here(sessionsCrumb, r.Name).About("session " + r.Name + " · " + state),
+		Heading: ui.Here(sessionsCrumb, r.Name).About("session " + nickname.Label(r.Name, r.Nickname) + " · " + state),
 	}
 }
 

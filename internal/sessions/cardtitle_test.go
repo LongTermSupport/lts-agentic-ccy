@@ -46,6 +46,23 @@ func TestACardTitleIsBuiltFromTheRecordsFields(t *testing.T) {
 	}
 }
 
+// A card's first line keeps the title and adds the seat's nickname after it, and a seat with no
+// nickname, or an invalid one, keeps the line it has today (issue 219).
+func TestACardsFirstLineAddsTheNicknameAfterTheTitle(t *testing.T) {
+	row := tableRow{Name: "session-b", Dir: "/srv/x"}
+	plain := strings.SplitN(row.card("/home/u"), "\n", 2)[0]
+	for nick, want := range map[string]string{
+		"":         plain,
+		"Reviewer": plain + " (Reviewer)",
+		"bad\x1b":  plain,
+	} {
+		row.Nickname = nick
+		if got := strings.SplitN(row.card("/home/u"), "\n", 2)[0]; got != want {
+			t.Errorf("nickname %q: first line %q, want %q", nick, got, want)
+		}
+	}
+}
+
 // The full container name is on no card of a team seat: it is in the Enter menu's heading.
 func TestATeamSeatsCardLeavesTheContainerNameToTheMenu(t *testing.T) {
 	header, cards := shownToFzf(t, cardWorld(t, 120, twoTeams()))

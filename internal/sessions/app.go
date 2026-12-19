@@ -24,6 +24,7 @@ import (
 
 	"github.com/LongTermSupport/lts-agentic-ccy/ccyenv"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/hostcheckout"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/nickname"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/registry"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/restartvm"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/sessclose"
@@ -164,6 +165,10 @@ type App struct {
 	Getenv func(string) string
 	// Unsetenv removes a variable from this process, so a child never inherits it.
 	Unsetenv func(string) error
+
+	// Nicknames is a session's seat nickname by the session's name; nil names none. Nothing wires
+	// it to the team roster until teamchat ships the field (plan 00026).
+	Nicknames nickname.Lookup
 
 	Term *term.Term
 	Tmux *tmuxccy.Tmux

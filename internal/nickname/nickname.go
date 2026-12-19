@@ -40,10 +40,11 @@ func Valid(s string) bool {
 }
 
 // Label is what ccy shows for the seat id: the id alone for no nickname or one that is not valid,
-// else the nickname with the id after it.
+// else the id with the nickname after it, so a script that reads a listing's first word still
+// gets the id.
 func Label(id, nick string) string {
 	if !Valid(nick) {
 		return id
 	}
-	return nick + " (" + id + ")"
+	return id + " (" + nick + ")"
 }

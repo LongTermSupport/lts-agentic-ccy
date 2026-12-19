@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/nickname"
 	"github.com/LongTermSupport/lts-agentic-go-kit/term"
 )
 
@@ -19,6 +20,9 @@ type tableRow struct {
 	Token    string
 	Keys     string
 	CPU      string
+	// Nickname is the seat's short human name, "" for none; it is shown beside the name, never
+	// instead of it (issue 219).
+	Nickname string
 	// Teams is each team the session is a seat of, and TeamsErr why they could not be read; the
 	// picker reads them (withTeams), the table does not.
 	Teams    []TeamRole
@@ -35,7 +39,7 @@ func (r tableRow) text(home string) string {
 	if r.elsewhere() {
 		state = "open elsewhere"
 	}
-	return fullRow(r.Name, state, r.CPU, r.Network, r.Token, r.Keys, term.AbbrevHome(r.Dir, home))
+	return fullRow(nickname.Label(r.Name, r.Nickname), state, r.CPU, r.Network, r.Token, r.Keys, term.AbbrevHome(r.Dir, home))
 }
 
 // fullRow is the layout shared by the rows and the heading above them. The last column is not
@@ -75,6 +79,9 @@ func (a *App) rows(ctx context.Context) ([]tableRow, error) {
 			r = tableRow{Network: unknownColumn, Token: unknownColumn, Keys: unknownColumn, CPU: unknownColumn}
 		}
 		r.Name, r.Attached, r.Dir = s.Name, s.Attached, s.Path
+		if a.Nicknames != nil {
+			r.Nickname = a.Nicknames(s.Name)
+		}
 		rows = append(rows, r)
 	}
 	return rows, nil
