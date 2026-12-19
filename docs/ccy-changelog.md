@@ -17,8 +17,11 @@ Two version numbers move independently — see
 
 ---
 
-## 0.1.67 — container 2.84.735
+## 0.1.67 — container 2.84.736
 
+- **The image's teamchat is v0.1.67** (was v0.1.25), the release the team's seats need; `go.mod` and
+  the Dockerfile's pinned release, checksums and commit move together. The container version moves
+  to 2.84.736, so the first launch after updating rebuilds the image once.
 - **`restore` no longer skips a failed start's dead pane.** A session whose panes have all exited
   (a launcher that failed, or a seat quit on purpose) was counted as already running, so its seat
   stayed down. The restore now closes it, says its last lines (at most five, each cut short, and
