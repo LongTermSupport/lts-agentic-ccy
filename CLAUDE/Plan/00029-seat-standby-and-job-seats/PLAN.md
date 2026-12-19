@@ -33,6 +33,7 @@ agreed with that project before anything is built; go-qa-ci reviews the plan.
 
 - Building the email reader itself (teamchat Plan 00024).
 - Changing how an ordinary seat is started, resumed or wound down.
+- Host seats as job seats: a job seat is a container seat only, since its guarantee is a removed container.
 - A scheduler: the coordinator decides when a job starts.
 
 ## Design
@@ -74,8 +75,9 @@ agreed with that project before anything is built; go-qa-ci reviews the plan.
    container is removed at exit and no state directory is mounted. ccy waits for `/clear` to take
    effect (the pane returns to its empty prompt) before `/exit`, and that wait is tested.
 8. **Failure.** Every job has a deadline and a reaper: a seat that never answers or exits, or a
-   host reboot mid-job, ends as a reported failed job. The coordinator's host seat retires the
-   record.
+   host reboot mid-job, ends as a reported failed job. After a reboot the boot restore skips the
+   job record, reports the job as failed to the coordinator and retires it, so the skip is never
+   silent. The coordinator's host seat retires the record otherwise.
 9. **What teamchat adds.** The job message kind, the single-answer rule, a job-seat membership
    that is not a standing roster entry, and an exit signal a coordinator can wait on.
 
@@ -84,6 +86,8 @@ agreed with that project before anything is built; go-qa-ci reviews the plan.
 - Network policy for the email reader's job kind: none, or one named host.
 - Whether the tools flag or setting exists in the installed Claude Code, or the profile must be
   the deny layer alone with a closed built-in list.
+- Whether Claude Code can switch project settings and project hooks off for one seat (point 6),
+  for instance by a managed-settings switch; if not, the inputs rule alone carries it.
 
 ## Tasks
 
