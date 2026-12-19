@@ -21,7 +21,10 @@ type seat struct {
 	gone    bool
 	lookErr error
 	typeErr error
-	now     time.Time
+	goneErr error
+	// typeErrFor makes typing one line fail, whatever else is typed.
+	typeErrFor map[string]error
+	now        time.Time
 }
 
 func (s *seat) Look(context.Context) (Look, error) {
@@ -39,6 +42,9 @@ func (s *seat) Type(_ context.Context, line string) error {
 	if s.typeErr != nil {
 		return s.typeErr
 	}
+	if err := s.typeErrFor[line]; err != nil {
+		return err
+	}
 	s.typed = append(s.typed, line)
 	if f := s.onType[line]; f != nil {
 		f(s)
@@ -46,7 +52,7 @@ func (s *seat) Type(_ context.Context, line string) error {
 	return nil
 }
 
-func (s *seat) Gone(context.Context) (bool, error) { return s.gone, nil }
+func (s *seat) Gone(context.Context) (bool, error) { return s.gone, s.goneErr }
 
 // engine is a fake container engine: whether the container exists, and what was removed.
 type engine struct {
@@ -54,10 +60,17 @@ type engine struct {
 	stays     bool // a removal does not take
 	existsErr error
 	removeErr error
-	removed   []string
+	// afterRemoveErr is what asking whether the container exists says once it has been removed.
+	afterRemoveErr error
+	removed        []string
 }
 
-func (e *engine) Exists(context.Context, string) (bool, error) { return e.exists, e.existsErr }
+func (e *engine) Exists(context.Context, string) (bool, error) {
+	if len(e.removed) > 0 && e.afterRemoveErr != nil {
+		return false, e.afterRemoveErr
+	}
+	return e.exists, e.existsErr
+}
 
 func (e *engine) Remove(_ context.Context, name string) error {
 	e.removed = append(e.removed, name)
@@ -229,6 +242,23 @@ func TestAReadFailureFailsTheEnd(t *testing.T) {
 	cases := map[string]func(r *rig){
 		"pane unreadable": func(r *rig) { r.seat.lookErr = boom },
 		"typing fails":    func(r *rig) { r.seat.typeErr = boom },
+		"typing /exit fails": func(r *rig) {
+			r.clearTakes()
+			r.seat.typeErrFor = map[string]error{"/exit": boom}
+		},
+		"screen unreadable after /clear": func(r *rig) {
+			r.seat.onType["/clear"] = func(s *seat) { s.lookErr = boom }
+		},
+		"seat state unreadable after /exit": func(r *rig) {
+			r.clearTakes()
+			r.seat.goneErr = boom
+		},
+		"engine unreadable after removal": func(r *rig) {
+			r.clearTakes()
+			r.exitEnds()
+			r.eng.exists = true
+			r.eng.afterRemoveErr = boom
+		},
 		"engine unreadable after exit": func(r *rig) {
 			r.clearTakes()
 			r.exitEnds()
@@ -275,5 +305,18 @@ func TestAnEnderWithoutItsClockIsRefused(t *testing.T) {
 	r.end.Now = nil
 	if _, err := r.end.End(context.Background(), "container-A"); err == nil {
 		t.Fatal("an Ender with no clock ran")
+	}
+}
+
+// A box still busy after /clear is waited for, not taken as cleared.
+func TestABusyBoxAfterClearIsWaitedFor(t *testing.T) {
+	r := newRig(t, ready("answer"))
+	r.seat.onType["/clear"] = func(s *seat) { s.looks = []Look{busy("working"), ready("fresh")} }
+	r.exitEnds()
+	if _, err := r.end.End(context.Background(), "container-A"); err != nil {
+		t.Fatal(err)
+	}
+	if !slices.Equal(r.seat.typed, []string{"/clear", "/exit"}) {
+		t.Fatalf("typed %q", r.seat.typed)
 	}
 }
