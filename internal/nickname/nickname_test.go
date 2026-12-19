@@ -7,22 +7,22 @@ import (
 
 func TestValidJudgesANicknameByTheTeamsLimits(t *testing.T) {
 	cases := map[string]bool{
-		"Reviewer":                     true,
-		"Reviewer two":                 true,
-		"build-bot_3":                  true,
-		"Ünïcode wörd":                 true,
-		strings.Repeat("a", 24):        true,
-		strings.Repeat("ü", 24):        true,
-		"":                             false,
-		strings.Repeat("a", 25):        false,
-		strings.Repeat("ü", 25):        false,
-		"two\nlines":                   false,
-		"bell\a":                       false,
-		"esc\x1b[31m":                  false,
-		"tab\there":                    false,
-		"semi;colon":                   false,
-		"dot.name":                     false,
-		"lts-agentic-ccy.13+vm.podman": false,
+		"Reviewer":              true,
+		"Reviewer two":          true,
+		"build-bot_3":           true,
+		"Ünïcode wörd":          true,
+		strings.Repeat("a", 24): true,
+		strings.Repeat("ü", 24): true,
+		"":                      false,
+		strings.Repeat("a", 25): false,
+		strings.Repeat("ü", 25): false,
+		"two\nlines":            false,
+		"bell\a":                false,
+		"esc\x1b[31m":           false,
+		"tab\there":             false,
+		"semi;colon":            false,
+		"dot.name":              false,
+		"repo-a.1+example.test": false,
 	}
 	for in, want := range cases {
 		if got := Valid(in); got != want {
@@ -32,7 +32,7 @@ func TestValidJudgesANicknameByTheTeamsLimits(t *testing.T) {
 }
 
 func TestAHandleShapedWordIsNoNickname(t *testing.T) {
-	if Valid("lts-agentic-ccy.13+home-lts-dev-vm.podman") {
+	if Valid("repo-a.1+example.test") {
 		t.Fatal("a handle passed as a nickname")
 	}
 }

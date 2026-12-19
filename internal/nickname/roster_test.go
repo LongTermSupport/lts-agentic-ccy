@@ -11,24 +11,24 @@ func TestFromRosterReadsTheMembersNicknamesAndToleratesTheirAbsence(t *testing.T
 		want map[string]string
 	}{
 		"none declared (a v0.1.25 record)": {
-			`{"members":[{"handle":"a.1+h.podman","role":"worker"},{"handle":"b.2+h.podman","role":"coordinator"}]}`,
+			`{"members":[{"handle":"a.1+example.test","role":"worker"},{"handle":"b.2+example.test","role":"coordinator"}]}`,
 			map[string]string{},
 		},
 		"one declared": {
-			`{"members":[{"handle":"a.1+h.podman","nickname":"Reviewer"},{"handle":"b.2+h.podman"}]}`,
-			map[string]string{"a.1+h.podman": "Reviewer"},
+			`{"members":[{"handle":"a.1+example.test","nickname":"Reviewer"},{"handle":"b.2+example.test"}]}`,
+			map[string]string{"a.1+example.test": "Reviewer"},
 		},
 		"a bad label is dropped and the roster still reads": {
-			`{"members":[{"handle":"a.1+h.podman","nickname":"bad\nname"},{"handle":"b.2+h.podman","nickname":"Fine one"}]}`,
-			map[string]string{"b.2+h.podman": "Fine one"},
+			`{"members":[{"handle":"a.1+example.test","nickname":"bad\nname"},{"handle":"b.2+example.test","nickname":"Fine one"}]}`,
+			map[string]string{"b.2+example.test": "Fine one"},
 		},
 		"a repeat under case fold is dropped for both": {
-			`{"members":[{"handle":"a.1+h.podman","nickname":"Same"},{"handle":"b.2+h.podman","nickname":"sAME"},{"handle":"c.3+h.podman","nickname":"Other"}]}`,
-			map[string]string{"c.3+h.podman": "Other"},
+			`{"members":[{"handle":"a.1+example.test","nickname":"Same"},{"handle":"b.2+example.test","nickname":"sAME"},{"handle":"c.3+example.test","nickname":"Other"}]}`,
+			map[string]string{"c.3+example.test": "Other"},
 		},
 		"unknown fields of a newer record are ignored": {
-			`{"members":[{"handle":"a.1+h.podman","nickname":"Ok","future_field":{"x":1}}],"also_new":true}`,
-			map[string]string{"a.1+h.podman": "Ok"},
+			`{"members":[{"handle":"a.1+example.test","nickname":"Ok","future_field":{"x":1}}],"also_new":true}`,
+			map[string]string{"a.1+example.test": "Ok"},
 		},
 		"no members": {`{}`, map[string]string{}},
 	}
