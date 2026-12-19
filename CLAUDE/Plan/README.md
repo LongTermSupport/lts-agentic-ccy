@@ -28,7 +28,7 @@ folder (e.g. `00001-feature-name/`) with a `PLAN.md` file.
 
 - [00025: host cc seat restore token](00025-host-cc-seat-restore-token/PLAN.md) - In Progress: a host cc seat started at the token chooser records the chosen token's name, so the boot restore starts it with no person (issue 225)
 
-- [00028: seat managed settings rollout](00028-seat-managed-settings-rollout/PLAN.md) - Not Started: running seats get the managed settings by a resume into a current container, never a copy, and the file keeps mode 0444 (issue 217)
+- [00028: seat managed settings rollout](00028-seat-managed-settings-rollout/PLAN.md) - In Progress: running seats get the managed settings by a resume into a current container, never a copy, and the file keeps mode 0444 (issue 217)
 
 ## Completed Plans
 

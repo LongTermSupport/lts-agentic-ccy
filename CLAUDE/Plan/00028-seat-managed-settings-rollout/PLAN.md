@@ -1,6 +1,6 @@
 # Plan 00028: seat managed settings rollout
 
-**Status**: Not Started
+**Status**: In Progress
 **Created**: 2026-12-19
 **Owner**: dev
 **Priority**: Medium
@@ -36,7 +36,7 @@ that a copy cannot work.
 
 ### Phase 1: Route
 
-- [ ] ⬜ **Task 1.1**: Replace the `podman cp` paragraph in `docs/ccy.md` with the resume route.
+- [x] ✅ **Task 1.1**: Replace the `podman cp` paragraph in `docs/ccy.md` with the resume route.
 - [ ] ⬜ **Task 1.2**: Make a launch into an existing container check the file is present, owned by uid 0 and mode 0444 (a copy by a non-root exec can be 0444 and still seat-owned, so a seat could edit it). When it is not, the launch is refused with a message naming the resume into a fresh container; a warning alone would leave the seat able to block on a prompt.
 - [ ] ⬜ **Task 1.3**: Test the refusal for absent, wrong mode and wrong owner, and the pass, through the exec fakes; add a changelog line.
 
