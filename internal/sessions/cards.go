@@ -130,10 +130,7 @@ const cardIndent = "  "
 // and its directory; each team it is a seat of, with its role there; then what its
 // container is on and was started with.
 func (r tableRow) card(home string) string {
-	state := "detached"
-	if r.elsewhere() {
-		state = "open elsewhere"
-	}
+	state := r.stateWord()
 	lines := []string{
 		r.title(),
 		cardIndent + state + " · " + labelled("CPU", r.CPU) + " · " + term.AbbrevHome(r.Dir, home),

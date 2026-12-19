@@ -74,8 +74,10 @@ fails that seat with the fix, never a prompt and never another token.
 - [x] ✅ **Task 3.2**: A token that is gone, expired, used up or unreadable is reported by the
   restore as UNRESTORABLE with the fix, counted in the end-of-run line, once per boot with no retry
   loop; already so for cc records (`TestRestoreCheckJudgesTheRecordsTokenAsTheLaunchWould`, which
-  now holds the missing and expired cc cases). Open: the shadow warning of a name that two pool
-  files share is printed by `cc-token file` on stderr only, not in the restore's line.
+  now holds the missing and expired cc cases). The shadow warning of a name that two pool files
+  share is in the restore's own note for the record
+  (`TestRestoreCheckSaysWhichFilesOfARecordedTokenAreNeverRead`), as well as on `cc-token file`'s
+  stderr at the seat's start.
 
 ## Success Criteria
 

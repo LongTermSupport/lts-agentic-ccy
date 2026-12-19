@@ -37,6 +37,9 @@ type harness struct {
 	interruptAt int
 	tty         bool
 	signals     chan os.Signal
+	// deadPanes is tmux's answer to which panes are dead, "session 0|1" a line; none by default.
+	deadPanes    string
+	deadPanesSeq []string
 	// p is the pair of projects a test scripted, when it did.
 	p pair
 	// tokens stands in for the token pool and its usage reader: every token exists, is valid
@@ -52,7 +55,9 @@ type fakeTokens struct {
 	usage   map[string]ccylaunch.Usability
 	// failed makes a token's file one that cannot be looked at, with the error.
 	failed map[string]error
-	asked  int
+	// shadowed is the other pool files of a name a launch does not read.
+	shadowed map[string][]string
+	asked    int
 }
 
 func (f *fakeTokens) LaunchFile(token string) (string, bool, error) {
@@ -66,6 +71,10 @@ func (f *fakeTokens) LaunchFile(token string) (string, bool, error) {
 		return "/tokens/" + token + ".1969-01-01.token", true, nil
 	}
 	return "/tokens/" + token + ".2099-01-01.token", true, nil
+}
+
+func (f *fakeTokens) Shadowed(token string) ([]string, error) {
+	return f.shadowed[token], nil
 }
 
 func (f *fakeTokens) Usability(_ context.Context, file string) ccylaunch.Usability {
@@ -164,6 +173,19 @@ func (h *harness) pause(d time.Duration, sig <-chan os.Signal) bool {
 // run is the command with args, as its exit code.
 func (h *harness) run(args ...string) term.ExitCode {
 	h.t.Helper()
+	// Set last so it wins over a test's broader list-panes answer: the dead-pane question, which
+	// reads "none dead" unless the test says which panes are (deadPanes, "name 0|1" lines).
+	// deadPanesSeq, when set, answers the first calls in turn, so a test can change the answer
+	// between a read and the re-read before a close.
+	asked := 0
+	h.fake.OnFunc([]string{"tmux", "-L", "ccy", "list-panes", "-a", "-F", "#{session_name} #{pane_dead}"}, func(execx.Cmd) (execx.Result, error) {
+		out := h.deadPanes
+		if asked < len(h.deadPanesSeq) {
+			out = h.deadPanesSeq[asked]
+		}
+		asked++
+		return execx.Result{Stdout: []byte(out)}, nil
+	})
 	return h.app.Run(args)
 }
 

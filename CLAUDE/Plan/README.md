@@ -28,6 +28,8 @@ folder (e.g. `00001-feature-name/`) with a `PLAN.md` file.
 
 - [00025: host cc seat restore token](00025-host-cc-seat-restore-token/PLAN.md) - In Progress: a host cc seat started at the token chooser records the chosen token's name, so the boot restore starts it with no person (issue 225)
 
+- [00027: dead pane of a failed start](00027-dead-pane-of-a-failed-start/PLAN.md) - In Progress: restore treats a session holding only a failed start's dead pane as not running, closes it and starts the session; the list reads it as not started (issue 102)
+
 - [00029: seat standby and job seats](00029-seat-standby-and-job-seats/PLAN.md) - Not Started: a standby seat is compacted and shut down to be resumed; a job seat takes one job, runs /clear and exits, never resumed
 
 ## Completed Plans
@@ -62,6 +64,6 @@ folder (e.g. `00001-feature-name/`) with a `PLAN.md` file.
 
 ## Statistics
 
-- **Total**: 24
-- **Active**: 10
+- **Total**: 25
+- **Active**: 11
 - **Completed**: 14
