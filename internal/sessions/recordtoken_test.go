@@ -10,7 +10,7 @@ import (
 
 // declareCCProj stores the host cc session cc-proj's record with args as its arguments, written
 // directly: declare would judge it for a restore first, which is not what these tests are about.
-func declareCCProj(t *testing.T, h *harness, args ...string) string {
+func declareCCProj(t *testing.T, h *harness, args ...string) {
 	t.Helper()
 	dir := declareHost(h)
 	store, err := registry.Locate(h.app.Getenv)
@@ -23,17 +23,16 @@ func declareCCProj(t *testing.T, h *harness, args ...string) string {
 	}
 	h.out.Reset()
 	h.errOut.Reset()
-	return dir
 }
 
-// recordOf is the stored record of the session name.
-func recordOf(t *testing.T, h *harness, name string) registry.Record {
+// recordOf is the stored record of the session cc-proj.
+func recordOf(t *testing.T, h *harness) registry.Record {
 	t.Helper()
 	store, err := registry.Locate(h.app.Getenv)
 	if err != nil {
 		t.Fatal(err)
 	}
-	rec, err := store.Get(name)
+	rec, err := store.Get("cc-proj")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -46,13 +45,13 @@ func recordOf(t *testing.T, h *harness, name string) registry.Record {
 func TestRecordTokenPutsTheChosenNameIntoTheRecord(t *testing.T) {
 	h := newHarness(t)
 	declareCCProj(t, h, "--teams", "1@alpha", "--model", "opus")
-	before := recordOf(t, h, "cc-proj")
+	before := recordOf(t, h)
 
 	exitCodeIs(t, h.run("record-token", "cc-proj", "fine"), 0, h)
 	if h.stdout() != "cc-proj TOKEN-RECORDED\n" {
 		t.Fatalf("stdout %q; stderr %q", h.stdout(), h.stderr())
 	}
-	got := recordOf(t, h, "cc-proj")
+	got := recordOf(t, h)
 	want := []string{"--teams", "1@alpha", "--model", "opus", "--token", "fine"}
 	if !slices.Equal(got.Args, want) {
 		t.Fatalf("args %q, want %q", got.Args, want)
@@ -68,7 +67,7 @@ func TestRecordTokenAppendsAndIsIdempotent(t *testing.T) {
 	h := newHarness(t)
 	declareCCProj(t, h, "--teams", "1@alpha")
 	exitCodeIs(t, h.run("record-token", "cc-proj", "fine"), 0, h)
-	if got := recordOf(t, h, "cc-proj").Args; !slices.Equal(got, []string{"--teams", "1@alpha", "--token", "fine"}) {
+	if got := recordOf(t, h).Args; !slices.Equal(got, []string{"--teams", "1@alpha", "--token", "fine"}) {
 		t.Fatalf("args %q", got)
 	}
 	h.out.Reset()
@@ -85,7 +84,7 @@ func TestRecordTokenNeverReplacesTheNameARecordHolds(t *testing.T) {
 	declareCCProj(t, h, "--token", "work")
 	exitCodeIs(t, h.run("record-token", "cc-proj", "other"), 1, h)
 	contains(t, "refusal", h.stderr(), "already names token work")
-	if got := recordOf(t, h, "cc-proj").Args; !slices.Equal(got, []string{"--token", "work"}) {
+	if got := recordOf(t, h).Args; !slices.Equal(got, []string{"--token", "work"}) {
 		t.Fatalf("args %q", got)
 	}
 }
@@ -140,7 +139,7 @@ func TestRecordTokenTakesOnlyANameFromWords(t *testing.T) {
 			t.Fatalf("%q: exit %d, want 64; stderr %q", args, code, h.stderr())
 		}
 	}
-	if got := recordOf(t, h, "cc-proj").Args; len(got) != 0 {
+	if got := recordOf(t, h).Args; len(got) != 0 {
 		t.Fatalf("args %q", got)
 	}
 }

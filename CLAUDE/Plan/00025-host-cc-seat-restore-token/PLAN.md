@@ -22,8 +22,10 @@ fails that seat with the fix, never a prompt and never another token.
 
 - A host seat started at the chooser records the chosen token's name, so the boot restore
   starts it from its record with no person.
-- An agent cannot make that record say what the person did not choose: the chooser is not
-  drivable from inside ccy's tmux.
+- Through cc, an agent cannot make that record say what the person did not choose: the chooser
+  is refused to a command in a pane that is not the pane's launcher. The verbs
+  (`ccy-sessions record-token`, `cc-token record`) are open to anything that can run them, at the
+  trust of `declare`; keystrokes sent to a pane already at the chooser are not detectable.
 - A seat that cannot be restarted says why, once per boot.
 
 ## Non-Goals

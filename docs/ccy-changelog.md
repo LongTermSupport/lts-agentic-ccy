@@ -26,14 +26,20 @@ Two version numbers move independently — see
   in its record: it is restarted by hand once. The record never replaces a name it holds, a name
   the token pool no longer resolves fails that seat with the fix and never opens the chooser, and
   a seat started with `--token NAME` records nothing new.
-- **The chooser is a person's.** A `cc` that an agent started as a command inside a ccy session's
-  pane has no session of its own and is refused at the chooser (exit 78) with the way out: start
-  `cc` at a terminal outside ccy's tmux, or name the token with `--token NAME`. It cannot be told
-  from a person's keystrokes sent to a pane that is already at the chooser; that pane is the
-  person's, and what is typed into it is typed as them.
+- **The chooser is for the pane's own launcher.** A `cc` started as a command inside a ccy
+  session's pane (an agent's, or a person's own in a new window or split of that session) has no
+  session of its own and is refused at the chooser (exit 78) with the way out: start `cc` at a
+  terminal outside ccy's tmux, or name the token with `--token NAME`. Keystrokes sent to a pane
+  that is already at the chooser cannot be told from a person's. And `ccy-sessions record-token`
+  and `cc-token record` are open to anything that can run them, as `ccy-sessions declare` already
+  is: the refusal guards the chooser, not those verbs.
 - **A token's value is never taken for its name.** A word that starts `sk-ant-` is refused where a
-  name belongs, and no message repeats it; a name that starts with `-` is refused too, since it
-  would be read as an option.
+  name belongs, and no message repeats it. A name that starts with `-` is refused too, since it
+  would be read as an option: a pool file named that way (`-x.DATE.token`) is no longer usable by
+  `cc --token`; make a token under another name with `ccy --create-token`.
+- **A record is never brought back.** `record-token` looks at the record again before it writes,
+  so a session that ended while its token was being recorded does not leave a record for the next
+  boot to restore.
 
 ## 0.1.63 — container 2.84.735
 

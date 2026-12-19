@@ -66,8 +66,17 @@ func (a *App) recordToken(_ context.Context, args []string) term.ExitCode {
 		a.out(name + tokenUnchanged + "\n")
 		return term.ExitOK
 	}
-	rec.Args = append(slices.Clone(rec.Args), "--token", token)
-	if err := store.Write(rec); err != nil {
+	// Rewrite looks at the record again before it writes: a session ended by now has had its record
+	// removed, and it is not brought back for a boot to restore.
+	err = store.Rewrite(name, func(r registry.Record) (registry.Record, error) {
+		r.Args = append(slices.Clone(r.Args), "--token", token)
+		return r, nil
+	})
+	if errors.Is(err, registry.ErrNoRecord) {
+		a.out(name + tokenNoRecord + "\n")
+		return term.ExitOK
+	}
+	if err != nil {
 		a.failErr(err)
 		return term.ExitFailure
 	}
