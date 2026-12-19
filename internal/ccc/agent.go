@@ -70,6 +70,19 @@ func usageErr(format string, args ...any) error {
 	return fmt.Errorf("%w: %s", errUsage, fmt.Sprintf(format, args...))
 }
 
+// unknownArgument is the usage error for a word ccc does not take. A word that is, or holds, a
+// token's value is never repeated: --token=VALUE is the equals form of --token, and a bare
+// sk-ant- word is a value pasted as an argument.
+func unknownArgument(arg string) error {
+	switch {
+	case strings.HasPrefix(arg, "--token="):
+		return usageErr("--token takes its name as a separate word: --token NAME")
+	case strings.HasPrefix(arg, "sk-ant-"):
+		return usageErr("unknown argument (a token's value, not shown)")
+	}
+	return usageErr("unknown argument %q", arg)
+}
+
 // parseArgs reads the command line: at most one agent flag, --continue, --token NAME, -h.
 func parseArgs(args []string) (options, error) {
 	o := options{Agent: agents[0]}
@@ -90,15 +103,9 @@ func parseArgs(args []string) (options, error) {
 			}
 			o.Token = args[i]
 		default:
-			if strings.HasPrefix(arg, "--token=") {
-				return o, usageErr("--token takes its name as a separate word: --token NAME")
-			}
 			agent, ok := agentByFlag(arg)
 			if !ok {
-				if strings.HasPrefix(arg, "sk-ant-") {
-					return o, usageErr("unknown argument (a token's value, not shown)")
-				}
-				return o, usageErr("unknown argument %q", arg)
+				return o, unknownArgument(arg)
 			}
 			if chosen {
 				return o, usageErr("one agent at a time")
