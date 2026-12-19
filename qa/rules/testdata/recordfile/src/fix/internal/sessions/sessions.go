@@ -9,8 +9,8 @@ type App struct {
 	Store *registry.Store
 }
 
-// confirmEnd is End: named by the table.
-func (a *App) confirmEnd(name string) error {
+// endSession is End: named by the table.
+func (a *App) endSession(name string) error {
 	return a.Store.RemoveSession(name)
 }
 
@@ -26,7 +26,7 @@ func (a *App) confirmClose(name string) error {
 
 // Use keeps the methods used.
 func (a *App) Use() error {
-	if err := a.confirmEnd("a"); err != nil {
+	if err := a.endSession("a"); err != nil {
 		return err
 	}
 	if err := a.forget("a"); err != nil {

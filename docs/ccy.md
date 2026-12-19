@@ -439,6 +439,9 @@ its first prompt. The restore names it as a failure and keeps its
 record; bring it back with `ccy --resume` in its folder, whose picker lists the
 conversations. Such a record is called stale: no restore can start it, so once nothing in it
 is wanted, `ccy-sessions forget <name>` removes it (refused for a live session).
+A ccy session left in tmux with no container and no launcher running is stopped, and the
+reboot warning lists it at every warning; `ccy-sessions end-stopped` ends every such session
+and its record when asked (`--dry-run` says which first), and never by itself.
 `ccy-sessions restore NAME...` restores and judges only the named records, so a stale
 neighbour cannot fail it; `restore --dry-run` prints `would fail <name>: <why>` on stdout for
 each record that would fail, and exits 1 (fedora-desktop#396).
