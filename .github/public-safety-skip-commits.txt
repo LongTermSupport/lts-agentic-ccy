@@ -1,0 +1,17 @@
+# Commits the private-names history scan does not read, by full commit sha.
+#
+# One line per commit: the 40-hex sha, then a comment. Nothing else is skipped: no path, term or
+# branch is exempt, and every other commit is still checked. A short sha is refused.
+#
+# Why: a review seat's name and a full seat handle were committed in test text on three branches
+# that were pushed before the leak was seen. History cannot be rewritten (branches keep their
+# history here), so the scan skips exactly those commits, by the owner's decision (Q166). The
+# strings were removed from every tree in later commits; the commits that carry them in a patch
+# (the adding one, and the removing or merging ones whose patch shows the removed line) are:
+
+8d9399b0299a4911e7ffd5d47d522fb623357f28  # Q166: ci/dead-pane-102, adds the seat name in a test comment and a commit message
+5965f11090ee4bb1fd99c9b3aa4066849840af5b  # Q166: ci/release-0167, removes the seat name from that comment
+50b2ff19371b716f9d9cb7a513343ce23226a432  # Q166: ci/release-0167, merge whose patch shows that line
+6b6854f5fa9faf5e0ac1245abbe656aef5916b64  # Q166: ci/release-0167, merge whose patch shows that line
+906b3e6820d06e0da228bd9cbf56d3e533282eb6  # Q166: ci/nickname-219, adds a full seat handle in test fixtures
+49ed8c965666e4a84167f847cf41742666325da4  # Q166: ci/nickname-219, removes the handle from the fixtures
