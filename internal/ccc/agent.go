@@ -74,10 +74,10 @@ func usageErr(format string, args ...any) error {
 // token's value is never repeated: --token=VALUE is the equals form of --token, and a bare
 // sk-ant- word is a value pasted as an argument.
 func unknownArgument(arg string) error {
-	switch {
-	case strings.HasPrefix(arg, "--token="):
+	if strings.HasPrefix(arg, "--token=") {
 		return usageErr("--token takes its name as a separate word: --token NAME")
-	case strings.HasPrefix(arg, "sk-ant-"):
+	}
+	if err := tokens.ValidName(arg); err != nil && !tokens.Shown(err) {
 		return usageErr("unknown argument (a token's value, not shown)")
 	}
 	return usageErr("unknown argument %q", arg)

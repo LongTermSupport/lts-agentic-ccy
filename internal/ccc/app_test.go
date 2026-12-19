@@ -139,12 +139,13 @@ func TestUsageErrorsRunNothing(t *testing.T) {
 
 func TestUsageErrorsNeverRepeatATokensValue(t *testing.T) {
 	const canary = "sk-ant-oat01-CANARYVALUE"
-	for _, args := range [][]string{{"--token=" + canary}, {canary}, {"--token", canary}} {
+	long := strings.Repeat("Q", 90)
+	for _, args := range [][]string{{"--token=" + canary}, {canary}, {"--token", canary}, {long}, {"--token", long}} {
 		w := newWorld(t)
 		if code := w.app.Run(context.Background(), args); code != term.ExitUsage {
 			t.Fatalf("%v: exit %d", args, code)
 		}
-		if strings.Contains(w.stdout.String()+w.stderr.String(), "CANARYVALUE") {
+		if out := w.stdout.String() + w.stderr.String(); strings.Contains(out, "CANARYVALUE") || strings.Contains(out, long) {
 			t.Fatalf("%v: a value was repeated: %q", args, w.stderr.String())
 		}
 	}
