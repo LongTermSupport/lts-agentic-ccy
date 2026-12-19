@@ -64,7 +64,8 @@ fails that seat with the fix, never a prompt and never another token.
   declines only a seat that has no record. Test that a record written by `record-token` is judged
   by `restore --check`, and that a replay without `--token` cannot reach the chooser (cc then
   needs a terminal and fails, which is right).
-- [ ] ⬜ **Task 3.2**: A token that is refused (missing, expired, shadowed) is reported in the
+- [x] ✅ **Task 3.2** (already in the restore, shown for cc records by
+  `TestRestoreCheckJudgesTheRecordsTokenAsTheLaunchWould`): A token that is refused (missing, expired, shadowed) is reported in the
   seat's restore result as `not started: token NAME <refusal>`, counted as needing a person, once
   per boot with no retry loop. The shadow warning of a name that two pool files share is written
   into the same line, not left on a stderr nobody reads.
