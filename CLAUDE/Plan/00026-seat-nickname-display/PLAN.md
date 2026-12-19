@@ -47,8 +47,13 @@ nothing is released until teamchat ships the field and ccy pins it.
   lines name sessions in a machine-read form and are left as they are.
 - [ ] ⬜ **Task 2.2**: tmux window and session titles carry the cleaned nickname. Blocked: it needs
   a host with tmux to check, which the coordinator routes to the laptop host seat.
-- [ ] ⬜ **Task 2.3**: wire the lookup to the roster's `nickname` once teamchat ships it. Blocked:
-  teamchat v0.1.25 has no such field.
+- [ ] ⬜ **Task 2.3**: wire the lookup to the roster's `nickname`. The reader is done:
+  `nickname.FromRoster` takes a status record's JSON, reads only each member's handle and
+  nickname, tolerates a record with none (v0.1.25) and one with fields it does not know, drops a
+  bad label and a case-fold repeat, and refuses only a file that is not JSON. Open: reading the
+  team's status file, and the session-to-handle step that gives `App.Nicknames` its key. No
+  release until teamchat tags the field (on its main as c5101f9, in no tag), and ccy does not
+  import the untagged field: its own status reader is strict at the pinned v0.1.25.
 
 ## Success Criteria
 
