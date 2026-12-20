@@ -227,10 +227,10 @@ func (r *Runner) Start(ctx context.Context, q Request) (string, error) {
 		Deadline: r.Now().Add(q.Limit), State: StateStarting,
 	}
 	fill := func() error {
-		if err := copyFile(q.JobFile, jobFile); err != nil {
+		if err := copyFile(q.JobFile, jobFile, newLimits()); err != nil {
 			return fmt.Errorf("copying the job file: %w", err)
 		}
-		if err := copyTree(q.InputsDir, inputs); err != nil {
+		if err := copyTree(q.InputsDir, inputs, newLimits()); err != nil {
 			return fmt.Errorf("copying the inputs: %w", err)
 		}
 		return nil
