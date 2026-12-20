@@ -58,7 +58,7 @@ func copyFile(src, dst string, l *limits) error {
 		return err
 	}
 	if l.files--; l.files < 0 {
-		return fmt.Errorf("more than %d files", maxInputFiles)
+		return fmt.Errorf("more than %d files and directories", maxInputFiles)
 	}
 	in, err := openRegular(src, info)
 	if err != nil {
@@ -75,18 +75,55 @@ func copyFile(src, dst string, l *limits) error {
 	return errors.Join(err, in.Close(), out.Close())
 }
 
+// openDir opens the directory src without following a link and checks that what was opened is
+// the directory info described, as openRegular does for a file.
+func openDir(src string, info os.FileInfo) (*os.File, error) {
+	if !info.IsDir() {
+		return nil, fmt.Errorf("%s is not a directory", src)
+	}
+	d, err := os.OpenFile(filepath.Clean(src), os.O_RDONLY|syscall.O_NOFOLLOW|syscall.O_DIRECTORY, 0)
+	if err != nil {
+		return nil, err
+	}
+	opened, err := d.Stat()
+	if err != nil {
+		return nil, errors.Join(err, d.Close())
+	}
+	if !opened.IsDir() || !os.SameFile(info, opened) {
+		return nil, errors.Join(fmt.Errorf("%s is not the directory that was checked", src), d.Close())
+	}
+	return d, nil
+}
+
+// readDir lists the directory src through a handle opened without following a link.
+func readDir(src string) ([]os.DirEntry, error) {
+	info, err := os.Lstat(filepath.Clean(src))
+	if err != nil {
+		return nil, err
+	}
+	d, err := openDir(src, info)
+	if err != nil {
+		return nil, err
+	}
+	entries, err := d.ReadDir(-1)
+	return entries, errors.Join(err, d.Close())
+}
+
 // copyTree copies the directory src to dst, owner only, files and directories alone, within the
-// allowance l.
+// allowance l. A directory counts against the same allowance as a file.
 func copyTree(src, dst string, l *limits) error {
 	src = filepath.Clean(src)
 	if l.depth--; l.depth < 0 {
 		return fmt.Errorf("deeper than %d directories", maxInputDepth)
 	}
-	if err := os.Mkdir(filepath.Clean(dst), 0o700); err != nil {
+	if l.files--; l.files < 0 {
+		return fmt.Errorf("more than %d files and directories", maxInputFiles)
+	}
+	entries, err := readDir(src)
+	if err != nil {
 		return err
 	}
-	entries, err := os.ReadDir(src)
-	if err != nil {
+	if err = os.Mkdir(filepath.Clean(dst), 0o700); err != nil {
 		return err
 	}
 	for _, e := range entries {

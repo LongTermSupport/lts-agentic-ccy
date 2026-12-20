@@ -84,7 +84,7 @@ func TestACopyIsBounded(t *testing.T) {
 		want string
 	}{
 		"too many bytes": {limits{bytes: 10, files: 100, depth: 100}, "bytes"},
-		"too many files": {limits{bytes: 1000, files: 1, depth: 100}, "files"},
+		"too many files": {limits{bytes: 1000, files: 2, depth: 100}, "files"},
 		"too deep":       {limits{bytes: 1000, files: 100, depth: 2}, "deeper"},
 	}
 	for name, c := range cases {
@@ -95,5 +95,59 @@ func TestACopyIsBounded(t *testing.T) {
 				t.Fatalf("err %v, want a refusal naming %q", err, c.want)
 			}
 		})
+	}
+}
+
+// Directories count against the allowance too: a wide tree of empty directories is refused.
+func TestEmptyDirectoriesCountAgainstTheAllowance(t *testing.T) {
+	src := t.TempDir()
+	for _, name := range []string{"a", "b", "c"} {
+		if err := os.Mkdir(filepath.Join(src, name), 0o700); err != nil {
+			t.Fatal(err)
+		}
+	}
+	l := limits{bytes: 1000, files: 3, depth: 100}
+	if err := copyTree(src, filepath.Join(t.TempDir(), "out"), &l); err == nil || !strings.Contains(err.Error(), "directories") {
+		t.Fatalf("err %v", err)
+	}
+}
+
+// The inputs directory itself may not be a link, and a directory swapped for a link after the
+// parent was listed is not read through it.
+func TestADirectoryThatIsALinkIsNotFollowed(t *testing.T) {
+	dir := t.TempDir()
+	target := filepath.Join(dir, "target")
+	if err := os.Mkdir(target, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(target, "secret"), []byte("x"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	link := filepath.Join(dir, "link")
+	if err := os.Symlink(target, link); err != nil {
+		t.Fatal(err)
+	}
+	out := filepath.Join(dir, "out")
+	if err := copyTree(link, out, newLimits()); err == nil {
+		t.Fatal("a link to a directory was copied as the inputs")
+	}
+	if _, err := os.Stat(out); !os.IsNotExist(err) {
+		t.Fatalf("something was made for a refused link: %v", err)
+	}
+	info, err := os.Lstat(target)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err = os.Remove(filepath.Join(target, "secret")); err != nil {
+		t.Fatal(err)
+	}
+	if err = os.Remove(target); err != nil {
+		t.Fatal(err)
+	}
+	if err = os.Symlink(dir, target); err != nil {
+		t.Fatal(err)
+	}
+	if _, err = openDir(target, info); err == nil {
+		t.Fatal("a directory swapped for a link was read")
 	}
 }
