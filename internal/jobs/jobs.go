@@ -89,6 +89,9 @@ func (s *Store) IDs() ([]string, error) {
 	return ids, nil
 }
 
+// ValidID is whether id is one this package mints.
+func ValidID(id string) bool { return idPattern.MatchString(id) }
+
 // Read is the record of job id. An id that is not one this store mints is refused before it is
 // used as a path.
 func (s *Store) Read(id string) (Record, error) {
