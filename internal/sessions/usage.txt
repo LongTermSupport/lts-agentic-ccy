@@ -308,9 +308,11 @@ Usage:
                                                   records, so no restore ever resumes it. KIND
                                                   is a lower-case word; FILE and DIR are
                                                   absolute paths with no link in any part and
-                                                  no .. in them, checked when the job is asked
-                                                  for (the seat's own sandbox is the
-                                                  guarantee); DURATION (15m when not given, at
+                                                  no .. in them; they are copied into the
+                                                  job's own directory, owner only, when the job
+                                                  is asked for, and the seat sees the copies (a
+                                                  link or any file that is not regular refuses
+                                                  the job); DURATION (15m when not given, at
                                                   most 24h) is how long the job may run. The
                                                   jobs directory must be owner only. One line
                                                   on stdout, the job id,

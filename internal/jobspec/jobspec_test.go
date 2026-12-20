@@ -15,7 +15,8 @@ const storeDir = "/srv/ccy/jobs"
 func record() jobs.Record {
 	return jobs.Record{
 		ID: "job-0123456789abcdef", Kind: "mail-reader",
-		JobFile: "/srv/jobs/job.txt", InputsDir: "/srv/jobs/in",
+		JobFile:   "/srv/ccy/jobs/job-0123456789abcdef/job-file",
+		InputsDir: "/srv/ccy/jobs/job-0123456789abcdef/inputs",
 		ResultDir: "/srv/ccy/jobs/job-0123456789abcdef/result",
 		Deadline:  time.Unix(1_000_000, 0), State: jobs.StateStarting,
 	}
@@ -117,20 +118,21 @@ func TestTheDenyFileDeniesExactlyTheToolsNotNamed(t *testing.T) {
 
 func TestABuildRefusesWhatCannotMakeASafeSpec(t *testing.T) {
 	cases := map[string]func(p *Profile, r *jobs.Record){
-		"no tools":                  func(p *Profile, _ *jobs.Record) { p.Tools = nil },
-		"an unknown tool":           func(p *Profile, _ *jobs.Record) { p.Tools = []string{"Teleport"} },
-		"a comma in a tool":         func(p *Profile, _ *jobs.Record) { p.Tools = []string{"Read,Bash"} },
-		"a repeated tool":           func(p *Profile, _ *jobs.Record) { p.Tools = []string{"Read", "Read"} },
-		"a bad job id":              func(_ *Profile, r *jobs.Record) { r.ID = "job-not-hex/etc" },
-		"a relative inputs dir":     func(_ *Profile, r *jobs.Record) { r.InputsDir = "in" },
-		"a relative job file":       func(_ *Profile, r *jobs.Record) { r.JobFile = "job.txt" },
-		"a colon in a path":         func(_ *Profile, r *jobs.Record) { r.InputsDir = "/srv/in:rw" },
-		"a comma in a path":         func(_ *Profile, r *jobs.Record) { r.JobFile = "/srv/job,rw.txt" },
-		"a profile with no name":    func(p *Profile, _ *jobs.Record) { p.Name = "" },
-		"a result dir elsewhere":    func(_ *Profile, r *jobs.Record) { r.ResultDir = "/srv/elsewhere/result" },
-		"another job's result dir":  func(_ *Profile, r *jobs.Record) { r.ResultDir = storeDir + "/job-00000000000000ff/result" },
-		"a relative result dir":     func(_ *Profile, r *jobs.Record) { r.ResultDir = "result" },
-		"inputs that are the store": func(_ *Profile, r *jobs.Record) { r.InputsDir = r.ResultDir },
+		"no tools":                           func(p *Profile, _ *jobs.Record) { p.Tools = nil },
+		"an unknown tool":                    func(p *Profile, _ *jobs.Record) { p.Tools = []string{"Teleport"} },
+		"a comma in a tool":                  func(p *Profile, _ *jobs.Record) { p.Tools = []string{"Read,Bash"} },
+		"a repeated tool":                    func(p *Profile, _ *jobs.Record) { p.Tools = []string{"Read", "Read"} },
+		"a bad job id":                       func(_ *Profile, r *jobs.Record) { r.ID = "job-not-hex/etc" },
+		"a job file elsewhere":               func(_ *Profile, r *jobs.Record) { r.JobFile = "/srv/jobs/job.txt" },
+		"inputs elsewhere":                   func(_ *Profile, r *jobs.Record) { r.InputsDir = "/root/.claude/projects" },
+		"inputs that are a socket directory": func(_ *Profile, r *jobs.Record) { r.InputsDir = "/run/user/1000/podman" },
+		"a relative inputs dir":              func(_ *Profile, r *jobs.Record) { r.InputsDir = "in" },
+		"a relative job file":                func(_ *Profile, r *jobs.Record) { r.JobFile = "job.txt" },
+		"another job's files":                func(_ *Profile, r *jobs.Record) { r.JobFile = storeDir + "/job-00000000000000ff/job-file" },
+		"a profile with no name":             func(p *Profile, _ *jobs.Record) { p.Name = "" },
+		"a result dir elsewhere":             func(_ *Profile, r *jobs.Record) { r.ResultDir = "/srv/elsewhere/result" },
+		"another job's result dir":           func(_ *Profile, r *jobs.Record) { r.ResultDir = storeDir + "/job-00000000000000ff/result" },
+		"a relative result dir":              func(_ *Profile, r *jobs.Record) { r.ResultDir = "result" },
 	}
 	for name, mutate := range cases {
 		t.Run(name, func(t *testing.T) {
@@ -178,7 +180,8 @@ func TestACheckRefusesAnUnsafeSpec(t *testing.T) {
 		"a source under Claude's state at an innocent destination": {func(s *Spec) {
 			s.Mounts[1].Source = "/root/.claude/projects"
 		}, "Mounts"},
-		"the result mount from another place": {func(s *Spec) { s.Mounts[2].Source = "/srv/elsewhere" }, "Mounts"},
+		"the inputs mounted from the host's home": {func(s *Spec) { s.Mounts[1].Source = "/home/user" }, "Mounts"},
+		"the result mount from another place":     {func(s *Spec) { s.Mounts[2].Source = "/srv/elsewhere" }, "Mounts"},
 		"a state directory mounted": {func(s *Spec) {
 			s.Mounts = append(s.Mounts, Mount{Source: "/srv/state", Dest: "/root/.claude", ReadOnly: true})
 		}, "state"},
@@ -221,11 +224,22 @@ func TestACheckRefusesAnUnsafeSpec(t *testing.T) {
 }
 
 // A spec built for one record is not accepted for another job: Check rebuilds from the record.
+// A store that is not a path a mount can name is refused, whatever the record says.
+func TestAStoreThatCannotBeMountedIsRefused(t *testing.T) {
+	for _, dir := range []string{"jobs", "/srv/a:b", "/srv/a,b"} {
+		r := record()
+		r.JobFile, r.InputsDir, r.ResultDir = jobs.Paths(dir, r.ID)
+		if _, err := Build(dir, reader(), r); err == nil {
+			t.Fatalf("store %q was accepted", dir)
+		}
+	}
+}
+
 func TestASpecForAnotherJobIsRefused(t *testing.T) {
 	s := built(t)
 	other := record()
 	other.ID = "job-00000000000000ff"
-	other.ResultDir = storeDir + "/" + other.ID + "/result"
+	other.JobFile, other.InputsDir, other.ResultDir = jobs.Paths(storeDir, other.ID)
 	if _, err := Check(s, storeDir, reader(), other); err == nil {
 		t.Fatal("a spec for one job passed for another")
 	}

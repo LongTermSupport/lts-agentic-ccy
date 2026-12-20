@@ -116,17 +116,12 @@ func Build(storeDir string, p Profile, rec jobs.Record) (Spec, error) {
 	if !jobs.ValidID(rec.ID) {
 		return Spec{}, fmt.Errorf("%q is not a job id", rec.ID)
 	}
-	result := filepath.Join(storeDir, rec.ID, "result")
-	if rec.ResultDir != result {
-		return Spec{}, fmt.Errorf("the record of %s names the result directory %q, not its own %q", rec.ID, rec.ResultDir, result)
+	jobFile, inputs, result := jobs.Paths(storeDir, rec.ID)
+	if rec.JobFile != jobFile || rec.InputsDir != inputs || rec.ResultDir != result {
+		return Spec{}, fmt.Errorf("the record of %s names paths that are not its own in the store: %q %q %q", rec.ID, rec.JobFile, rec.InputsDir, rec.ResultDir)
 	}
-	for what, path := range map[string]string{"job file": rec.JobFile, "inputs directory": rec.InputsDir, "result directory": result} {
-		if !filepath.IsAbs(path) || strings.ContainsAny(path, ":,\n") {
-			return Spec{}, fmt.Errorf("the %s %q is not an absolute path a mount can name", what, path)
-		}
-	}
-	if result == rec.InputsDir {
-		return Spec{}, errors.New("the result directory is the inputs directory")
+	if !filepath.IsAbs(storeDir) || strings.ContainsAny(storeDir, ":,\n") {
+		return Spec{}, fmt.Errorf("the store %q is not an absolute path a mount can name", storeDir)
 	}
 	deny, err := denyContent(p.Tools)
 	if err != nil {
@@ -136,8 +131,8 @@ func Build(storeDir string, p Profile, rec jobs.Record) (Spec, error) {
 		Name: namePrefix + strings.TrimPrefix(rec.ID, "job-"),
 		Argv: []string{"claude", "--tools", strings.Join(p.Tools, ",")},
 		Mounts: []Mount{
-			{Source: rec.JobFile, Dest: JobFileDest, ReadOnly: true},
-			{Source: rec.InputsDir, Dest: InputsDest, ReadOnly: true},
+			{Source: jobFile, Dest: JobFileDest, ReadOnly: true},
+			{Source: inputs, Dest: InputsDest, ReadOnly: true},
 			{Source: result, Dest: ResultDest},
 		},
 		Network:      "none",

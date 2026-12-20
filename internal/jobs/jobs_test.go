@@ -97,8 +97,9 @@ func TestTheRecordIsWrittenBeforeTheSeatStarts(t *testing.T) {
 	if r.fake.seen.State != StateStarting || r.fake.seen.ID != id {
 		t.Fatalf("the starter saw %+v, want the starting record of %s", *r.fake.seen, id)
 	}
-	if r.fake.seen.Kind != "mail-reader" || r.fake.seen.JobFile != r.file || r.fake.seen.InputsDir != r.inputs {
-		t.Fatalf("the record does not carry the request: %+v", *r.fake.seen)
+	jobFile, inputs, result := Paths(r.dir, id)
+	if r.fake.seen.Kind != "mail-reader" || r.fake.seen.JobFile != jobFile || r.fake.seen.InputsDir != inputs || r.fake.seen.ResultDir != result {
+		t.Fatalf("the record names the store's own copies, not the request's files: %+v", *r.fake.seen)
 	}
 	if want := epoch.Add(10 * time.Minute); !r.fake.seen.Deadline.Equal(want) {
 		t.Fatalf("deadline %v, want %v", r.fake.seen.Deadline, want)
@@ -210,7 +211,7 @@ func TestAJobThatCannotBeMadeLeavesNothingBehind(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			r := newRig(t)
 			rec := Record{ID: id, ResultDir: resultAt(r.dir), State: StateStarting}
-			if err := r.run.Store.create(rec); err == nil {
+			if err := r.run.Store.create(rec, nil); err == nil {
 				t.Fatal("a job that could not be made was made")
 			}
 			if ids := r.ids(); len(ids) != 0 {
@@ -302,5 +303,52 @@ func TestReadRefusesAnIDThatIsNotOurs(t *testing.T) {
 		if _, err := r.run.Store.Read(id); err == nil {
 			t.Errorf("Read(%q) was accepted", id)
 		}
+	}
+}
+
+// The job file and the inputs are copied into the store, owner only, and the seat sees the
+// copies: later changes to the caller's files do not reach it, and a link in the inputs is refused
+// with nothing left behind.
+func TestTheJobFileAndInputsAreCopiedIntoTheStore(t *testing.T) {
+	r := newRig(t)
+	if err := os.WriteFile(filepath.Join(r.inputs, "one.txt"), []byte("first"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Mkdir(filepath.Join(r.inputs, "sub"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(r.inputs, "sub", "two.txt"), []byte("second"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	id, err := r.run.Start(context.Background(), r.request())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err = os.WriteFile(filepath.Join(r.inputs, "one.txt"), []byte("changed"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	jobFile, inputs, _ := Paths(r.dir, id)
+	for path, want := range map[string]string{jobFile: "read the item", filepath.Join(inputs, "one.txt"): "first", filepath.Join(inputs, "sub", "two.txt"): "second"} {
+		got, readErr := os.ReadFile(filepath.Clean(path))
+		if readErr != nil || string(got) != want {
+			t.Fatalf("%s holds %q (%v), want %q", path, got, readErr, want)
+		}
+		info, statErr := os.Stat(path)
+		if statErr != nil || info.Mode().Perm() != 0o600 {
+			t.Fatalf("%s is %v (%v), want owner only", path, info, statErr)
+		}
+	}
+}
+
+func TestALinkInTheInputsIsRefusedAndLeavesNothingBehind(t *testing.T) {
+	r := newRig(t)
+	if err := os.Symlink(r.file, filepath.Join(r.inputs, "link")); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := r.run.Start(context.Background(), r.request()); err == nil || !strings.Contains(err.Error(), "not a regular file") {
+		t.Fatalf("err %v", err)
+	}
+	if ids := r.ids(); len(ids) != 0 {
+		t.Fatalf("a half job is left: %v", ids)
 	}
 }
