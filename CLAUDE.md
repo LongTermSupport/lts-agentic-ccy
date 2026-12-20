@@ -119,7 +119,7 @@ artifact_publish_blocker: publishing an artefact via the `Artifact` tool [R-ARTI
 auto_approve_reads: a permission request for a tool that is not Read, Glob or Grep [R-PERMISSION-REQUEST-NON-READ-TOOL]
 auto_continue_stop: Stopping while the last QA tool run's own output indicated failure [R-STOP-QA-FAILURE R-STOP-TAUTOLOGICAL-QUESTION R-STOP-AFTER-TOOL-ERROR R-STOP-CONFIRMATION-QUESTION R-STOP-NO-REASON R-STOP-GOAL-LEDGER R-STOP-STAND-IN-MISSING]
 bash_safe_mode: a sequenced Bash invocation with no `set` safety prelude [R-BASH-SAFE-MODE-PRELUDE-MISSING]
-branch_creation_guard: creating a branch while the open work branches are past `branches.wip.cap` plus `wip.creation_grace` (it only warns below that point, so with a grace of 0 it denies at the cap) [R-BRANCH-WIP-CAP R-BRANCH-DORMANT R-BRANCH-PARKED-POOL R-BRANCH-MERGED-POOL R-BRANCH-SINGLE-BRANCH-MODE]
+branch_creation_guard: creating a branch while the open work branches are past `branches.wip.cap` plus `wip.creation_grace` (it only warns below that point, so with a grace of 0 it denies at the cap) [R-BRANCH-WIP-CAP R-BRANCH-DORMANT R-BRANCH-PARKED-POOL R-BRANCH-MERGED-POOL R-BRANCH-SINGLE-BRANCH-MODE R-BRANCH-RESCUE-CAP]
 branch_reject_dispatch_gate: a branch-reject reviewer dispatch the gate cannot admit [R-BRANCH-REJECT-DISPATCH]
 branch_stop_guard: a stop that leaves a dirty worktree, unpushed commits or a merged branch behind [R-BRANCH-STOP-GUARD]
 branch_subagent_stop_guard: a stop that leaves a dirty worktree, unpushed commits or a merged branch behind [R-BRANCH-SUBAGENT-STOP-GUARD]
