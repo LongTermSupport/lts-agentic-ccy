@@ -35,8 +35,10 @@ const (
 )
 
 const (
-	recordFile = "record.json"
-	resultDir  = "result"
+	recordFile  = "record.json"
+	resultDir   = "result"
+	jobFileName = "job-file"
+	inputsName  = "inputs"
 	// maxLimit is the longest deadline a job may be given: a job nobody waits on for a day is a
 	// seat nobody answers for.
 	maxLimit = 24 * time.Hour
@@ -89,6 +91,9 @@ func (s *Store) IDs() ([]string, error) {
 	return ids, nil
 }
 
+// ValidID is whether id is one this package mints.
+func ValidID(id string) bool { return idPattern.MatchString(id) }
+
 // Read is the record of job id. An id that is not one this store mints is refused before it is
 // used as a path.
 func (s *Store) Read(id string) (Record, error) {
@@ -134,9 +139,17 @@ func (s *Store) Ending(id string, by time.Time) error {
 	return s.write(rec)
 }
 
-// create makes the job's directory and its result directory, both owner only, and writes the
-// first record. A directory that already exists is a job already: it is refused, never reused.
-func (s *Store) create(r Record) error {
+// Paths are where a job's own files live in a store: the copy of its job file, the copy of its
+// inputs and its one writable result directory. They are derived from the store and the id,
+// never read from a record.
+func Paths(storeDir, id string) (jobFile, inputs, result string) {
+	dir := filepath.Join(storeDir, id)
+	return filepath.Join(dir, jobFileName), filepath.Join(dir, inputsName), filepath.Join(dir, resultDir)
+}
+
+// create makes the job's directory and its result directory, both owner only, fills the job
+// directory with the copies fill makes, and writes the first record. A directory that already exists is a job already: it is refused, never reused.
+func (s *Store) create(r Record, fill func() error) error {
 	if err := os.MkdirAll(s.dir, 0o700); err != nil {
 		return fmt.Errorf("job store: %w", err)
 	}
@@ -153,7 +166,10 @@ func (s *Store) create(r Record) error {
 	}
 	// The directory just made holds nothing of anyone's yet, so a failure below takes it away
 	// again rather than leave an empty job that is listed and cannot be read.
-	if err = os.Mkdir(r.ResultDir, 0o700); err == nil {
+	if err = os.Mkdir(r.ResultDir, 0o700); err == nil && fill != nil {
+		err = fill()
+	}
+	if err == nil {
 		err = s.write(r)
 	}
 	if err != nil {
@@ -204,12 +220,22 @@ func (r *Runner) Start(ctx context.Context, q Request) (string, error) {
 	if err != nil {
 		return "", err
 	}
+	// The seat sees the store's own copies, taken once and owner only, never the caller's files.
+	jobFile, inputs, result := Paths(r.Store.dir, id)
 	rec := Record{
-		ID: id, Kind: q.Kind, JobFile: q.JobFile, InputsDir: q.InputsDir,
-		ResultDir: filepath.Join(r.Store.dir, id, resultDir),
-		Deadline:  r.Now().Add(q.Limit), State: StateStarting,
+		ID: id, Kind: q.Kind, JobFile: jobFile, InputsDir: inputs, ResultDir: result,
+		Deadline: r.Now().Add(q.Limit), State: StateStarting,
 	}
-	if err = r.Store.create(rec); err != nil {
+	fill := func() error {
+		if err := copyFile(q.JobFile, jobFile); err != nil {
+			return fmt.Errorf("copying the job file: %w", err)
+		}
+		if err := copyTree(q.InputsDir, inputs); err != nil {
+			return fmt.Errorf("copying the inputs: %w", err)
+		}
+		return nil
+	}
+	if err = r.Store.create(rec, fill); err != nil {
 		return "", err
 	}
 	if err = r.Starter.Start(ctx, rec); err != nil {
