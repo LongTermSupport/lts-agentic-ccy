@@ -12,8 +12,17 @@
 //   - S3. The seat has no network and its container is removed at exit.
 //   - S4. The deny file is root-owned, mode 0444, in the managed settings directory, and denies
 //     exactly the known tools the profile does not name.
-//   - S5. Build refuses a profile or record that cannot make a safe spec; Check refuses any spec
-//     that is unsafe however it came to be, and is the last word before a seat starts.
+//   - S5. Build refuses a profile or record that cannot make a safe spec, and derives the result
+//     directory from the store and the id, never from what the record says. Check refuses any spec
+//     that is not exactly what Build makes for that profile and record, with its own words for the
+//     usual ways, and returns a Checked, the only thing a seat is started from.
+//   - S6. The seat runs as a non-root user with every capability dropped, no new privileges, a
+//     read-only root filesystem and memory and process limits.
+//
+// Until the host check of Task 3.5 shows the managed drop-in is read and an interactive seat
+// honours --tools, S1 and S4 are claims: no seat is started anywhere before then. KnownTools lists
+// the tools there are today; a tool Claude adds later is covered by --tools alone. The seat has no
+// MCP servers because no Claude state is mounted.
 package jobspec
 
 import (
@@ -22,6 +31,7 @@ import (
 	"fmt"
 	"io/fs"
 	"path/filepath"
+	"reflect"
 	"slices"
 	"strings"
 
@@ -74,10 +84,29 @@ type Spec struct {
 	Network      string
 	RemoveAtExit bool
 	Deny         File
+	User         string
+	DropAllCaps  bool
+	NoNewPrivs   bool
+	ReadOnlyRoot bool
+	Memory       string
+	Pids         int
 }
 
-// Build is the spec of the seat for job rec under profile p.
-func Build(p Profile, rec jobs.Record) (Spec, error) {
+// Checked is a Spec that Check has accepted, the only form a seat is started from.
+type Checked struct{ spec Spec }
+
+// Spec is the accepted specification.
+func (c Checked) Spec() Spec { return c.spec }
+
+// Limits of a job seat: an unprivileged user and bounded memory and processes.
+const (
+	seatUser   = "65534:65534"
+	seatMemory = "1g"
+	seatPids   = 256
+)
+
+// Build is the spec of the seat for job rec, kept in the store at storeDir, under profile p.
+func Build(storeDir string, p Profile, rec jobs.Record) (Spec, error) {
 	if p.Name == "" {
 		return Spec{}, errors.New("a job profile has no name")
 	}
@@ -87,12 +116,16 @@ func Build(p Profile, rec jobs.Record) (Spec, error) {
 	if !jobs.ValidID(rec.ID) {
 		return Spec{}, fmt.Errorf("%q is not a job id", rec.ID)
 	}
-	for what, path := range map[string]string{"job file": rec.JobFile, "inputs directory": rec.InputsDir, "result directory": rec.ResultDir} {
+	result := filepath.Join(storeDir, rec.ID, "result")
+	if rec.ResultDir != result {
+		return Spec{}, fmt.Errorf("the record of %s names the result directory %q, not its own %q", rec.ID, rec.ResultDir, result)
+	}
+	for what, path := range map[string]string{"job file": rec.JobFile, "inputs directory": rec.InputsDir, "result directory": result} {
 		if !filepath.IsAbs(path) || strings.ContainsAny(path, ":,\n") {
 			return Spec{}, fmt.Errorf("the %s %q is not an absolute path a mount can name", what, path)
 		}
 	}
-	if rec.ResultDir == rec.InputsDir {
+	if result == rec.InputsDir {
 		return Spec{}, errors.New("the result directory is the inputs directory")
 	}
 	deny, err := denyContent(p.Tools)
@@ -105,34 +138,53 @@ func Build(p Profile, rec jobs.Record) (Spec, error) {
 		Mounts: []Mount{
 			{Source: rec.JobFile, Dest: JobFileDest, ReadOnly: true},
 			{Source: rec.InputsDir, Dest: InputsDest, ReadOnly: true},
-			{Source: rec.ResultDir, Dest: ResultDest},
+			{Source: result, Dest: ResultDest},
 		},
 		Network:      "none",
 		RemoveAtExit: true,
 		Deny:         File{Path: denyPath, Content: deny, Owner: 0, Mode: 0o444},
+		User:         seatUser, DropAllCaps: true, NoNewPrivs: true, ReadOnlyRoot: true,
+		Memory: seatMemory, Pids: seatPids,
 	}, nil
 }
 
-// Check refuses a spec that is not safe to start a seat from, and says why.
-func Check(s Spec, p Profile) error {
-	if err := checkTools(p.Tools); err != nil {
-		return err
+// Check accepts s only when it is exactly what Build makes for profile p and record rec, and says
+// why when it is not: the specific refusals first, then any difference at all.
+func Check(s Spec, storeDir string, p Profile, rec jobs.Record) (Checked, error) {
+	want, err := Build(storeDir, p, rec)
+	if err != nil {
+		return Checked{}, err
 	}
-	want := strings.Join(p.Tools, ",")
-	i := slices.Index(s.Argv, "--tools")
-	if i < 0 || i+1 >= len(s.Argv) || s.Argv[i+1] != want {
-		return fmt.Errorf("the seat's command line does not carry --tools %s, so it would have no allowlist", want)
+	if i := slices.Index(s.Argv, "--tools"); i < 0 || i+1 >= len(s.Argv) || s.Argv[i+1] != strings.Join(p.Tools, ",") {
+		return Checked{}, fmt.Errorf("the seat's command line does not carry --tools %s, so it would have no allowlist", strings.Join(p.Tools, ","))
 	}
 	if s.Network != "none" {
-		return fmt.Errorf("the seat's network is %q, not none", s.Network)
+		return Checked{}, fmt.Errorf("the seat's network is %q, not none", s.Network)
 	}
 	if !s.RemoveAtExit {
-		return errors.New("the seat's container is not removed at exit")
+		return Checked{}, errors.New("the seat's container is not removed at exit")
 	}
-	if err := checkMounts(s.Mounts); err != nil {
-		return err
+	if err = checkMounts(s.Mounts); err != nil {
+		return Checked{}, err
 	}
-	return checkDeny(s.Deny, p.Tools)
+	if err = checkDeny(s.Deny, p.Tools); err != nil {
+		return Checked{}, err
+	}
+	if !reflect.DeepEqual(s, want) {
+		return Checked{}, fmt.Errorf("the spec differs from what a job seat is made with: %s", firstDifference(s, want))
+	}
+	return Checked{spec: s}, nil
+}
+
+// firstDifference names the first field in which two specs differ.
+func firstDifference(got, want Spec) string {
+	g, w := reflect.ValueOf(got), reflect.ValueOf(want)
+	for i := 0; i < g.NumField(); i++ {
+		if !reflect.DeepEqual(g.Field(i).Interface(), w.Field(i).Interface()) {
+			return g.Type().Field(i).Name
+		}
+	}
+	return "no field"
 }
 
 func checkMounts(mounts []Mount) error {
