@@ -28,14 +28,39 @@ func newLimits() *limits {
 	return &limits{bytes: maxInputBytes, files: maxInputFiles, depth: maxInputDepth}
 }
 
-// openRegular opens src without following a link and checks that what was opened is the regular
-// file info described, so the check and the read are one fact: a file swapped for a link between
-// the two is refused.
-func openRegular(src string, info os.FileInfo) (*os.File, error) {
-	if !info.Mode().IsRegular() {
-		return nil, fmt.Errorf("%s is not a regular file", src)
+// openRootDir opens dir as a root that every later open is made relative to, so a link planted on
+// any component below it, even one swapped in during the copy, can not lead out of it. The path
+// of dir itself is the caller's choice and must be a directory, not a link.
+func openRootDir(dir string) (*os.Root, error) {
+	dir = filepath.Clean(dir)
+	info, err := os.Lstat(dir)
+	if err != nil {
+		return nil, err
 	}
-	f, err := os.OpenFile(filepath.Clean(src), os.O_RDONLY|syscall.O_NOFOLLOW, 0)
+	if !info.IsDir() {
+		return nil, fmt.Errorf("%s is not a directory", dir)
+	}
+	root, err := os.OpenRoot(dir)
+	if err != nil {
+		return nil, err
+	}
+	opened, err := root.Stat(".")
+	if err != nil {
+		return nil, errors.Join(err, root.Close())
+	}
+	if !os.SameFile(info, opened) {
+		return nil, errors.Join(fmt.Errorf("%s is not the directory that was checked", dir), root.Close())
+	}
+	return root, nil
+}
+
+// openRegular opens name below root without following a link and checks that what was opened is
+// the regular file info described, so the check and the read are one fact.
+func openRegular(root *os.Root, name string, info os.FileInfo) (*os.File, error) {
+	if !info.Mode().IsRegular() {
+		return nil, fmt.Errorf("%s is not a regular file", name)
+	}
+	f, err := root.OpenFile(name, os.O_RDONLY|syscall.O_NOFOLLOW, 0)
 	if err != nil {
 		return nil, err
 	}
@@ -44,23 +69,23 @@ func openRegular(src string, info os.FileInfo) (*os.File, error) {
 		return nil, errors.Join(err, f.Close())
 	}
 	if !opened.Mode().IsRegular() || !os.SameFile(info, opened) {
-		return nil, errors.Join(fmt.Errorf("%s is not the file that was checked", src), f.Close())
+		return nil, errors.Join(fmt.Errorf("%s is not the file that was checked", name), f.Close())
 	}
 	return f, nil
 }
 
-// copyFile copies the regular file src to dst, owner only, within the allowance l. Anything else,
-// a link included, is refused: the copy is what the seat reads, so it is made from files and
-// nothing they point at.
-func copyFile(src, dst string, l *limits) error {
-	info, err := os.Lstat(filepath.Clean(src))
+// copyFile copies the regular file name below root to dst, owner only, within the allowance l.
+// Anything else, a link included, is refused: the copy is what the seat reads, so it is made from
+// files and nothing they point at.
+func copyFile(root *os.Root, name, dst string, l *limits) error {
+	info, err := root.Lstat(name)
 	if err != nil {
 		return err
 	}
 	if l.files--; l.files < 0 {
 		return fmt.Errorf("more than %d files and directories", maxInputFiles)
 	}
-	in, err := openRegular(src, info)
+	in, err := openRegular(root, name, info)
 	if err != nil {
 		return err
 	}
@@ -75,13 +100,13 @@ func copyFile(src, dst string, l *limits) error {
 	return errors.Join(err, in.Close(), out.Close())
 }
 
-// openDir opens the directory src without following a link and checks that what was opened is
-// the directory info described, as openRegular does for a file.
-func openDir(src string, info os.FileInfo) (*os.File, error) {
+// openDir opens the directory name below root without following a link and checks that what was
+// opened is the directory info described, as openRegular does for a file.
+func openDir(root *os.Root, name string, info os.FileInfo) (*os.File, error) {
 	if !info.IsDir() {
-		return nil, fmt.Errorf("%s is not a directory", src)
+		return nil, fmt.Errorf("%s is not a directory", name)
 	}
-	d, err := os.OpenFile(filepath.Clean(src), os.O_RDONLY|syscall.O_NOFOLLOW|syscall.O_DIRECTORY, 0)
+	d, err := root.OpenFile(name, os.O_RDONLY|syscall.O_NOFOLLOW|syscall.O_DIRECTORY, 0)
 	if err != nil {
 		return nil, err
 	}
@@ -90,18 +115,18 @@ func openDir(src string, info os.FileInfo) (*os.File, error) {
 		return nil, errors.Join(err, d.Close())
 	}
 	if !opened.IsDir() || !os.SameFile(info, opened) {
-		return nil, errors.Join(fmt.Errorf("%s is not the directory that was checked", src), d.Close())
+		return nil, errors.Join(fmt.Errorf("%s is not the directory that was checked", name), d.Close())
 	}
 	return d, nil
 }
 
-// readDir lists the directory src through a handle opened without following a link.
-func readDir(src string) ([]os.DirEntry, error) {
-	info, err := os.Lstat(filepath.Clean(src))
+// readDir lists the directory name below root through a handle opened without following a link.
+func readDir(root *os.Root, name string) ([]os.DirEntry, error) {
+	info, err := root.Lstat(name)
 	if err != nil {
 		return nil, err
 	}
-	d, err := openDir(src, info)
+	d, err := openDir(root, name, info)
 	if err != nil {
 		return nil, err
 	}
@@ -109,17 +134,16 @@ func readDir(src string) ([]os.DirEntry, error) {
 	return entries, errors.Join(err, d.Close())
 }
 
-// copyTree copies the directory src to dst, owner only, files and directories alone, within the
-// allowance l. A directory counts against the same allowance as a file.
-func copyTree(src, dst string, l *limits) error {
-	src = filepath.Clean(src)
+// copyTree copies the directory name below root to dst, owner only, files and directories alone,
+// within the allowance l. A directory counts against the same allowance as a file.
+func copyTree(root *os.Root, name, dst string, l *limits) error {
 	if l.depth--; l.depth < 0 {
 		return fmt.Errorf("deeper than %d directories", maxInputDepth)
 	}
 	if l.files--; l.files < 0 {
 		return fmt.Errorf("more than %d files and directories", maxInputFiles)
 	}
-	entries, err := readDir(src)
+	entries, err := readDir(root, name)
 	if err != nil {
 		return err
 	}
@@ -127,11 +151,11 @@ func copyTree(src, dst string, l *limits) error {
 		return err
 	}
 	for _, e := range entries {
-		from, to := filepath.Join(src, e.Name()), filepath.Join(dst, e.Name())
+		from, to := filepath.Join(name, e.Name()), filepath.Join(dst, e.Name())
 		if e.IsDir() {
-			err = copyTree(from, to, l)
+			err = copyTree(root, from, to, l)
 		} else {
-			err = copyFile(from, to, l)
+			err = copyFile(root, from, to, l)
 		}
 		if err != nil {
 			return err
@@ -139,4 +163,23 @@ func copyTree(src, dst string, l *limits) error {
 	}
 	l.depth++
 	return nil
+}
+
+// copyJobFile copies the caller's job file into dst, through a root on its directory.
+func copyJobFile(path, dst string) error {
+	root, err := openRootDir(filepath.Dir(path))
+	if err != nil {
+		return err
+	}
+	return errors.Join(copyFile(root, filepath.Base(path), dst, newLimits()), root.Close())
+}
+
+// copyInputs copies the caller's inputs directory into dst, through a root on it, so a link
+// anywhere in the tree, including one that escapes it, is refused.
+func copyInputs(dir, dst string) error {
+	root, err := openRootDir(dir)
+	if err != nil {
+		return err
+	}
+	return errors.Join(copyTree(root, ".", dst, newLimits()), root.Close())
 }
