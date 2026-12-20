@@ -105,7 +105,7 @@ R-PIPE-TO-TAIL: `| tail` - Capture full output with echd-capture (or a temp-file
 R-PIPE-TO-HEAD: `| head` - Capture full output with echd-capture (or a temp-file redirect), then read a bounded slice
 R-LINT-FAILURE: a written/authored file that fails its language's lint check - Fix the reported problems with Edit — do not re-Write the file from scratch
 R-SECRET-READ: Read/Write/Edit/NotebookEdit/Grep targeting a protected path - Use `.claude/hooks-daemon/bin/hooks-daemon secret-meta <path>` for metadata, or ask the user
-R-GH-PR-VIEW-NO-COMMENTS: `gh pr view` without `--comments` - Use --json with body and comments (--comments alone omits the body)
+R-GH-PR-VIEW-NO-COMMENTS: `gh pr view` without `--json …comments` - Use --json with body and comments (--comments alone omits the body)
 R-SUBAGENT-CROSS-WORKTREE-WRITE: a subagent's Write/Edit/NotebookEdit into another checkout of its repository - Write only inside your own worktree; report any cross-branch need to the coordinator
 R-SUBAGENT-FULL-QA: a full-suite QA run inside a sub-agent (a declared `full_qa_patterns` command) - Run targeted QA on what you changed, commit, and hand the commit to the coordinator
 R-WRITE-OUTSIDE-PROJECT-ROOT: a write whose target is outside the repository root - Write it inside the repository — your session directory under `untracked/scratch/` for consumed, short-lived files; file anything worth keeping where git carries it
@@ -138,8 +138,8 @@ docs_qa_commit_gate: a git commit violates a block-level docs QA staged-tree che
 docs_qa_edit: a documentation Write/Edit violates a block-level docs QA check [R-DOCS-QA-EDIT]
 error_hiding_blocker: an error-hiding pattern (bare except, || true, empty catch, result, _ := ..., ...) [R-ERROR-HIDING]
 failsafe_cron_blockage_suppressor: A delivered failsafe-cron tick, while the session is in the awaiting-human mode [R-FAILSAFE-CRON-SUPPRESSED R-FAILSAFE-CRON-BACKED-OFF R-DECLARED-CRON-SUPPRESSED]
-gh_issue_comments: `gh issue view` without `--comments` [R-GH-ISSUE-VIEW-NO-COMMENTS]
-gh_pr_comments: `gh pr view` without `--comments` [R-GH-PR-VIEW-NO-COMMENTS]
+gh_issue_comments: `gh issue view` without `--json …comments` [R-GH-ISSUE-VIEW-NO-COMMENTS]
+gh_pr_comments: `gh pr view` without `--json …comments` [R-GH-PR-VIEW-NO-COMMENTS]
 git_message_backtick: an unescaped backtick in a double-quoted git commit/tag message [R-GIT-MESSAGE-BACKTICK]
 git_stash: `git stash` / `git stash push` / `git stash save` [R-GIT-STASH-PUSH]
 github_auto_close_keywords: a GitHub closing keyword + issue reference in a git/gh message [R-GH-AUTO-CLOSE-KEYWORD]
