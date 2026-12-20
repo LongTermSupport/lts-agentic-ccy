@@ -105,7 +105,7 @@ func TestABuildRefusesWhatCannotMakeASafeSpec(t *testing.T) {
 		"an unknown tool":                 func(p *Profile, _ *jobs.Record) { p.Tools = []string{"Teleport"} },
 		"a comma in a tool":               func(p *Profile, _ *jobs.Record) { p.Tools = []string{"Read,Bash"} },
 		"a repeated tool":                 func(p *Profile, _ *jobs.Record) { p.Tools = []string{"Read", "Read"} },
-		"a bad job id":                    func(_ *Profile, r *jobs.Record) { r.ID = "../../etc" },
+		"a bad job id":                    func(_ *Profile, r *jobs.Record) { r.ID = "job-not-hex/etc" },
 		"a relative result dir":           func(_ *Profile, r *jobs.Record) { r.ResultDir = "result" },
 		"a relative inputs dir":           func(_ *Profile, r *jobs.Record) { r.InputsDir = "in" },
 		"a relative job file":             func(_ *Profile, r *jobs.Record) { r.JobFile = "job.txt" },
