@@ -32,6 +32,8 @@ folder (e.g. `00001-feature-name/`) with a `PLAN.md` file.
 
 - [00029: seat standby and job seats](00029-seat-standby-and-job-seats/PLAN.md) - In Progress: a standby seat is compacted and shut down to be resumed; a job seat takes one job, runs /clear and exits, never resumed
 
+- [00030: session retoken and restore token fallback](00030-session-retoken-and-restore-token-fallback/PLAN.md) - In Progress: one `ccy-sessions` verb moves a session to another pool token (and model) in one safe step, and restore starts a session on a token with usage left when its recorded one is used up
+
 ## Completed Plans
 
 - [00023: ccy boot units](Completed/00023-ccy-boot-units/PLAN.md) - Complete: `ccy-sessions boot-units enable|disable|status` writes the restore, set-going and post-boot user units and enables them without starting any, so ccy owns their text and ordering, with a blocking rule that keeps their names in one package; delivered in f03907a01 and released as v0.1.49 (installing repository's issue 627)
@@ -64,6 +66,6 @@ folder (e.g. `00001-feature-name/`) with a `PLAN.md` file.
 
 ## Statistics
 
-- **Total**: 25
-- **Active**: 11
+- **Total**: 26
+- **Active**: 12
 - **Completed**: 14

@@ -277,6 +277,20 @@ Usage:
                                                   line on stdout: "<name> TOKEN-RECORDED",
                                                   "<name> TOKEN-UNCHANGED" or "<name>
                                                   NO-RECORD" (exit 0: nothing to record into)
+  ccy-sessions retoken NAME TOKEN [--model M] [--dry-run]
+                                                  move session NAME to the pool token TOKEN
+                                                  (a NAME, never a value), and to model M
+                                                  when given, in one step: the token is
+                                                  judged as the restore judges it first
+                                                  (expired, missing or used up refuses, exit
+                                                  1, before anything is changed); a running
+                                                  session is closed without compacting, its
+                                                  record kept; the record is written again
+                                                  and restored, then read back. A close that
+                                                  does not end the session leaves the record
+                                                  as it was. --dry-run prints the steps and
+                                                  does none. One line on stdout: "<name>
+                                                  RETOKENED <old> -> <new>"
   ccy-sessions forget [--] NAME                   remove session NAME's record, so no later
                                                   restore tries it (the way out for a stale
                                                   record): the file the record was read from,
