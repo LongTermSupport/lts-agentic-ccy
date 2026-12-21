@@ -1,6 +1,6 @@
 # Plan 00030: session retoken and restore token fallback
 
-**Status**: Not Started
+**Status**: In Progress
 **Created**: 2026-12-21
 **Owner**: dev
 **Priority**: High
@@ -32,6 +32,11 @@ never chooses another.
 - No change to the token pool's layout or to the token failover timer.
 - No token value anywhere: the verb takes and prints token NAMES only.
 - The `ccy-sessions` model and role columns are a separate unit, queued after this one.
+- Three record defects found beside this work, each its own issue and unit: declare flips restore
+  on ([234](https://github.com/LongTermSupport/lts-agentic-ccy/issues/234)); a multi-team seat with
+  no record gets one record per team, taken right after Phase 1
+  ([235](https://github.com/LongTermSupport/lts-agentic-ccy/issues/235)); a kill can lose the record
+  `--stop` said it kept ([236](https://github.com/LongTermSupport/lts-agentic-ccy/issues/236)).
 
 ## Tasks
 
@@ -48,15 +53,20 @@ never chooses another.
 
 ### Phase 2: restore chooses a token with room
 
-- [ ] ⬜ **Task 2.1**: Test first, then restore falls back when the recorded token is used up,
-  expired or unreadable: it picks the pool token with the most usage left that is valid, writes
-  the choice into the record (so the next restore starts on it), and says which token replaced
-  which and why. When no token has room, or the usage cannot be read, it stops as it does today.
-  A record the owner pinned (declared with a flag saying the token must not change) is never
-  changed: the flag is part of this task's design and is settled with the coordinator before
-  building.
-- [ ] ⬜ **Task 2.2**: The fallback never runs unattended against a token the record declared
-  required, and a test shows a token's value is never read, printed or logged.
+- [ ] ⬜ **Task 2.1**: Test first: a record carries an allowed-token list, written by
+  `declare --allow-token NAME` (repeatable; the record's own `--token` must be in it), and a
+  record pinned to one token is the list of one (`declare --pin-token NAME` is that list). The
+  list is part of the record, so a restart or restore keeps it. A session that is one of a group
+  of sessions is declared with that group's list: a group uses only its own set of tokens.
+- [ ] ⬜ **Task 2.2**: Test first, then restore falls back when the recorded token is used up,
+  expired or unreadable: it picks, among the tokens of the record's allowed list only, the valid
+  token with the most usage left, writes the choice into the record (so the next restore starts
+  on it), and says which token replaced which and why. It never picks a token outside the list.
+  When no allowed token has room, or the usage cannot be read, it stops and reports, naming the
+  record, as it does today: it never borrows another group's token. A pinned record whose token
+  is used up stops the same way. A record with no list is not changed by the fallback.
+- [ ] ⬜ **Task 2.3**: A test shows a token's value is never read, printed or logged by the
+  fallback, and `retoken` refuses a token outside the record's allowed list.
 
 ### Phase 3: independent review and landing
 
@@ -67,7 +77,10 @@ never chooses another.
 
 - [ ] One verb moves a session to another token and, with `--model`, another model, and its dry run
   changes nothing.
-- [ ] A restore of a record whose token has no usage left starts on a token with room, and says so.
+- [ ] Restore picks a permitted token that has room: a record whose token has no usage left starts
+  on an allowed token with room, and says so.
+- [ ] Token lists keep each group on its own tokens: the fallback never chooses a token outside
+  the record's allowed list, and with no allowed token having room it stops and reports.
 - [ ] A token's value is never read, printed or logged by either.
 
 ## Delivery & Milestones

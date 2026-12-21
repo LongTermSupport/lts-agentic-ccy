@@ -41,6 +41,7 @@ func TestHelpVerbsAreTheRoutedVerbs(t *testing.T) {
 		{"verify-restore"},
 		{"declare"},
 		{"record-token"},
+		{"retoken"},
 		{"wind-down"},
 		{"restart-vm"},
 		{"forget"},

@@ -32,7 +32,7 @@ folder (e.g. `00001-feature-name/`) with a `PLAN.md` file.
 
 - [00029: seat standby and job seats](00029-seat-standby-and-job-seats/PLAN.md) - In Progress: a standby seat is compacted and shut down to be resumed; a job seat takes one job, runs /clear and exits, never resumed
 
-- [00030: session retoken and restore token fallback](00030-session-retoken-and-restore-token-fallback/PLAN.md) - Not Started: one `ccy-sessions` verb moves a session to another pool token (and model) in one safe step, and restore starts a session on a token with usage left when its recorded one is used up
+- [00030: session retoken and restore token fallback](00030-session-retoken-and-restore-token-fallback/PLAN.md) - In Progress: one `ccy-sessions` verb moves a session to another pool token (and model) in one safe step, and restore starts a session on a token with usage left when its recorded one is used up
 
 ## Completed Plans
 

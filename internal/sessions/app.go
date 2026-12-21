@@ -262,6 +262,7 @@ var verbs = []verb{
 	{"verify-restore", (*App).verifyRestore},
 	{cmdDeclare, (*App).declareSession},
 	{cmdRecordToken, (*App).recordToken},
+	{cmdRetoken, (*App).retoken},
 	{cmdWindDown, (*App).windDownSessions},
 	{cmdRestartVM, (*App).restartVM},
 	{cmdForget, (*App).forget},
