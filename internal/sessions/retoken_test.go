@@ -9,6 +9,7 @@ import (
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/ccylaunch"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/registry"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/sessclose"
+	"github.com/LongTermSupport/lts-agentic-go-kit/execx"
 	"github.com/LongTermSupport/lts-agentic-go-kit/term"
 )
 
@@ -20,7 +21,23 @@ func retokenHost(t *testing.T, args ...string) *harness {
 	restoreHost(h)
 	restoreOn(h, true)
 	h.clock = time.Date(2030, 3, 4, 9, 0, 0, 0, time.UTC)
-	record(t, h, registry.Record{Name: "cc-proj", Dir: realDir(t, h, "c"), Launcher: "/launch/cc", Prefix: "cc", Restore: true, Args: args})
+	if !slices.Contains(args, "--teams") {
+		args = append([]string{"--bus"}, args...)
+	}
+	dir := realDir(t, h, "c")
+	// The session is listed once the restore has started it, as tmux would.
+	started := false
+	h.fake.OnFunc([]string{"systemd-run"}, func(execx.Cmd) (execx.Result, error) {
+		started = true
+		return execx.Result{}, nil
+	})
+	h.fake.OnFunc([]string{"tmux", "-L", "ccy", "list-sessions"}, func(execx.Cmd) (execx.Result, error) {
+		if !started {
+			return execx.Result{}, nil
+		}
+		return execx.Result{Stdout: []byte("cc-proj 0 " + dir + "\n")}, nil
+	})
+	record(t, h, registry.Record{Name: "cc-proj", Dir: dir, Launcher: "/launch/cc", Prefix: "cc", Restore: true, Args: args})
 	h.out.Reset()
 	h.errOut.Reset()
 	return h
@@ -48,14 +65,59 @@ func TestRetokenMovesAStoppedSessionAndRestoresIt(t *testing.T) {
 // A record with no --token (or --model) gets one: ahead of the `--` that ends the launcher's own
 // arguments, never after it.
 func TestRetokenPutsANewFlagBeforeTheDoubleDash(t *testing.T) {
-	got := withFlag([]string{"--bus", "--", "--token", "claude-arg"}, "--token", "fresh")
-	want := []string{"--bus", "--token", "fresh", "--", "--token", "claude-arg"}
-	if !slices.Equal(got, want) {
-		t.Fatalf("args %q, want %q", got, want)
+	cases := []struct{ in, want []string }{
+		{[]string{"--bus", "--", "--token", "claude-arg"}, []string{"--bus", "--token", "fresh", "--", "--token", "claude-arg"}},
+		{[]string{"--token", "old", "--bus"}, []string{"--token", "fresh", "--bus"}},
+		{[]string{"--token", "a", "--token", "b"}, []string{"--token", "a", "--token", "fresh"}},
 	}
-	got = withFlag([]string{"--token", "old", "--bus"}, "--token", "fresh")
-	if want = []string{"--token", "fresh", "--bus"}; !slices.Equal(got, want) {
-		t.Fatalf("args %q, want %q", got, want)
+	for _, c := range cases {
+		got, err := withFlag(c.in, "--token", "fresh")
+		if err != nil || !slices.Equal(got, c.want) {
+			t.Fatalf("withFlag(%q) = %q, %v; want %q", c.in, got, err, c.want)
+		}
+	}
+}
+
+// A flag the record holds with no value is refused, not given the next option as its value.
+func TestRetokenRefusesAValuelessFlag(t *testing.T) {
+	for _, in := range [][]string{{"--token", "--bus"}, {"--bus", "--token"}} {
+		if got, err := withFlag(in, "--token", "fresh"); err == nil {
+			t.Fatalf("withFlag(%q) = %q, no error", in, got)
+		}
+	}
+}
+
+// A record marked no-restore is refused before the session is touched: the restore would skip it,
+// so closing it would only end it.
+func TestRetokenRefusesARecordMarkedNoRestore(t *testing.T) {
+	h := retokenHost(t, "--token", "old")
+	store, err := registry.Locate(h.app.Getenv)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err = store.SetRestore("cc-proj", false); err != nil {
+		t.Fatal(err)
+	}
+	closer := &closingFake{answer: sessclose.Result{Outcome: sessclose.Exited}}
+	h.app.Closer = closer
+	h.sessions("cc-proj 0 " + realDir(t, h, "c"))
+
+	exitCodeIs(t, h.run("retoken", "cc-proj", "fresh"), term.ExitFailure, h)
+
+	if len(closer.asked) != 0 || !strings.Contains(h.stderr(), "no-restore") {
+		t.Fatalf("closed %v; stderr %q", closer.asked, h.stderr())
+	}
+}
+
+// A restore that starts nothing is not a retoken: the verb fails rather than say RETOKENED.
+func TestRetokenFailsWhenNothingRunsAfterTheRestore(t *testing.T) {
+	h := retokenHost(t, "--token", "old")
+	h.fake.On([]string{"systemd-run"}, execx.Result{ExitCode: 1, Stderr: []byte("no")})
+
+	exitCodeIs(t, h.run("retoken", "cc-proj", "fresh"), term.ExitFailure, h)
+
+	if strings.Contains(h.stdout(), "RETOKENED") {
+		t.Fatalf("stdout %q", h.stdout())
 	}
 }
 
@@ -140,8 +202,8 @@ func TestRetokenRefusesATokenThatWouldNotStart(t *testing.T) {
 			if !sameRecord(recordOf(t, h), before) || len(closer.asked) != 0 {
 				t.Fatalf("something was done for a refused token: closed %v", closer.asked)
 			}
-			if !strings.Contains(h.stderr(), "fresh") {
-				t.Fatalf("stderr %q does not name the token", h.stderr())
+			if !strings.Contains(h.stderr(), "the restore would refuse") || !strings.Contains(h.stderr(), "fresh") {
+				t.Fatalf("stderr %q does not give the restore's refusal for the token", h.stderr())
 			}
 		})
 	}

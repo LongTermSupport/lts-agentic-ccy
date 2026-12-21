@@ -42,7 +42,7 @@ never chooses another.
 
 ### Phase 1: the re-token verb
 
-- [ ] ⬜ **Task 1.1**: Test first, then `ccy-sessions retoken NAME TOKEN [--model M] [--dry-run]`:
+- [x] ✅ **Task 1.1**: Test first, then `ccy-sessions retoken NAME TOKEN [--model M] [--dry-run]`:
   it refuses a name that is not a pool token, a session with no record, and a live session unless
   told to stop it; it keeps the record while the session is stopped, writes the record again with
   the new `--token` (and `--model` when given) through the same record store `declare` uses, and

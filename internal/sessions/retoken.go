@@ -72,19 +72,23 @@ func parseRetoken(args []string) (retokenRequest, string) {
 // withFlag is args with flag's value set: the last one among the launcher's own arguments (before
 // any `--`) is replaced, and one that is not there is put ahead of the `--`, so it is never read
 // as an argument of the program the launcher starts.
-func withFlag(args []string, flag, value string) []string {
+func withFlag(args []string, flag, value string) ([]string, error) {
 	out := slices.Clone(args)
 	own := len(out)
 	if end := slices.Index(out, argsEnd); end >= 0 {
 		own = end
 	}
-	for i := own - 2; i >= 0; i-- {
-		if out[i] == flag {
-			out[i+1] = value
-			return out
+	for i := own - 1; i >= 0; i-- {
+		if out[i] != flag {
+			continue
 		}
+		if i+1 >= own || strings.HasPrefix(out[i+1], "-") {
+			return nil, fmt.Errorf("the record's %s has no value, so it cannot be told from what follows it", flag)
+		}
+		out[i+1] = value
+		return out, nil
 	}
-	return slices.Insert(out, own, flag, value)
+	return slices.Insert(out, own, flag, value), nil
 }
 
 // retoken moves a session to another pool token, and to another model when one is given, in one
@@ -115,13 +119,18 @@ func (a *App) retoken(ctx context.Context, args []string) term.ExitCode {
 	if !held {
 		oldToken = "none"
 	}
-	next := rec
-	next.Args = withFlag(rec.Args, flagTokenArg, req.token)
-	if req.model != "" {
-		next.Args = withFlag(next.Args, flagModelArg, req.model)
+	next, err := a.retokened(rec, req)
+	if err != nil {
+		a.fail(err.Error() + "; nothing was closed or changed.")
+		return term.ExitFailure
 	}
-	if refusal := a.tokenRefusal(ctx, next, ""); refusal.why != "" {
-		a.fail("token " + req.token + " is refused: " + refusal.sentence + " Nothing was closed or changed.")
+	reading, err := store.ReadAll()
+	if err != nil {
+		a.failErr(err)
+		return term.ExitFailure
+	}
+	if plan := a.judgeRestore(ctx, next, keptFile(reading, req.name)); plan.why != "" {
+		a.fail("the restore would refuse " + req.name + " on token " + req.token + " (" + plan.why + "): " + plan.sentence + " Nothing was closed or changed.")
 		return term.ExitFailure
 	}
 	live, err := a.isLive(ctx, req.name)
@@ -134,6 +143,29 @@ func (a *App) retoken(ctx context.Context, args []string) term.ExitCode {
 		return term.ExitOK
 	}
 	return a.retokenDo(ctx, store, req, oldToken, live, next.Args)
+}
+
+// retokened is the record with the new token (and model) in its arguments, refused when the
+// restore would skip it (marked no-restore: nothing would start, so a close would only end it) or
+// the store would not write it.
+func (a *App) retokened(rec registry.Record, req retokenRequest) (registry.Record, error) {
+	if !rec.Restore {
+		return rec, errors.New(req.name + " is marked no-restore, so a restore would skip it and nothing would start it again")
+	}
+	next := rec
+	var err error
+	if next.Args, err = withFlag(rec.Args, flagTokenArg, req.token); err != nil {
+		return rec, err
+	}
+	if req.model != "" {
+		if next.Args, err = withFlag(next.Args, flagModelArg, req.model); err != nil {
+			return rec, err
+		}
+	}
+	if err = registry.ReplayRefusal(next); err != nil {
+		return rec, fmt.Errorf("the store would not write the record: %w", err)
+	}
+	return next, nil
 }
 
 // isLive says whether a session by the name is running now.
@@ -196,6 +228,15 @@ func (a *App) retokenDo(ctx context.Context, store *registry.Store, req retokenR
 	}
 	if got, found := registry.RecordedToken(back.Args); !found || got != req.token {
 		a.fail(req.name + "'s record does not name token " + req.token + " after the restore.")
+		return term.ExitFailure
+	}
+	running, err := a.isLive(ctx, req.name)
+	if err != nil {
+		a.failErr(err)
+		return term.ExitFailure
+	}
+	if !running {
+		a.fail(req.name + "'s record names token " + req.token + " but no session of that name is running after the restore; see what the restore said above.")
 		return term.ExitFailure
 	}
 	a.out(req.name + " RETOKENED " + oldToken + " -> " + req.token + "\n")
