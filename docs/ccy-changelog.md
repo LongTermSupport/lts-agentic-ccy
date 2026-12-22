@@ -21,6 +21,9 @@ Two version numbers move independently — see
 
 - **Stopping a session's SSH agent filter no longer leaves its socket behind**, or fails with a
   Python error, when the stop arrives while the filter is starting or taking a connection.
+- **A container engine that is busy or stopped no longer reads as "no image"**: the launch stops
+  with the engine's message, where it used to rebuild, skip an update or run the base image in
+  place of the project's.
 
 ## 0.1.69 — container 2.84.738
 
