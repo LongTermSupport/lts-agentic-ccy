@@ -367,10 +367,16 @@ func TestHelp(t *testing.T) {
 		tail  string
 	}{
 		{"no image", func(f *execx.Fake) {
-			f.On(inspect, execx.Result{ExitCode: 1})
+			f.On(inspect, execx.Result{ExitCode: 125, Stderr: []byte("Error: claude-yolo:latest: image not known\n")})
 		}, helpRule + "Claude Code Help:\n" + helpRule + "\n" +
 			"Container image not built yet. Run 'ccy --rebuild' first to build the container,\n" +
 			"then run 'ccy --help' again to see Claude Code options.\n"},
+		// Issue 243: the engine's other failures are not an unbuilt image.
+		{"an engine that fails", func(f *execx.Fake) {
+			f.On(inspect, execx.Result{ExitCode: 125, Stderr: []byte("Error: cannot connect to the podman socket\n")})
+		}, helpRule + "Claude Code Help:\n" + helpRule + "\n" +
+			"Could not ask podman whether the image is built: inspect image claude-yolo:latest: " +
+			"podman exited 125: Error: cannot connect to the podman socket\n"},
 		{"the image's help", func(f *execx.Fake) {
 			f.On(inspect, execx.Result{Stdout: []byte("[]\n")})
 			f.On(claudeHelp, execx.Result{Stdout: []byte("Usage: claude\n\n\n")})
