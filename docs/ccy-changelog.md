@@ -17,6 +17,17 @@ Two version numbers move independently — see
 
 ---
 
+## 0.1.68 — container 2.84.737
+
+- **A seat keeps its work ledger across a restart.** teamchat's take carries the ledger the
+  session released into the seat it takes again. A ledger it cannot trust is left behind, the seat
+  still starts, and the launcher says so in one line on standard error.
+- **The image's teamchat is v0.1.68** (was v0.1.67), the release with that change; `go.mod` and
+  the Dockerfile's pinned release, checksums and commit move together. The container version moves
+  to 2.84.737, so the first launch after updating rebuilds the image once.
+- **To get it:** install this release on the host, then stop and restore each seat. A restart
+  before the install changes nothing, because the take runs in the host's `ccy-teams`.
+
 ## 0.1.67 — container 2.84.736
 
 - **The image's teamchat is v0.1.67** (was v0.1.25), the release the team's seats need; `go.mod` and

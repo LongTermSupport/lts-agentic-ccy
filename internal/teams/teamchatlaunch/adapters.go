@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io"
 	"slices"
 	"strconv"
 	"strings"
@@ -100,6 +101,14 @@ func (a Announcer) Disconnected(_ context.Context, n seat.Notice) (seat.Outcome,
 // (seat.Store.TakeFinished false) is taken again.
 type StoreTaker struct {
 	Open func() (*seat.Store, error)
+	// Notices is the diagnostic stream a take's notice is written to (a released work ledger it
+	// could not carry). Never the launcher's standard output, which is its payload.
+	Notices io.Writer
+}
+
+// NewStoreTaker is the taker over cfg's seat store, saying its takes' notices on notices.
+func NewStoreTaker(cfg seat.Config, notices io.Writer) StoreTaker {
+	return StoreTaker{Open: func() (*seat.Store, error) { return seat.Open(cfg) }, Notices: notices}
 }
 
 // TakeAll takes every seat or none.
@@ -128,11 +137,16 @@ func (s StoreTaker) TakeAll(ctx context.Context, takes []seat.Take) (err error) 
 				continue
 			}
 		}
-		if _, err = store.Take(ctx, alloc, t); err != nil {
+		var got seat.Taken
+		if got, err = store.Take(ctx, alloc, t); err != nil {
 			err = fmt.Errorf("take seat %s of team %s: %w", t.Seat.Name, t.Seat.Team, err)
 			break
 		}
 		taken = append(taken, t)
+		if err = got.WriteLedgerNotice(s.Notices); err != nil {
+			err = fmt.Errorf("say the ledger notice of seat %s of team %s: %w", t.Seat.Name, t.Seat.Team, err)
+			break
+		}
 	}
 	if unlockErr := alloc.Unlock(); unlockErr != nil {
 		err = errors.Join(err, unlockErr)
