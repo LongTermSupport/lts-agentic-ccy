@@ -1,11 +1,11 @@
 # A handler's exception is raised wherever the main thread happens to be. Inside the threading
 # module's own locks it leaves them broken, and the program dies of that instead of stopping
-# (issue 230). Judged: a function raising in its body and handed by name to signal.signal in the
-# same file.
+# (issue 230). Judged: a function that raises or exits (sys.exit, exit and quit raise SystemExit)
+# in its body and is handed by name to signal.signal in the same file.
 id: ccy-python-signal-handler-raises
 language: python
 severity: error
-message: a signal handler that raises lands in whatever the main thread is doing
+message: a signal handler that raises or exits lands in whatever the main thread is doing
 note: Do not raise; have the signal wake the waiting loop (signal.set_wakeup_fd) or set a flag it reads.
 rule:
   kind: function_definition
@@ -13,9 +13,16 @@ rule:
     - has:
         field: name
         pattern: $HANDLER
-    - has:
-        stopBy: end
-        kind: raise_statement
+    - any:
+        - has:
+            stopBy: end
+            kind: raise_statement
+        - has:
+            stopBy: end
+            kind: call
+            has:
+              field: function
+              regex: '^(sys\.exit|exit|quit)$'
     - inside:
         stopBy: end
         kind: module

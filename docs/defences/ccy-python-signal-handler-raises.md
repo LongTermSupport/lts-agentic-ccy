@@ -2,7 +2,19 @@
 
 ## What it flags
 
-A Python function that raises and is handed by name to `signal.signal` in the same file.
+A Python function that raises, or exits through `sys.exit`, `exit` or `quit` (which raise
+`SystemExit`), and is handed by name to `signal.signal` in the same file.
+
+## Limits
+
+It does not see:
+
+- a handler that is a method, an attribute, a lambda, a variable or a name from another file;
+- an installation through `from signal import signal` or `import signal as <other>`;
+- a handler that raises through a function it calls.
+
+It flags more than the hazard in two cases: a `raise` that is caught inside the handler, or sits in
+a function defined inside it, and another function that shares the handler's name.
 
 ## Why
 
