@@ -659,9 +659,8 @@ func TestSeatsAHangupStopsTheContainerThenTellsTheTeams(t *testing.T) {
 	w.want("a hangup while the container runs: the container is stopped, then pingbus is run, to its end",
 		"podman ps -q --filter name=^yolo-1$|podman stop -t 10 yolo-1|pingbus|pingbus done", strings.Join(calls, "|"))
 
-	if err := syscall.Kill(container, 0); err == nil {
-		t.Error("the container's process has ended")
-	}
+	waitForTheSignalToLand(t, func() bool { return errors.Is(syscall.Kill(container, 0), syscall.ESRCH) },
+		"the container's process has not ended")
 
 	statuses := strings.Split(strings.TrimSpace(fileText(t, w.log+".status")), "\n")
 	w.want("ccy-teams is told the container still ran (its id, not an exit status)", "0123456789ab", statuses[len(statuses)-1])

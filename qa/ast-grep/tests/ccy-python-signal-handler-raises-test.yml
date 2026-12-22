@@ -1,0 +1,31 @@
+id: ccy-python-signal-handler-raises
+valid:
+  - |
+    def noted(signum, frame):
+        pass
+
+    signal.signal(signal.SIGTERM, noted)
+  - |
+    def noted(signum, frame):
+        pass
+
+    def parse(text):
+        raise ValueError(text)
+
+    signal.signal(signal.SIGTERM, noted)
+invalid:
+  - |
+    class Stop(Exception):
+        pass
+
+    def stop(signum, frame):
+        raise Stop
+
+    signal.signal(signal.SIGTERM, stop)
+  - |
+    def stop(signum, frame):
+        if signum:
+            raise KeyboardInterrupt
+
+    def serve():
+        signal.signal(signal.SIGHUP, stop)

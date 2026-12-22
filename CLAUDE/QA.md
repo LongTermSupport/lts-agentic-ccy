@@ -23,8 +23,15 @@ its bash original, and its bash copy is then not imported at all.
 
 ## qa-tests
 
-The `qa-tests` stage (`runners` phase) runs `go -C qa test ./...`. The `test` stage covers the root
-module only, so this is where the analyzers and checks are themselves tested.
+The `qa-tests` stage (`runners` phase) runs `go -C qa test ./...` uncached. The `test` step runs
+these tests too, but answers a local run from Go's test cache, which does not watch the files
+outside `qa/` that some of them judge.
+
+## ast-grep
+
+The `ast-grep` step runs the rules `sgconfig.yml` names, in `qa/ast-grep/rules`, each proven by a
+case in `qa/ast-grep/tests`. They hold what the Go analyzers cannot read; each rule's file says
+what it judges.
 
 ## command-class
 
