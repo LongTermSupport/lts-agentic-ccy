@@ -10,6 +10,7 @@ import (
 	"testing"
 
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/conversation"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/onesession"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/teams/membership"
 	"github.com/LongTermSupport/lts-agentic-go-kit/execx"
 	"github.com/LongTermSupport/lts-agentic-go-kit/term"
@@ -127,10 +128,10 @@ func TestCCRunOnTeamchatRunsTheSessionAsAChild(t *testing.T) {
 	if len(w.fg.cmds) != 1 || w.fg.cmds[0].Name != "teamchat" || !slices.Equal(w.fg.cmds[0].Args, want) {
 		t.Fatalf("started %+v\nwant teamchat %q", w.fg.cmds, want)
 	}
-	if !slices.Equal(w.fg.cmds[0].Env, []string{"PINGBUS_MEMBERSHIP=off", testSeatHost}) {
+	if !slices.Equal(w.fg.cmds[0].Env, slices.Concat([]string{"PINGBUS_MEMBERSHIP=off", testSeatHost}, onesession.Env())) {
 		t.Errorf("env %q", w.fg.cmds[0].Env)
 	}
-	if !slices.Equal(w.fg.extra, []string{denyJSON + "|"}) {
+	if !slices.Equal(w.fg.extra, extraWith(t, denyJSON)) {
 		t.Errorf("extra settings %q", w.fg.extra)
 	}
 	// The session ended with a status: its record is removed, then its seats are released.

@@ -19,9 +19,16 @@ Two version numbers move independently — see
 
 ## 0.1.69 — container 2.84.738
 
+- **A team seat can no longer get a second Claude Code in its run**, which left it deaf while it
+  looked live. Claude Code could start one itself (its background service), and `cc`'s update
+  before every start meant it could be a newer version. Every team seat now starts with background
+  agents and auto-update off, on the host, in a container and on a restore. So a seat has no
+  `/background`, `--bg` or agent view; sub-agents and background commands are unaffected. A seat
+  that is already running keeps its old settings until you restart it. LXC seats are started by
+  teamchat, not ccy, and are not covered.
 - **A team seat starts in teamchat's seat output style**, which keeps its terminal to a line a
   turn. Only a team seat's launch selects it, in a container or with `cc` on the host; a person's
-  own sessions and settings are untouched. A kit without the style starts as before, and the
+  own sessions and settings are untouched, and so is the liaison, whose terminal a person reads. A kit without the style starts as before, and the
   launch says so: Claude Code keeps its default style for a name it does not know and reports
   nothing.
 - **The image's teamchat is v0.1.69** (was v0.1.68), the release that carries the style. The

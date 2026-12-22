@@ -38,6 +38,7 @@ import (
 	"strings"
 
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/launchpolicy"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/onesession"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/seatstyle"
 	"github.com/LongTermSupport/lts-agentic-go-kit/execx"
 	"github.com/LongTermSupport/lts-agentic-go-kit/fsx"
@@ -232,6 +233,7 @@ func (s *start) teamchat() error {
 	}
 	s.prefix = slices.Concat([]string{s.Paths.TeamchatLink, "run", "--claude", "--kind", "ccy", "--desired", desired}, flags, []string{"--"})
 	s.cmd.Args = pol.ClaudeFlags(s.cmd.Args)
+	s.cmd.Env = append(s.cmd.Env, onesession.Env()...)
 	s.cmd.Unset = append(s.cmd.Unset, envTeamchat)
 	s.onBus = true
 	return nil

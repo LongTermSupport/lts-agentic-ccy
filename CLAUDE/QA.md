@@ -21,6 +21,11 @@ that came from fedora-desktop (Plan 00001, HANDOVER.md). A test is imported only
 the bash-limits above; one that is over them is ported to Go as a test of its own, proven against
 its bash original, and its bash copy is then not imported at all.
 
+## qa-tests
+
+The `qa-tests` stage (`runners` phase) runs `go -C qa test ./...`. The `test` stage covers the root
+module only, so this is where the analyzers and checks are themselves tested.
+
 ## command-class
 
 The `command-class` stage (`detectors` phase, `qa/go-qa.toml`) runs `qa/cmd/qa-command-class`

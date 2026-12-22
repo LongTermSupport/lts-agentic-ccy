@@ -14,6 +14,7 @@ import (
 	"syscall"
 
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/conversation"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/onesession"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/registry"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/rootfs"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/seatstyle"
@@ -161,21 +162,22 @@ func (v *Verbs) ccRunV1(ctx context.Context, l ccLaunch) (term.ExitCode, error) 
 	}, l.claude...)})
 }
 
-// ccSeatSettings are cc's deny rules, with the seat output style selected when the host's kit
-// holds it.
+// ccSeatSettings are cc's deny rules, the env block that keeps the seat's Claude Code the only
+// one in its run, and the seat output style when the host's kit holds it.
 func (v *Verbs) ccSeatSettings(kit string, deny []byte) ([]byte, error) {
 	styled, err := seatstyle.InKit(kit)
 	if err != nil {
 		return nil, fmt.Errorf("%w: %w", ErrHostKit, err)
 	}
-	if !styled {
-		if _, err := fmt.Fprintf(v.Stderr, "ccy-teams: cc-run: the teamchat kit %s has no seat output style; the seat starts without it.\n", kit); err != nil {
-			return nil, fmt.Errorf("say that the kit has no seat output style: %w", err)
+	settings := deny
+	if styled {
+		if settings, err = seatstyle.Select(deny); err != nil {
+			return nil, fmt.Errorf("%w: %s: %w", ErrHostKit, v.CC.DenySettings, err)
 		}
-		return deny, nil
+	} else if _, err = fmt.Fprintf(v.Stderr, "ccy-teams: cc-run: the teamchat kit %s has no seat output style; the seat starts without it.\n", kit); err != nil {
+		return nil, fmt.Errorf("say that the kit has no seat output style: %w", err)
 	}
-	settings, err := seatstyle.Select(deny)
-	if err != nil {
+	if settings, err = onesession.Settings(settings); err != nil {
 		return nil, fmt.Errorf("%w: %s: %w", ErrHostKit, v.CC.DenySettings, err)
 	}
 	return settings, nil
@@ -349,7 +351,7 @@ func (v *Verbs) ccRunTeamchat(ctx context.Context, l ccLaunch) (term.ExitCode, e
 	run := slices.Concat([]string{"run", "--claude", "--kind", "host", "--state", store.Session(name), "--desired", store.Control(name)},
 		taken.Policy.RunFlags(), []string{"--extra-settings", extra, "--", v.CC.CCClaude, "--"},
 		taken.Policy.ClaudeFlags(slices.Concat([]string{"claude", "--append-system-prompt", TeamchatPrompt}, l.claude)))
-	exit, err := v.Foreground.Foreground(execx.Cmd{Name: teamchatProgram, Args: run, Env: append(env, daemonHost...)})
+	exit, err := v.Foreground.Foreground(execx.Cmd{Name: teamchatProgram, Args: run, Env: slices.Concat(env, daemonHost, onesession.Env())})
 	if err != nil {
 		return 0, errors.Join(err, v.ccEnd(ctx, state, key, name, "1"))
 	}
