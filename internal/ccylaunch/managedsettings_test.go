@@ -19,10 +19,11 @@ const managedSettingsFile = "managed-settings.json"
 // managedDenied is every tool the file withdraws, each one a tool that waits on a person.
 var managedDenied = []string{"AskUserQuestion", "EnterPlanMode", "ExitPlanMode"}
 
-// managedEnv is the one thing the file sets in the environment: switches that stop a prompt or a
-// dialog drawing, never one that grants anything.
+// managedEnv is the one thing the file sets in the environment: switches that turn something
+// off (a prompt, a dialog, an update, a second Claude process), never one that grants anything.
 var managedEnv = map[string]string{
 	"DISABLE_AUTOUPDATER":                 "1",
+	"CLAUDE_CODE_DISABLE_AGENT_VIEW":      "1",
 	"CLAUDE_CODE_DISABLE_FEEDBACK_SURVEY": "1",
 }
 
@@ -158,7 +159,7 @@ func TestTheManagedSettingsOnlyTightenAndHoldNothingElse(t *testing.T) {
 func TestTheManagedSettingsAllowlistRefusesWhatLoosens(t *testing.T) {
 	const base = `"deny":["AskUserQuestion","EnterPlanMode","ExitPlanMode"],"denyInsteadOfPrompting":true`
 
-	const env = `"env":{"DISABLE_AUTOUPDATER":"1","CLAUDE_CODE_DISABLE_FEEDBACK_SURVEY":"1"}`
+	const env = `"env":{"DISABLE_AUTOUPDATER":"1","CLAUDE_CODE_DISABLE_AGENT_VIEW":"1","CLAUDE_CODE_DISABLE_FEEDBACK_SURVEY":"1"}`
 
 	if got := managedProblems(`{"permissions":{` + base + `},` + env + `}`); len(got) != 0 {
 		t.Fatalf("the allowed file is refused: %v", got)
@@ -171,12 +172,12 @@ func TestTheManagedSettingsAllowlistRefusesWhatLoosens(t *testing.T) {
 		"a missing deny":     `{"permissions":{"deny":["AskUserQuestion"],"denyInsteadOfPrompting":true},` + env + `}`,
 		"an extra deny":      `{"permissions":{"deny":["AskUserQuestion","EnterPlanMode","ExitPlanMode","Bash"],"denyInsteadOfPrompting":true},` + env + `}`,
 		"prompting back on":  `{"permissions":{"deny":["AskUserQuestion","EnterPlanMode","ExitPlanMode"],"denyInsteadOfPrompting":false},` + env + `}`,
-		"another env switch": `{"permissions":{` + base + `},"env":{"DISABLE_AUTOUPDATER":"1","CLAUDE_CODE_DISABLE_FEEDBACK_SURVEY":"1","ANTHROPIC_BASE_URL":"x"}}`,
+		"another env switch": `{"permissions":{` + base + `},"env":{"DISABLE_AUTOUPDATER":"1","CLAUDE_CODE_DISABLE_AGENT_VIEW":"1","CLAUDE_CODE_DISABLE_FEEDBACK_SURVEY":"1","ANTHROPIC_BASE_URL":"x"}}`,
 		"not JSON":           `{`,
 		// A parser that keeps the first of two equal keys reads a different file from one that
 		// keeps the last, so a repeated key is refused whichever value is clean.
 		"a repeated nested key":    `{"permissions":{"denyInsteadOfPrompting":false,` + base + `},` + env + `}`,
-		"a repeated env switch":    `{"permissions":{` + base + `},"env":{"DISABLE_AUTOUPDATER":"0","DISABLE_AUTOUPDATER":"1","CLAUDE_CODE_DISABLE_FEEDBACK_SURVEY":"1"}}`,
+		"a repeated env switch":    `{"permissions":{` + base + `},"env":{"DISABLE_AUTOUPDATER":"0","DISABLE_AUTOUPDATER":"1","CLAUDE_CODE_DISABLE_AGENT_VIEW":"1","CLAUDE_CODE_DISABLE_FEEDBACK_SURVEY":"1"}}`,
 		"a repeated top-level key": `{"env":{},"permissions":{` + base + `},` + env + `}`,
 	} {
 		if len(managedProblems(raw)) == 0 {

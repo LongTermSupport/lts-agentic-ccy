@@ -59,7 +59,7 @@ func TestCCRunWithAKitWithoutTheStyleStartsAsBeforeAndSaysSoOnce(t *testing.T) {
 	if code := w.ccRun("cc-s1", "1@alpha", "false"); code != term.ExitOK {
 		t.Fatalf("exit %d: %s", code, w.err)
 	}
-	if !slices.Equal(w.fg.extra, []string{denyJSON + "|"}) {
+	if !slices.Equal(w.fg.extra, extraWith(t, denyJSON)) {
 		t.Errorf("extra settings %q", w.fg.extra)
 	}
 	if n := strings.Count(w.err.String(), styleWords); n != 1 {

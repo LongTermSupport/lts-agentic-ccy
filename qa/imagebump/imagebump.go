@@ -30,8 +30,9 @@ var ImagePaths = []string{
 	"internal/cachecap",
 	"internal/ccystart",
 	"internal/defectreport",
-	"internal/hostkeys",
+	"internal/hostkeys", // GitHub's SSH host keys, pinned at start-up
 	"internal/launchpolicy",
+	"internal/onesession",
 	"internal/rootfs",
 	"internal/seatstyle",
 	"internal/sessiontoken",
