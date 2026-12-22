@@ -1,0 +1,5 @@
+# The project's ast-grep rules (go-qa-ci docs/astgrep.md), for what the Go analyzers cannot read.
+ruleDirs:
+  - qa/ast-grep/rules
+testConfigs:
+  - testDir: qa/ast-grep/tests
