@@ -64,6 +64,7 @@ image)
     fi
     if [ "$2" = rm ] && [ -e "$TEST_STATE/rm-refuses" ]; then echo "Error: image has dependent child images" >&2; exit 2; fi
     if [ "$2" = rm ]; then echo "$3" >>"$TEST_STATE/removed.log" && exit 0; fi
+    if [ -e "$TEST_STATE/inspect-fails" ]; then echo "Error: the storage is locked" >&2; exit 125; fi
     shift 2
     format="" name=""
     while [ $# -gt 0 ]; do
@@ -235,6 +236,8 @@ func newIblWorld(t *testing.T) *iblWorld {
 	}
 
 	w.build("container-images")
+	// The launcher asks the Go front whether an image exists.
+	w.build("claude-yolo")
 
 	// The self-prune the lock runs every build through is the real command, found on PATH as the launcher finds it.
 	launcher := fileText(t, filepath.Join(w.lib, "claude-yolo"))
@@ -362,7 +365,7 @@ func (w *iblWorld) env(extra ...string) []string {
 	for _, pair := range os.Environ() {
 		drop := false
 
-		for _, prefix := range []string{"HOME=", "TEST_", "XDG_RUNTIME_DIR=", "CCY_", "PATH=", "LIB_DIR=", "CONTAINER_ENGINE="} {
+		for _, prefix := range []string{"HOME=", "TEST_", "XDG_RUNTIME_DIR=", "CCY_", "PATH=", "LIB_DIR=", "SCRIPT_DIR=", "CONTAINER_ENGINE="} {
 			drop = drop || strings.HasPrefix(pair, prefix)
 		}
 
@@ -373,6 +376,7 @@ func (w *iblWorld) env(extra ...string) []string {
 
 	base := []string{
 		"HOME=" + w.home, "XDG_RUNTIME_DIR=" + w.run, "PATH=" + w.bin + ":" + os.Getenv("PATH"), "LIB_DIR=" + filepath.Join(w.lib, "lib"),
+		"SCRIPT_DIR=" + w.bin,
 		"TEST_STATE=" + w.state, "TEST_CONTEXT=" + w.context, "TEST_UPDATE=" + filepath.Join(w.scratch, "update.bash"),
 		"TEST_PROJECT_BUILD=" + filepath.Join(w.scratch, "project-build.bash"), "TEST_PROJECT=" + w.project,
 		"CCY_IMAGE_BUILD_REPORT_SECONDS=1", "CCY_VERSION=" + w.version, "GIT_CONFIG_GLOBAL=/dev/null", "GIT_CONFIG_NOSYSTEM=1",

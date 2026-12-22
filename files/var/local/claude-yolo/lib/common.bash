@@ -59,6 +59,14 @@ container_cmd() {
     "$CONTAINER_ENGINE" "$@"
 }
 
+# ccy_image_exists <image> — 0 the engine has it, 1 it says it has none. An engine that could not
+# be asked ends the launch, its words shown: by status alone that reads as "no image" (issue 250).
+ccy_image_exists() {
+    local have
+    have=$("$SCRIPT_DIR/claude-yolo" --image-exists "$CONTAINER_ENGINE" "$1") || exit 1
+    [ "$have" = yes ]
+}
+
 # engine_assert_rootless, once per process. The answer is a plain variable, never exported: an
 # environment that carried it into a launch would be a way round the check.
 engine_assert_rootless_once() {
@@ -775,9 +783,9 @@ validate_container_version() {
     # Get version and hash from built image
     local image_version image_hash current_hash
     image_version=$(container_cmd image inspect "$image_name" \
-        --format '{{index .Config.Labels "claude-yolo-version"}}' 2>/dev/null || echo "0")  # FAIL-FAST-OK: "0" is a checked sentinel meaning "no/unlabelled image", which correctly triggers a rebuild
+        --format '{{index .Config.Labels "claude-yolo-version"}}') || exit 1
     image_hash=$(container_cmd image inspect "$image_name" \
-        --format '{{index .Config.Labels "claude-yolo-dockerfile-hash"}}' 2>/dev/null || echo "unknown")  # FAIL-FAST-OK: "unknown" is a checked sentinel that forces a rebuild rather than asserting a hash match
+        --format '{{index .Config.Labels "claude-yolo-dockerfile-hash"}}') || exit 1
 
     # Calculate current Dockerfile hash (16 char md5, like CCY_HASH)
     current_hash=$(md5sum "$dockerfile_path" | cut -d' ' -f1 | cut -c1-16)
