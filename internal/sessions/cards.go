@@ -66,15 +66,14 @@ func (s lookupTeams) Of(session string) ([]TeamRole, error) {
 	return run.Roles(session)
 }
 
-// TeamchatSeats is ccy-teams' opener of a running teamchat session's seats
-// (teamchatlaunch.Verbs.HotSeats over the owner's seat store), which the lookup reads a v2
-// session by. The picker only reads them; the take and release parts are wired as ccy-teams
-// wires them, so nothing is left nil.
-func TeamchatSeats(getenv func(string) string, stderr io.Writer) func(checkout, session, kind string) (hot.TeamchatSeats, bool, error) {
-	verbs := &teamchatlaunch.Verbs{
+// teamchatVerbs are the verbs over the owner's seat store that TeamchatSeats reads through. The
+// picker only reads seats; the take and release parts are wired as ccy-teams wires them, so
+// nothing is left nil.
+func teamchatVerbs(getenv func(string) string, stderr io.Writer) *teamchatlaunch.Verbs {
+	return &teamchatlaunch.Verbs{
 		Getenv: getenv, Stderr: stderr,
 		Taker: func(cfg seat.Config) teamchatlaunch.Taker {
-			return teamchatlaunch.StoreTaker{Open: func() (*seat.Store, error) { return seat.Open(cfg) }}
+			return teamchatlaunch.NewStoreTaker(cfg, stderr)
 		},
 		Holder: func(cfg seat.Config) (teamchatlaunch.Holder, error) {
 			store, err := seat.Open(cfg)
@@ -84,6 +83,13 @@ func TeamchatSeats(getenv func(string) string, stderr io.Writer) func(checkout, 
 			return store, nil
 		},
 	}
+}
+
+// TeamchatSeats is ccy-teams' opener of a running teamchat session's seats
+// (teamchatlaunch.Verbs.HotSeats over the owner's seat store), which the lookup reads a v2
+// session by.
+func TeamchatSeats(getenv func(string) string, stderr io.Writer) func(checkout, session, kind string) (hot.TeamchatSeats, bool, error) {
+	verbs := teamchatVerbs(getenv, stderr)
 	return func(checkout, session, kind string) (hot.TeamchatSeats, bool, error) {
 		seats, found, err := verbs.HotSeats(checkout, session, hot.MemberType(kind))
 		if err != nil || !found {
