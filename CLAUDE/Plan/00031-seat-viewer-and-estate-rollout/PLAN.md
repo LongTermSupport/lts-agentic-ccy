@@ -9,7 +9,7 @@
 
 A design brief for the owner, no code. The owner wants to see every seat at a glance and to
 restart and upgrade seats by one documented route. Phase 1 is this brief. Phase 2 builds the
-read-only first version, and waits on the owner's choice of screen.
+read-only first version: an API with a web UI as its first client.
 
 Each seat should answer five questions on one line:
 
@@ -35,13 +35,47 @@ Read from this repository's `ccy-sessions` usage text and `docs/ccy.md`; each is
 Gaps: the model and the coordinator or worker role are not shown (owner's request, queued after
 Plan 00030). Nothing joins the machines: each runs its own `--list`.
 
-## First version: read only
+## First version: read only, API first
 
-One screen, either a terminal view or a single web page, that runs the read-only commands above on
-each machine and shows one row per seat with the five answers. It performs no action. Actions come
-later and only through ccy's documented verbs (`retoken`, `restore`, `declare`, `forget`), never by
-typing into a pane. Open choice for the owner: terminal screen or web page (a web page needs a
-decision on who may open it).
+The product is the API. It runs the read-only commands above on each machine and answers one row
+per seat with the five answers. The web UI is one client of that API; a TUI client comes later and
+uses the same API, so no logic lives only in the web page. The first version performs no action.
+Actions come later and only through documented ccy commands (such as `ccy-sessions retoken`,
+`restore`, `declare` and `forget`, or `ccy-teams` to open a team), never by typing into a pane.
+
+## Modules
+
+The admin is expected to grow to task tracking, issue links, lifecycle control, statistics, log
+aggregation and search, and direct messaging, so it is built as a core plus modules. The core owns
+login, the HTTP server, the spec and the machine list; the seat view is the first module. A module
+owns its part of the OpenAPI spec, its Go handlers and its front-end screens, and is compiled in
+(no runtime plugin loading). A module reads another only through the API. None of the later modules
+is designed here.
+
+## Copy-command panel
+
+Some steps need a terminal: attaching to a seat's tmux session, typing a password or an SSH key
+passphrase. The UI shows the exact command and one click copies it; the user pastes it into their
+own terminal. The UI never runs it, and a command never carries a secret.
+
+## Open a team in Lightning
+
+One click per team. ccy already does the opening: a watched team has its own Lightning instance
+with its own launcher, `teamchat-<team>-lightning.desktop` (`internal/lightning/v2.go`,
+`LauncherV2`), and `ccy-teams` opens a team by launching it (`internal/teams/login/v2open.go`,
+`openV2Lightning`). A web page cannot run a launcher, so the first version puts the command for it
+in the copy-command panel (the exact command is fixed when built); a one-click button needs the
+local backend to start the launcher, which is an action and comes later.
+
+Opening a particular room by URL: **supported by the client, not documented in its README**.
+Lightning takes a `matrix:` or `https://matrix.to/#/` link from its command line and hands it to
+the running instance that has the same data root
+([main.cpp](https://github.com/lightning-matrix/lightning/blob/HEAD/src/main.cpp),
+[SingleInstanceGuard](https://github.com/lightning-matrix/lightning/blob/HEAD/src/app/SingleInstanceGuard.cpp)),
+so a link added to a team's own command should reach that team's instance. Read in the source,
+not run. ccy's launcher passes no link today (`internal/lightning/lightning.go`, `execLineOf`), so
+ccy would have to add it. A link opened through the desktop goes to its one default handler
+instead ([data/lightning.desktop](https://github.com/lightning-matrix/lightning/blob/HEAD/data/lightning.desktop)).
 
 ## herdr
 
@@ -88,6 +122,7 @@ documented command that does steps 2 to 4 for one named seat. That command is th
 | the seat view itself (joined across machines, model and role)                     | none yet; this plan                                                                                              |
 | the token-usage JSON a seat can call, with stable fields                          | #182, branch kept unlanded                                                                                       |
 | failover unit names the lists file the engine reads                               | Plan 00012 acceptance, branch kept unlanded                                                                      |
+| reinstall project plugins at launch (a seat lost its project plugin on a resume)  | none yet                                                                                                         |
 
 Seat nicknames in the list are Plan 00026 (its plan folder and code are on the unlanded branch
 `ci/nickname-219`, not on `main`).
@@ -96,8 +131,9 @@ Seat nicknames in the list are Plan 00026 (its plan folder and code are on the u
 
 Read-only first, one step at a time, each step checked before the next.
 
-1. Land this brief; the owner picks terminal screen or web page.
-2. Build the read-only view on one machine; compare it against `ccy-sessions --list` by hand.
+1. Land this brief.
+2. Build the read-only API and its web UI on one machine; compare it against `ccy-sessions --list`
+   by hand.
 3. Run it on every machine; the view is only a joiner of each machine's read-only output.
 4. Land the missing verb (clear goal, compact one seat) and the model and role columns.
 5. Make the restart and upgrade route one command per seat; run it on one seat, then one team, then
@@ -212,13 +248,15 @@ default and still requires a login.
 
 ### Phase 2: the read-only view
 
-- [ ] ⬜ **Task 2.1**: the owner chooses terminal screen or web page.
-- [ ] ⬜ **Task 2.2**: build the read-only view on one machine, test first.
+- [x] ✅ **Task 2.1**: the first client: the owner's feedback is API first, a web UI first and a
+  TUI later.
+- [ ] ⬜ **Task 2.2**: build the read-only API and web UI on one machine, test first, with the
+  copy-command panel (including each team's command to open it in Lightning).
 - [ ] ⬜ **Task 2.3**: run it across the estate (steps 3 to 6 above).
 
 ## Success Criteria
 
-- [ ] The owner reads the brief and picks the screen.
+- [x] The owner reads the brief and picks the first client.
 - [ ] The read-only view shows the five answers for every seat on every machine.
 - [ ] Restarting and upgrading one named seat is one documented command.
 
