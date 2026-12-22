@@ -617,7 +617,7 @@ func (f Front) help(ctx context.Context, p *term.Printer, kind engine.Kind, lim 
 	}
 	if err != nil {
 		p.Print(f.Stdout, helpRule+"Claude Code Help:\n"+helpRule+"\n")
-		if !execx.ExitedNonZero(err) {
+		if !errors.Is(err, engine.ErrNoImage) {
 			p.Print(f.Stdout, "Could not ask "+string(kind)+" whether the image is built: "+err.Error()+"\n")
 			return
 		}

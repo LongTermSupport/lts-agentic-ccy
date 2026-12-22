@@ -66,7 +66,7 @@ func newInfoWorld(t *testing.T) *infoWorld {
 	}
 
 	// The engine stub: each call recorded, each refused, so --help takes its "image not built" branch.
-	stub := "#!/usr/bin/env bash\nprintf '%s\\n' \"$*\" >>" + w.calls + "\nexit 1\n"
+	stub := "#!/usr/bin/env bash\nprintf '%s\\n' \"$*\" >>" + w.calls + "\necho 'Error: claude-yolo:latest: image not known' >&2\nexit 1\n"
 	if err := rootfs.WriteFile(filepath.Join(w.bin, "podman"), []byte(stub), 0o755); err != nil {
 		t.Fatal(err)
 	}
