@@ -39,9 +39,9 @@ concurrency:
 
 jobs:
   public-safety:
-    uses: LongTermSupport/go-qa-ci/.github/workflows/reusable-public-safety.yml@f37caf6eadf29a12d8a0767a403f26cad0ee5487
+    uses: LongTermSupport/go-qa-ci/.github/workflows/reusable-public-safety.yml@4292a7c03e43d80186712a409c73a6b04f6d8817
     with:
-      go-qa-ci-ref: f37caf6eadf29a12d8a0767a403f26cad0ee5487
+      go-qa-ci-ref: 4292a7c03e43d80186712a409c73a6b04f6d8817
       # The owner's decision (Q166): the scan does not read the patch of the commits listed in the
       # repository variable, every other commit is still checked. The variable is the authority,
       # set by an administrator, so a pull request cannot change it; the file records it and the
