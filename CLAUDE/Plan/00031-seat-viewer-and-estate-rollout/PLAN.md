@@ -23,14 +23,14 @@ Each seat should answer five questions on one line:
 
 Read from this repository's `ccy-sessions` usage text and `docs/ccy.md`; each is read-only.
 
-| Question          | Source today                                                                                                                     |
-| ----------------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| machine           | `ccy-sessions --list` runs per machine; the machine is the machine it is run on                                                  |
-| cc or ccy         | the session name prefix (`cc-` or `ccy-`) in `ccy-sessions --list`                                                               |
-| account           | the token column of `--list`, from the container's `ccy-token` label; a `cc` row shows the record's token                        |
-| running / stopped | `--list` (tmux and the container engine)                                                                                         |
-| restorable        | `ccy-sessions restore --check`: one line per record, `RESTORABLE` or `UNRESTORABLE <why>`                                        |
-| team              | the record's `--teams`; the team's own `teamchat status` is the other source (named from teamchat's help, to confirm when built) |
+| Question          | Source today                                                                                                                                                 |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| machine           | `ccy-sessions --list` runs per machine; the machine is the machine it is run on                                                                              |
+| cc or ccy         | the session name prefix (`cc-` or `ccy-`) in `ccy-sessions --list`                                                                                           |
+| account           | the token column of `--list`, from the container's `ccy-token` label; a `cc` row has no container, so shows "-"; its token is in its record, not in `--list` |
+| running / stopped | `--list` (tmux and the container engine)                                                                                                                     |
+| restorable        | `ccy-sessions restore --check`: one line per record, `RESTORABLE` or `UNRESTORABLE <why>`                                                                    |
+| team              | the record's `--teams`; the team's own `teamchat status` is the other source (named from teamchat's help, to confirm when built)                             |
 
 Gaps: the model and the coordinator or worker role are not shown (owner's request, queued after
 Plan 00030). Nothing joins the machines: each runs its own `--list`.
@@ -72,7 +72,7 @@ The route, for one host seat or all of them:
    the seat, rewrites its record and restores it.
 4. `ccy-sessions restore`, then `ccy-sessions verify-restore`.
 
-Not verified in this brief: the whole route run end to end (this host has no tmux), and one
+Not verified in this brief: the whole route run end to end (it needs tmux, which the author's review environment lacks), and one
 documented command that does steps 2 to 4 for one named seat. That command is the gap below.
 
 ## What ccy lacks today
@@ -89,7 +89,8 @@ documented command that does steps 2 to 4 for one named seat. That command is th
 | the token-usage JSON a seat can call, with stable fields                          | #182, branch kept unlanded                                                                                       |
 | failover unit names the lists file the engine reads                               | Plan 00012 acceptance, branch kept unlanded                                                                      |
 
-Seat nicknames in the list are Plan 00026, unlanded.
+Seat nicknames in the list are Plan 00026 (its plan folder and code are on the unlanded branch
+`ci/nickname-219`, not on `main`).
 
 ## Rollout across the estate
 
