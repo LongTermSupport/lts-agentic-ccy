@@ -1247,6 +1247,10 @@ branches:
   wip:
     cap: 10
     mode: block
+  reject:
+    # The owner's answer of 22 Dec: for now, while the limit is discussed with hooks-daemon, so a
+    # voted no-value removal is not deferred by the window. The votes stay the only route.
+    refuse_after: 1000
   sweep:
     behind_threshold: 50
   cleanup_after_merge:
