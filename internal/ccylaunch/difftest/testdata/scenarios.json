@@ -199,7 +199,7 @@
     {"name": "launch-no-network", "area": "launch", "about": "--no-network skips network detection", "worlds": ["common", "podman", "token"], "args": ["--token", "work", "--no-ssh", "--no-network"]},
     {"name": "launch-network-named", "area": "launch", "about": "--network NAME for a network that exists", "worlds": ["common", "podman", "token"], "args": ["--token", "work", "--no-ssh", "--network", "appnet"],
      "rules": [{"tool": "podman", "args": ["network", "ls", "--format", "{{.Name}}"], "stdout": "podman\nappnet\n"},
-               {"tool": "podman", "args": ["network", "inspect", "appnet", "--format", "{{len .Containers}}"], "stdout": "2\n"},
+               {"tool": "podman", "args": ["ps", "--quiet", "--filter", "network=appnet"], "stdout": "0123456789ab\n"},
                {"tool": "podman", "args": ["network", "inspect", "appnet", "--format", "{{.DNSEnabled}}"], "stdout": "true\n"},
                {"tool": "podman", "args": ["network", "inspect", "appnet", "--format", "{{json .NetworkDNSServers}}"], "stdout": "[\"192.0.2.53\"]\n"},
                {"tool": "podman", "args": ["run", "--rm", "--cgroup-parent", "agents.slice", "--pids-limit", "16384", "--memory", "8192m", "--memory-reservation", "6144m", "--network", "appnet", "alpine", "wget"], "stdout": "<html></html>\n"}]},

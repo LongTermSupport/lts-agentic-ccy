@@ -20,6 +20,7 @@
 #          1.7.0 - Skip compose start prompt when services already running
 
 # Get the expected network name for the current project
+# Args: $1 = the engine's network names, one per line
 # Returns: network-name based on folder name, or repo name as fallback
 # Priority: parent-project format > project-only (with warning) > git remote
 get_expected_network_name() {
@@ -33,7 +34,7 @@ get_expected_network_name() {
     # This is the preferred format to avoid collisions (e.g., "ec-site" vs "other-site")
     if ! echo "$parent_folder" | grep -qiE "^($generic_folders)$"; then
         local parent_project_network="${parent_folder}-${project_name}-network"
-        if container_cmd network ls --format '{{.Name}}' | grep -q "^${parent_project_network}$"; then
+        if grep -qxF -- "$parent_project_network" <<<"$1"; then
             echo "$parent_project_network"
             return 0
         fi
@@ -41,7 +42,7 @@ get_expected_network_name() {
 
     # PRIORITY 2: Fallback to project-only naming with collision warning
     local project_only_network="${project_name}-network"
-    if container_cmd network ls --format '{{.Name}}' | grep -q "^${project_only_network}$"; then
+    if grep -qxF -- "$project_only_network" <<<"$1"; then
         echo "⚠️  Warning: Using project-only network name '${project_only_network}'" >&2
         echo "   Risk of collision if multiple projects share the same directory name." >&2
         echo "   Consider renaming network to include parent directory: ${parent_folder}-${project_name}-network" >&2
@@ -59,7 +60,7 @@ get_expected_network_name() {
             repo_name=$(basename "$repo_url" .git)
             local repo_network="${repo_name}-network"
 
-            if container_cmd network ls --format '{{.Name}}' | grep -q "^${repo_network}$"; then
+            if grep -qxF -- "$repo_network" <<<"$1"; then
                 echo "$repo_network"
                 return 0
             fi
@@ -165,6 +166,13 @@ _engine_network_names() {
         return 1
     fi
     [ -z "$listing" ] || printf '%s\n' "$listing"
+}
+
+# Whether the engine has network $1. An engine that cannot list ends the launch.
+_engine_has_network() {
+    local listing
+    listing=$(_engine_network_names) || exit 1
+    grep -qxF -- "$1" <<<"$listing"
 }
 
 # Read _project_running_containers into the array named by $1. Fails, having printed why,
@@ -317,7 +325,7 @@ connect_to_network() {
         # networks:" and then died without listing one, on exactly the projects
         # someone runs --connect to set up. Take the name, read the status.
         local expected_network=""
-        if ! expected_network=$(get_expected_network_name); then
+        if ! expected_network=$(get_expected_network_name "$known_networks"); then
             : # name still echoed; a non-zero status only means "not created yet"
         fi
 
@@ -803,18 +811,10 @@ network_has_running_containers() {
         return 1
     fi
 
-    # Get containers attached to this network
-    local container_count
-    # Explicit fallback rather than `|| echo`: a failed inspect and a genuinely
-    # empty network both yield 0 here, but the assignment now says so plainly
-    # instead of laundering the failure through a substituted value.
-    container_count=$(container_cmd network inspect "$network_name" --format '{{len .Containers}}' 2>/dev/null) || container_count=0
-
-    if [[ "$container_count" -gt 0 ]]; then
-        return 0
-    fi
-
-    return 1
+    # ps, not network inspect: podman 4's inspect has no .Containers.
+    local running
+    running=$(container_cmd ps --quiet --filter "network=$network_name") || exit 1
+    [[ -n "$running" ]]
 }
 
 # Check for compose files in current directory

@@ -2471,7 +2471,7 @@ AUTO_CONNECT_NETWORK=""
 if [[ -n "$SPECIFIED_NETWORK" ]]; then
     # --network flag provided (or loaded from config)
     # Verify network exists
-    if container_cmd network ls --format '{{.Name}}' | grep -q "^${SPECIFIED_NETWORK}$"; then
+    if _engine_has_network "$SPECIFIED_NETWORK"; then
         # Network exists - check if services are running. A restart rejoins the network the
         # session had and starts nothing: whatever ran on it before the restart is unchanged.
         if [ -n "$CCY_RESTART_RELAUNCH_SESSION" ] \
@@ -2595,7 +2595,7 @@ else
 
     if [[ -n "$PERSISTED_NETWORK" ]]; then
         # Found persisted network - verify it exists
-        if container_cmd network ls --format '{{.Name}}' | grep -q "^${PERSISTED_NETWORK}$"; then
+        if _engine_has_network "$PERSISTED_NETWORK"; then
             # Network exists - check if services are running
             if check_and_start_compose_services "$PERSISTED_NETWORK" "$PROJECT_NAME"; then
                 # Services running (or were started)

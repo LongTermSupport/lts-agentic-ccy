@@ -95,8 +95,8 @@ Found by the rule over the whole repository (31 sites, all in `claude-yolo` and 
 
 - [x] ✅ **Task 1.1**: the ast-grep rule, its cases and page (branch `ci/probe-rule-250`); run it
   and reconcile with the census.
-- [ ] ⬜ **Task 1.2**: the Python rule also fails a handler that calls `sys.exit`; its page records
-  the handlers it cannot name (a method, an imported name).
+- [x] ✅ **Task 1.2**: the Python rule also fails a handler that calls `sys.exit`; its page records
+  the handlers it cannot name (a method, an imported name). Landed in `5942afd2e`.
 
 ### Phase 2: fixes, each red first
 
@@ -104,7 +104,9 @@ Found by the rule over the whole repository (31 sites, all in `claude-yolo` and 
   front's `--image-exists` (C9 instead shows the engine's words: help works with no front). H11 and
   H12 have a behaviour test that was red. The sites in the launcher's own body have the rule as
   their red check and no behaviour test yet.
-- [ ] ⬜ **Task 2.2**: network probes (H4, H5, C6, C7).
+- [x] ✅ **Task 2.2**: network probes (H4, H5, C6, C7), each with a test that was red. H4 asks `ps`
+  filtered by the network: podman 4's `network inspect` has no `.Containers` (read in its source,
+  not run), so H4 always read "none" there.
 - [ ] ⬜ **Task 2.3**: `pgrep` probes (H2, H3).
 - [ ] ⬜ **Task 2.4**: git and ssh probes (H8, H10, C8).
 - [ ] ⬜ **Task 2.5**: compose, tmux hook and token probes (H6, H7, T1).

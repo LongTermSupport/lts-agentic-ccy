@@ -24,6 +24,9 @@ Two version numbers move independently — see
 - **A container engine that is busy or stopped no longer reads as "no image"**: the launch stops
   with the engine's message, where it used to rebuild, skip an update or run the base image in
   place of the project's.
+- **The same for networks**: an engine that cannot list them no longer reads as "the saved network
+  no longer exists". On podman 4 a network with its services running is now seen as running,
+  where the launch offered to start them again.
 
 ## 0.1.69 — container 2.84.738
 
