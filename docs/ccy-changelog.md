@@ -17,6 +17,11 @@ Two version numbers move independently — see
 
 ---
 
+## 0.1.70 — container 2.84.738
+
+- **Stopping a session's SSH agent filter no longer leaves its socket behind**, or fails with a
+  Python error, when the stop arrives while the filter is starting or taking a connection.
+
 ## 0.1.69 — container 2.84.738
 
 - **A team seat can no longer get a second Claude Code in its run**, which left it deaf while it
