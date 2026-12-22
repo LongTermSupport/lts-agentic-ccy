@@ -43,6 +43,8 @@ func err2s(err error) string {
 
 const denyJSON = `{"permissions":{"deny":["Read(~/.config/Element/**)"]}}`
 
+const styleWords = "seat output style"
+
 // ccWorld is a cc-run world: verbsWorld with the files a host cc launch reads, in a scratch
 // tree, and the session's private directory.
 type ccWorld struct {
