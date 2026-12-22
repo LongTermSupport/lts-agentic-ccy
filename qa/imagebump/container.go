@@ -19,10 +19,17 @@ var ContainerPaths = []string{
 	DockerfilePath,
 	"cmd/ccy-start-claude",
 	"cmd/ccy-defect-report",
+	"cmd/ccy-session-token-name",
+	"cmd/ccy-pin-host-keys",
+	"cmd/ccy-cache-cap",
+	"internal/cachecap",
 	"internal/ccystart",
 	"internal/defectreport",
+	"internal/hostkeys",
 	"internal/launchpolicy",
 	"internal/rootfs",
+	"internal/seatstyle",
+	"internal/sessiontoken",
 }
 
 var (

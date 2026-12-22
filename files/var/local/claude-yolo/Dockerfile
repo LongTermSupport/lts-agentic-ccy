@@ -56,13 +56,13 @@ RUN set -eu; \
     fi; \
     test "$(git -C /repo rev-parse FETCH_HEAD)" = "${CCY_SOURCE_COMMIT}"; \
     mkdir /src; \
-    git -C /repo archive FETCH_HEAD -- go.mod go.sum cmd/ccy-start-claude cmd/ccy-defect-report cmd/ccy-session-token-name cmd/ccy-pin-host-keys cmd/ccy-cache-cap internal/cachecap internal/ccystart internal/defectreport internal/sessiontoken internal/hostkeys internal/launchpolicy internal/rootfs version | tar -x -C /src
+    git -C /repo archive FETCH_HEAD -- go.mod go.sum cmd/ccy-start-claude cmd/ccy-defect-report cmd/ccy-session-token-name cmd/ccy-pin-host-keys cmd/ccy-cache-cap internal/cachecap internal/ccystart internal/defectreport internal/sessiontoken internal/hostkeys internal/launchpolicy internal/rootfs internal/seatstyle version | tar -x -C /src
 WORKDIR /src
 ENV GOTOOLCHAIN=local CGO_ENABLED=0
-ARG TEAMCHAT_VERSION="v0.1.68"
-ARG TEAMCHAT_SHA256_AMD64="e015b0900fdec29e8010d2bdcabc9ce86d1f5db0f59a7c9f40f5a376ee29bb93"
-ARG TEAMCHAT_SHA256_ARM64="d1ff2dc849115dcd8163ee420ffd1d8036c05437f9399964bdeaa1ab72af27f1"
-ARG TEAMCHAT_COMMIT="9161e36068cb4a115fc4419559eca787dc0a2dd3"
+ARG TEAMCHAT_VERSION="v0.1.69"
+ARG TEAMCHAT_SHA256_AMD64="8594174e93af7c1599191f4d3605bfabe21e6c9e5784af15fd737a4fc96605ed"
+ARG TEAMCHAT_SHA256_ARM64="dd767d0969a7075d1dadf63472bb83f3a73e2208c4b895e5bf381983af256523"
+ARG TEAMCHAT_COMMIT="4e32533ed0f0bf5214111e38635984c2ab03fbd1"
 RUN set -eu; \
     pinned="$(awk '$1 == "toolchain" { print $2 }' go.mod)"; \
     have="$(go env GOVERSION)"; \
@@ -111,7 +111,7 @@ ARG DOCKERFILE_HASH="unknown"
 # ⚠️  THIS VALUE MUST MATCH REQUIRED_CONTAINER_VERSION in claude-yolo script!
 #     If they don't match, users get infinite rebuild loops.
 #     Update BOTH files together: this label AND the script variable.
-LABEL claude-yolo-version="2.84.737"
+LABEL claude-yolo-version="2.84.738"
 LABEL description="Claude Code YOLO Mode - Isolated container for dangerously-skip-permissions"
 # NOTE: the claude-yolo-dockerfile-hash LABEL is set at the END of the final `full` stage
 # (PERF-02) so a Dockerfile edit — which changes DOCKERFILE_HASH — only invalidates that
@@ -625,6 +625,11 @@ RUN arch="$(dpkg --print-architecture)" \
 # can block on a dialog nobody is there to answer.
 COPY managed-settings.json /etc/claude-code/managed-settings.json
 RUN chmod 444 /etc/claude-code/managed-settings.json
+
+# A team seat's launch hands these to teamchat run as extra settings (issue 228), so no other
+# session of the image takes the style. Written here: the install lays the build context down
+# file by file, so a new file in it would need the install's play first.
+RUN printf '%s\n' '{"outputStyle":"teamchat:seat"}' > /opt/claude-yolo/seat-settings.json && chmod 444 /opt/claude-yolo/seat-settings.json
 
 # Copy and set up entrypoint script
 COPY entrypoint.sh /usr/local/bin/entrypoint.sh

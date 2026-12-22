@@ -17,6 +17,18 @@ Two version numbers move independently — see
 
 ---
 
+## 0.1.69 — container 2.84.738
+
+- **A team seat starts in teamchat's seat output style**, which keeps its terminal to a line a
+  turn. Only a team seat's launch selects it, in a container or with `cc` on the host; a person's
+  own sessions and settings are untouched. A kit without the style starts as before, and the
+  launch says so: Claude Code keeps its default style for a name it does not know and reports
+  nothing.
+- **The image's teamchat is v0.1.69** (was v0.1.68), the release that carries the style. The
+  container version moves to 2.84.738, so the first launch after updating rebuilds the image once.
+- **To get it:** install this release on the host and launch each seat again. It includes 0.1.68's
+  ledger carry, so one install covers both.
+
 ## 0.1.68 — container 2.84.737
 
 - **A seat keeps its work ledger across a restart.** teamchat's take carries the ledger the
