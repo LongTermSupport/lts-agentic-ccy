@@ -79,7 +79,7 @@ documented command that does steps 2 to 4 for one named seat. That command is th
 
 | Gap                                                                               | Issue                                                                                                            |
 | --------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| clear one seat's `/goal`; send `/compact` to one named seat                       | none yet; filed next (low priority)                                                                              |
+| clear one seat's `/goal`; send `/compact` to one named seat                       | #239 (low priority)                                                                                              |
 | `declare` flips a record to restore yes                                           | #234                                                                                                             |
 | a stop says the record is kept but a kill can lose it                             | #236                                                                                                             |
 | stuck remote branches have no recorded next step                                  | #237                                                                                                             |
