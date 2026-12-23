@@ -27,6 +27,9 @@ Two version numbers move independently — see
 - **The same for networks**: an engine that cannot list them no longer reads as "the saved network
   no longer exists". On podman 4 a network with its services running is now seen as running,
   where the launch offered to start them again.
+- **A git or ssh that cannot answer stops the launch** with its own message, where ccy used to
+  choose a key and a network as if the project had no remote. A `pgrep` that cannot look no
+  longer gets a container offered for stopping as a zombie.
 
 ## 0.1.69 — container 2.84.738
 

@@ -107,8 +107,11 @@ Found by the rule over the whole repository (31 sites, all in `claude-yolo` and 
 - [x] ✅ **Task 2.2**: network probes (H4, H5, C6, C7), each with a test that was red. H4 asks `ps`
   filtered by the network: podman 4's `network inspect` has no `.Containers` (read in its source,
   not run), so H4 always read "none" there.
-- [ ] ⬜ **Task 2.3**: `pgrep` probes (H2, H3).
-- [ ] ⬜ **Task 2.4**: git and ssh probes (H8, H10, C8).
+- [x] ✅ **Task 2.3**: `pgrep` probes (H2, H3), test first. Both use one helper and the tighter
+  name pattern.
+- [x] ✅ **Task 2.4**: git and ssh probes (H8, H10, C8), test first. H8 also covers the
+  `git rev-parse` guard before those reads, which the census missed; it is gone. Not covered: a
+  repository git refuses for its owner answers `git config` with 1, so it reads as no remote.
 - [ ] ⬜ **Task 2.5**: compose, tmux hook and token probes (H6, H7, T1).
 - [ ] ⬜ **Task 2.6**: the DNS summary at `lib/network-management.bash:1255` says "Added" after a
   failed add. Another class (a failure summarised as success), seen during the sweep.

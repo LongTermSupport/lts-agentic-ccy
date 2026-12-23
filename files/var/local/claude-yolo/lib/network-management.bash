@@ -51,19 +51,18 @@ get_expected_network_name() {
     fi
 
     # PRIORITY 3: Try to get repo name from git remote
-    if git rev-parse --git-dir > /dev/null 2>&1; then
-        local repo_url
-        repo_url=$(git config --get remote.origin.url 2>/dev/null) || repo_url=""
-        if [ -n "$repo_url" ]; then
-            # Extract repo name from URL (handles both HTTP and SSH formats)
-            local repo_name
-            repo_name=$(basename "$repo_url" .git)
-            local repo_network="${repo_name}-network"
+    # git config exits 1 for a key that is not set, in a repository or out of one.
+    local repo_url
+    repo_url=$(git config --get remote.origin.url) || [ "$?" -eq 1 ] || return 2
+    if [ -n "$repo_url" ]; then
+        # Extract repo name from URL (handles both HTTP and SSH formats)
+        local repo_name
+        repo_name=$(basename "$repo_url" .git)
+        local repo_network="${repo_name}-network"
 
-            if grep -qxF -- "$repo_network" <<<"$1"; then
-                echo "$repo_network"
-                return 0
-            fi
+        if grep -qxF -- "$repo_network" <<<"$1"; then
+            echo "$repo_network"
+            return 0
         fi
     fi
 
@@ -318,16 +317,10 @@ connect_to_network() {
 
         # Get expected network name (folder-name-network or repo-name-network).
         #
-        # get_expected_network_name() returns 1 to mean "this name does not exist
-        # yet" while still echoing the name — a documented, expected outcome. As a
-        # plain assignment under errexit that status ABORTED the function, so
-        # `ccy --connect` with no argument printed its banner and "Available
-        # networks:" and then died without listing one, on exactly the projects
-        # someone runs --connect to set up. Take the name, read the status.
+        # get_expected_network_name() returns 1 to mean "this name does not exist yet" while
+        # still echoing the name; any other failure is one it could not judge.
         local expected_network=""
-        if ! expected_network=$(get_expected_network_name "$known_networks"); then
-            : # name still echoed; a non-zero status only means "not created yet"
-        fi
+        expected_network=$(get_expected_network_name "$known_networks") || [ "$?" -eq 1 ] || return 1
 
         local sorted_networks
         sorted_networks=$(sort <<<"$known_networks")
