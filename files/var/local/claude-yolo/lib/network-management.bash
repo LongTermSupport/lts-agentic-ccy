@@ -20,6 +20,7 @@
 #          1.7.0 - Skip compose start prompt when services already running
 
 # Get the expected network name for the current project
+# Args: $1 = the engine's network names, one per line
 # Returns: network-name based on folder name, or repo name as fallback
 # Priority: parent-project format > project-only (with warning) > git remote
 get_expected_network_name() {
@@ -33,7 +34,7 @@ get_expected_network_name() {
     # This is the preferred format to avoid collisions (e.g., "ec-site" vs "other-site")
     if ! echo "$parent_folder" | grep -qiE "^($generic_folders)$"; then
         local parent_project_network="${parent_folder}-${project_name}-network"
-        if container_cmd network ls --format '{{.Name}}' | grep -q "^${parent_project_network}$"; then
+        if grep -qxF -- "$parent_project_network" <<<"$1"; then
             echo "$parent_project_network"
             return 0
         fi
@@ -41,7 +42,7 @@ get_expected_network_name() {
 
     # PRIORITY 2: Fallback to project-only naming with collision warning
     local project_only_network="${project_name}-network"
-    if container_cmd network ls --format '{{.Name}}' | grep -q "^${project_only_network}$"; then
+    if grep -qxF -- "$project_only_network" <<<"$1"; then
         echo "⚠️  Warning: Using project-only network name '${project_only_network}'" >&2
         echo "   Risk of collision if multiple projects share the same directory name." >&2
         echo "   Consider renaming network to include parent directory: ${parent_folder}-${project_name}-network" >&2
@@ -50,19 +51,18 @@ get_expected_network_name() {
     fi
 
     # PRIORITY 3: Try to get repo name from git remote
-    if git rev-parse --git-dir > /dev/null 2>&1; then
-        local repo_url
-        repo_url=$(git config --get remote.origin.url 2>/dev/null) || repo_url=""
-        if [ -n "$repo_url" ]; then
-            # Extract repo name from URL (handles both HTTP and SSH formats)
-            local repo_name
-            repo_name=$(basename "$repo_url" .git)
-            local repo_network="${repo_name}-network"
+    # git config exits 1 for a key that is not set, in a repository or out of one.
+    local repo_url
+    repo_url=$(git config --get remote.origin.url) || [ "$?" -eq 1 ] || return 2
+    if [ -n "$repo_url" ]; then
+        # Extract repo name from URL (handles both HTTP and SSH formats)
+        local repo_name
+        repo_name=$(basename "$repo_url" .git)
+        local repo_network="${repo_name}-network"
 
-            if container_cmd network ls --format '{{.Name}}' | grep -q "^${repo_network}$"; then
-                echo "$repo_network"
-                return 0
-            fi
+        if grep -qxF -- "$repo_network" <<<"$1"; then
+            echo "$repo_network"
+            return 0
         fi
     fi
 
@@ -165,6 +165,13 @@ _engine_network_names() {
         return 1
     fi
     [ -z "$listing" ] || printf '%s\n' "$listing"
+}
+
+# Whether the engine has network $1. An engine that cannot list ends the launch.
+_engine_has_network() {
+    local listing
+    listing=$(_engine_network_names) || exit 1
+    grep -qxF -- "$1" <<<"$listing"
 }
 
 # Read _project_running_containers into the array named by $1. Fails, having printed why,
@@ -310,16 +317,10 @@ connect_to_network() {
 
         # Get expected network name (folder-name-network or repo-name-network).
         #
-        # get_expected_network_name() returns 1 to mean "this name does not exist
-        # yet" while still echoing the name — a documented, expected outcome. As a
-        # plain assignment under errexit that status ABORTED the function, so
-        # `ccy --connect` with no argument printed its banner and "Available
-        # networks:" and then died without listing one, on exactly the projects
-        # someone runs --connect to set up. Take the name, read the status.
+        # get_expected_network_name() returns 1 to mean "this name does not exist yet" while
+        # still echoing the name; any other failure is one it could not judge.
         local expected_network=""
-        if ! expected_network=$(get_expected_network_name); then
-            : # name still echoed; a non-zero status only means "not created yet"
-        fi
+        expected_network=$(get_expected_network_name "$known_networks") || [ "$?" -eq 1 ] || return 1
 
         local sorted_networks
         sorted_networks=$(sort <<<"$known_networks")
@@ -803,18 +804,10 @@ network_has_running_containers() {
         return 1
     fi
 
-    # Get containers attached to this network
-    local container_count
-    # Explicit fallback rather than `|| echo`: a failed inspect and a genuinely
-    # empty network both yield 0 here, but the assignment now says so plainly
-    # instead of laundering the failure through a substituted value.
-    container_count=$(container_cmd network inspect "$network_name" --format '{{len .Containers}}' 2>/dev/null) || container_count=0
-
-    if [[ "$container_count" -gt 0 ]]; then
-        return 0
-    fi
-
-    return 1
+    # ps, not network inspect: podman 4's inspect has no .Containers.
+    local running
+    running=$(container_cmd ps --quiet --filter "network=$network_name") || exit 1
+    [[ -n "$running" ]]
 }
 
 # Check for compose files in current directory
@@ -1111,7 +1104,8 @@ _do_compose_start() {
 
 # Check if any compose services are currently running in this directory
 # Sets COMPOSE_NETWORK if a running container is found on a non-default network
-# Returns: 0 if at least one service is running, 1 if not or undetermined
+# Returns: 0 if at least one service is running, 1 if not; ends the launch when compose or the
+# engine cannot say
 _compose_already_running() {
     # Determine available compose command (mirrors _do_compose_start logic)
     local compose_cmd=""
@@ -1127,26 +1121,24 @@ _compose_already_running() {
     # Get container IDs reported by compose (includes stopped containers)
     local compose_output
     local container_ids=()
-    if compose_output=$($compose_cmd ps -q 2>/dev/null) && [[ -n "$compose_output" ]]; then
-        # Split on newlines only, which also drops empty lines; `read -d ''` ends at end of
-        # input with status 1, which the `!` keeps from counting as a failure.
-        ! IFS=$'\n' read -r -d '' -a container_ids <<<"$compose_output"
-    fi
+    compose_output=$($compose_cmd ps -q) || { echo "Could not check what is running: '$compose_cmd ps -q' failed (above). Fix it, or launch with --no-network." >&2; exit 1; }
+    # Split on newlines only, which also drops empty lines; `read -d ''` ends at end of
+    # input with status 1, which the `!` keeps from counting as a failure.
+    ! IFS=$'\n' read -r -d '' -a container_ids <<<"$compose_output"
     [[ ${#container_ids[@]} -eq 0 ]] && return 1
 
     # Check each container ID to confirm at least one is actually running
     local cid
     for cid in "${container_ids[@]}"; do
         local running_state
-        if running_state=$(container_cmd inspect "$cid" --format '{{.State.Running}}' 2>/dev/null) \
-            && [[ "$running_state" == "true" ]]; then
+        running_state=$(container_cmd inspect "$cid" --format '{{.State.Running}}') || exit 1
+        if [[ "$running_state" == "true" ]]; then
             # Extract its non-default network so CCY can join it
             # \$ produces a literal $ in double-quoted strings (Go template vars, not shell vars)
             local net_fmt net_output net=""
             net_fmt="{{range \$k, \$v := .NetworkSettings.Networks}}{{\$k}} {{end}}"
-            if net_output=$(container_cmd inspect "$cid" --format "$net_fmt" 2>/dev/null); then
-                net=$(echo "$net_output" | tr ' ' '\n' | grep -vE '^(bridge|host|none|podman|)$' | head -1)
-            fi
+            net_output=$(container_cmd inspect "$cid" --format "$net_fmt") || exit 1
+            net=$(echo "$net_output" | tr ' ' '\n' | grep -vE '^(bridge|host|none|podman|)$' | head -1)
             [[ -n "$net" ]] && COMPOSE_NETWORK="$net"
             return 0
         fi
@@ -1246,13 +1238,16 @@ ensure_network_dns() {
     # No DNS servers configured - add them
     echo "Adding DNS servers to network '$network_name' for external resolution..."
 
+    local added=()
     for dns in "${default_dns_servers[@]}"; do
-        if ! container_cmd network update "$network_name" --dns-add "$dns" >/dev/null 2>&1; then
+        if container_cmd network update "$network_name" --dns-add "$dns" >/dev/null; then
+            added+=("$dns")
+        else
             echo "  ⚠ Failed to add DNS server $dns" >&2
         fi
     done
 
-    echo "  ✓ Added DNS servers: ${default_dns_servers[*]}"
+    [ ${#added[@]} -eq 0 ] || echo "  ✓ Added DNS servers: ${added[*]}"
     return 0
 }
 

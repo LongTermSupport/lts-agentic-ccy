@@ -164,7 +164,7 @@ func signalFailure(err error) string {
 // appearance) and the ccy sessions that have no container, so no agent in them to warn: those
 // whose launcher still runs are at ccy's startup prompts (starting), the rest have stopped
 // (Plan 00265 R86).
-func groupProjects(sessions []tmuxccy.Session, owners []sessprobe.Owner, launchers map[string]bool) ([]projectInfo, []string, []string) {
+func groupProjects(sessions []tmuxccy.Session, owners []sessprobe.Owner, launchers map[string]bool) ([]projectInfo, []string, []tmuxccy.Session) {
 	containers := map[string]sessprobe.Owner{}
 	for _, o := range owners {
 		if o.HasContainer() {
@@ -172,7 +172,8 @@ func groupProjects(sessions []tmuxccy.Session, owners []sessprobe.Owner, launche
 		}
 	}
 	var projects []projectInfo
-	var starting, stopped []string
+	var starting []string
+	var stopped []tmuxccy.Session
 	for _, s := range sessions {
 		if s.Name == "" || s.Path == "" {
 			continue
@@ -182,7 +183,7 @@ func groupProjects(sessions []tmuxccy.Session, owners []sessprobe.Owner, launche
 			if launchers[s.Name] {
 				starting = append(starting, "  "+s.Name+"  in "+s.Path)
 			} else {
-				stopped = append(stopped, "  "+s.Name+"  in "+s.Path)
+				stopped = append(stopped, s)
 			}
 			continue
 		}
@@ -236,7 +237,11 @@ func (a *App) checkProjectsTelling(ctx context.Context, kind string, told map[st
 		a.fail("the live sessions could not be matched to their containers, so nothing is signalled and nothing may reboot.")
 		return nil, errReported
 	}
-	projects, starting, stopped := groupProjects(sessions, owners, launchers)
+	projects, starting, stoppedSessions := groupProjects(sessions, owners, launchers)
+	stopped := make([]string, 0, len(stoppedSessions))
+	for _, s := range stoppedSessions {
+		stopped = append(stopped, "  "+s.Name+"  in "+s.Path)
+	}
 	if starting = untold(told, starting); len(starting) > 0 {
 		a.sayf("Left out, at ccy's startup prompts: these ccy sessions have no container yet, so there is no agent in them to warn:\n%s\n",
 			strings.Join(starting, "\n"))

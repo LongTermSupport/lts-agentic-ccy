@@ -22,6 +22,7 @@ const recordRemovedFix = "session record removed outside the seams that end a se
 // its launcher returned. fn is "func" or "Type.method"; a closure is judged by its declaration.
 var recordRemovers = []allowance{
 	{pkg: pkgs.sessions, fn: "App.confirmEnd", reason: "End (Ctrl-X): the session is killed and ended for good, on a person's yes"},
+	{pkg: pkgs.sessions, fn: "App.endStopped", reason: "ccy-sessions end-stopped: a person or host seat asks for every stopped ccy session (no container, no launcher) to end for good; never run by itself (#232)"},
 	{pkg: pkgs.sessions, fn: "App.forget", reason: "ccy-sessions forget: a person removes a record by name, refused for a live session"},
 	{pkg: pkgs.teams, fn: "newLaunch", reason: "bus-disconnected's end of a session whose launcher returned with a status: the trampoline's twin, which removes the record of a run that is over"},
 	{pkg: pkgs.sessclose, fn: "Closer.retire", reason: "a close asked to retire the session (Target.Retire): End's removal, said in the close's note"},

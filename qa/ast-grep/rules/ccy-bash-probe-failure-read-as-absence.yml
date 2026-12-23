@@ -1,0 +1,83 @@
+# A probe that could not answer exits non-zero, as one that found nothing does. Read by status
+# alone, an engine, git or ssh that failed becomes "not there", and ccy then builds, offers or
+# drops something on that (issue 250). Judged: the probes named in `probe`.
+id: ccy-bash-probe-failure-read-as-absence
+language: bash
+severity: error
+message: a probe that failed is read here as "there is none"
+note: |
+  Keep the status apart from the answer: the negative status is absence, any other stops with the
+  message. See docs/defences/ccy-bash-probe-failure-read-as-absence.md.
+utils:
+  probe:
+    kind: command
+    regex: '^(pgrep|container_cmd +(inspect|ps|images|(image|network|volume|container) +(inspect|ls|exists))|git( +-C +[^ ]+)? +(config +--get|remote)|ssh +-G|\$compose_cmd +ps)\b'
+  run:
+    any:
+      - matches: probe
+      - kind: redirected_statement
+        has:
+          matches: probe
+  run-stderr-away:
+    kind: redirected_statement
+    all:
+      - has:
+          matches: probe
+      - has:
+          kind: file_redirect
+          regex: '^(2>|&>) */dev/null$'
+rule:
+  any:
+    # The status alone answers: negated, or a condition.
+    - matches: run
+      inside:
+        kind: negated_command
+    - matches: run
+      inside:
+        kind: list
+        not:
+          # The status kept, or a fallback that tells the reader the probe could not answer.
+          regex: '\|\| *([A-Za-z_][A-Za-z_0-9]*=\$\?|echo "[^"]*could not[^"]*")$'
+    - matches: run
+      inside:
+        kind: if_statement
+        field: condition
+    - matches: run
+      inside:
+        kind: while_statement
+        field: condition
+    # An elif's condition has no field name; it is the clause's first statement.
+    - matches: run
+      nthChild: 1
+      inside:
+        kind: elif_clause
+    # Substituted into a test, the empty answer of a failed probe is what gets judged.
+    - matches: run
+      inside:
+        stopBy: end
+        kind: command_substitution
+        inside:
+          stopBy: end
+          kind: test_command
+    # Piped on, the probe's status is lost and an empty listing answers for it.
+    - matches: run
+      nthChild: 1
+      inside:
+        kind: pipeline
+    # A failure turned into an empty answer.
+    - kind: list
+      regex: '\|\| *[A-Za-z_][A-Za-z_0-9]*=(""|0|"0")?$'
+      has:
+        stopBy: end
+        matches: probe
+    - kind: list
+      regex: '\|\| *return( +[0-9]+)?$'
+      has:
+        stopBy: end
+        matches: run-stderr-away
+    # stderr thrown away and the status branched on.
+    - matches: run-stderr-away
+      inside:
+        stopBy: end
+        kind: if_statement
+        field: condition

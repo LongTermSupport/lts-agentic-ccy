@@ -543,13 +543,16 @@ func (w *Watcher) coredump(ctx context.Context, folder *os.File, pid string, sin
 	b.Write(res.Stdout)
 	b.Write(res.Stderr)
 	debug := w.AppID + ".Debug"
-	info, err := run(execx.Cmd{Name: "flatpak", Args: []string{"info", debug}})
+	// flatpak exits 1 for every failure and says which in words it translates.
+	info, err := run(execx.Cmd{Name: "flatpak", Args: []string{"info", debug}, Env: []string{"LC_ALL=C"}})
+	said := strings.TrimSpace(string(info.Stderr))
 	switch {
 	case execx.IsNotInstalled(err):
 		fmt.Fprintf(&b, "\ndebug extension %s: unknown, flatpak is not installed\n", debug)
+	case execx.ExitedNonZero(err) && bytes.HasSuffix(bytes.TrimSpace(info.Stderr), []byte(" not installed")):
+		fmt.Fprintf(&b, "\ndebug extension %s: not installed, so the backtrace has no symbols (%s)\n", debug, said)
 	case err != nil:
-		fmt.Fprintf(&b, "\ndebug extension %s: not installed, so the backtrace has no symbols (%s)\n", debug,
-			strings.TrimSpace(string(info.Stderr)))
+		fmt.Fprintf(&b, "\ndebug extension %s: could not check (%v)\n", debug, err)
 	default:
 		fmt.Fprintf(&b, "\ndebug extension %s: installed\n", debug)
 	}

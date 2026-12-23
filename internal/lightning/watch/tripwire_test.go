@@ -734,6 +734,57 @@ func TestW19NoCoredumpctlOrFlatpakIsSaid(t *testing.T) {
 	}
 }
 
+// TestW19NotInstalledIsSaidOnlyOnFlatpaksOwnAnswer holds that a probe that could not answer is
+// never read as an absent debug extension (issue 243).
+func TestW19NotInstalledIsSaidOnlyOnFlatpaksOwnAnswer(t *testing.T) {
+	const absent = "not installed, so the backtrace has no symbols"
+	for name, tc := range map[string]struct {
+		info execx.Result
+		err  error
+		want []string
+	}{
+		"flatpak says so": {
+			info: execx.Result{ExitCode: 1, Stderr: []byte("error: " + appID + ".Debug/*unspecified* not installed\n")},
+			want: []string{".Debug: " + absent},
+		},
+		"the system helper refused": {
+			info: execx.Result{ExitCode: 1, Stderr: []byte("error: Failed to connect to the system bus\n")},
+			want: []string{".Debug: could not check", "Failed to connect to the system bus"},
+		},
+		"the probe did not end": {
+			err:  context.DeadlineExceeded,
+			want: []string{".Debug: could not check", "deadline exceeded"},
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			w := newWorld(t)
+			w.armed()
+			w.coredumps(0)
+			var asked execx.Cmd
+			w.run.OnFunc([]string{"flatpak", "info", appID + ".Debug"}, func(c execx.Cmd) (execx.Result, error) {
+				asked = c
+				return tc.info, tc.err
+			})
+			w.over(trip)
+			w.signals.on = map[syscall.Signal]func(){syscall.SIGABRT: w.ends}
+			w.tick(base.Add(20 * time.Second))
+			text := w.captured("coredump.txt")
+			for _, want := range tc.want {
+				if !strings.Contains(text, want) {
+					t.Errorf("no %q in %q", want, text)
+				}
+			}
+			// flatpak translates its messages: the answer is only recognised in the C locale.
+			if !slices.Contains(asked.Env, "LC_ALL=C") {
+				t.Errorf("probe environment %q", asked.Env)
+			}
+			if len(tc.want) > 1 && strings.Contains(text, absent) {
+				t.Errorf("an unanswered probe is read as absence: %q", text)
+			}
+		})
+	}
+}
+
 // TestW16AMalformedCgroupIsAnError holds each unreadable memory reading as the look's error.
 func TestW16AMalformedCgroupIsAnError(t *testing.T) {
 	for name, set := range map[string]func(w *world){

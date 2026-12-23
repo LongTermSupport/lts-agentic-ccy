@@ -38,6 +38,8 @@ import (
 	"strings"
 
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/launchpolicy"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/onesession"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/seatstyle"
 	"github.com/LongTermSupport/lts-agentic-go-kit/execx"
 	"github.com/LongTermSupport/lts-agentic-go-kit/fsx"
 	"github.com/LongTermSupport/lts-agentic-go-kit/term"
@@ -51,6 +53,7 @@ type Paths struct {
 	Teamchat          string // the v2 kit
 	TeamchatLink      string
 	TeamchatDesired   string // the v2 membership mount, TEAMCHAT_MEMBERSHIP's one value
+	SeatSettings      string // the settings a team seat's launch adds: the seat output style
 	GlobalConfig      string // Claude Code's global config, where it records the owner's answers
 	UserSettings      string // Claude Code's user settings, whose env block can turn Code Mode on
 }
@@ -64,6 +67,7 @@ func ImagePaths() Paths {
 		Teamchat:          "/opt/claude-yolo/optional/teamchat",
 		TeamchatLink:      "/usr/local/bin/teamchat",
 		TeamchatDesired:   "/run/teamchat/membership",
+		SeatSettings:      "/opt/claude-yolo/seat-settings.json",
 		GlobalConfig:      "/root/.claude.json",
 		UserSettings:      "/root/.claude/settings.json",
 	}
@@ -85,8 +89,10 @@ const (
 	envTeamchat   = "TEAMCHAT_MEMBERSHIP"
 	envWrapperVar = "CCY_CLAUDE_WRAPPER"
 	envCodeMode   = "CLAUDE_CODE_EXPERIMENTAL_CODE_MODE"
-	membershipOff = "off"
-	claudeCmd     = "claude"
+	// envReadOnlySeat is 1 in the liaison's walled launch (seatwall.ModeVar).
+	envReadOnlySeat = "CCY_READONLY_SEAT"
+	membershipOff   = "off"
+	claudeCmd       = "claude"
 )
 
 // errRefused is a refusal already written to stderr.
@@ -221,11 +227,33 @@ func (s *start) teamchat() error {
 		s.sayf("✗ CCY: %v\n  The launch wrote a policy this image cannot read; update ccy and rebuild the image, then launch again.\n", err)
 		return errRefused
 	}
-	s.prefix = slices.Concat([]string{s.Paths.TeamchatLink, "run", "--claude", "--kind", "ccy", "--desired", desired}, pol.RunFlags(), []string{"--"})
+	flags, err := s.seatStyleFlags(pol.RunFlags())
+	if err != nil {
+		return s.cannotLook(err)
+	}
+	s.prefix = slices.Concat([]string{s.Paths.TeamchatLink, "run", "--claude", "--kind", "ccy", "--desired", desired}, flags, []string{"--"})
 	s.cmd.Args = pol.ClaudeFlags(s.cmd.Args)
+	s.cmd.Env = append(s.cmd.Env, onesession.Env()...)
 	s.cmd.Unset = append(s.cmd.Unset, envTeamchat)
 	s.onBus = true
 	return nil
+}
+
+// seatStyleFlags adds the seat output style to teamchat run's flags. The liaison takes none: a
+// person reads its terminal.
+func (s *start) seatStyleFlags(flags []string) ([]string, error) {
+	if s.get(envReadOnlySeat) == "1" {
+		return flags, nil
+	}
+	styled, err := seatstyle.InKit(s.Paths.Teamchat)
+	if err != nil {
+		return nil, err
+	}
+	if !styled {
+		s.sayf("CCY: the teamchat kit has no seat output style; the seat starts without it.\n")
+		return flags, nil
+	}
+	return append(flags, "--extra-settings", s.Paths.SeatSettings), nil
 }
 
 // link is `ln -sf target name`.

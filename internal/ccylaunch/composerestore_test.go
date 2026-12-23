@@ -19,8 +19,8 @@ import (
 // number of times and logs each `up -d`, the checkout-pin helper, and a sleep that does not wait.
 
 // composeStubs are the programs the compose code calls, keyed by name. podman-compose logs each
-// `up -d` and fails the first STUB_UP_FAILS of them; the engine says how many containers a network
-// holds (none until an `up -d` has happened, then STUB_CONTAINERS, default one).
+// `up -d` and fails the first STUB_UP_FAILS of them; the engine lists a network's running
+// containers (none until an `up -d` has happened, then STUB_CONTAINERS, default one).
 var composeStubs = map[string]string{
 	"podman-compose": `#!/usr/bin/env bash
 if [ "$1" = ps ]; then [ -z "${STUB_PS:-}" ] || echo "$STUB_PS"; exit 0; fi
@@ -37,8 +37,9 @@ esac
 	"sleep": "#!/usr/bin/env bash\nexit 0\n",
 	"podman": `#!/usr/bin/env bash
 case "$1 $2" in
-    "network inspect")
-        if [ -s "$STUB_STATE/ups" ]; then echo "${STUB_CONTAINERS:-1}"; else echo "${STUB_RUNNING:-0}"; fi ;;
+    "ps --quiet")
+        if [ -s "$STUB_STATE/ups" ]; then n=${STUB_CONTAINERS:-1}; else n=${STUB_RUNNING:-0}; fi
+        [ "$n" = 0 ] || echo 0123456789ab ;;
     "network ls") cat "$STUB_STATE/networks" 2>/dev/null ;;
     "inspect "*)
         case "$*" in *State.Running*) echo true ;; *) echo "net-A " ;; esac ;;

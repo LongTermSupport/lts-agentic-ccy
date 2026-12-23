@@ -220,7 +220,7 @@ func missingImage(stderr []byte) bool {
 func (e Engine) ImageInspect(ctx context.Context, image, format string) (string, error) {
 	res, err := e.run(ctx, "image", "inspect", "--format", format, image)
 	if err != nil {
-		if exit, ok := errors.AsType[*execx.ExitError](err); ok && exit != nil && missingImage(res.Stderr) {
+		if saysNoImage(res, err) {
 			return "", fmt.Errorf("%s: %w", image, ErrNoImage)
 		}
 		return "", fmt.Errorf("inspect image %s: %w", image, err)
@@ -242,13 +242,24 @@ func (e Engine) ImageExists(ctx context.Context, image string) (bool, error) {
 }
 
 // Inspect is a bare `image inspect IMAGE`, its output discarded: nil when the engine answered
-// for the image. --help asks only this, and says how to build the image on any refusal, as the
-// bash launcher did (E10); a launch asks ImageExists, which tells a missing image apart.
+// for the image, ErrNoImage when it says it has none, and any other failure as itself. --help
+// asks this; a launch asks ImageExists.
 func (e Engine) Inspect(ctx context.Context, image string) error {
-	if _, err := e.run(ctx, "image", "inspect", image); err != nil {
-		return fmt.Errorf("inspect image %s: %w", image, err)
+	res, err := e.run(ctx, "image", "inspect", image)
+	switch {
+	case err == nil:
+		return nil
+	case saysNoImage(res, err):
+		return fmt.Errorf("%s: %w", image, ErrNoImage)
 	}
-	return nil
+	return fmt.Errorf("inspect image %s: %w", image, err)
+}
+
+// saysNoImage is whether the failed command is the engine saying it does not have the image,
+// apart from every other way it can fail.
+func saysNoImage(res execx.Result, err error) bool {
+	exit, ok := errors.AsType[*execx.ExitError](err)
+	return ok && exit != nil && missingImage(res.Stderr)
 }
 
 // ClaudeHelp is `claude --help` run in the image under the limit set given, stdout and stderr
