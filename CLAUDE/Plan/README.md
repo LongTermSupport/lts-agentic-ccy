@@ -42,9 +42,9 @@ folder (e.g. `00001-feature-name/`) with a `PLAN.md` file.
 
 - [00033: seat usage snapshot](00033-seat-usage-snapshot/PLAN.md) - In Progress: the host writes each seat's token usage windows to a file the seat reads read-only (issue 182)
 
-- [00034: unattended container scan in Go](00034-unattended-container-scan-in-go/PLAN.md) - In Progress: the orphaned-container scan reads every spelling of a container's client, in Go (issue 233)
-
 ## Completed Plans
+
+- [00034: unattended container scan in Go](Completed/00034-unattended-container-scan-in-go/PLAN.md) - Complete: the orphaned-container scan reads every spelling of a container's client, in Go (issue 233), delivered in 03db20e68 by PR 259
 
 - [00023: ccy boot units](Completed/00023-ccy-boot-units/PLAN.md) - Complete: `ccy-sessions boot-units enable|disable|status` writes the restore, set-going and post-boot user units and enables them without starting any, so ccy owns their text and ordering, with a blocking rule that keeps their names in one package; delivered in f03907a01 and released as v0.1.49 (installing repository's issue 627)
 
@@ -77,5 +77,5 @@ folder (e.g. `00001-feature-name/`) with a `PLAN.md` file.
 ## Statistics
 
 - **Total**: 31
-- **Active**: 17
-- **Completed**: 14
+- **Active**: 16
+- **Completed**: 15
