@@ -122,8 +122,45 @@ func TestVerifyRestoreWaitsForTheLXCStatus(t *testing.T) {
 	}
 }
 
-// No boot unit enabled is no LXC restore here: said, and no status read.
-func TestVerifyRestoreWithNoLXCRestoreAsksNothing(t *testing.T) {
+// The play removes the status when it turns the boot unit off for want of members, so one still
+// there says a set was restored here and the unit was turned off some other way.
+func TestVerifyRestoreFailsOnABootUnitOffWithAStatusLeft(t *testing.T) {
+	for _, word := range []string{"disabled", "not-found"} {
+		h := lxcHost(t)
+		h.fake.On(bootEnabled, execx.Result{Stdout: []byte(word + "\n"), ExitCode: 1})
+		setStatus(t, h, "an-earlier-boot", up("c1"))
+		if report, code := verifyReport(h); code != term.ExitFailure || report != "lxc NOT-ENABLED" {
+			t.Fatalf("%s: %d %q", word, code, report)
+		}
+		contains(t, word, h.stderr(), "teamchat-lxc-boot.service is "+word, paths.LXCSetStatusFile, "play-teamchat.yml")
+	}
+
+	h := lxcHost(t)
+	h.fake.On(bootEnabled, execx.Result{Stdout: []byte("disabled\n"), ExitCode: 1})
+	if err := os.Mkdir(h.env[lxcHostRootEnv]+paths.LXCSetStatusFile, 0o750); err != nil {
+		t.Fatal(err)
+	}
+	if report, code := verifyReport(h); code != term.ExitFailure || report != "" {
+		t.Fatalf("unreadable: %d %q", code, report)
+	}
+	contains(t, "unreadable", h.stderr(), "the LXC set cannot be read")
+
+	// A status directory that cannot be searched (here, one that is no directory) is not a
+	// status that is not there: it fails, also on a host with no LXC member.
+	h = lxcHost(t)
+	h.fake.On(bootEnabled, execx.Result{Stdout: []byte("disabled\n"), ExitCode: 1})
+	dir := h.env[lxcHostRootEnv] + paths.StatusRoot
+	if err := errors.Join(os.Remove(dir), os.WriteFile(dir, nil, 0o600)); err != nil {
+		t.Fatal(err)
+	}
+	if report, code := verifyReport(h); code != term.ExitFailure || report != "" {
+		t.Fatalf("unsearchable: %d %q", code, report)
+	}
+	contains(t, "unsearchable", h.stderr(), "the LXC set cannot be read", "teamchat owner group", paths.StatusRoot, paths.OwnerGroupFile)
+}
+
+// No boot unit enabled and no status is no LXC restore here: said, and it passes.
+func TestVerifyRestoreWithNoLXCRestorePasses(t *testing.T) {
 	for _, word := range []string{"disabled", "not-found"} {
 		h := verifyHost(t)
 		writeEntries(t, h)

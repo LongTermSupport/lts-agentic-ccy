@@ -46,6 +46,10 @@ Two version numbers move independently — see
   token name in it. A running session needs a relaunch to get it, and the host needs the writer's
   timer on once: `ccy-sessions usage-snapshot enable`. The writer is a new command,
   `_ccy-session-usage-snapshot`.
+- **`ccy-sessions verify-restore` no longer passes a host whose LXC boot unit was turned off** by
+  mistake: with the unit disabled and the status of a restored LXC set still there, it fails with
+  `lxc NOT-ENABLED`. Run `play-teamchat.yml` first on a host that retired its LXC members, which
+  removes that file.
 
 ## 0.1.69 — container 2.84.738
 
