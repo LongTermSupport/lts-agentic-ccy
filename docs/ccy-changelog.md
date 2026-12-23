@@ -39,6 +39,8 @@ Two version numbers move independently — see
 - **The token failover's timer and its engine now read the same lists file** when the state
   directory is not the default one; before, the failover could silently not run. An installed unit
   is rewritten by `ccy-sessions failover enable`, or by the next restore on an opted-in host.
+- **The token failover reads usage through the installed launcher.** It ran `ccy` by name, a
+  shell alias its timer does not have, so there it judged every token's usage unreadable.
   Restores run with different state directories each rewrite it to their own, so set
   `CCY_STATE_DIR` the same everywhere or nowhere.
 - **`ccy --token-usage --json` is safe to build on**: each token carries a `reason_code` from a

@@ -171,6 +171,18 @@ func TestInputsAndLockAreExit5(t *testing.T) {
 	}
 }
 
+// E7: a launcher that cannot be named is an unreadable report with its cause.
+func TestUsageWithNoNameableLauncher(t *testing.T) {
+	r := newRig(t)
+	r.seat("ccy-a", dirA, "alpha", "beta")
+	r.env[registry.LauncherDirEnv] = "not/absolute"
+
+	res := r.run()
+	if res.code != 4 || !strings.HasPrefix(res.lines[0], "token-usage UNREADABLE ") || !strings.Contains(res.lines[0], registry.LauncherDirEnv) {
+		t.Fatalf("got %+v", res)
+	}
+}
+
 // E7: a usage report that cannot be read is exit 4 and judges no record, but a running session's own evidence still counts.
 func TestUnreadableReport(t *testing.T) {
 	r := newRig(t)
