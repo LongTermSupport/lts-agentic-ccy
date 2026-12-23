@@ -17,6 +17,18 @@ Two version numbers move independently — see
 
 ---
 
+## 0.1.70 — container 2.84.739
+
+- **A restore or a restart that fails keeps the session's record**, so it can be restored
+  again once the fault is fixed; it used to be deleted a moment after the launch failed. A
+  restored session that later ends in an error keeps its record too: `ccy-sessions forget`
+  removes one you do not want back.
+- **The token failover reads usage through the installed launcher**, so it works from its
+  timer, where the short name `ccy` is not a command.
+- **teamchat is v0.1.70** (was v0.1.69): a teamchat that hands over to a newer kit now passes
+  the whole launch line on. One that is older than v0.1.70 and left first on `PATH` still
+  drops it, so remove old kits. The first launch after updating rebuilds the image once.
+
 ## 0.1.69 — container 2.84.738
 
 - **A team seat can no longer get a second Claude Code in its run**, which left it deaf while it
