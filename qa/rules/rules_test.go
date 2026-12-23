@@ -83,8 +83,8 @@ func TestAllIsValid(t *testing.T) {
 	if err := analysis.Validate(All()); err != nil {
 		t.Fatal(err)
 	}
-	if got := len(All()); got != 32 {
-		t.Fatalf("want 32 rules, got %d", got)
+	if got := len(All()); got != 33 {
+		t.Fatalf("want 33 rules, got %d", got)
 	}
 }
 
