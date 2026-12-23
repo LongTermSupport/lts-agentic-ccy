@@ -19,6 +19,13 @@ Two version numbers move independently — see
 
 ## 0.1.70 — container 2.84.738
 
+- **A restore or a restart that fails keeps the session's record**, so it can be restored
+  again once the fault is fixed; it used to be deleted a moment after the launch failed. A
+  restored session that later ends in an error keeps its record too: `ccy-sessions forget`
+  removes one you do not want back.
+- **A failed restore is seen in a narrow pane too.** The line a failed launch is held on
+  wrapped in an 80-column pane, so `verify-restore` missed it (a launch nobody could answer
+  read as an exited launcher); what it reads is now a short last line of its own.
 - **Stopping a session's SSH agent filter no longer leaves its socket behind**, or fails with a
   Python error, when the stop arrives while the filter is starting or taking a connection.
 - **A container engine that is busy or stopped no longer reads as "no image"**: the launch stops

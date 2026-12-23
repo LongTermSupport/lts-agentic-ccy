@@ -582,22 +582,26 @@ func ReadStop(regdir, name string) (Stop, bool, error) {
 	return Stop{Reason: reason, Sentence: sentence}, true, nil
 }
 
-// Trampoline is the `bash -c` string the tmux pane of the session named name runs, its record
-// being the file at recordPath. It clears the session's stop file, runs the launcher (the pane's remaining arguments) with StopEnv naming it, removes the
-// record the moment the launcher RETURNS (a returned launcher is an ended session, whatever its
-// status) and, on a non-zero status, holds the window so the error can be read. The removal is
-// here and nowhere else, because this is the one place that runs after the session's command
-// and does not run when the session is killed: a reboot kills the pane's bash before it gets
-// here, and the record stays. That asymmetry is the whole feature. The one returned launcher
-// that is not an ended session is ExitUnattendedStop: its record is kept, and the held line says
-// so (screen.UnattendedStopText).
+// Trampoline is the `bash -c` string the tmux pane of a session started again from its record
+// runs (a restore's start, a restart's relaunch), the session named name and its record the file
+// at recordPath. It clears the session's stop file, runs the launcher (the pane's remaining
+// arguments) with StopEnv naming it, and removes the record only when the launcher returns
+// success. Any failure keeps the record and holds the window saying so: nobody may be watching,
+// and the record is what starts the session next time. The last line is what reads a held pane
+// (screen.EndedText), kept short so it does not wrap; ExitUnattendedStop has its own
+// (screen.UnattendedStopText). A session killed, as a reboot kills it, never gets here, so its
+// record stays.
+//
+// The bash twin (ccy_registry_trampoline) starts a new session, with a person there to read the
+// failure, and removes its record on every status but ExitUnattendedStop.
 func Trampoline(recordPath, name, prefix string) string {
 	shown := formatInSingleQuotes(prefix)
 	stop := shellword.Quote(stopPath(recordPath, name))
-	return `rm -f -- ` + stop + `; ` + StopEnv + `=` + stop + ` "$@"; rc=$?; if [ "$rc" -eq ` + strconv.Itoa(ExitUnattendedStop) +
-		` ]; then printf '\n` + shown + ` ` + screen.UnattendedStopText + ` ` + screen.EndedText + `\n'; read -r; exit "$rc"; fi; rm -f -- ` +
-		shellword.Quote(recordPath) + `; if [ "$rc" -ne 0 ]; then printf '\n` + shown + ` exited with status %s. ` + screen.EndedText +
-		`\n' "$rc"; read -r; fi; exit "$rc"`
+	return `rm -f -- ` + stop + `; ` + StopEnv + `=` + stop + ` "$@"; rc=$?; if [ "$rc" -eq 0 ]; then rm -f -- ` +
+		shellword.Quote(recordPath) + `; exit 0; fi; if [ "$rc" -eq ` + strconv.Itoa(ExitUnattendedStop) +
+		` ]; then printf '\n` + shown + `: ` + screen.UnattendedWhyText + `\n` + shown + ` ` + screen.UnattendedStopText + ` ` +
+		screen.EndedText + `\n'; else printf '\n` + shown + `: ` + screen.KeptText + `\n` + shown + ` exited with status %s. ` +
+		screen.EndedText + `\n' "$rc"; fi; read -r; exit "$rc"`
 }
 
 // formatInSingleQuotes makes s safe to splice into a single-quoted printf format: printf's own
