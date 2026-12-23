@@ -144,6 +144,19 @@ func TestVerifyRestoreFailsOnABootUnitOffWithAStatusLeft(t *testing.T) {
 		t.Fatalf("unreadable: %d %q", code, report)
 	}
 	contains(t, "unreadable", h.stderr(), "the LXC set cannot be read")
+
+	// A status directory that cannot be searched (here, one that is no directory) is not a
+	// status that is not there: it fails, also on a host with no LXC member.
+	h = lxcHost(t)
+	h.fake.On(bootEnabled, execx.Result{Stdout: []byte("disabled\n"), ExitCode: 1})
+	dir := h.env[lxcHostRootEnv] + paths.StatusRoot
+	if err := errors.Join(os.Remove(dir), os.WriteFile(dir, nil, 0o600)); err != nil {
+		t.Fatal(err)
+	}
+	if report, code := verifyReport(h); code != term.ExitFailure || report != "" {
+		t.Fatalf("unsearchable: %d %q", code, report)
+	}
+	contains(t, "unsearchable", h.stderr(), "the LXC set cannot be read", "teamchat owner group", paths.StatusRoot, paths.OwnerGroupFile)
 }
 
 // No boot unit enabled and no status is no LXC restore here: said, and it passes.

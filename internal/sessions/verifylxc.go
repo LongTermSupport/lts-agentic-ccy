@@ -115,7 +115,7 @@ func (a *App) lxcStatus() (lxcLook, error) {
 func (a *App) readLXC() (lxcset.Status, bool, error) {
 	s, found, err := lxcset.Read(a.Getenv(lxcHostRootEnv))
 	if err != nil {
-		a.fail(fmt.Sprintf("the LXC set cannot be read: %v; verify-restore reads it as a member of the teamchat owner group (teamchat_owner_group in play-teamchat.yml).", err))
+		a.fail(fmt.Sprintf("the LXC set cannot be read: %v; verify-restore reads %s as a member of the teamchat owner group, which %s names (teamchat_owner_group in play-teamchat.yml, which adds no user to it).", err, paths.StatusRoot, paths.OwnerGroupFile))
 		return lxcset.Status{}, false, errReported
 	}
 	return s, found, nil
