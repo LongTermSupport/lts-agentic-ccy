@@ -42,9 +42,8 @@ recorded, one or a team's. `ccy-teams` defines teams and seats and runs the home
 | Stop                             | `ccy-sessions stop NAME` or `--team team-A`                                                                  |
 
 Migration: `ccy-teams restart`, `wind-down` and `shutdown` keep working and forward to the new
-verbs, naming them once. `ccy-teams restore` becomes `ccy-teams restore-server`, the old spelling
-refused with that line, so a mistyped session restore can never touch a homeserver. No forwarder is
-removed until a release has carried it.
+verbs, naming them once. `ccy-teams restore` becomes `ccy-teams restore-server`, so a mistyped
+session restore cannot touch a homeserver once the alias has gone (section 5).
 
 ## 3. Output for a person
 
@@ -74,7 +73,16 @@ chooser picked (`internal/registry/registry.go`, the `--teams` cases). That judg
 detector for the class. No further build is proposed; the reviewer should confirm no other writer
 of a record bypasses it.
 
-## 5. Restarting seats today (procedure for the person operating the host)
+## 5. Compatibility, and restarting seats today
+
+Infrastructure plays call ccy commands (sessions, restore, restart). So:
+
+- A renamed or reworded verb keeps its old spelling as a deprecation alias for at least one release,
+  `ccy-teams restore` included: the alias does what it did and says the new name on stderr.
+- Lines that programs read stay word for word (section 3).
+- Before any build, those plays are read for every command and output line they use.
+
+### Restart procedure for the person operating the host
 
 1. See what runs: `ccy-sessions -l`.
 2. Ask what a restore would refuse: `ccy-sessions restore --check`. Fix each `UNRESTORABLE` line by
