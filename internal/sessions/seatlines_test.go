@@ -132,6 +132,12 @@ func TestSeatsThatWouldReadTheSameWithoutTheirHostKeepIt(t *testing.T) {
 	wantLines(t, under(t, lines, "cc-b"), "  team-x · "+seatB+" · worker")
 }
 
+// A keeper's report and a record are another program's text: nothing of theirs steers the terminal.
+func TestASeatLineCarriesNoControlCharacterFromARecord(t *testing.T) {
+	_, lines := listed(t, seats([]TeamRole{{Team: "team-x", Handle: "seat\x1b[31m1", Role: "worker\x1b]0;x\a\n"}}, nil), fakeFacts{})
+	wantLines(t, under(t, lines, "ccy-a"), "  team-x · seat[31m1 · worker]0;x")
+}
+
 func TestAPickerCardShowsTheSameSeatLine(t *testing.T) {
 	rig := cardWorldWith(t, 120, func(h *harness) Memberships {
 		h.app.Seats = saying(fakeFacts{facts: map[string]SeatFact{"team-x " + seatA: {Nickname: "Scribe", Role: "coordinator"}}})

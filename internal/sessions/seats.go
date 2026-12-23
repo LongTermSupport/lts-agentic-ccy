@@ -4,6 +4,8 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"strings"
+	"unicode"
 	"unicode/utf8"
 
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/ccycheckout"
@@ -147,7 +149,7 @@ func (a *App) withSeats(rows []tableRow) []tableRow {
 			fact, err := facts.Of(t.Team, t.Handle)
 			if err != nil && !said[err.Error()] {
 				said[err.Error()] = true
-				a.failErr(err)
+				a.sayf("Warning: %v\n", err)
 			}
 			rows[i].Seats = append(rows[i].Seats, seatParts(t, fact, shared))
 		}
@@ -173,9 +175,20 @@ func seatParts(t TeamRole, fact SeatFact, shared map[[2]string]bool) []string {
 		role = noRole
 	}
 	if who == "" {
-		return []string{t.Team, role}
+		return []string{printable(t.Team), printable(role)}
 	}
-	return []string{t.Team, who, role}
+	return []string{printable(t.Team), printable(who), printable(role)}
+}
+
+// printable is s with nothing that would steer a terminal: a keeper's report and a record are
+// another program's text.
+func printable(s string) string {
+	return strings.Map(func(r rune) rune {
+		if unicode.IsPrint(r) {
+			return r
+		}
+		return -1
+	}, s)
 }
 
 // wrapParts joins parts with " · " into lines of at most width, breaking only between parts.
