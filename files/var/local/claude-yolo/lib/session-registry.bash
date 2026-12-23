@@ -628,7 +628,7 @@ ccy_registry_trampoline() {
     local record="${1:?ccy_registry_trampoline requires a record path}" name="${2:?ccy_registry_trampoline requires a session name}"
     local prefix="${3:?ccy_registry_trampoline requires a prefix}" quoted
     printf -v quoted '%q\n%q' "$record" "${record%/*}/../stopped/${name}"
-    printf '%s' "rm -f -- ${quoted#*$'\n'}; CCY_UNATTENDED_STOP_FILE=${quoted#*$'\n'} \"\$@\"; rc=\$?; if [ \"\$rc\" -eq 88 ]; then printf '\\n${prefix} did not start: nobody was there to answer, so its record is kept for the next restore. ${CCY_SESSION_ENDED_TEXT}\\n'; read -r; exit \"\$rc\"; fi; rm -f -- ${quoted%%$'\n'*}; if [ \"\$rc\" -ne 0 ]; then printf '\\n${prefix} exited with status %s. ${CCY_SESSION_ENDED_TEXT}\\n' \"\$rc\"; read -r; fi; exit \"\$rc\""
+    printf '%s' "rm -f -- ${quoted#*$'\n'}; CCY_UNATTENDED_STOP_FILE=${quoted#*$'\n'} \"\$@\"; rc=\$?; if [ \"\$rc\" -eq 88 ]; then printf '\\n${prefix}: nobody was there to answer, so its record is kept for the next restore.\\n${prefix} did not start: unattended. ${CCY_SESSION_ENDED_TEXT}\\n'; read -r; exit \"\$rc\"; fi; rm -f -- ${quoted%%$'\n'*}; if [ \"\$rc\" -ne 0 ]; then printf '\\n${prefix} exited with status %s. ${CCY_SESSION_ENDED_TEXT}\\n' \"\$rc\"; read -r; fi; exit \"\$rc\""
 }
 
 # ── the restore manifest: what the last restore brought up, for verify-restore ──────────

@@ -586,10 +586,11 @@ func ReadStop(regdir, name string) (Stop, bool, error) {
 // runs (a restore's start, a restart's relaunch), the session named name and its record the file
 // at recordPath. It clears the session's stop file, runs the launcher (the pane's remaining
 // arguments) with StopEnv naming it, and removes the record only when the launcher returns
-// success. Any failure keeps the record and holds the window on a line saying so: nobody may be
-// watching, and the record is what starts the session next time. ExitUnattendedStop says so in
-// its own words (screen.UnattendedStopText). A session killed, as a reboot kills it, never gets
-// here, so its record stays.
+// success. Any failure keeps the record and holds the window saying so: nobody may be watching,
+// and the record is what starts the session next time. The last line is what reads a held pane
+// (screen.EndedText), kept short so it does not wrap; ExitUnattendedStop has its own
+// (screen.UnattendedStopText). A session killed, as a reboot kills it, never gets here, so its
+// record stays.
 //
 // The bash twin (ccy_registry_trampoline) starts a new session, with a person there to read the
 // failure, and removes its record on every status but ExitUnattendedStop.
@@ -598,8 +599,9 @@ func Trampoline(recordPath, name, prefix string) string {
 	stop := shellword.Quote(stopPath(recordPath, name))
 	return `rm -f -- ` + stop + `; ` + StopEnv + `=` + stop + ` "$@"; rc=$?; if [ "$rc" -eq 0 ]; then rm -f -- ` +
 		shellword.Quote(recordPath) + `; exit 0; fi; if [ "$rc" -eq ` + strconv.Itoa(ExitUnattendedStop) +
-		` ]; then printf '\n` + shown + ` ` + screen.UnattendedStopText + ` ` + screen.EndedText + `\n'; else printf '\n` +
-		shown + ` exited with status %s, ` + screen.KeptText + ` ` + screen.EndedText + `\n' "$rc"; fi; read -r; exit "$rc"`
+		` ]; then printf '\n` + shown + `: ` + screen.UnattendedWhyText + `\n` + shown + ` ` + screen.UnattendedStopText + ` ` +
+		screen.EndedText + `\n'; else printf '\n` + shown + `: ` + screen.KeptText + `\n` + shown + ` exited with status %s. ` +
+		screen.EndedText + `\n' "$rc"; fi; read -r; exit "$rc"`
 }
 
 // formatInSingleQuotes makes s safe to splice into a single-quoted printf format: printf's own

@@ -23,6 +23,9 @@ Two version numbers move independently — see
   again once the fault is fixed; it used to be deleted a moment after the launch failed. A
   restored session that later ends in an error keeps its record too: `ccy-sessions forget`
   removes one you do not want back.
+- **A failed restore is seen in a narrow pane too.** The line a failed launch is held on
+  wrapped in an 80-column pane, so `verify-restore` missed it (a launch nobody could answer
+  read as an exited launcher); what it reads is now a short last line of its own.
 - **The token failover reads usage through the installed launcher**, so it works from its
   timer, where the short name `ccy` is not a command.
 - **teamchat is v0.1.70** (was v0.1.69): a teamchat that hands over to a newer kit now passes
