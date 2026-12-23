@@ -137,6 +137,8 @@ const (
 	StandingUnreadable = busdeclare.StandingUnreadable
 	ClientElement      = busdeclare.ClientElement
 	ClientLightning    = busdeclare.ClientLightning
+	ElementName        = busdeclare.ElementName
+	LightningName      = busdeclare.LightningName
 )
 
 // Status is a STATUS line: whether a team is applied as declared.
@@ -263,8 +265,8 @@ func (c *Client) ElementTeams(context.Context) ([]Profile, error) {
 	return read(c, busdeclare.HostVars.ElementTeams)
 }
 
-// MatrixClients is the Matrix client each team opens in: its agent_bus_element_teams entry's
-// client, else agent_bus_matrix_client, else element (Plan 00254 DESIGN-client-choice.md).
+// MatrixClients is the Matrix client each team opens in, by the one rule of busdeclare.Clients
+// (Plan 00254 DESIGN-client-choice.md).
 func (c *Client) MatrixClients(context.Context) (Clients, error) {
 	return read(c, busdeclare.HostVars.MatrixClients)
 }

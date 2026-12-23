@@ -474,9 +474,9 @@ func sessionCount(n int) string {
 	return strconv.Itoa(n) + " sessions"
 }
 
-// clientOf is the Matrix client team opens in (Plan 00254 DESIGN-client-choice.md: its own
-// client, else agent_bus_matrix_client, else Element), read from the host_vars now. When it
-// cannot be read the reason is said and the flow ends with a failure.
+// clientOf is the Matrix client team opens in (declare.Clients, Plan 00254
+// DESIGN-client-choice.md), read from the host_vars now. When it cannot be read the reason is
+// said and the flow ends with a failure.
 func (l *Login) clientOf(ctx context.Context, team string) (ops.Client, error) {
 	c, err := l.Ops.ClientOf(ctx, team)
 	if err != nil {

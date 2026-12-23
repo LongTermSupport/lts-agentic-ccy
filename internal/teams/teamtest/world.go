@@ -38,10 +38,12 @@ const (
 		BoxMember
 	// BoxMember is the LXC member's MEMBER and LIVE lines of BusList, which a test removes whole.
 	BoxMember = "MEMBER\tproj.box+role.lxc\tops\tjoin\tactive\nLIVE\tproj.box+role.lxc\t-\n"
-	// HostVarsAlpha is a host_vars declaring team alpha present on port 6167 at the bus address
-	// 192.0.2.10, with no description: declared, it reads as alpha.agent-bus.internal at
-	// http://192.0.2.10:6167.
-	HostVarsAlpha = "agent_bus_address: 192.0.2.10\nagent_bus_teams:\n  - team: alpha\n    port: 6167\n"
+	// HostVarsAlphaNoClient is a host_vars declaring team alpha present on port 6167 at the bus
+	// address 192.0.2.10, with no description: declared, it reads as alpha.agent-bus.internal at
+	// http://192.0.2.10:6167. It names no Matrix client.
+	HostVarsAlphaNoClient = "agent_bus_address: 192.0.2.10\nagent_bus_teams:\n  - team: alpha\n    port: 6167\n"
+	// HostVarsAlpha is HostVarsAlphaNoClient with every team opening in Element.
+	HostVarsAlpha = "agent_bus_matrix_client: element\n" + HostVarsAlphaNoClient
 	UnitAlpha     = "agent-bus-hs@alpha.service loaded active running Homeserver alpha\n"
 	// LxcPath is where root's LXC keeps its containers (hostcheckout's default); LxcContainer is
 	// one of them.
