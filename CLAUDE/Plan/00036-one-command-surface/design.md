@@ -41,19 +41,33 @@ recorded, one or a team's. `ccy-teams` defines teams and seats and runs the home
 | See what runs                    | `ccy-sessions status [--team team-A]`                                                                        |
 | Stop                             | `ccy-sessions stop NAME` or `--team team-A`                                                                  |
 
-Migration: `ccy-teams restart`, `wind-down` and `shutdown` keep working and forward to the new
-verbs, naming them once. `ccy-teams restore` becomes `ccy-teams restore-server`, so a mistyped
-session restore cannot touch a homeserver once the alias has gone (section 5).
+`NAME` is the session name, not the seat.
+
+- `restart` on a running `ccy` session is what `ccy-teams restart` does for one today: its
+  supervisor restarts it in a fresh container at its next idle moment. A turn in progress is
+  waited for; anything still running in the container then ends with it. A running `cc` session has
+  no supervisor, so it is named and left: `/exit` it and run the verb again.
+- `stop` closes the session and turns its record's restore off, so it does not come back at the next
+  boot; `restart` turns it on again. Removing the record stays the picker's End, `forget` and
+  `end-stopped`, which keep their names.
+- `check` needs no new verb: `restore --check` stays.
+
+Migration: `restore NAME` keeps working as it does, for the boot units and the plays; `restart` is
+the verb a person is told. `ccy-teams restart` and `shutdown` forward to `restart --team` and
+`stop --team`, and `ccy-teams wind-down` to `ccy-sessions stand-down --team`, each naming the new
+verb once. `ccy-teams restore` becomes `ccy-teams restore-server`. While its alias lives, the
+mistyped session restore that the rename is meant to prevent can still happen; the alias, like every
+forwarder, goes only on the owner's word.
 
 ## 3. Output for a person
 
 One line per seat: name, state, why, and the one safe next command.
 
 ```
-SEAT            STATE     WHY                      NEXT
-seat-1@team-A   running
-seat-2@team-A   stopped   its pane exited          ccy-sessions restart ccy-project-b
-seat-3@team-A   blocked   token used up until <t>  ccy-sessions retoken ccy-project-c <token>
+NAME           SEAT            STATE     WHY                      NEXT
+ccy-project-a  seat-1@team-A   running
+ccy-project-b  seat-2@team-A   stopped   its pane exited          ccy-sessions restart ccy-project-b
+ccy-project-c  seat-3@team-A   blocked   token used up until <t>  ccy-sessions retoken ccy-project-c <token>
 1 running, 1 stopped, 1 blocked
 ```
 
@@ -69,9 +83,14 @@ a `--json` form is added before any program is asked to read it.
 
 Already fixed: issue #117 (changelog 3.124.688). The record writer judges the arguments as restore
 will and refuses what restore would refuse, and a bare `--teams` is written with the seats the
-chooser picked (`internal/registry/registry.go`, the `--teams` cases). That judging writer is the
-detector for the class. No further build is proposed; the reviewer should confirm no other writer
-of a record bypasses it.
+chooser picked (`internal/registry/registry.go`, the `--teams` cases).
+
+One writer does not judge: `PutRaw` (`internal/registry/restore.go`), which the token failover uses
+to put back, byte for byte, a record it had read. That is as good as what was on disk, no better.
+
+The writer stops new bad records only. For one already on disk (written by an older release,
+edited by hand, or refused after a later change to what restore accepts) the detector is
+`ccy-sessions restore --check`. No further build is proposed.
 
 ## 5. Compatibility, and restarting seats today
 
@@ -99,11 +118,11 @@ A running `cc` session is not restarted by step 3: `/exit` it and run the step a
 Phases: (1) the `restore --dry-run` table; (2) `status`; (3) `restart` and `stop` with `--team`;
 (4) forwarders and `restore-server`.
 
-| Question                                                     | Recommended default                                               |
-| ------------------------------------------------------------ | ----------------------------------------------------------------- |
-| New verbs on `ccy-sessions`, or a new front command?         | `ccy-sessions`: no new name to learn                              |
-| Is wind-down (commit and stop) a session verb or a team one? | Session verb with `--team`; the plain compact stays `--idle-only` |
-| Do forwarders ever go?                                       | Only on the owner's word                                          |
+| Question                                                     | Recommended default                                          |
+| ------------------------------------------------------------ | ------------------------------------------------------------ |
+| New verbs on `ccy-sessions`, or a new front command?         | `ccy-sessions`: no new name to learn                         |
+| Is wind-down (commit and stop) a session verb or a team one? | Session verb, `stand-down`; `wind-down` stays the compaction |
+| Do forwarders ever go?                                       | Only on the owner's word                                     |
 
 Not verified: nothing was run; `ccy --list` and the `ccy-teams` overview were not compared line by
 line with `ccy-sessions -l`.
