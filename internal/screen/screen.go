@@ -22,16 +22,20 @@ import (
 // is how a pane whose launcher has exited is told from one that is still starting.
 const EndedText = "Press Enter to close this session."
 
-// KeptText is what a held line says when the session's record stays for the next restore. It is
-// spliced into a single-quoted printf format, so it holds no quote and no percent.
-const KeptText = "so its record is kept for the next restore."
-
-// UnattendedStopText is what the trampoline's held line says, after the launcher's name and
-// before EndedText, when the launcher stopped with registry.ExitUnattendedStop: a launch nobody
-// attended stopped where only a person could go on, and the trampoline kept its record
-// (fedora-desktop#283). It is spliced into a single-quoted printf format, so it holds no quote
-// and no percent.
-const UnattendedStopText = "did not start: nobody was there to answer, " + KeptText
+// A held pane is read by its rows, and a long line wraps into several. So what a reader looks
+// for is on a short last line, after the launcher's name and before EndedText, and the sentence a
+// person reads is on a line above it. All of these are spliced into single-quoted printf formats,
+// so they hold no quote and no percent.
+const (
+	// KeptText says, above the last line, that the session's record stays for the next restore.
+	KeptText = "its record is kept for the next restore."
+	// UnattendedWhyText is the line above the last one when the launcher stopped with
+	// registry.ExitUnattendedStop: a launch nobody attended stopped where only a person could go
+	// on, and the trampoline kept its record (fedora-desktop#283).
+	UnattendedWhyText = "nobody was there to answer, so " + KeptText
+	// UnattendedStopText is what the last line says of that stop.
+	UnattendedStopText = "did not start: unattended."
+)
 
 // State is what Claude's input box shows.
 type State string

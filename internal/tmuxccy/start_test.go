@@ -223,11 +223,11 @@ func TestStartDetachedWithRealTmuxRunsTheTrampoline(t *testing.T) {
 		}
 		time.Sleep(50 * time.Millisecond)
 	}
-	if !strings.Contains(screen, "ccy exited with status 7. Press Enter to close this session.") {
+	if !strings.Contains(screen, "ccy: its record is kept for the next restore.\nccy exited with status 7. Press Enter to close this session.") {
 		t.Fatalf("screen %q", screen)
 	}
-	if _, err := os.Stat(record); !errors.Is(err, os.ErrNotExist) {
-		t.Fatalf("the record is removed when the launcher returns: %v", err)
+	if _, err := os.Stat(record); err != nil {
+		t.Fatalf("a launch that fails keeps its record: %v", err)
 	}
 	hooks, err := tm.Run(context.Background(), "show-hooks", "-g")
 	if err != nil || !strings.Contains(string(hooks.Stdout), "client-attached") {
