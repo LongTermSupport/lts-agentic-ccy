@@ -3,15 +3,45 @@ package shellglobs
 
 import (
 	"context"
+	"fmt"
 	"os"
 	"path"
 	"path/filepath"
 	"strings"
 	"testing"
 
+	"go.yaml.in/yaml/v3"
+
 	"github.com/LongTermSupport/lts-agentic-ccy/qa/bashlimits"
 	"github.com/LongTermSupport/lts-agentic-ccy/qa/internal/reporoot"
 )
+
+// namedForBash is the set of file names sgconfig.yml gives to ast-grep's bash parser.
+func namedForBash(config []byte) (map[string]bool, error) {
+	var parsed struct {
+		LanguageGlobs struct {
+			Bash []string `yaml:"bash"`
+		} `yaml:"languageGlobs"`
+	}
+	if err := yaml.Unmarshal(config, &parsed); err != nil {
+		return nil, fmt.Errorf("sgconfig.yml: %w", err)
+	}
+	named := map[string]bool{}
+	for _, name := range parsed.LanguageGlobs.Bash {
+		named[name] = true
+	}
+	return named, nil
+}
+
+func TestOnlyANameListedForBashCounts(t *testing.T) {
+	named, err := namedForBash([]byte("languageGlobs:\n  python:\n    - cc\n  bash:\n    - ccy-claude\n"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if named["cc"] || !named["ccy-claude"] {
+		t.Errorf("named for bash: %v, want only ccy-claude", named)
+	}
+}
 
 // ast-grep picks a language by extension. A script without one that sgconfig.yml does not name is
 // skipped by every bash rule, with nothing said.
@@ -23,6 +53,10 @@ func TestEveryExtensionlessShellScriptIsNamedForAstGrep(t *testing.T) {
 		t.Fatal(err)
 	}
 	config, err := os.ReadFile(filepath.Join(root, "sgconfig.yml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	named, err := namedForBash(config)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -40,8 +74,8 @@ func TestEveryExtensionlessShellScriptIsNamedForAstGrep(t *testing.T) {
 			continue
 		}
 		found++
-		if !strings.Contains(string(config), "\n    - "+path.Base(file)+"\n") {
-			t.Errorf("%s is a shell script ast-grep skips: name %q under languageGlobs in sgconfig.yml",
+		if !named[path.Base(file)] {
+			t.Errorf("%s is a shell script ast-grep skips: name %q under languageGlobs.bash in sgconfig.yml",
 				file, path.Base(file))
 		}
 	}
