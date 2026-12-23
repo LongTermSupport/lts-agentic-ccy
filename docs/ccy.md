@@ -1684,14 +1684,13 @@ plan-mode enter and exit tools, makes every call that would have asked a person 
 only those three tools; a run of refusals can end the turn), and switches off the background
 updater and the feedback survey. It only tightens: a test holds the allowlist (issue 217).
 
-A seat already running can be given it without a restart, from its next tool call, by a host seat.
-A container started before this image has no `/etc/claude-code/` directory, and the file is
-root-owned, so the directory is made first, as root:
-`podman exec -u root <container> mkdir -p /etc/claude-code`, then
-`podman cp files/var/local/claude-yolo/managed-settings.json <container>:/etc/claude-code/managed-settings.json`.
-Claude Code's documentation says managed settings reload when the file changes but does not say
-whether a directory that did not exist when the session started is watched. Where a seat does not
-show the change, the fallback is a restart with `ccy --resume`. The other prompts (trust,
+A seat already running gets it by a resume into a container made from the current image, never by
+copying the file in. A trial (issue 217) found that putting the file back where its directory had
+also been removed did not take, and a copy lands the file as mode 0600 owned by the copying user,
+where the image has root-owned 0444, which a seat could edit. A copy with the directory already
+present was not tried, and is not the route. To see whether a running container has the file, a
+host seat runs `podman exec <container> stat -c '%a %U' /etc/claude-code/managed-settings.json`:
+`444 root` is right, anything else, or no file, needs a resume. The other prompts (trust,
 onboarding, update, resume picker, login) are covered at launch or listed as not coverable in
 issue 217.
 
