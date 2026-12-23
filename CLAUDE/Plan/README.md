@@ -44,6 +44,8 @@ folder (e.g. `00001-feature-name/`) with a `PLAN.md` file.
 
 - [00033: seat usage snapshot](00033-seat-usage-snapshot/PLAN.md) - In Progress: the host writes each seat's token usage windows to a file the seat reads read-only (issue 182)
 
+- [00035: no update or commit at start](00035-no-update-or-commit-at-start/PLAN.md) - Not Started: a start never updates Claude Code, and a host names the version (issue 272)
+
 ## Completed Plans
 
 - [00034: unattended container scan in Go](Completed/00034-unattended-container-scan-in-go/PLAN.md) - Complete: the orphaned-container scan reads every spelling of a container's client, in Go (issue 233), delivered in 03db20e68 by PR 259
