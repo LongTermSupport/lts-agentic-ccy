@@ -14,6 +14,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/seatusage"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/seatwall"
 	"github.com/LongTermSupport/lts-agentic-go-kit/execx"
 	"github.com/LongTermSupport/lts-agentic-go-kit/term"
@@ -182,6 +183,14 @@ func (a App) launch(ctx context.Context, l launch) term.ExitCode {
 		return a.notStarted(fmt.Errorf("the policy directory %s: %w", dir, dirErr))
 	}
 	defer a.cleanup(dir)
+	if token, seat := tokenLabel(l.opts); seat {
+		mount, err := seatusage.Prepare(runtime, l.name, token, a.Getenv("CCY_MOUNT_RELABEL"))
+		if err != nil {
+			return a.fail("ccy: " + err.Error() + ". The session was not started.")
+		}
+		defer a.removeUsage(runtime, l.name)
+		l.opts = slices.Concat(l.opts, mount)
+	}
 	cx := Context{State: Enforced, Entries: allow.Entries, HostFile: hostFile}
 	switch {
 	case allow.Off:
@@ -223,6 +232,23 @@ func (a App) launch(ctx context.Context, l launch) term.ExitCode {
 	a.say(fmt.Sprintf("✓ Network policy held in %s's own network namespace: the private ranges and this host refused; %d allowed range(s), %d port rule(s). Owner's list: %s\n",
 		l.name, len(p.Allow4)+len(p.Allow6), len(p.Ports), hostFile))
 	return a.foreground(execx.Cmd{Name: podman, Args: AttachArgs(l.name)})
+}
+
+// tokenLabel is the launcher's ccy-token label: the session's token by name, or "none". A run
+// without it is not a seat's session.
+func tokenLabel(opts []string) (string, bool) {
+	for i := 0; i+1 < len(opts); i++ {
+		if token, found := strings.CutPrefix(opts[i+1], "ccy-token="); found && opts[i] == "--label" {
+			return token, true
+		}
+	}
+	return "", false
+}
+
+func (a App) removeUsage(runtime, name string) {
+	if err := seatusage.Remove(runtime, name); err != nil {
+		a.say("ccy: " + err.Error() + "\n")
+	}
 }
 
 // AttachArgs is the podman command line (after the program) a held session runs in the

@@ -42,6 +42,10 @@ Two version numbers move independently — see
 - **`ccy --token-usage --json` is safe to build on**: each token carries a `reason_code` from a
   fixed set, the fields are documented as additions-only, and the `error` text names the token
   directory by its role instead of its path.
+- **A seat can read its own token's usage**, at `/run/ccy/usage/usage.json`, read-only and with no
+  token name in it. A running session needs a relaunch to get it, and the host needs the writer's
+  timer on once: `ccy-sessions usage-snapshot enable`. The writer is a new command,
+  `_ccy-session-usage-snapshot`.
 
 ## 0.1.69 — container 2.84.738
 

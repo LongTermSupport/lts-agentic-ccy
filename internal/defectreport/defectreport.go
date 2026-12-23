@@ -41,6 +41,7 @@ var repositories = map[string]string{
 	"ccy-network-policy":         ccyRepo,
 	"ccy-token-usable":           ccyRepo,
 	"ccy-session-token-failover": ccyRepo,
+	"ccy-session-usage-snapshot": ccyRepo,
 	"ccy-defect-report":          ccyRepo,
 	"teamchat":                   chatRepo,
 	"teamchat-admin":             chatRepo,

@@ -50,6 +50,7 @@ func TestHelpVerbsAreTheRoutedVerbs(t *testing.T) {
 		{"retire-conversation"},
 		{"failover"},
 		{"boot-units"},
+		{"usage-snapshot"},
 		{"token-report"},
 		{"screen-watch"},
 	}

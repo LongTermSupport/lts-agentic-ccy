@@ -271,6 +271,7 @@ var verbs = []verb{
 	{cmdRetire, (*App).retireConversation},
 	{cmdFailover, (*App).failover},
 	{cmdBootUnits, (*App).bootUnits},
+	{cmdUsageSnapshot, (*App).usageSnapshot},
 	{cmdTokenReport, (*App).tokenReport},
 	{cmdScreenWatch, (*App).screenWatch},
 }
