@@ -68,6 +68,32 @@ func TestEndStoppedLeavesAStartingSessionAndACcSession(t *testing.T) {
 	}
 }
 
+// A live ccy session with a container is left alone beside a stopped one that is ended.
+func TestEndStoppedLeavesASessionWithAContainer(t *testing.T) {
+	h := stoppedHost(t)
+	h.sessions("ccy-live 0 "+h.root, "ccy-stale 0 "+h.root)
+	h.tmuxOut("list-panes", "ccy-live 100\nccy-stale 200\n")
+	h.fake.On([]string{"ps"}, execx.Result{Stdout: []byte(
+		"100 1 bash\n101 100 podman run --rm -it --name a_yolo_1 claude-yolo:latest\n200 1 bash\n")})
+	exitCodeIs(t, h.run("end-stopped"), 0, h)
+	if h.stdout() != "ccy-stale ENDED\n" {
+		t.Fatalf("stdout %q", h.stdout())
+	}
+	if h.count("kill-session -t =ccy-live") != 0 {
+		t.Fatal("a session with a container is never ended")
+	}
+}
+
+// Sessions that cannot be matched to their containers end nothing.
+func TestEndStoppedWithAnUnreadableProcessTableEndsNothing(t *testing.T) {
+	h := stoppedHost(t)
+	h.fake.On([]string{"ps"}, execx.Result{ExitCode: 1})
+	exitCodeIs(t, h.run("end-stopped"), 1, h)
+	if h.count("kill-session") != 0 {
+		t.Fatal("nothing is ended")
+	}
+}
+
 // A session list that cannot be read ends nothing: a session it hid might be running.
 func TestEndStoppedWithAnUnreadableListEndsNothing(t *testing.T) {
 	h := stoppedHost(t)

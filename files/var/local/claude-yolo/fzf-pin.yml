@@ -1,0 +1,12 @@
+---
+# The fzf release ccy installs: junegunn/fzf, the project's own static binary, because the
+# image's Debian base packages a much older one. The image build reads this file with awk, so
+# keep the `key: "value"` line form. A host installer that installs fzf reads this same file.
+#
+# Integrity: the project publishes fzf_<version>_checksums.txt with each release, and the
+# release API's per-asset `digest` carries the same sums. A bump changes all three lines
+# together.
+# @see https://github.com/junegunn/fzf/releases
+fzf_version: "0.74.5"
+fzf_sha256_amd64: "d47d7f882972c7d674dbbba998ffa4116e68379616ffac7695d0671e9a722c5f"
+fzf_sha256_arm64: "cf058001da21724a469b714a29cf4aab9cbe860d218a0d6c1b5b661efad7784c"
