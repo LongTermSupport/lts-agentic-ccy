@@ -621,8 +621,9 @@ CCY_SESSION_ENDED_TEXT="Press Enter to close this session."
 # so. The launcher writes why to CCY_UNATTENDED_STOP_FILE, <registry>/../stopped/<session name>
 # (the session's name, never the record file's, which a record edited by hand need not share:
 # fedora-desktop#401), which this clears first, so it only ever says why the latest start
-# stopped; verify-restore reports NOT-STARTED <reason> from it (fedora-desktop#283). The Go twin,
-# registry.Trampoline, is held byte for byte to this string by its tests.
+# stopped; verify-restore reports NOT-STARTED <reason> from it (fedora-desktop#283).
+# This string starts a new session, with a person there to read a failure. Its Go twin,
+# registry.Trampoline, starts one again from its record and keeps it on every failure.
 ccy_registry_trampoline() {
     local record="${1:?ccy_registry_trampoline requires a record path}" name="${2:?ccy_registry_trampoline requires a session name}"
     local prefix="${3:?ccy_registry_trampoline requires a prefix}" quoted
@@ -632,11 +633,11 @@ ccy_registry_trampoline() {
 
 # ── the restore manifest: what the last restore brought up, for verify-restore ──────────
 #
-# A restored session's record is removed by its trampoline the moment its launcher returns,
-# so a session that failed to come back leaves no record behind to be checked. The manifest
-# is the restore's own account of every session that should now be up (the ones it started
-# and the ones it found already running), written when it finishes, and it names the boot
-# it ran in: a manifest from an earlier boot says nothing about this one.
+# A record says nothing about whether its session came back: a failed restore keeps it, and
+# one that ran and ended cleanly has removed it. The manifest is the restore's own account of
+# every session that should now be up (the ones it started and the ones it found already
+# running), written when it finishes, and it names the boot it ran in: a manifest from an
+# earlier boot says nothing about this one.
 # It lives beside the registry, never inside it: restore reads every file in the registry.
 #
 # Each entry also carries what `ccy-sessions set-going` needs and did (Plan 00135 Phase 8):

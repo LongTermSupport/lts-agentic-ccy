@@ -4,8 +4,8 @@
 # stop is not the end of the session: the pane's trampoline (ccy_registry_trampoline,
 # registry.Trampoline) keeps the session's record for CCY_EXIT_UNATTENDED_STOP, so the next
 # restore starts it again, and verify-restore reports it NOT-STARTED <reason>. A launch fault
-# (a failed build, an unreadable file) exits 1, and the trampoline deletes the record as for any
-# ended session. The rule ccy-unattended-refusal-status (CLAUDE/QA.md) holds every such stop to
+# (a failed build, an unreadable file) exits 1: a new session's trampoline then deletes the record
+# as for any ended session, and a relaunch's keeps it. The rule ccy-unattended-refusal-status (CLAUDE/QA.md) holds every such stop to
 # this function.
 #
 # Requires print_error, and ccy_restart_refuse (restart-request.bash) for a restart's stop.

@@ -1,8 +1,7 @@
 // Package restore is the record of what a boot-time session restore brought up, and the
 // verdict on each session it restored. The manifest is the restore's own account of every
-// session that should now be up: a restored session's registry record is removed by its
-// trampoline the moment its launcher returns, so a session that failed to come back leaves no
-// record behind to check. The on-disk format is shared with lib/session-registry.bash, which
+// session that should now be up, which the registry's records cannot be: a failed start keeps
+// its record and a session that ended cleanly has removed it. The on-disk format is shared with lib/session-registry.bash, which
 // still reads and writes it, so both sides must accept exactly what the other produces.
 package restore
 

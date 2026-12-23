@@ -396,8 +396,9 @@ detach and run it from the plain shell; a server outside any terminal's scope is
 
 Since CCY 3.60.0 every `ccy` and `cc` session writes a record while it runs, under
 `~/.local/state/ccy/sessions/` (one file per session, named for it). The record is removed
-the moment the launcher returns — a session that ended, however it ended — and is left
-behind when the session is killed: a reboot, a power cut, Ctrl-X in `ccy-sessions` (which
+the moment the launcher returns — a session that ended, however it ended — except where a
+restore or a restart started the session: there only a clean end removes it, and a failure
+keeps it for the next restore. It is also left behind when the session is killed: a reboot, a power cut, Ctrl-X in `ccy-sessions` (which
 removes it itself). So a record still present at boot means "this was running when the machine
 went down", with no shutdown hook and no timing to get wrong, or that it was closed to be
 resumed: a close (`ccy --stop`, `ccy-sessions` Close, `ccy-teams restart`, `ccy-teams shutdown`) writes back the record its end removed, so the closed session is restored too unless
@@ -778,6 +779,9 @@ reports all of it at once (since CCY 3.82.0):
   project. End it (`ccy-sessions`, then Ctrl-X) or install the daemon there, then try again.
   A `ccy` session with no container (still at ccy's startup prompts) is not checked: there
   is nothing in it to warn, so it is named as left out and never stops anything.
+  A project whose daemon has a CLI but where no session has written a context sidecar is
+  refused too, when it has a `ccy` session to warn: turn on the `context_sidecar` status-line
+  handler in its `.claude/hooks-daemon.yaml` and restart its daemon, or end the session.
 
 Either is a refusal: nothing is signalled and nothing reboots. `--dry-run` makes the same
 checks, prints what would be signalled, and reboots nothing.
