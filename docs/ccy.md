@@ -210,8 +210,8 @@ ready at its bound is stopped (its tmux session killed), and so is one still run
 `/exit`. **A close keeps the session's record** whichever way it ended (exited cleanly, or
 stopped after the bound), and says "record kept", so `ccy-sessions restore <name>` resumes it
 by its recorded conversation. A session whose token is used up is moved to another by
-`ccy-session-token-failover` (`--help`; `-n` only says what it would do; machine-only, run by the
-sessions play). Only End (Ctrl-X) removes the record, and `--retire` on `ccy --stop`
+`ccy-session-token-failover` (`--help`; `-n` only says what it would do; machine-only, run once a
+minute by a user timer that ccy owns, see [Token failover timer](#token-failover-timer)). Only End (Ctrl-X) removes the record, and `--retire` on `ccy --stop`
 or `ccy-teams shutdown`, which says "record removed (retired)". A row of its own starts a new
 `ccy` session in the current directory (Ctrl-N), and the last row is always Exit (Esc or
 `q` do the same). Each key is a shortcut, printed beside the line it chooses. Every yes/no
@@ -226,6 +226,97 @@ session only works from a project folder (a git repository), as its row says, an
 runs `ccy` the normal way, with
 every check and prompt it always has. It is how you get back to work after a crash without
 remembering which projects were open.
+
+### Boot units
+
+ccy owns the three user units that finish a machine restart, and the restore's passphrase drop-in:
+`ccy-sessions-restore.service` (starts the recorded sessions), `ccy-sessions-set-going.service`
+(types into each prompt once it has drawn) and `ccy-sessions-post-boot.service` (finishes a restart
+that `ccy-sessions restart-vm` began, after the other two). `ccy-sessions boot-units enable` writes
+them under `~/.config/systemd/user` where they differ, reloads systemd only when it wrote, and
+enables the restore and the post-boot unit for the next boot. It starts nothing: a restore started
+by an install would restart sessions that are running. Two values are the host's own and are flags
+of `enable`: `--ssh-passphrase-file PATH` (an absolute path, written into the restore's drop-in and
+never read) and `--compact-floor-tokens N` (written into the set-going unit). A flag left out
+removes what it wrote. `boot-units disable` disables without stopping and removes the units and the
+drop-in; `boot-units status` says whether they are installed, enabled and active. The units order
+themselves by each other's names, which exist once, in `internal/unitnames`; a rule fails a copy.
+
+### Token failover timer
+
+ccy owns the two user units that run the failover: `ccy-token-failover.service` (a one-shot of
+`ccy-session-token-failover`, started only where the token lists file exists, so a host that never
+declared a range pays nothing) and `ccy-token-failover.timer` (30 s after the user manager starts,
+then every 60 s). `ccy-sessions failover enable` writes them under `~/.config/systemd/user` and
+starts the timer, only where they differ and with a reload only when it wrote; running it twice
+changes nothing. `failover disable` removes whichever of the two exist and `failover status` says
+whether they are installed, enabled and active. A real `ccy-sessions restore` enables the timer
+itself only on a host that has token lists and whose play opted it in with an empty marker file,
+`failover-autostart` in `$XDG_STATE_HOME/ccy` (else `~/.local/state/ccy`); without the marker it
+leaves the timer alone and says so in one line. It never stops the restore if it cannot.
+
+A move compacts the session first, before its record is rewritten, so it starts again on the new
+token with its work in a summary. It waits out a running turn, for at most
+`CCY_TOKEN_FAILOVER_COMPACT_WAIT` seconds (default 300). A session that could not be compacted in
+that time, or whose compaction failed, is not moved: it is left running on its token with its
+record untouched, the run prints `NOT-COMPACTED` with the reason and exits 3, and the next run
+tries again. A session with nothing since its last compaction is moved at once. `--dry-run` says it
+would compact first and compacts nothing. A session at its limit is waited for at most 30 s,
+because the provider refuses a compaction there. The unit is a one-shot with no timeout, so a
+run with several limited sessions can spend the wait on each in turn.
+
+So that a session rarely reaches its limit uncompacted, an idle running session whose token reads
+`--compact-at` percent or more (default 85, `CCY_TOKEN_FAILOVER_COMPACT_AT`) is compacted by the
+run, never waited for past one settle bound (about 31 s per session): a session in a turn is left
+to the next run, and a compaction that failed is said with its reason on the session's line
+without failing the run, because only a move fails a run. Typing `/compact` into an idle session
+is a default policy: raise `--compact-at`, or set it to 100, to compact only when a move needs it.
+
+A move goes to a token in the session's list that is usable, has headroom and is not busy under
+another session. A list is read as tiers, earliest first: a comma joins the tokens of one tier
+(`ccy-a own-1 spare-1,spare-2`), a token with no comma is a tier of its own, and the earliest tier
+with a candidate wins. Only inside a tier does the token whose weekly allowance resets soonest win,
+list order breaking a tie; a reset already past, or none reported, is no reset. A list with no comma
+is read in its order alone. `ccy-sessions token-report` judges a session the same way: it flags a
+later reset only against tokens of the session's own tier, and shows the tiers as the file writes
+them.
+
+When a limited session has no listed token with headroom, the run still exits 1 and prints
+`NO-HEADROOM` naming the earliest reset it knows; it records that time and prints `WAITING` on the
+runs before it, doing nothing until then, and moves the session once a token is back. The first run
+of such an episode sends one message to the team's coordinator with `teamchat say --to-coordinator`,
+naming the session, its tokens by name and the reset time, never a value. A failed send fails the
+run and is tried again on the next one; a move ends the episode, so a later empty range tells again.
+
+### Not-normal-screen detector
+
+`ccy-session-screen-watch` (machine-only, installed as `_ccy-session-screen-watch`) samples every tmux session that sits on a teamchat team
+every 20 s and tells that team's coordinator, once, when a session has stayed on a screen that is
+not a normal Claude Code one: a dialog nobody taught ccy, a prompt, a usage-limit screen, or a
+turn that has not moved for ten minutes. A session on several teams is told once to each team's
+coordinator. Three samples over 60 s raise it, two normal ones clear it, and a reminder follows
+after 15 minutes, then hourly, four at most. Each coordinator gets at most six notices an hour and
+then one digest, and when several sessions leave their normal screens together the detector says
+the classifier may no longer fit this Claude Code and holds the per-session notices for 30 minutes.
+A notice carries the session's handle, why it counts as stuck, the class of screen and how long. On
+a recovery the length is how long the episode ran. It has no pane text except the reset time of a
+limit screen, which is checked to be a time before it is sent.
+
+The notice is sent by `teamchat notice`. The detector never types into a session. Its open
+episodes and counters live in a state file under the state home (`ccy/screenwatch/state.json`), so
+a restart raises nothing again, and a heartbeat file beside it shows it is sampling.
+`ccy-sessions screen-watch enable` writes the one user service (`Restart=always`) under
+`~/.config/systemd/user` and starts it, with the same enable, disable and status as the failover.
+It refuses, naming the verb, on a host whose teamchat has no `teamchat notice`, since every notice
+would fail there.
+`--feed` makes it look at a session at once when a delivery to it fails, for every team its
+sessions sit on; it is off unless asked for: `ccy-sessions screen-watch enable --feed` writes the
+unit with it and refuses, writing nothing, on a host whose teamchat has no `teamchat failures` (a
+plain `enable` writes the unit without it, so the flag left out switches it off). A state file it cannot use
+(not JSON, or of another layout) leaves the service failed, shown by `ccy-sessions screen-watch status`, and tells each team that nothing is being watched (reason code `state-unusable`). Deleting
+`ccy/screenwatch/state.json` under the state home starts the detector fresh, which raises any open
+episode again. A read that merely failed is tried three times and then left to the unit to restart. `ccy-sessions verify-restore` judges a restored session by the same classifier, so a
+restored pane stuck on a dialog reads as waiting rather than OK.
 
 `ccy-teams` (a Go binary built from `src-go/cmd/ccy-teams` by `play-claude-yolo.yml`) is the same picker for agent teams: each team on this machine, its members,
 and the `ccy --teams` sessions in its seats, with keys to attach, start a session in a
@@ -348,6 +439,9 @@ its first prompt. The restore names it as a failure and keeps its
 record; bring it back with `ccy --resume` in its folder, whose picker lists the
 conversations. Such a record is called stale: no restore can start it, so once nothing in it
 is wanted, `ccy-sessions forget <name>` removes it (refused for a live session).
+A ccy session left in tmux with no container and no launcher running is stopped, and the
+reboot warning lists it at every warning; `ccy-sessions end-stopped` ends every such session
+and its record when asked (`--dry-run` says which first), and never by itself.
 `ccy-sessions restore NAME...` restores and judges only the named records, so a stale
 neighbour cannot fail it; `restore --dry-run` prints `would fail <name>: <why>` on stdout for
 each record that would fail, and exits 1 (fedora-desktop#396).
@@ -567,6 +661,10 @@ A session left alone is one of two things:
 
 If the restore wrote no manifest for the boot, set-going says so and fails rather than guess.
 
+The host's tmux must be 3.2 or newer: a restore, and a team restart, start each pane with
+`new-session -e PATH=…` so the session finds `~/.local/bin`, and tmux before 3.2 has no `-e` there
+(`tmux -V` shows the version; a current Fedora has it).
+
 Check with `ccy-sessions verify-restore [--wait SECONDS]`. It reads the manifest the boot's
 restore wrote (`~/.local/state/ccy/last-restore`) and prints one line per session: `OK`,
 `STARTING`, `SETTING-GOING`, `NOT-SET-GOING <reason>`, `WAITING-AT-PROMPT <prompt>`,
@@ -586,9 +684,11 @@ flag ccy acts on at launch and never records (`--export-token`, `--remove-networ
 `--custom-docker` and the like). A record holding another word is `arguments-refused`, naming
 the word; declare a ccy session again, or launch a cc session again without it. A session at Claude Code's conversation picker (a restore of a `--resume`
 launch) is `WAITING-AT-PROMPT thread-picker`. `NOT-SET-GOING` is a session left alone, or one whose transcript shows no
-input within two minutes of the keys being typed (`continue-not-started`). It exits non-zero unless every session is `OK`. `--wait` polls
+input within two minutes of the keys being typed (`continue-not-started`). It exits 0 only if every session is `OK`; 75 if none has failed but a session is still `STARTING` or `SETTING-GOING` (waiting: ask again later); 1 if any has failed (`NOT-SET-GOING`, `WAITING-AT-PROMPT`, `DEAD`, `NOT-STARTED`), and a failed LXC container is exit 1 too. `--wait` polls
 until the restore has settled: nothing `STARTING` or `SETTING-GOING`, and the same answer
-twice running. It also stops when the time runs out. For a session still `SETTING-GOING`
+twice running. It also stops when the time runs out. A pane that has only drawn its banner reads
+as `WAITING-AT-PROMPT` `not-a-normal-screen` until it settles, so a run right after a restore
+without `--wait` reads every starting session as waiting: that is deliberate, not a fault. For a session still `SETTING-GOING`
 that set-going has not typed into, it says on stderr whether a `ccy-sessions set-going` is
 running to do it, or that none is and `ccy-sessions set-going` is the command to run once the
 boot's own `ccy-sessions-set-going` unit has ended.
@@ -771,6 +871,56 @@ the `/exit`.
 lists only those. It is the machine's half of a team wind-down: the team's coordinator sends
 `teamchat ping wind-down`, each seat tidies up and answers, and then this command compacts the
 seats on its machine.
+
+### Restarting a whole machine unattended
+
+`ccy-sessions restart-vm` is the one command that restarts a machine and brings every agent
+session back, with no one at the keyboard (issue #206). It runs in three modes, one at most:
+
+- `--dry-run` reads every live session's screen and record, says whether the restore would bring
+  each back, and prints the ordered steps, or one `BLOCKED <session>: <why>` line each when any
+  session blocks the run (exit 1). It prints the reboot route, each declared timer window, the
+  going-down notice and the time the reboot would be made, and types into nothing.
+- With no flag it is the full run. After every refusal below is answered it warns the project of
+  every live session (as `notify going-down` does), winds every session down together (the same
+  compaction as `wind-down`), applies the barrier (every session must have compacted, or nothing
+  is rebooted and the warning is withdrawn with `reboot-cancelled`), keeps its state beside the
+  registry (`restart-vm-state.json`, mode 0600), and reboots.
+- `--no-reboot` is the full run without the reboot, leaving every session running and the state
+  kept: the way to see the wind-down and the barrier on a machine you are not ready to reboot.
+- `--post-boot` finishes a restart after the boot: it restores the sessions, sets each going,
+  verifies each is alive and prints a table, one row per session. It exits 1 if any session is
+  not back. It is safe to run twice. It is what a boot unit calls after the reboot.
+
+The full run refuses, touching nothing, and says why, while: a shutdown another tool scheduled is
+pending (`/run/systemd/shutdown/scheduled`); a declared busy signal is present; a declared timer
+window (plus its margin) overlaps the time the wind-down and reboot take, in which case it prints
+the earliest clear time; or a session blocks the plan. Busy signals are asked again just before
+the reboot, since the wind-down can take minutes. It never cuts the power: the route is
+`systemctl reboot` inside the machine, or one outside command the operator declares.
+
+LXC guests are sessions of the restart too. Each one declared in
+`~/.config/ccy/restart-vm-guests` (`$XDG_CONFIG_HOME/ccy/` when set) is wound down through its own
+`ccy-sessions wind-down` and verified after the boot, and only that command's exit code and
+`OK`/`DEAD` lines are read. A line is `<name> lxc-attach <user>` or `<name> ssh <target>`; none
+declared, none reached.
+
+What holds a reboot off is the operator's to name, in `~/.config/ccy/restart-vm-reboot`
+(`$XDG_CONFIG_HOME/ccy/` when set), one directive a line, blank lines and `#` comments ignored. A
+line that cannot be read stops the run before anything is touched, naming the line:
+
+| Directive                                                 | Meaning                                                                                                                                                |
+| --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `window <name> \| <calendar> \| <duration> [\| <margin>]` | a timer to keep out of: the systemd calendar expression copied from the timer, how long it runs, and the margin kept clear either side                 |
+| `hook <absolute program> [words]`                         | the outside command that reboots, used instead of `systemctl reboot`                                                                                   |
+| `notice <minutes>\|off`                                   | the going-down warning: on by default, saying the wind-down's own bound (10 minutes); a warning that fails stops the run before anything is wound down |
+| `busy-path <absolute path>`                               | a reboot waits while the path exists (a sweep's lock, a holder's file)                                                                                 |
+| `busy-command <absolute program> [words]`                 | a reboot waits while the command exits 0 (a drain in force); exit 1 is clear, any other exit is an error                                               |
+| `wanted-path <absolute path>`                             | shown, never refused on: a reboot is wanted while it exists (a reboot-required flag)                                                                   |
+
+The calendar expressions are expanded by `systemd-analyze calendar`, never parsed by ccy. A timer
+set `Persistent=true` that was missed during the reboot fires at boot, which the time kept clear
+after the wind-down is there to keep out of.
 
 ---
 
@@ -1175,7 +1325,7 @@ work       expires 2027-10-10
 The bars are the token menu's: on a terminal the filled part is green below 50%, orange below
 85% and red from there, and `NO_COLOR` or output that is not a terminal leaves out the colour.
 
-`ccy --token-usage --json` prints one JSON object instead; `ccy --help` lists every key.
+`ccy --token-usage --json` prints one JSON object instead; its keys are listed below.
 `--token-usage` must be the first option, and `--json` is the only one it takes. Given later
 on the command line it is refused: with exit 64 inside a repository, and outside one by the
 repository check every launch makes first.
@@ -1188,6 +1338,8 @@ repository check every launch makes first.
   (null when `status` is `ok`, else one of the closed set below), `five_hour_pct` and
   `seven_day_pct` (0-100 or null), `resets` (`five_hour` and `seven_day`, UTC times or null),
   `binding_limit`, `http_status`, `fetched_at`, `warnings` and `shadowed`.
+  Present only when there is something to say: `no_5h_window`, `overage_status`,
+  `overage_disabled_reason`, `past_warning_mark` and `retry_at`.
 - **`reason_code`** is one of `no-date`, `expires-today`, `expired` (the file is one a launch
   will not use), `not-fetched`, `stale` (no figures, or ones out of date), `no-response`,
   `unauthorised`, `rate-limited`, `no-limits`, `http-error` (the API's answer) or
@@ -1309,6 +1461,7 @@ are forwarded unchanged.
 | `--token-usage`      | Print each token's usage limits and exit; `--json` for scripts               |
 | `--export-token`     | Export token(s) as a portable import script                                  |
 | `--ssh-key PATH`     | Mount a specific key (repeatable); one your agent holds is forwarded instead |
+| `--ssh-alias ALIAS`  | Add a GitHub ssh-config alias, with its own key and stanza (repeatable)      |
 | `--ssh-agent`        | Forward the session's ssh-agent (SELinux labelling off)                      |
 | `--no-ssh`           | Mount no key (git push will not work; with signing on, the launch refuses)   |
 | `--github-443`       | Route GitHub SSH over `ssh.github.com:443` when port 22 is blocked           |
@@ -1345,6 +1498,14 @@ Go front runs them. `ccc` runs its containers with the same set.
 | ---------------- | ----------------------- | ------------------------------------------------------------------------------------------ |
 | `CCY_PIDS_LIMIT` | `16384`                 | a whole number from 256 to 32768                                                           |
 | `CCY_MEMORY_MAX` | the slice's `MemoryMax` | bytes, or a number with `k`, `m` or `g`; from `2048m` to the machine's RAM, else warned of |
+
+**Package caches.** The npm, pip and composer caches live in the container's writable layer and
+grow for as long as a session runs. A small command in the image, `_ccy-cache-cap`, checks them
+at start and every five minutes and, above `CCY_CACHE_LIMIT_MIB` (a whole number of MiB, default
+`1024`, never unlimited), prunes each cache with its own tool (`npm cache clean --force`,
+`pip cache purge`, `composer clear-cache`). A tool that is not installed is skipped. A failed
+prune, or caches still over the limit, is written to `/tmp/ccy-cache-cap.log` in the container
+and retried at the next check; the session is never stopped. A bad value stops the launch.
 
 **The slice.** `play-claude-yolo.yml` installs `~/.config/systemd/user/agents.slice`. Its
 `MemoryMax` caps all containers together and is also each container's default cap: the
@@ -1528,6 +1689,27 @@ that is not a JSON object stops the launch, naming it. In ccy, an `export` in th
 [`ccy.env`](#2-ccyenv--per-project-environment) still wins over all three, because the
 entrypoint sources it after this environment is in place; the launch line says so when the file
 names the variable.
+
+### Seats that cannot block on a terminal prompt
+
+A seat reachable only through the team bus cannot answer a dialog drawn in its own terminal. The
+image therefore ships `/etc/claude-code/managed-settings.json`
+(`files/var/local/claude-yolo/managed-settings.json`), the one settings source a seat's own
+settings, project settings and flags cannot loosen. It withdraws the question tool and the
+plan-mode enter and exit tools, makes every call that would have asked a person a refusal (not
+only those three tools; a run of refusals can end the turn), and switches off the background
+updater and the feedback survey. It only tightens: a test holds the allowlist (issue 217).
+
+A seat already running can be given it without a restart, from its next tool call, by a host seat.
+A container started before this image has no `/etc/claude-code/` directory, and the file is
+root-owned, so the directory is made first, as root:
+`podman exec -u root <container> mkdir -p /etc/claude-code`, then
+`podman cp files/var/local/claude-yolo/managed-settings.json <container>:/etc/claude-code/managed-settings.json`.
+Claude Code's documentation says managed settings reload when the file changes but does not say
+whether a directory that did not exist when the session started is watched. Where a seat does not
+show the change, the fallback is a restart with `ccy --resume`. The other prompts (trust,
+onboarding, update, resume picker, login) are covered at launch or listed as not coverable in
+issue 217.
 
 ### Sub-agent limits in long unattended sessions
 
@@ -2138,10 +2320,25 @@ SELinux labelling disabled (below).
 
 ```bash
 ccy --ssh-key ~/.ssh/<key>   # specific key file (repeatable)
+ccy --ssh-alias <alias>      # a GitHub ssh-config alias and its own key (repeatable)
 ccy --ssh-agent              # forward the session's ssh-agent
 ccy --no-ssh                 # no key: no push, and no signing (refused while signing is on)
 ccy --github-443             # tunnel GitHub SSH over port 443
 ```
+
+**`--ssh-alias <alias>`** adds a GitHub deploy key for another repository, named by the alias your
+`~/.ssh/config` gives it. `ssh -G` must bind the alias to `github.com` or `ssh.github.com` with an
+`IdentityFile` of its own that exists (the account's default keys, which ssh offers every host, never
+count); the key is mounted read-only like `--ssh-key` and appears only in that alias's own `Host`
+stanza (`IdentitiesOnly yes`): it is not loaded into the container's agent or listed under
+`Host github.com`. Its host and port are pinned in `known_hosts`. Only host, port and key carry
+over: a `ProxyJump`, `ProxyCommand` or `CertificateFile` in your stanza does not.
+The alias must be a plain name (letters, digits, `.`, `_`, `-`) and distinct from the project's own
+alias and from every other `--ssh-alias`; each key serves one alias. A deploy key reaches one
+repository, read-only unless it was registered read/write. Give it after the account key
+(`--ssh-key`), which stays the session's identity. A key your ssh-agent holds is forwarded, not
+mounted, and cannot serve an alias. The launch stops, naming the cause, when the alias is refused or
+`_ccy-ssh-alias` is not installed; a Quick Launch replays the key but not the alias.
 
 **`--ssh-agent` disables SELinux labelling for that container.** On an Enforcing host the
 container's `container_t` domain may not connect to a socket served by an unconfined

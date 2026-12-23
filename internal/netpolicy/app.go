@@ -14,6 +14,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/seatwall"
 	"github.com/LongTermSupport/lts-agentic-go-kit/execx"
 	"github.com/LongTermSupport/lts-agentic-go-kit/term"
 )
@@ -96,6 +97,9 @@ func (a App) Run(ctx context.Context) term.ExitCode {
 		l, err := parseLaunch(a.Args[1:])
 		if err != nil {
 			return a.usage()
+		}
+		if l.opts, err = seatwall.Apply(l.opts); err != nil {
+			return a.fail("ccy: " + err.Error() + ". The session was not started.")
 		}
 		if l.tokens, err = a.takeTokens(l.opts); err != nil {
 			return a.fail("ccy: network policy: " + err.Error() + ". The session was not started.")

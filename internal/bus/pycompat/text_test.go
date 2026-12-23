@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"math/big"
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
 	"unicode"
@@ -230,7 +231,8 @@ func TestPythonUnicodeTables(t *testing.T) {
 	}
 	py := newPyTables(tab)
 	pyUnassigned := inRanges(tab.Unassigned)
-	skipped, mismatches := 0, 0
+	skipped := 0
+	found := map[rune]string{}
 	for r := rune(0); r <= unicode.MaxRune; r++ {
 		why := py.disagreement(r)
 		switch {
@@ -238,13 +240,56 @@ func TestPythonUnicodeTables(t *testing.T) {
 		case pyUnassigned[r] || !goAssigned(r):
 			skipped++
 		default:
-			if mismatches++; mismatches <= 20 {
-				t.Errorf("U+%04X: %s", r, why)
-			}
+			found[r] = why
 		}
 	}
-	t.Logf("PYCOMPARED %d code points; %d differ only where one Unicode edition leaves them unassigned",
-		unicode.MaxRune+1, skipped)
+	unexplained, stale := unexplainedDisagreements(unicode.Version, found, recordedEditionDrift)
+	for i, r := range unexplained {
+		if i == 20 {
+			break
+		}
+		t.Errorf("U+%04X: %s (Go's Unicode %s is not known to differ here from python's: "+
+			"check the point, then record it in recordedEditionDrift)", r, found[r], unicode.Version)
+	}
+	for _, r := range stale {
+		t.Errorf("U+%04X is recorded as differing in Go's Unicode %s but agrees with python: remove it from "+
+			"recordedEditionDrift", r, unicode.Version)
+	}
+	t.Logf("PYCOMPARED %d code points; %d differ only where one Unicode edition leaves them unassigned; "+
+		"%d assigned in both differ as recorded for Unicode %s", unicode.MaxRune+1, skipped,
+		len(found)-len(unexplained), unicode.Version)
+}
+
+// recordedEditionDrift is, for each Go Unicode edition, the code points both that edition and
+// python's assign and judge differently: a property changed between the editions, which is not
+// a defect in the tables under test. A point goes in only after it has been looked at; an
+// edition with no entry tolerates none, so a Go bump that moves the edition is reviewed here,
+// never passed over. python's edition is the one the test machine's python3 carries (3.13:
+// Unicode 15.1.0).
+var recordedEditionDrift = map[string]map[rune]bool{
+	"17.0.0": {0x0295: true, 0x1171E: true},
+}
+
+// unexplainedDisagreements judges the assigned-in-both disagreements found for one Go Unicode
+// edition against its recorded drift: the points nothing records (sorted), and the recorded
+// points that do not disagree (sorted), which are stale.
+func unexplainedDisagreements(edition string, found map[rune]string,
+	known map[string]map[rune]bool,
+) (unexplained, stale []rune) {
+	recorded := known[edition]
+	for r := range found {
+		if !recorded[r] {
+			unexplained = append(unexplained, r)
+		}
+	}
+	for r := range recorded {
+		if _, differs := found[r]; !differs {
+			stale = append(stale, r)
+		}
+	}
+	slices.Sort(unexplained)
+	slices.Sort(stale)
+	return unexplained, stale
 }
 
 // pyTables is python's per-code-point answers, indexed.

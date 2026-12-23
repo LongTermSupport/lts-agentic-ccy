@@ -304,6 +304,47 @@ func TestSetRestoreFailures(t *testing.T) {
 	}
 }
 
+// A rewrite never brings back a record the session's end has just removed: the record is looked
+// at again before it is written, and a session that ended meanwhile is an error that writes nothing.
+func TestRewriteWritesNothingForASessionThatEndedMeanwhile(t *testing.T) {
+	s := newStore(t)
+	rec := sample()
+	if err := s.Write(rec); err != nil {
+		t.Fatal(err)
+	}
+	s.stat = func(string) (os.FileInfo, error) { return nil, os.ErrNotExist }
+	err := s.Rewrite(rec.Name, func(r Record) (Record, error) {
+		r.Args = append(slices.Clone(r.Args), "--token", "fine")
+		return r, nil
+	})
+	if !errors.Is(err, ErrNoRecord) {
+		t.Fatalf("got %v, want ErrNoRecord", err)
+	}
+	s.stat = os.Stat
+	got, getErr := s.Get(rec.Name)
+	if getErr != nil || !slices.Equal(got.Args, rec.Args) {
+		t.Fatalf("the record was written: %+v, %v", got, getErr)
+	}
+}
+
+// A change that refuses is returned as it is and nothing is written.
+func TestRewriteReturnsTheChangesRefusalAndWritesNothing(t *testing.T) {
+	s := newStore(t)
+	rec := sample()
+	if err := s.Write(rec); err != nil {
+		t.Fatal(err)
+	}
+	refusal := errors.New("no")
+	err := s.Rewrite(rec.Name, func(Record) (Record, error) { return Record{}, refusal })
+	if !errors.Is(err, refusal) {
+		t.Fatalf("got %v", err)
+	}
+	got, getErr := s.Get(rec.Name)
+	if getErr != nil || !slices.Equal(got.Args, rec.Args) {
+		t.Fatalf("written: %+v, %v", got, getErr)
+	}
+}
+
 func TestSetTeamsReplacesTheRecordedTeamsAndKeepsTheRest(t *testing.T) {
 	s := newStore(t)
 	rec := sample()

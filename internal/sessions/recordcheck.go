@@ -2,7 +2,6 @@ package sessions
 
 import (
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/registry"
-	"github.com/LongTermSupport/lts-agentic-ccy/internal/tokens"
 )
 
 // recordRefusal is why a record's own fields are not ones a restore starts a session on (Plan
@@ -23,8 +22,8 @@ func (a *App) recordRefusal(rec registry.Record, file string) restorePlan {
 		return restorePlan{why: whyCheckoutRefused, sentence: "its directory " + rec.Dir + " " + why +
 			keptAtAdvising(file, "; declare the session again in its checkout, or remove the record")}
 	}
-	if token, bad := registry.TokenNameRefusal(rec); bad != "" {
-		return restorePlan{why: whyTokenNotAName, sentence: "its --token " + token + " is not a token's name (" + tokens.ErrBadName.Error() +
+	if token, reason := registry.TokenNameRefusal(rec); reason != "" {
+		return restorePlan{why: whyTokenNotAName, sentence: "its --token " + token + " is not a token's name (" + reason +
 			"), and a restore starts a session only on a token of the pool. Declare it with a token's name" + keptAt(file)}
 	}
 	return a.seatsRefusal(rec, file)

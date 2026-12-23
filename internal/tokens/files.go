@@ -46,11 +46,40 @@ const dateLayout = "2006-01-02"
 // ErrBadName is a token name outside letters, digits, _ and -.
 var ErrBadName = errors.New("a token name is letters, digits, _ and - only")
 
-var namePattern = regexp.MustCompile(`^[A-Za-z0-9_-]+$`)
+// ErrTokenValue is a word that starts as a token's value does. Its characters are all ones a name
+// allows, so it would pass as one and be written into a record, a file name and a message.
+var ErrTokenValue = errors.New("that is a token's value, not its name (a name is what ccy --list-tokens shows)")
+
+// valuePrefix starts every token value the pool holds.
+const valuePrefix = "sk-ant-"
+
+// MaxNameLength is the longest a token's name is. A token's value is 90 characters or more, all
+// of them ones a name may hold, so a word past the cap may be one written without its prefix.
+const MaxNameLength = 64
+
+// ErrNameTooLong is a word past MaxNameLength, which may be a token's value.
+var ErrNameTooLong = errors.New("a token name is at most 64 characters (a name is what ccy --list-tokens shows)")
+
+// Shown is whether the word ValidName refused may be printed in a message: not a word that is, or
+// may be, a token's value.
+func Shown(err error) bool {
+	return !errors.Is(err, ErrTokenValue) && !errors.Is(err, ErrNameTooLong)
+}
+
+// namePattern does not start with - : a name that did would be read as an option wherever it is
+// passed on (a record's --token --model).
+var namePattern = regexp.MustCompile(`^[A-Za-z0-9_][A-Za-z0-9_-]*$`)
 
 // ValidName refuses a name outside letters, digits, _ and -: a name is written into file names
-// and into the import script.
+// and into the import script. A word that starts as a token's value does is refused as one, and
+// the refusal never repeats it.
 func ValidName(name string) error {
+	if strings.HasPrefix(name, valuePrefix) {
+		return ErrTokenValue
+	}
+	if len(name) > MaxNameLength {
+		return ErrNameTooLong
+	}
 	if !namePattern.MatchString(name) {
 		return fmt.Errorf("%w: %q", ErrBadName, name)
 	}

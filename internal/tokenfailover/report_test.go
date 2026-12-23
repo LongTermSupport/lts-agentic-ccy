@@ -95,6 +95,35 @@ func TestReportNullWindowUnexplained(t *testing.T) {
 	}
 }
 
+// E8: a token the operator declared to have no 5-hour window is explained by that declaration,
+// with no warning in the report; the 7-day window has no such declaration.
+func TestReportDeclaredNoFiveHourWindowIsExplained(t *testing.T) {
+	declared := `{"schema": 1, "tokens": [{"name": "a", "status": "ok", "five_hour_pct": null, "seven_day_pct": 20, "no_5h_window": true}]}`
+
+	if got := reportLines(t, declared); got[1] != "token a ok 0 - 20 usage 20%, the API reports no 5-hour window" {
+		t.Fatalf("a declared token's null 5-hour window must be explained, got %q", got[1])
+	}
+
+	sevenDay := `{"schema": 1, "tokens": [{"name": "a", "status": "ok", "five_hour_pct": 10, "seven_day_pct": null, "no_5h_window": true}]}`
+
+	if got := reportLines(t, sevenDay); got[1] != "token a unread 0 - 10 usage unreadable, one window has no figure" {
+		t.Fatalf("a declaration must not explain a missing 7-day window, got %q", got[1])
+	}
+
+	badFigure := `{"schema": 1, "tokens": [{"name": "a", "status": "ok", "five_hour_pct": null, "seven_day_pct": 20, "no_5h_window": true,
+	  "warnings": ["5-hour: SCALE MISMATCH, the API sent 150, impossible under CCY_USAGE_SCALE=percent"]}]}`
+
+	if got := reportLines(t, badFigure); got[1] != "token a unread 0 - 20 usage unreadable, one window has no figure" {
+		t.Fatalf("a declaration must not explain a 5-hour figure the API sent badly, got %q", got[1])
+	}
+
+	undeclared := `{"schema": 1, "tokens": [{"name": "a", "status": "ok", "five_hour_pct": null, "seven_day_pct": 20}]}`
+
+	if got := reportLines(t, undeclared); got[1] != "token a unread 0 - 20 usage unreadable, one window has no figure" {
+		t.Fatalf("an undeclared null 5-hour window without its warning stays unread, got %q", got[1])
+	}
+}
+
 // E9: the verdicts a run judges by are the structured form of the same lines.
 func TestReportTokenVerdictsAreStructured(t *testing.T) {
 	doc := `{"schema": 1, "tokens": [

@@ -59,9 +59,9 @@ const (
 // The four flag groups are one list with the launcher's parser: a value-taking flag consumes the
 // NEXT word whatever it is.
 var (
-	dropFlags      = []string{"--rebuild", "--create-token", "--list-tokens", "--token-usage", "--custom", "--custom-docker", "--top", "--prevent", "--debug", "--headless", "--disable-custom-docker", "--ssh-agent", flagNoRestore, "--list-containers", "--stop-containers", "--help", "--version", "-h", "-v", "--build-lock", "--read-launch-config", "--write-launch-config", "--launch-network", "--check-token", "--check-network", "--claude-versions", "--remove-network", "--stop", "--secret-screen", "--checkout-file", "--checkout-files", "--env-local-copy", "--compact-window", "--network-policy-file", FlagFresh, FlagRebind}
+	dropFlags      = []string{"--rebuild", "--create-token", "--list-tokens", "--token-usage", "--custom", "--custom-docker", "--top", "--prevent", "--debug", "--headless", "--disable-custom-docker", "--ssh-agent", flagNoRestore, "--list-containers", "--stop-containers", "--help", "--version", "-h", "-v", "--build-lock", "--read-launch-config", "--write-launch-config", "--launch-network", "--check-token", "--check-network", "--claude-versions", "--remove-network", "--stop", "--secret-screen", "--checkout-file", "--checkout-files", "--private-mounts", "--compact-window", "--network-policy-file", "--image-exists", FlagFresh, FlagRebind}
 	dropValueFlags = []string{"--update-token", "--export-token", "--connect", "--disconnect", "--prompt", "--run-for", "--until", flagCompose}
-	keepValueFlags = []string{"--token", "--ssh-key", "--network", "--engine", "--max-age", "--teams"}
+	keepValueFlags = []string{"--token", "--ssh-key", "--ssh-alias", "--network", "--engine", "--max-age", "--teams"}
 	keepFlags      = []string{"--no-ssh", "--github-443", "--no-network", flagSupervise, flagNoSupervise, "--no-bus", flagOpencode, flagOpencodeShort, "--code-mode"}
 )
 
@@ -252,6 +252,32 @@ func (s Selection) Count() int {
 		}
 	}
 	return n
+}
+
+// WithoutPicker is args less every bare --resume (or -r), the flag that opens Claude Code's
+// picker; one that carries a conversation id stays, and so does every other argument and every
+// value a selector takes.
+func WithoutPicker(args []string) []string {
+	var kept []string
+
+	for i := 0; i < len(args); i++ {
+		read := selectorOf(args[i])
+
+		switch {
+		case read.kind == selectorMaybeValue && i+1 < len(args) && selectorValue(args[i+1]):
+			kept = append(kept, args[i], args[i+1])
+			i++
+		case read.kind == selectorMaybeValue:
+			// A bare flag: dropped.
+		case read.kind == selectorWithValue && i+1 < len(args):
+			kept = append(kept, args[i], args[i+1])
+			i++
+		default:
+			kept = append(kept, args[i])
+		}
+	}
+
+	return kept
 }
 
 // Selectors is the selection of claude's own arguments (no ccy flag among them): a bare --resume

@@ -42,7 +42,7 @@ daemon:
     enabled: true              # Validate hook inputs (recommended)
     strict_mode: true          # Fail-closed: return errors on validation failures
     log_validation_errors: true
-  expected_version: "3.78.0"  # daemon version this project expects; `provision.sh` installs exactly this
+  expected_version: "3.80.16"  # daemon version this project expects; `provision.sh` installs exactly this
 
 # Built-in handler configuration
 # Handlers run in priority order (lower number = earlier execution)
@@ -1247,6 +1247,10 @@ branches:
   wip:
     cap: 10
     mode: block
+  reject:
+    # The owner's answer of 22 Dec: for now, while the limit is discussed with hooks-daemon, so a
+    # voted no-value removal is not deferred by the window. The votes stay the only route.
+    refuse_after: 1000
   sweep:
     behind_threshold: 50
   cleanup_after_merge:

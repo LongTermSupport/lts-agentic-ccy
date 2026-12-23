@@ -57,8 +57,11 @@ type TokenVerdict struct {
 	// when none counts.
 	Highest    float64
 	HasHighest bool
-	Detail     string
-	row        string
+	// WeeklyReset is when the seven-day window next resets, 0 when the report gives none or gives a
+	// time already past: within a tier a move prefers the token whose allowance resets soonest.
+	WeeklyReset int64
+	Detail      string
+	row         string
 }
 
 // Report is `ccy --token-usage --json` judged against a ceiling.
@@ -270,16 +273,62 @@ func ParseReport(doc []byte, ceiling float64, now int64) Report {
 
 // unavailableVerdict is the verdict and detail of a token whose usage the report could not read:
 // rejected when the provider answered 401, which no waiting fixes, unread for any other reason.
-func unavailableVerdict(entry map[string]any) (string, string) {
+func unavailableVerdict(entry map[string]any, now int64) (string, string) {
 	if rejectedByProvider(entry) {
 		return VerdictRejected, "the provider rejected this token (HTTP 401): it is expired, revoked or was never valid, replace it"
+	}
+
+	if detail := refusedDetail(entry, now); detail != "" {
+		return VerdictUnread, detail
 	}
 
 	return VerdictUnread, "usage unavailable, " + asString(entry["reason"])
 }
 
-// judge is one token's verdict (E8) and its used-up and highest-live marks (E9).
+// refusedDetail is what to say of a token the provider refused for now and said when it may be
+// tried again, "" when it said none or that time has passed: until then it is not one to move a
+// session onto, whatever figures the refusal carried.
+func refusedDetail(entry map[string]any, now int64) string {
+	until, ok := entry["retry_at"].(string)
+	if !ok {
+		return ""
+	}
+
+	at, err := time.Parse(time.RFC3339, until)
+	if err != nil || at.Unix() <= now {
+		return ""
+	}
+
+	return "REFUSED: at its limit, retry after " + until
+}
+
+// upcoming is a reset that has not passed; a reset at or before now is a window that has rolled over
+// since the figure was read, so it says nothing about when the allowance resets next: 0, not reported.
+func upcoming(reset, now int64) int64 {
+	if reset <= now {
+		return 0
+	}
+
+	return reset
+}
+
+// judge is one token's verdict (E8) and its used-up and highest-live marks (E9). A token the
+// figures read as ok that the provider refused for now is unread until the time it gave, whatever
+// figures the refusal carried.
 func judge(name string, entry map[string]any, ceiling float64, now int64) TokenVerdict {
+	verdict := judgeFigures(name, entry, ceiling, now)
+
+	if detail := refusedDetail(entry, now); detail != "" && verdict.Verdict == VerdictOK {
+		verdict.Verdict = VerdictUnread
+		verdict.Detail = detail
+		verdict.row += " (" + detail + ")"
+	}
+
+	return verdict
+}
+
+// judgeFigures is the verdict the figures alone give.
+func judgeFigures(name string, entry map[string]any, ceiling float64, now int64) TokenVerdict {
 	windows := []window{{label: "5h"}, {label: "7d"}}
 	keys := [][2]string{{"five_hour_pct", "five_hour"}, {"seven_day_pct", "seven_day"}}
 
@@ -321,6 +370,8 @@ func judge(name string, entry map[string]any, ceiling float64, now int64) TokenV
 		}
 	}
 
+	verdict.WeeklyReset = upcoming(windows[1].reset, now)
+
 	row := fmt.Sprintf("%s 5h %s 7d %s", name, windows[0].text(), windows[1].text())
 	status := asString(entry["status"])
 	omitted := len(nulls) == 1 && omissionExplained(entry, status, windows, nulls[0])
@@ -335,7 +386,7 @@ func judge(name string, entry map[string]any, ceiling float64, now int64) TokenV
 			row += " used up"
 		}
 	case status == "unavailable":
-		verdict.Verdict, verdict.Detail = unavailableVerdict(entry)
+		verdict.Verdict, verdict.Detail = unavailableVerdict(entry, now)
 		parenthesi = verdict.Detail
 	case status != "ok":
 		verdict.Verdict = VerdictUnread
@@ -385,7 +436,17 @@ func omissionExplained(entry map[string]any, status string, windows []window, nu
 	bindingKeys := []string{"five_hour", "seven_day"}
 	warning := windowName(null) + ": the API did not report it"
 
-	if status != "ok" || windows[other].state != figureKnown || asString(entry["binding_limit"]) != bindingKeys[other] {
+	if status != "ok" || windows[other].state != figureKnown {
+		return false
+	}
+
+	// The operator declared this token has no 5-hour window, so its absence needs no warning and
+	// no binding limit to be explained. Nothing declares a missing 7-day window.
+	if null == 0 && declaredNoFiveHour(entry) {
+		return true
+	}
+
+	if asString(entry["binding_limit"]) != bindingKeys[other] {
 		return false
 	}
 
@@ -396,6 +457,24 @@ func omissionExplained(entry map[string]any, status string, windows []window, nu
 	}
 
 	return false
+}
+
+// declaredNoFiveHour is whether ccy's report says the operator declared this token to have no
+// 5-hour window, and says nothing else of that window: a 5-hour figure the API sent badly is
+// reported as a warning, and a declaration does not explain it.
+func declaredNoFiveHour(entry map[string]any) bool {
+	declared, ok := entry["no_5h_window"].(bool)
+	if !ok || !declared {
+		return false
+	}
+
+	for _, w := range stringsOf(entry["warnings"]) {
+		if strings.HasPrefix(w, windowName(0)+":") {
+			return false
+		}
+	}
+
+	return true
 }
 
 // notes are a token's warnings and shadowed files, bracketed on its table row.

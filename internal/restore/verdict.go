@@ -103,6 +103,13 @@ const (
 	DetailUnattendedStop = "unattended-stop"
 )
 
+// The details of a pane waiting where the reader knows no prompt for it: a screen it has not been
+// taught (a dialog, a redraw), and the usage-limit screen.
+const (
+	DetailNotNormalScreen = "not-a-normal-screen"
+	DetailUsageLimit      = "usage-limit"
+)
+
 // Ended is whether the verdict is a pane whose launcher has returned and that is held on the
 // trampoline's line: DEAD launcher-exited, or NOT-STARTED unattended-stop.
 func (v Verdict) Ended() bool {
@@ -123,7 +130,7 @@ func (v Verdict) Ended() bool {
 // when the launcher stopped where nobody could answer (its record is kept).
 func Judge(prefix string, live bool, pane string, container ContainerState, going GoingOutcome) Verdict {
 	if going.Kind == OutcomeNotStarted {
-		return goingVerdict(going)
+		return goingVerdict(going, pane)
 	}
 	if !live {
 		return Verdict{StateDead, "session-not-running"}
@@ -161,17 +168,73 @@ func Judge(prefix string, live bool, pane string, container ContainerState, goin
 	default:
 		return Verdict{StateDead, "unknown-launcher-" + prefix}
 	}
-	return goingVerdict(going)
+	return goingVerdict(going, pane)
 }
 
-func goingVerdict(going GoingOutcome) Verdict {
+// Settled is a verdict from Judge held to the standard of a session that should be running: an OK
+// whose screen is not a normal one is not OK, so a dialog or limit screen the reader has never
+// seen is not read as fine (#21). Judge alone leaves it, for the callers that poll a launch still
+// drawing (set-going waits for the box and treats a screen that never draws as a fault). A pane
+// with nothing on it is a launch that has drawn nothing yet, not a stuck one.
+func Settled(v Verdict, pane string) Verdict {
+	if v.State != StateOK {
+		return v
+	}
+	if stuck, found := notNormal(pane); found {
+		return stuck
+	}
+	return v
+}
+
+func notNormal(pane string) (Verdict, bool) {
+	if strings.TrimSpace(pane) == "" {
+		return Verdict{}, false
+	}
+	switch screen.Classify(pane) {
+	case screen.Abnormal:
+		return Verdict{StateWaitingAtPrompt, DetailNotNormalScreen}, true
+	case screen.UsageLimit:
+		return Verdict{StateWaitingAtPrompt, DetailUsageLimit}, true
+	case screen.Normal, screen.Ended, screen.LauncherPrompt:
+	}
+	return Verdict{}, false
+}
+
+// gaveUpOn are the details set-going records when it stopped waiting on a pane that had not
+// drawn its prompt: the screen may have drawn it since, by another route, so it is read again.
+var gaveUpOn = []string{"prompt-not-drawn", "image-build-running"}
+
+// reread is a set-going failure recorded when set-going gave up on a prompt that had not drawn,
+// judged against the pane as it is now (lts-agentic-ccy#224): a session working is OK, however it
+// came to be; one at an idle prompt was never set going and says its prompt has since drawn; any
+// other pane, and any other failure, stands as recorded.
+func reread(detail, pane string) Verdict {
+	for _, prefix := range gaveUpOn {
+		waited, found := strings.CutPrefix(detail, prefix+"-after-")
+		if !found {
+			continue
+		}
+
+		switch screen.ClaudeState(pane) {
+		case screen.Busy:
+			return Verdict{State: StateOK}
+		case screen.Ready, screen.Typed:
+			return Verdict{StateNotSetGoing, "prompt-drawn-after-" + waited}
+		case screen.NotDrawn:
+		}
+	}
+
+	return Verdict{StateNotSetGoing, detail}
+}
+
+func goingVerdict(going GoingOutcome, pane string) Verdict {
 	switch going.Kind {
 	case OutcomeNone, OutcomeStarted:
 		return Verdict{State: StateOK}
 	case OutcomeSettingGoing:
 		return Verdict{State: StateSettingGoing}
 	case OutcomeFailed:
-		return Verdict{StateNotSetGoing, going.Detail}
+		return reread(going.Detail, pane)
 	case OutcomeNotStarted:
 		return Verdict{StateNotStarted, going.Detail}
 	}

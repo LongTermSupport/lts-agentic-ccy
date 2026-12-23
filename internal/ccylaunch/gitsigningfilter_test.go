@@ -142,7 +142,7 @@ func TestTheOneKeyAgentRefusesToSignWithAKeyItDoesNotList(t *testing.T) {
 	})
 
 	sock := filepath.Join(short, "agent.sock")
-	cmd := exec.CommandContext(t.Context(), "python3", "-I", helper, "--listen", sock, "--upstream", agent,
+	cmd := exec.CommandContext(t.Context(), "python3", "-I", "-B", helper, "--listen", sock, "--upstream", agent,
 		"--allow", fingerprint, "--parent-pid", strconv.Itoa(os.Getpid()))
 
 	if err := cmd.Start(); err != nil {

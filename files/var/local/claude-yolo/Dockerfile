@@ -56,13 +56,13 @@ RUN set -eu; \
     fi; \
     test "$(git -C /repo rev-parse FETCH_HEAD)" = "${CCY_SOURCE_COMMIT}"; \
     mkdir /src; \
-    git -C /repo archive FETCH_HEAD -- go.mod go.sum cmd/ccy-start-claude cmd/ccy-defect-report cmd/ccy-pin-host-keys internal/ccystart internal/defectreport internal/hostkeys internal/launchpolicy internal/rootfs version | tar -x -C /src
+    git -C /repo archive FETCH_HEAD -- go.mod go.sum cmd/ccy-start-claude cmd/ccy-defect-report cmd/ccy-session-token-name cmd/ccy-pin-host-keys cmd/ccy-cache-cap internal/cachecap internal/ccystart internal/defectreport internal/sessiontoken internal/hostkeys internal/launchpolicy internal/onesession internal/rootfs internal/seatstyle version | tar -x -C /src
 WORKDIR /src
 ENV GOTOOLCHAIN=local CGO_ENABLED=0
-ARG TEAMCHAT_VERSION="v0.1.14"
-ARG TEAMCHAT_SHA256_AMD64="c4d259e302172d10207f2883740ef3594846cbf41574a3e6cf26f7ef6894b369"
-ARG TEAMCHAT_SHA256_ARM64="1239f7d497ce83e090060b294c1b82192eaf6d46ca24842e4db25d5e967f4447"
-ARG TEAMCHAT_COMMIT="c471f536a67a6611d18299c842c0c40e14c962a6"
+ARG TEAMCHAT_VERSION="v0.1.69"
+ARG TEAMCHAT_SHA256_AMD64="8594174e93af7c1599191f4d3605bfabe21e6c9e5784af15fd737a4fc96605ed"
+ARG TEAMCHAT_SHA256_ARM64="dd767d0969a7075d1dadf63472bb83f3a73e2208c4b895e5bf381983af256523"
+ARG TEAMCHAT_COMMIT="4e32533ed0f0bf5214111e38635984c2ab03fbd1"
 RUN set -eu; \
     pinned="$(awk '$1 == "toolchain" { print $2 }' go.mod)"; \
     have="$(go env GOVERSION)"; \
@@ -87,7 +87,9 @@ RUN set -eu; \
     find /out/optional/teamchat -type f -exec chmod 644 {} +; \
     go build -trimpath -buildvcs=false -o /out/ccy-start-claude ./cmd/ccy-start-claude; \
     go build -trimpath -buildvcs=false -o /out/ccy-defect-report ./cmd/ccy-defect-report; \
+    go build -trimpath -buildvcs=false -o /out/ccy-session-token-name ./cmd/ccy-session-token-name; \
     go build -trimpath -buildvcs=false -o /out/ccy-pin-host-keys ./cmd/ccy-pin-host-keys; \
+    go build -trimpath -buildvcs=false -o /out/ccy-cache-cap ./cmd/ccy-cache-cap; \
     curl -fsSL --retry 5 -o /out/optional/teamchat/bin/teamchat \
         "https://github.com/LongTermSupport/lts-agentic-teamchat/releases/download/${TEAMCHAT_VERSION}/teamchat-linux-${arch}"; \
     echo "${teamchat_sha}  /out/optional/teamchat/bin/teamchat" | sha256sum -c -
@@ -109,7 +111,7 @@ ARG DOCKERFILE_HASH="unknown"
 # ⚠️  THIS VALUE MUST MATCH REQUIRED_CONTAINER_VERSION in claude-yolo script!
 #     If they don't match, users get infinite rebuild loops.
 #     Update BOTH files together: this label AND the script variable.
-LABEL claude-yolo-version="2.84.726"
+LABEL claude-yolo-version="2.84.738"
 LABEL description="Claude Code YOLO Mode - Isolated container for dangerously-skip-permissions"
 # NOTE: the claude-yolo-dockerfile-hash LABEL is set at the END of the final `full` stage
 # (PERF-02) so a Dockerfile edit — which changes DOCKERFILE_HASH — only invalidates that
@@ -175,8 +177,30 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     tini \
     tree \
     shellcheck \
+    xz-utils \
     && apt-get clean \
-    && rm -rf /var/lib/apt/lists/*
+    && rm -rf /var/lib/apt/lists/* \
+    && command -v xz
+
+# gitleaks from its upstream release, the secret scan the git hooks of a project run in a seat. It is
+# named here, with the sha256 the project publishes in gitleaks_<version>_checksums.txt for each
+# asset, because nothing else puts it on the image: a build without it fails here, not in a seat.
+ARG GITLEAKS_VERSION=8.30.1
+ARG GITLEAKS_SHA256_AMD64=551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
+ARG GITLEAKS_SHA256_ARM64=e4a487ee7ccd7d3a7f7ec08657610aa3606637dab924210b3aee62570fb4b080
+RUN arch="$(dpkg --print-architecture)" \
+    && case "${arch}" in \
+        amd64) asset=x64; sha="${GITLEAKS_SHA256_AMD64}" ;; \
+        arm64) asset=arm64; sha="${GITLEAKS_SHA256_ARM64}" ;; \
+        *) echo "no gitleaks release for ${arch}" >&2; exit 1 ;; \
+    esac \
+    && curl -fsSL --retry 5 -o /tmp/gitleaks.tar.gz \
+        "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_${asset}.tar.gz" \
+    && echo "${sha}  /tmp/gitleaks.tar.gz" | sha256sum -c - \
+    && tar -xzf /tmp/gitleaks.tar.gz -C /usr/local/bin gitleaks \
+    && rm -f /tmp/gitleaks.tar.gz \
+    && command -v gitleaks \
+    && gitleaks version | grep -qx "${GITLEAKS_VERSION}"
 
 # fzf from its upstream release, not the Debian package (many releases behind, and without
 # options the pickers and the Ctrl+R search use). The sha256 is the one the project publishes in
@@ -595,6 +619,18 @@ RUN arch="$(dpkg --print-architecture)" \
 # 00173, .claude/ccy/claude-supervise.py: strip_suspend() + the SIGTSTP/SIGQUIT
 # input-signal guards). See CLAUDE/ContainerRules.md.
 
+# Managed settings (issue 217): the one settings source no seat's own settings, project settings or
+# flags can loosen, and Claude Code reloads it when it changes. It only takes away what waits on a
+# person at a terminal (internal/ccylaunch/managedsettings_test.go holds the allowlist), so no seat
+# can block on a dialog nobody is there to answer.
+COPY managed-settings.json /etc/claude-code/managed-settings.json
+RUN chmod 444 /etc/claude-code/managed-settings.json
+
+# A team seat's launch hands these to teamchat run as extra settings (issue 228), so no other
+# session of the image takes the style. Written here: the install lays the build context down
+# file by file, so a new file in it would need the install's play first.
+RUN printf '%s\n' '{"outputStyle":"teamchat:seat"}' > /opt/claude-yolo/seat-settings.json && chmod 444 /opt/claude-yolo/seat-settings.json
+
 # Copy and set up entrypoint script
 COPY entrypoint.sh /usr/local/bin/entrypoint.sh
 RUN chmod +x /usr/local/bin/entrypoint.sh
@@ -608,10 +644,19 @@ RUN chmod 755 /usr/local/bin/_ccy-start-claude
 # the network never answers. Only entrypoint.sh runs it.
 COPY --from=ccy-builder /out/ccy-pin-host-keys /usr/local/bin/_ccy-pin-host-keys
 RUN chmod 755 /usr/local/bin/_ccy-pin-host-keys
+# The package caches' size cap (cmd/ccy-cache-cap): entrypoint.sh runs it once at start, which
+# refuses a bad CCY_CACHE_LIMIT_MIB, and leaves it watching for the life of the container. Only
+# entrypoint.sh runs it.
+COPY --from=ccy-builder /out/ccy-cache-cap /usr/local/bin/_ccy-cache-cap
+RUN chmod 755 /usr/local/bin/_ccy-cache-cap
 # ccy-defect-report builds the body of an issue for a defect in the ccy or team tooling, from a
 # closed set of fields (Plan 00011). A session types it, so it keeps its name.
 COPY --from=ccy-builder /out/ccy-defect-report /usr/local/bin/ccy-defect-report
 RUN chmod 755 /usr/local/bin/ccy-defect-report
+# ccy-session-token-name prints the NAME of the token the session runs on (never a value), from
+# CCY_SESSION_TOKEN_NAME, which the launcher sets.
+COPY --from=ccy-builder /out/ccy-session-token-name /usr/local/bin/ccy-session-token-name
+RUN chmod 755 /usr/local/bin/ccy-session-token-name
 
 # Copy startup info and documentation
 COPY ccy-startup-info.txt /opt/claude-yolo/ccy-startup-info.txt
@@ -686,6 +731,12 @@ ENV DISABLE_INSTALLATION_CHECKS=1
 # conversation for good. Here, not in the project's settings.json, which the entrypoint merges
 # and a project may own. Background sub-agents and shell tasks are a separate switch, left on.
 ENV CLAUDE_CODE_DISABLE_AGENT_VIEW=1
+
+# Cargo keeps line tables and drops the rest of the debug info in the dev and test profiles. A Rust
+# target/ tree built here is mostly full debug info that nothing in the container's workflow reads
+# (issue 200); a backtrace keeps its file and line. These are Cargo's own environment overrides,
+# so they apply over a project's profile too; set the variable in the project to change it.
+ENV CARGO_PROFILE_DEV_DEBUG=line-tables-only CARGO_PROFILE_TEST_DEBUG=line-tables-only
 
 # Note: no USER directive, so the container runs as uid 0 INSIDE the container.
 #

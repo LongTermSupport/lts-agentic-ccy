@@ -16,20 +16,60 @@ folder (e.g. `00001-feature-name/`) with a `PLAN.md` file.
 
 - [00011: session tooling defect reports](00011-session-tooling-defect-reports/PLAN.md) - In Progress: `ccy-defect-report` builds a redacted issue body for a defect in the ccy or team tooling (issue 145); the command ships in 0.1.21, the skill waits on the owner
 
-- [00012: seat token ranges and automatic failover](00012-seat-token-ranges-and-automatic-failover/PLAN.md) - Not Started: ccy runs the token failover by itself and an empty range waits for a reset and tells the team (issue 176)
+- [00012: seat token ranges and automatic failover](00012-seat-token-ranges-and-automatic-failover/PLAN.md) - In Progress: ccy runs the token failover by itself and an empty range waits for a reset and tells the team (issue 176)
+
+- [00013: port remaining bash tests](00013-port-remaining-bash-tests/PLAN.md) - In Progress: the fedora-desktop bash tests that exercise ccy are ported to Go here before that repository deletes its copies; Plan 00015 covered or ported the 17 suites, the open boxes still need ticking against it
+
+- [00014: not normal screen detector](00014-not-normal-screen-detector/PLAN.md) - In Progress: flag any session whose screen is not a known normal one, to its coordinator, for container and host sessions (issue 188)
+
+- [00016: restart dev vm](00016-restart-dev-vm/PLAN.md) - In Progress: one unattended command winds down and compacts every session, reboots, restores, verifies and prints a per-session table (issue 206)
+
+- [00018: liaison seat read only](00018-liaison-seat-read-only/PLAN.md) - In Progress: a teamchat liaison seat's checkout is mounted read-only and the seat holds no write credential, with a proof (issue 203)
+
+- [00025: host cc seat restore token](00025-host-cc-seat-restore-token/PLAN.md) - In Progress: a host cc seat started at the token chooser records the chosen token's name, so the boot restore starts it with no person (issue 225)
+
+- [00027: dead pane of a failed start](00027-dead-pane-of-a-failed-start/PLAN.md) - In Progress: restore treats a session holding only a failed start's dead pane as not running, closes it and starts the session; the list reads it as not started (issue 102)
+
+- [00029: seat standby and job seats](00029-seat-standby-and-job-seats/PLAN.md) - In Progress: a standby seat is compacted and shut down to be resumed; a job seat takes one job, runs /clear and exits, never resumed
+
+- [00030: session retoken and restore token fallback](00030-session-retoken-and-restore-token-fallback/PLAN.md) - In Progress: one `ccy-sessions` verb moves a session to another pool token (and model) in one safe step, and restore starts a session on a token with usage left when its recorded one is used up
+
+- [00031: seat viewer and estate rollout](00031-seat-viewer-and-estate-rollout/PLAN.md) - In Progress: a design brief for a read-only view of every seat, one route to restart and upgrade seats, what ccy lacks, and the stack options
+
+- [00032: probe failure read as absence in launcher shell](00032-probe-failure-read-as-absence-in-launcher-shell/PLAN.md) - In Progress: the census of shell probes whose failure reads as "not there", a blocking rule, and each fixed red first (issue 250)
 
 ## Completed Plans
 
+- [00023: ccy boot units](Completed/00023-ccy-boot-units/PLAN.md) - Complete: `ccy-sessions boot-units enable|disable|status` writes the restore, set-going and post-boot user units and enables them without starting any, so ccy owns their text and ordering, with a blocking rule that keeps their names in one package; delivered in f03907a01 and released as v0.1.49 (installing repository's issue 627)
+
+- [00022: release links every required value](Completed/00022-release-links-every-required-value/PLAN.md) - Complete: a value a command takes only from a link flag is linked by the release build, so the released `ccc` carries the image version it needs; delivered in 05586e099 and released as v0.1.48 (issue 214)
+
+- [00021: stat error is not absence](Completed/00021-stat-error-is-not-absence/PLAN.md) - Complete: a Stat or Lstat error is never read as "the file is not there"; the blocking rule `project_stat_error_is_absence` and its five fixes, delivered in f0a995f and released as v0.1.47 (issue 212)
+
+- [00019: ssh extra aliases](Completed/00019-ssh-extra-aliases/PLAN.md) - Complete: `--ssh-alias` adds a GitHub deploy key for another repository to a launch, with its own key and stanza and a new host command `_ccy-ssh-alias`, delivered in 54a7a15 and released as v0.1.46 (issue 207)
+
+- [00020: ccc git confinement](Completed/00020-ccc-git-confinement/PLAN.md) - Complete: a `ccc` session binds the folder's `.git` read-only and a `.git` that is a link or file is refused, with real-git proof that planted hooks, programs, worktrees and gitfiles are inert, delivered in 2ee5814 and released as v0.1.45 (issue 213)
+
+- [00017: ccy container cache cap](Completed/00017-ccy-container-cache-cap/PLAN.md) - Complete: a long-lived session's package caches are pruned back under one limit, by a small command in the image, delivered in d87529e and released as v0.1.43 (issue 208)
+
+- [00015: fedora-desktop suites covered or ported](Completed/00015-fedora-desktop-suites-covered-or-ported/PLAN.md) - Complete: each of the 17 fedora-desktop test suites ends COVERED by a named ccy test or PORTED to Go before the cut-over, delivered in 97002cc, 772f48f, 1514123 and b358a2b
+
 - [00002: seat floors and models](Completed/00002-seat-floors-and-models/PLAN.md) - Complete: the launcher's half of teamchat's team policy, delivered in v0.1.5 (fba2575)
+
 - [00003: session token failover](Completed/00003-session-token-failover/PLAN.md) - Complete: the Go port of the session token failover tool, delivered in v0.1.7 (f310211)
+
 - [00005: gosec file modes](Completed/00005-gosec-file-modes/PLAN.md) - Complete: G302 and G306 leave the gosec exclusions through `rootfs.Chmod`, the end of issue 151, delivered in d16b4db
+
 - [00006: Code Mode on every restore](Completed/00006-code-mode-restore/PLAN.md) - Complete: `--code-mode` is replayed by a restore and handed to the container, delivered in v0.1.8 (5dc010e)
+
 - [00007: rootless engine assert](Completed/00007-rootless-engine-assert/PLAN.md) - Complete: no engine verb runs before the engine reports rootless, in the bash launcher and the Go engine, the end of issue 135, delivered in v0.1.9 (fb77d1e)
+
 - [00008: sessions picker titles](Completed/00008-sessions-picker-titles/PLAN.md) - Complete: a team seat's card is titled by its record's fields and the Enter menu opens on attach, issues 147 and 148, delivered in 1906e19 and 5b27961
+
 - [00004: port Plan 286's ccy changes](Completed/00004-port-plan-286-ccy-changes/PLAN.md) - Complete: machine-only commands take a `_ccy-` prefix and `ccy --network-policy-file`, delivered in v0.1.6 (a74a9b7)
 
 ## Statistics
 
-- **Total**: 9
-- **Active**: 2
-- **Completed**: 7
+- **Total**: 27
+- **Active**: 13
+- **Completed**: 14

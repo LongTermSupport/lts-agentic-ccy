@@ -182,3 +182,15 @@ when = "full"
 says = "every scripts/test-*.bash passes against this tree"
 fix = "Run the failing script by itself (bash scripts/test-NAME.bash) and fix the launcher or library it names, or the test if the launcher changed on purpose."
 command = ["bash", "-c", 'set -euo pipefail; for t in scripts/test-*.bash; do echo "== $t"; bash "$t"; done']
+
+# The test stage runs the qa module's tests too, from Go's test cache on a local run. Some of them
+# judge the files of the whole repository, outside the qa module, which that cache does not watch,
+# so they run here uncached.
+[[stage]]
+name = "qa-tests"
+phase = "runners"
+when = "full"
+cache = false
+says = "the tests of the qa module (the analyzers and checks) pass, none answered from the test cache"
+fix = "Run go -C qa test ./<package> and fix the rule, its fixture or its test"
+command = ["go", "-C", "qa", "test", "./..."]

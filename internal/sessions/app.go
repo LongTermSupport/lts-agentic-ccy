@@ -25,6 +25,7 @@ import (
 	"github.com/LongTermSupport/lts-agentic-ccy/ccyenv"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/hostcheckout"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/registry"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/restartvm"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/sessclose"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/sessprobe"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/teams/hot"
@@ -54,6 +55,8 @@ const (
 	cmdReboot = "reboot"
 	// cmdDeclare names the subcommand that writes a record for a session that is not running.
 	cmdDeclare = "declare"
+	// cmdRecordToken names the subcommand cc runs once a person has chosen a token at its chooser.
+	cmdRecordToken = "record-token"
 	// flagDryRun is the flag that says what would be done and does none of it.
 	flagDryRun = "--dry-run"
 	// maxTries is how many refused picks end the picker.
@@ -176,9 +179,22 @@ type App struct {
 	Closer sessclose.Closing
 	// WindDown compacts sessions before a planned reboot and leaves them running (sessclose).
 	WindDown sessclose.WindingDown
+	// Stages is the restore, set-going and verify that restart-vm --post-boot runs; nil is the
+	// live ones, over this command's own verbs.
+	Stages RestartStages
+	// RebootHost answers what holds a reboot off (paths that exist, declared commands) and
+	// Calendar expands the declared timer windows; nil is this machine and systemd's own
+	// calendar, and a test gives fakes.
+	RebootHost restartvm.Host
+	Calendar   restartvm.Calendar
+	// Warning is the going-down warning to every live session's project that restart-vm makes
+	// before it winds anything down, and its withdrawal; nil is the notify verb's own delivery.
+	Warning Warning
 	// Tokens judges a ccy record's --token as its launch would: the file it starts on and the
 	// usage left on it (restore --check and declare, fedora-desktop#283).
 	Tokens TokenReader
+	// TokenUsage is `ccy --token-usage --json`'s document, for token-report.
+	TokenUsage func(context.Context) ([]byte, error)
 	// Teams says which teams each session is a seat of, and its role in each: the picker's
 	// cards show them.
 	Teams Memberships
@@ -245,9 +261,18 @@ var verbs = []verb{
 	{"set-going", (*App).setGoing},
 	{"verify-restore", (*App).verifyRestore},
 	{cmdDeclare, (*App).declareSession},
+	{cmdRecordToken, (*App).recordToken},
+	{cmdRetoken, (*App).retoken},
 	{cmdWindDown, (*App).windDownSessions},
+	{cmdRestartVM, (*App).restartVM},
 	{cmdForget, (*App).forget},
+	{cmdEndStopped, (*App).endStopped},
+	{cmdJobStart, (*App).jobStart},
 	{cmdRetire, (*App).retireConversation},
+	{cmdFailover, (*App).failover},
+	{cmdBootUnits, (*App).bootUnits},
+	{cmdTokenReport, (*App).tokenReport},
+	{cmdScreenWatch, (*App).screenWatch},
 }
 
 // HelpVerbs is every verb path the dispatcher routes, each of which answers --help.
@@ -353,6 +378,18 @@ func (a *App) wire() {
 	if a.Transcripts == nil {
 		a.Transcripts = transcript.NewCache()
 	}
+	if a.Stages == nil {
+		a.Stages = &liveStages{app: a}
+	}
+	if a.RebootHost == nil {
+		a.RebootHost = restartvm.SystemHost{Run: a.Runner}
+	}
+	if a.Calendar == nil {
+		a.Calendar = restartvm.SystemdCalendar{Run: a.Runner}
+	}
+	if a.Warning == nil {
+		a.Warning = liveWarning{app: a}
+	}
 	a.wireCloser()
 	a.wireTokens()
 }
@@ -378,8 +415,11 @@ func (a *App) wireTokens() {
 	if a.Tokens == nil {
 		a.Tokens = a.newLaunchTokens()
 	}
+	if a.TokenUsage == nil {
+		a.TokenUsage = a.tokenUsageJSON
+	}
 	if a.Teams == nil {
-		a.Teams = lookupTeams{getenv: a.Getenv, lookup: hot.Lookup{Teamchat: teamchatSeats(a.Getenv, a.Stderr)}}
+		a.Teams = lookupTeams{getenv: a.Getenv, lookup: hot.Lookup{Teamchat: TeamchatSeats(a.Getenv, a.Stderr)}}
 	}
 }
 

@@ -3,6 +3,7 @@ package ccc
 import (
 	"errors"
 	"fmt"
+	"strings"
 
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/tokens"
 )
@@ -69,6 +70,19 @@ func usageErr(format string, args ...any) error {
 	return fmt.Errorf("%w: %s", errUsage, fmt.Sprintf(format, args...))
 }
 
+// unknownArgument is the usage error for a word ccc does not take. A word that is, or holds, a
+// token's value is never repeated: --token=VALUE is the equals form of --token, and a bare
+// sk-ant- word is a value pasted as an argument.
+func unknownArgument(arg string) error {
+	if strings.HasPrefix(arg, "--token=") {
+		return usageErr("--token takes its name as a separate word: --token NAME")
+	}
+	if err := tokens.ValidName(arg); err != nil && !tokens.Shown(err) {
+		return usageErr("unknown argument (a token's value, not shown)")
+	}
+	return usageErr("unknown argument %q", arg)
+}
+
 // parseArgs reads the command line: at most one agent flag, --continue, --token NAME, -h.
 func parseArgs(args []string) (options, error) {
 	o := options{Agent: agents[0]}
@@ -91,7 +105,7 @@ func parseArgs(args []string) (options, error) {
 		default:
 			agent, ok := agentByFlag(arg)
 			if !ok {
-				return o, usageErr("unknown argument %q", arg)
+				return o, unknownArgument(arg)
 			}
 			if chosen {
 				return o, usageErr("one agent at a time")

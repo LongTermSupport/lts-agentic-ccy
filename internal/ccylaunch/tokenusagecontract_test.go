@@ -22,6 +22,8 @@ var (
 		"resets", "binding_limit", "http_status", "fetched_at", "warnings", "shadowed",
 	}
 	usageResetFields = []string{"five_hour", "seven_day"}
+	// usageOptionalFields are the token members present only when there is something to say.
+	usageOptionalFields = []string{"no_5h_window", "overage_status", "overage_disabled_reason", "past_warning_mark", "retry_at"}
 	// usageReasonCodes is the closed set of reason_code values: the same fact as reason, in a word
 	// a consumer can switch on.
 	usageReasonCodes = []string{
@@ -30,8 +32,8 @@ var (
 	}
 )
 
-// usageDoc runs --token-usage --json and decodes it.
-func usageDoc(t *testing.T, r *run, want term.ExitCode) map[string]any {
+// usageFields runs --token-usage --json and decodes it.
+func usageFields(t *testing.T, r *run, want term.ExitCode) map[string]any {
 	t.Helper()
 	r.answered(t, want)
 
@@ -59,7 +61,7 @@ func firstToken(t *testing.T, doc map[string]any) map[string]any {
 
 func TestTokenUsageJSONCarriesTheDocumentedFields(t *testing.T) {
 	r := usageRun(t, []string{"work.2030-06-01.token"}, "200", usageHeaders, "--json")
-	doc := usageDoc(t, r, term.ExitOK)
+	doc := usageFields(t, r, term.ExitOK)
 
 	for _, f := range usageTopFields {
 		if _, ok := doc[f]; !ok {
@@ -97,7 +99,7 @@ func TestEveryUsageFieldIsNamedInTheDocs(t *testing.T) {
 
 	section := text[start : start+end]
 
-	for _, f := range slices.Concat(usageTopFields, usageTokenFields, usageResetFields, usageReasonCodes) {
+	for _, f := range slices.Concat(usageTopFields, usageTokenFields, usageOptionalFields, usageResetFields, usageReasonCodes) {
 		if !strings.Contains(section, "`"+f+"`") {
 			t.Errorf("the usage section does not name `%s`", f)
 		}
@@ -217,7 +219,7 @@ func TestTokenUsageJSONNeverNamesTheTokenDirectory(t *testing.T) {
 	for name, files := range map[string][]string{"no pool": nil, "an empty pool": {}} {
 		t.Run(name, func(t *testing.T) {
 			r := usageRun(t, files, "200", usageHeaders, "--json")
-			doc := usageDoc(t, r, term.ExitFailure)
+			doc := usageFields(t, r, term.ExitFailure)
 
 			text, isText := doc["error"].(string)
 			if !isText || text == "" || strings.Contains(r.stdout.String(), r.home) {

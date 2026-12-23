@@ -18,7 +18,7 @@ const (
 var pkgs = struct {
 	rules, proc                                                    string
 	agentbus, checkoutpin, conversation, declare, registry, screen string
-	sessions, sessclose, ccylaunch, tmuxccy                        string
+	sessions, sessclose, ccylaunch, tmuxccy, onesession            string
 	teams, teamsBoard, teamsShutdown, teamsTeamtest                string
 	ccyTeamsCmd, ccySessionsCmd                                    string
 	term, execx, fsx                                               string
@@ -39,6 +39,7 @@ var pkgs = struct {
 	sessclose:    "internal/sessclose",
 	ccylaunch:    "internal/ccylaunch",
 	tmuxccy:      "internal/tmuxccy",
+	onesession:   "internal/onesession",
 
 	teams:         "internal/teams",
 	teamsBoard:    "internal/teams/board",

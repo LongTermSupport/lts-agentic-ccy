@@ -25,6 +25,8 @@ func failure(format string, args ...any) outcome {
 // act is what a run does for one session, before its record is judged (E10 to E19, E22).
 func (r *runner) act(v *view) outcome {
 	switch {
+	case isHostSeat(v.l.name):
+		return unknown(hostSeatWhy)
 	case !v.running:
 		return r.notRunning(v)
 	case v.unknown != "":
@@ -36,19 +38,87 @@ func (r *runner) act(v *view) outcome {
 			return failure("%v", err)
 		}
 
-		return outcome{state: stateOK, detail: fmt.Sprintf("on %s, %s", v.token, v.usage)}
+		return r.compactEarly(v).said(r.forgetUncompacted(v.l.name))
 	}
 
 	return r.limitedSession(v)
 }
 
-// clearWait forgets a session's cooldown record, unless this is a dry run.
+// clearWait forgets a session's cooldown record and its wait for a reset, unless this is a dry
+// run.
 func (r *runner) clearWait(name string) error {
 	if r.cfg.DryRun {
 		return nil
 	}
 
+	if err := r.st.clearWaiting(name); err != nil {
+		return err
+	}
+
 	return r.st.clearCooldown(name)
+}
+
+// forgetUncompacted clears the session's record of a missed compaction and says, as text for the
+// session's line, when it could not: the record is bookkeeping, harmless to the report once the
+// session is not on the token it names, so a fault in it must not hold a session on a limited
+// token or fail the run's other sessions. A dry run clears nothing.
+func (r *runner) forgetUncompacted(name string) string {
+	if r.cfg.DryRun {
+		return ""
+	}
+
+	if err := r.st.clearUncompacted(name); err != nil {
+		return fmt.Sprintf("its record of a missed compaction could not be cleared (%v); it is harmless and the next run clears it", err)
+	}
+
+	return ""
+}
+
+// said is the outcome with a note added to its detail, when there is one.
+func (o outcome) said(note string) outcome {
+	if note != "" {
+		o.detail += "; " + note
+	}
+
+	return o
+}
+
+// earliestReset is the soonest a listed token comes back, from the exhaustion times the run
+// keeps (and the session's own reset, when its report names one), or 0 when no token is noted
+// out of usage: then there is nothing to wait for and the session is simply out of room.
+func (r *runner) earliestReset(l listed, ownReset int64) (int64, error) {
+	at := r.epoch()
+
+	var earliest int64
+
+	if ownReset > at {
+		earliest = ownReset
+	}
+
+	for _, token := range l.tokens {
+		until, held, err := r.st.exhaustedUntil(token, at)
+		if err != nil {
+			return 0, err
+		}
+
+		if held && (earliest == 0 || until < earliest) {
+			earliest = until
+		}
+	}
+
+	return earliest, nil
+}
+
+// waitsForReset is the line of a session that is still waiting for a token to come back, or ""
+// once the reset has passed (or none was recorded): it is looked at again, and moved if a token
+// has come back.
+func (r *runner) waitsForReset(name string) (string, error) {
+	until, found, err := r.st.waiting(name)
+	if err != nil || !found || until <= r.epoch() {
+		return "", err
+	}
+
+	return "waiting for a token to come back, the earliest reset is " + time.Unix(until, 0).UTC().Format(time.RFC3339), nil
 }
 
 // notRunning is E18: a copy kept by a move means the move did not finish.
@@ -57,8 +127,10 @@ func (r *runner) notRunning(v *view) outcome {
 		return failure("%v", err)
 	}
 
+	note := r.forgetUncompacted(v.l.name)
+
 	if !v.haveCopy {
-		return outcome{state: stateNotRun, detail: "no tmux session, so nothing to move"}
+		return outcome{state: stateNotRun, detail: "no tmux session, so nothing to move"}.said(note)
 	}
 
 	if !r.cfg.DryRun {
@@ -67,7 +139,7 @@ func (r *runner) notRunning(v *view) outcome {
 		}
 	}
 
-	return failure("a move began and the session is not running; its record is put back")
+	return failure("a move began and the session is not running; its record is put back").said(note)
 }
 
 // putBack writes a kept copy of a session's record back whole.
@@ -101,12 +173,19 @@ const (
 	nextNoOther
 )
 
-// nextToken is E14: the first listed token other than the current one that is usable, not busy
-// under another judged session, and reads ok; failing that, when allowed, the first not over.
-func (r *runner) nextToken(l listed, current string, allowLast bool) (string, int, error) {
-	others := without(l.tokens, current)
+// resetsSooner is whether a weekly reset at 'at' is strictly sooner than one at 'than'; 0 is a reset
+// the report did not give, which is later than any that it did.
+func resetsSooner(at, than int64) bool {
+	return at != 0 && (than == 0 || at < than)
+}
 
-	if len(others) == 0 {
+// nextToken is E14: the token other than the current one that is usable, not busy under another
+// judged session, and reads ok, from the earliest tier of the list that has one; within a tier the
+// one whose weekly allowance resets soonest (the first listed on a tie). The order of the tiers is
+// the priority between groups of tokens, which a reset time must never override. Failing that,
+// when allowed, the first not over in the list's order.
+func (r *runner) nextToken(l listed, current string, allowLast bool) (string, int, error) {
+	if len(without(l.tokens, current)) == 0 {
 		return "", nextNoOther, nil
 	}
 
@@ -114,12 +193,38 @@ func (r *runner) nextToken(l listed, current string, allowLast bool) (string, in
 		return "", nextNone, nil
 	}
 
-	var last string
+	last := ""
 
-	for _, token := range others {
-		usable, err := r.usable(token)
+	for _, tier := range l.tiers {
+		pick, err := r.pickInTier(l.name, without(tier, current))
 		if err != nil {
 			return "", nextNone, err
+		}
+
+		if pick.best != "" {
+			return pick.best, nextFound, nil
+		}
+
+		if last == "" {
+			last = pick.last
+		}
+	}
+
+	if last != "" && allowLast {
+		return last, nextLastResort, nil
+	}
+
+	return "", nextNone, nil
+}
+
+// pickInTier offers the tokens of one tier, in the list's order, to a choice.
+func (r *runner) pickInTier(session string, tokens []string) (choice, error) {
+	var pick choice
+
+	for _, token := range tokens {
+		usable, err := r.usable(token)
+		if err != nil {
+			return choice{}, err
 		}
 
 		if !usable {
@@ -131,20 +236,34 @@ func (r *runner) nextToken(l listed, current string, allowLast bool) (string, in
 			continue
 		}
 
-		if known && verdict.Verdict == VerdictOK && !r.busyElsewhere(token, l.name) {
-			return token, nextFound, nil
-		}
-
-		if last == "" && (!known || verdict.Verdict != VerdictOver) {
-			last = token
-		}
+		pick.consider(token, verdict, known, !r.busyElsewhere(token, session))
 	}
 
-	if last != "" && allowLast {
-		return last, nextLastResort, nil
+	return pick, nil
+}
+
+// choice is the token a move would go to: the best that reads ok and is free, and failing that the
+// first not over.
+type choice struct {
+	best, last string
+	bestReset  int64
+}
+
+// consider offers a usable token, not rejected, in the list's order.
+func (c *choice) consider(token string, verdict TokenVerdict, known, free bool) {
+	if known && verdict.Verdict == VerdictOK && free {
+		// The allowance that resets soonest is spent first; the list order breaks a tie, and a
+		// token that reports no reset is no sooner than one that does.
+		if c.best == "" || resetsSooner(verdict.WeeklyReset, c.bestReset) {
+			c.best, c.bestReset = token, verdict.WeeklyReset
+		}
+
+		return
 	}
 
-	return "", nextNone, nil
+	if c.last == "" && (!known || verdict.Verdict != VerdictOver) {
+		c.last = token
+	}
 }
 
 // without is the tokens other than current, in order, leaving tokens as it was.
@@ -165,6 +284,15 @@ func (r *runner) busyElsewhere(token, session string) bool {
 // limitedSession is a running session at its limit: choose the next token, then refusals, the
 // cooldown and the move (E14 to E17).
 func (r *runner) limitedSession(v *view) outcome {
+	line, err := r.waitsForReset(v.l.name)
+	if err != nil {
+		return failure("%v", err)
+	}
+
+	if line != "" {
+		return outcome{state: stateWaiting, detail: line}
+	}
+
 	next, how, err := r.nextToken(v.l, v.token, true)
 
 	switch {
@@ -173,7 +301,7 @@ func (r *runner) limitedSession(v *view) outcome {
 	case how == nextNoOther:
 		return outcome{state: stateNoRoom, detail: fmt.Sprintf("limited on %s, and no other token is listed for it", v.token)}
 	case how == nextNone:
-		return outcome{state: stateNoRoom, detail: fmt.Sprintf("limited on %s, and no listed token has headroom", v.token), code: exitNoHeadroom}
+		return r.noRoom(v)
 	}
 
 	if why := r.refusal(v); why != "" {
@@ -190,6 +318,63 @@ func (r *runner) limitedSession(v *view) outcome {
 	}
 
 	return r.move(v, next, how == nextLastResort)
+}
+
+// noRoom is a limited session with no listed token to move to. When a listed token is noted out
+// of usage until a reset, the earliest reset is recorded and named on the line, so the next runs
+// leave the session alone until then; the exit is the one it always was.
+func (r *runner) noRoom(v *view) outcome {
+	detail := fmt.Sprintf("limited on %s, and no listed token has headroom", v.token)
+
+	earliest, err := r.earliestReset(v.l, v.reset)
+	if err != nil {
+		return failure("%v", err)
+	}
+
+	if earliest > 0 {
+		detail += "; the earliest reset is " + time.Unix(earliest, 0).UTC().Format(time.RFC3339)
+
+		if !r.cfg.DryRun {
+			if err := r.tellCoordinator(v, earliest); err != nil {
+				return failure("%v", err)
+			}
+
+			if err := r.st.setWaiting(v.l.name, earliest); err != nil {
+				return failure("%v", err)
+			}
+		}
+	}
+
+	return outcome{state: stateNoRoom, detail: detail, code: exitNoHeadroom}
+}
+
+// tellCoordinator sends the team's coordinator one message for an episode of an empty range: the
+// session, the tokens of its list by name and the earliest reset, never a value. The episode is
+// marked only once the message went, so a failed send is tried again on the next run.
+func (r *runner) tellCoordinator(v *view, earliest int64) error {
+	sent, err := r.st.alerted(v.l.name)
+	if err != nil {
+		return err
+	}
+
+	if sent {
+		return nil
+	}
+
+	text := fmt.Sprintf("WARN token range empty: session %s is limited on %s and no listed token has headroom\ntokens: %s\nearliest reset: %s\n",
+		v.l.name, v.token, strings.Join(v.l.tokens, ", "), time.Unix(earliest, 0).UTC().Format(time.RFC3339))
+
+	_, err = r.deps.Runner.Run(r.ctx, execx.Cmd{Name: "teamchat", Args: []string{"say", "--to-coordinator"}, Stdin: strings.NewReader(text)})
+	if err != nil {
+		var exit *execx.ExitError
+		if errors.As(err, &exit) {
+			return fmt.Errorf("cannot tell the coordinator: %w: %s", err, strings.TrimSpace(exit.Stderr))
+		}
+
+		return fmt.Errorf("cannot tell the coordinator: %w", err)
+	}
+
+	return r.st.setAlerted(v.l.name)
 }
 
 // refusal is E15: why a limited session is not moved, or "".
@@ -364,10 +549,14 @@ func (r *runner) move(v *view, next string, lastResort bool) outcome {
 	detail := fmt.Sprintf("%s -> %s%s", v.token, next, suffix)
 
 	if r.cfg.DryRun {
-		return outcome{state: stateWouldMove, detail: detail, code: code}
+		return outcome{state: stateWouldMove, detail: detail + ", compacting it first", code: code}
 	}
 
 	m := &mover{r: r, v: v, next: next, project: project}
+
+	if out, done := m.compactFirst(); done {
+		return out
+	}
 
 	if out, done := m.prepare(); done {
 		return out
@@ -377,7 +566,7 @@ func (r *runner) move(v *view, next string, lastResort bool) outcome {
 		return out
 	}
 
-	return m.restart(detail, code)
+	return m.restart(detail, code).said(m.note)
 }
 
 // mover is one move in progress.
@@ -389,6 +578,8 @@ type mover struct {
 	phase   string
 	copyRaw []byte
 	ended   bool
+	// note is what the session's line says besides the move: a fault that did not stop it.
+	note string
 }
 
 // abort is an interrupt (E19): say the phase reached; once the session was ended put its record
@@ -537,7 +728,7 @@ func (m *mover) restart(detail string, code int) outcome {
 		return outcome{state: stateUnsure, detail: fmt.Sprintf("%s: the session was not back on %s after %s", detail, m.next, m.r.cfg.StartWait), code: exitUnconfirmed}
 	}
 
-	if err := errors.Join(m.r.st.dropMoved(m.v.l.name), m.r.st.clearCooldown(m.v.l.name)); err != nil {
+	if err := errors.Join(m.r.st.dropMoved(m.v.l.name), m.r.st.clearCooldown(m.v.l.name), m.r.st.clearWaiting(m.v.l.name)); err != nil {
 		return failure("%v", err)
 	}
 
@@ -645,7 +836,7 @@ func (r *runner) lostRecord(v *view) outcome {
 		return unknown(err.Error())
 	}
 
-	if !strings.Contains(pane, "exited with status") || !strings.Contains(pane, screen.EndedText) {
+	if !screen.LauncherExited(pane) {
 		return unknown("it has no record, and its pane does not show a launcher that exited")
 	}
 

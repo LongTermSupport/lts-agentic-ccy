@@ -11,6 +11,7 @@ import (
 	"fmt"
 	"io"
 	"io/fs"
+	"os"
 	"path"
 	"slices"
 	"strings"
@@ -35,6 +36,16 @@ func Load(fsys fs.FS) (Table, error) {
 		return Table{}, fmt.Errorf("cannot read the excluded trees: %w", err)
 	}
 	return Parse(bytes.NewReader(data), File)
+}
+
+// LoadFile reads the table from the file at path, for a repository that keeps its list somewhere
+// other than File.
+func LoadFile(path string) (Table, error) {
+	data, err := os.ReadFile(path)
+	if err != nil {
+		return Table{}, fmt.Errorf("cannot read the excluded trees: %w", err)
+	}
+	return Parse(bytes.NewReader(data), path)
 }
 
 // Parse reads `<list><TAB><dir>` rows; comments and blank lines are skipped. An unknown list, a

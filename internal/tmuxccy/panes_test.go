@@ -200,7 +200,7 @@ func waitForServerExit(t *testing.T, tm *tmuxccy.Tmux) {
 // are accepted, and that the bare =name form is refused for pane commands.
 func TestRealTmuxAcceptsTheTargetsAndRefusesTheBareForm(t *testing.T) {
 	if _, err := exec.LookPath("tmux"); err != nil {
-		t.Skip("tmux is not installed")
+		t.Fatalf("tmux is required, a real server is what this test proves against: %v", err)
 	}
 	t.Setenv("TMUX_TMPDIR", t.TempDir())
 	t.Setenv("TMUX", "")

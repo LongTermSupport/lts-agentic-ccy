@@ -40,7 +40,7 @@ func write(t *testing.T, path, text string) {
 // files.
 func TestTranscriptAgreesWithTheBashLibrary(t *testing.T) {
 	if _, err := exec.LookPath("jq"); err != nil {
-		t.Skip("jq is not installed, so there is no bash answer to compare with")
+		t.Fatalf("jq is required, it is the bash answer this test compares with: %v", err)
 	}
 	root := modroot.Dir(t)
 	f := filepath.Join(t.TempDir(), "t.jsonl")

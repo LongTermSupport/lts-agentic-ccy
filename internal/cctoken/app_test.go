@@ -90,6 +90,31 @@ func TestArgsRefusesATokenWithNoName(t *testing.T) {
 	}
 }
 
+// A token's value given where a name belongs is refused as a value, and no message repeats it: a
+// refusal reaches a terminal, a log and a record of what ran.
+func TestArgsAndFileNeverRepeatATokensValue(t *testing.T) {
+	w := newWorld(t)
+	for _, args := range [][]string{
+		{"args", "--token", goodValue},
+		{"args", "--token=" + goodValue},
+		{"file", goodValue},
+		// A value written without its prefix is only long.
+		{"args", "--token", strings.Repeat("q", 90)},
+		{"file", strings.Repeat("q", 90)},
+	} {
+		code := w.run(args...)
+		if code == term.ExitOK || w.out.Len() != 0 {
+			t.Errorf("%q: exit %d, stdout %q", args, code, w.out.String())
+		}
+		if strings.Contains(w.err.String(), "oat01") || strings.Contains(w.err.String(), "aaaa") || strings.Contains(w.err.String(), "qqqq") {
+			t.Errorf("%q: the refusal repeats the value: %q", args[:len(args)-1], w.err.String())
+		}
+	}
+	if code := w.run("args", "--token", goodValue); !strings.Contains(w.err.String(), "token's value, not its name") || code != term.ExitUsage {
+		t.Errorf("exit %d, stderr %q; want 64 saying it is a value", code, w.err.String())
+	}
+}
+
 // K3: a name starts on its earliest-dated file of the pool, as ccy's --token NAME does; the
 // others are warned of.
 func TestFileIsTheNamesEarliestFile(t *testing.T) {
@@ -119,6 +144,35 @@ func TestFileRefusesAMissingOrExpiredToken(t *testing.T) {
 		if code := w.run("file", c.name); code != term.ExitFailure || w.out.Len() != 0 || !strings.Contains(w.err.String(), c.says) {
 			t.Errorf("file %s: exit %d, stdout %q, stderr %q; want 1 saying %q", c.name, code, w.out.String(), w.err.String(), c.says)
 		}
+	}
+}
+
+// The launcher's --token NAME path prints the shadow warning where it picks the file: it is silent
+// for a name with one file, and names the other dated files of the name and the one in use, never
+// another name's.
+func TestFileWarnsOfTheNamesOtherFilesAndOnlyThose(t *testing.T) {
+	w := newWorld(t)
+	w.token("work.2030-06-01.token", goodValue)
+	w.token("workday.2030-05-01.token", goodValue)
+
+	if code := w.run("file", "work"); code != term.ExitOK || w.err.Len() != 0 {
+		t.Fatalf("one file of the name: exit %d, stderr %q, want silence", code, w.err.String())
+	}
+
+	w.token("work.2031-01-01.token", goodValue)
+
+	if code := w.run("file", "work"); code != term.ExitOK {
+		t.Fatalf("exit %d, stderr %q", code, w.err.String())
+	}
+
+	for _, want := range []string{"work.2031-01-01.token", "work.2030-06-01.token"} {
+		if !strings.Contains(w.err.String(), want) {
+			t.Errorf("the warning does not name %s: %q", want, w.err.String())
+		}
+	}
+
+	if strings.Contains(w.err.String(), "workday") {
+		t.Errorf("the warning names another name's file: %q", w.err.String())
 	}
 }
 

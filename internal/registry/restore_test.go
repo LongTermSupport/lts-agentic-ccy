@@ -279,7 +279,12 @@ func TestFlagClassAgreesWithBash(t *testing.T) {
 	words := []string{
 		"--rebuild", "--rebuild=1", "--update-token=x", "--update-token", "--teams=1@a", "--teams", "--token", "--no-ssh",
 		"--supervise", "--compose", "--no-restore", "-h", "--model", "plain", "--connect", "--engine", "--until",
-		"--no-bus", "--code-mode",
+		"--no-bus", "--code-mode", "--ssh-alias",
+	}
+	// An extra GitHub alias is part of how a session was launched: a restore replays it with its
+	// value, and its key is looked at again by the launcher's own parser.
+	if FlagClass("--ssh-alias") != ClassKeepValue {
+		t.Errorf("--ssh-alias is %s, want keep-value", FlagClass("--ssh-alias"))
 	}
 	if FlagClass("--no-bus") != ClassKeep {
 		t.Errorf("--no-bus is replayed: a restore keeps a session out of the bus as it was launched")

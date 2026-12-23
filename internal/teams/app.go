@@ -682,7 +682,7 @@ func newLaunch(h *host.Host, membershipInit *membership.Init, sys *system.Cmd) *
 		BootMS: func() (int64, error) { return boottime.ReadMS(boottime.Kernel) },
 		Parts:  storeParts(h),
 		Taker: func(cfg seat.Config) teamchatlaunch.Taker {
-			return teamchatlaunch.StoreTaker{Open: func() (*seat.Store, error) { return seat.Open(cfg) }}
+			return teamchatlaunch.NewStoreTaker(cfg, h.Stderr)
 		},
 		Holder: func(cfg seat.Config) (teamchatlaunch.Holder, error) {
 			store, err := seat.Open(cfg)
