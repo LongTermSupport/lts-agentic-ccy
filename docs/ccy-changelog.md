@@ -17,15 +17,8 @@ Two version numbers move independently — see
 
 ---
 
-## 0.1.70 — container 2.84.738
+## 0.1.71 — container 2.84.740
 
-- **A restore or a restart that fails keeps the session's record**, so it can be restored
-  again once the fault is fixed; it used to be deleted a moment after the launch failed. A
-  restored session that later ends in an error keeps its record too: `ccy-sessions forget`
-  removes one you do not want back.
-- **A failed restore is seen in a narrow pane too.** The line a failed launch is held on
-  wrapped in an 80-column pane, so `verify-restore` missed it (a launch nobody could answer
-  read as an exited launcher); what it reads is now a short last line of its own.
 - **Stopping a session's SSH agent filter no longer leaves its socket behind**, or fails with a
   Python error, when the stop arrives while the filter is starting or taking a connection.
 - **A container engine that is busy or stopped no longer reads as "no image"**: the launch stops
@@ -46,8 +39,6 @@ Two version numbers move independently — see
 - **The token failover's timer and its engine now read the same lists file** when the state
   directory is not the default one; before, the failover could silently not run. An installed unit
   is rewritten by `ccy-sessions failover enable`, or by the next restore on an opted-in host.
-- **The token failover reads usage through the installed launcher.** It ran `ccy` by name, a
-  shell alias its timer does not have, so there it judged every token's usage unreadable.
   Restores run with different state directories each rewrite it to their own, so set
   `CCY_STATE_DIR` the same everywhere or nowhere.
 - **`ccy --token-usage --json` is safe to build on**: each token carries a `reason_code` from a
@@ -61,6 +52,21 @@ Two version numbers move independently — see
   mistake: with the unit disabled and the status of a restored LXC set still there, it fails with
   `lxc NOT-ENABLED`. Run `play-teamchat.yml` first on a host that retired its LXC members, which
   removes that file.
+
+## 0.1.70 — container 2.84.739
+
+- **A restore or a restart that fails keeps the session's record**, so it can be restored
+  again once the fault is fixed; it used to be deleted a moment after the launch failed. A
+  restored session that later ends in an error keeps its record too: `ccy-sessions forget`
+  removes one you do not want back.
+- **A failed restore is seen in a narrow pane too.** The line a failed launch is held on
+  wrapped in an 80-column pane, so `verify-restore` missed it (a launch nobody could answer
+  read as an exited launcher); what it reads is now a short last line of its own.
+- **The token failover reads usage through the installed launcher**, so it works from its
+  timer, where the short name `ccy` is not a command.
+- **teamchat is v0.1.70** (was v0.1.69): a teamchat that hands over to a newer kit now passes
+  the whole launch line on. One that is older than v0.1.70 and left first on `PATH` still
+  drops it, so remove old kits. The first launch after updating rebuilds the image once.
 
 ## 0.1.69 — container 2.84.738
 
