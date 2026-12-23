@@ -205,8 +205,7 @@ RUN arch="$(dpkg --print-architecture)" \
 # fzf from its upstream release, not the Debian package (many releases behind, and without
 # options the pickers and the Ctrl+R search use). The sha256 is the one the project publishes in
 # fzf_<version>_checksums.txt for this exact asset, so a substituted tarball fails the build.
-# The version and sums are read from vars/fzf-pin.yml, the one pin the host plays install
-# from too (tasks/claude-yolo-image.yml copies it into this build context).
+# The version and sums are read from fzf-pin.yml beside this file.
 COPY fzf-pin.yml /tmp/fzf-pin.yml
 RUN pin() { awk -F'"' -v k="$1:" 'index($1, k) == 1 { print $2 }' /tmp/fzf-pin.yml; } \
     && arch="$(dpkg --print-architecture)" \

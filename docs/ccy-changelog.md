@@ -19,6 +19,14 @@ Two version numbers move independently — see
 
 ## 0.1.74 — container 2.84.743
 
+- **`ccy-sessions end-stopped` ends every stopped ccy session** and removes its record, when asked
+  and never by itself; `--dry-run` says which first.
+- **`ccy-sessions verify-restore --wait` now waits while the boot's restore is still running**,
+  where it reported that nothing had been restored
+  ([issue 276](https://github.com/LongTermSupport/lts-agentic-ccy/issues/276)).
+- **The release tarball builds the image by itself**: the fzf pin ships beside the Dockerfile as
+  `fzf-pin.yml` ([issue 274](https://github.com/LongTermSupport/lts-agentic-ccy/issues/274)). An
+  installer takes it from the release tree.
 - **Stopping a session's SSH agent filter no longer leaves its socket behind**, or fails with a
   Python error, when the stop arrives while the filter is starting or taking a connection.
 - **A container engine that is busy or stopped no longer reads as "no image"**: the launch stops

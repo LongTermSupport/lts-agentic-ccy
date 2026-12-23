@@ -314,7 +314,10 @@ Usage:
                                                   read ends nothing (exit 1). --dry-run ends
                                                   nothing. One line on stdout per session:
                                                   "<name> ENDED" or "would end <name>"; "no
-                                                  stopped ccy sessions" when none
+                                                  stopped ccy sessions" when none. A record
+                                                  that cannot be removed once its session has
+                                                  ended stops the run (exit 1) and stays:
+                                                  remove it with ccy-sessions forget
   ccy-sessions job-start --kind KIND --job-file FILE --inputs DIR [--limit DURATION]
                                                   start a job seat for one job: a seat that
                                                   answers once and is gone. The job's record is
