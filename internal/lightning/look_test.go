@@ -258,7 +258,7 @@ func TestL18TheLookKeyIsChecked(t *testing.T) {
 		"not a string":    {list(lightningTeam("team-a"), entry("team-b", `, "client": "lightning", "lightning_look_from": 1`)), "team team-b: lightning_look_from must name a team"},
 		"null":            {list(lightningTeam("team-a"), entry("team-b", `, "client": "lightning", "lightning_look_from": null`)), "team team-b: lightning_look_from must name a team"},
 		"a bad name":      {list(entry("team-b", `, "client": "lightning", "lightning_look_from": "Secret_Name"`)), "team team-b: lightning_look_from must name a team"},
-		"on element":      {list(lightningTeam("team-a"), entry("team-b", `, "lightning_look_from": "team-a"`)), "team team-b: lightning_look_from is only for a team whose client is lightning"},
+		"on element":      {list(lightningTeam("team-a"), entry("team-b", `, "client": "element", "lightning_look_from": "team-a"`)), "team team-b: lightning_look_from is only for a team whose client is lightning"},
 		"itself":          {list(lookTeam("team-b", "team-b")), "team team-b: lightning_look_from must name another team"},
 		"not listed":      {list(lookTeam("team-b", "secret-team")), "team team-b: lightning_look_from must name a team listed for lightning"},
 		"an element team": {list(elementTeam("team-a"), lookTeam("team-b", "team-a")), "team team-b: lightning_look_from must name a team listed for lightning"},

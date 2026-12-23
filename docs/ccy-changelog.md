@@ -17,6 +17,15 @@ Two version numbers move independently — see
 
 ---
 
+## 0.1.71 — container 2.84.740
+
+- **A team that names no Matrix client now opens in Lightning**, not Element, with diagnostics
+  on as for any Lightning team. To keep Element, set `agent_bus_matrix_client: element` in the
+  host_vars, or `client: element` on the team.
+- **A desktop that only runs a client can open a team in Lightning**: a `teamchat-lightning`
+  entry may give `base_url` (and `ca_file`), used where the host holds no approved record of
+  the team.
+
 ## 0.1.70 — container 2.84.739
 
 - **A restore or a restart that fails keeps the session's record**, so it can be restored

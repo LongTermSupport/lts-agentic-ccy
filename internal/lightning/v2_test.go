@@ -139,13 +139,64 @@ func TestV2NeedsTheRecordedConsent(t *testing.T) {
 	}
 }
 
-// The declaration's keys only: the url, the server name and the CA are never given.
-func TestV2RefusesWhatTheDeclarationNeverHolds(t *testing.T) {
-	for key, value := range map[string]string{"base_url": `"` + approvedURL + `"`, "server_name": `"a.internal"`, "ca_file": `"/etc/a.pem"`, "port": "1"} {
+// The server name and the port are never given.
+func TestV2RefusesWhatNoEntryHolds(t *testing.T) {
+	for key, value := range map[string]string{"server_name": `"a.internal"`, "port": "1"} {
 		w := newWorld(t)
 		r := w.v2Apply(list(v2Team("team-a", `, "`+key+`": `+value)), map[string]string{"team-a": approvedURL}, nil)
-		if r.code != term.ExitConfig || !strings.Contains(r.errOut, "entry 1: the only keys are client, lightning_diagnostics, lightning_look_from, lightning_tripwire, team") {
+		if r.code != term.ExitConfig || !strings.Contains(r.errOut, "entry 1: the only keys are base_url, ca_file, client, lightning_diagnostics, lightning_look_from, lightning_tripwire, team") {
 			t.Errorf("%s: %+v", key, r)
+		}
+	}
+}
+
+// A host that only runs a client has no approved record: its entry gives the url, and the CA
+// file the play trusts for it.
+func TestV2AnEntryGivesTheUrlWhereThereIsNoRecord(t *testing.T) {
+	const declared = "https://bus.example.com:8448"
+	w := newWorld(t)
+	r := w.v2Apply(list(v2Team("team-a", `, "base_url": "`+declared+`", "ca_file": "/etc/teamchat/a.pem"`)), nil, nil)
+	if r.code != term.ExitOK {
+		t.Fatalf("%+v", r)
+	}
+	if got := w.read(w.settings()); !strings.Contains(got, "url="+declared+"\n") {
+		t.Errorf("settings %q lack the entry's url", got)
+	}
+	if !exists(w.v2Launcher("team-a")) {
+		t.Error("no launcher")
+	}
+}
+
+// The approved record is the url wherever there is one.
+func TestV2TheApprovedRecordWinsOverTheEntrysUrl(t *testing.T) {
+	w := newWorld(t)
+	r := w.v2Apply(list(v2Team("team-a", `, "base_url": "https://other.example.com"`)), map[string]string{"team-a": approvedURL}, nil)
+	if r.code != term.ExitOK {
+		t.Fatalf("%+v", r)
+	}
+	if got := w.read(w.settings()); !strings.Contains(got, "url="+approvedURL+"\n") || strings.Contains(got, "other.example.com") {
+		t.Errorf("settings %q lack the approved url", got)
+	}
+}
+
+// An entry's url and CA file are held to the rules a v1 entry's are, with a record or without,
+// and on an Element team too.
+func TestV2AnEntrysUrlAndCAAreChecked(t *testing.T) {
+	cases := map[string]struct{ stdin, want string }{
+		"http to a name":    {list(v2Team("team-a", `, "base_url": "http://bus.example.com"`)), "team team-a: base_url may use http://"},
+		"a path":            {list(v2Team("team-a", `, "base_url": "`+approvedURL+`/_matrix"`)), "team team-a: base_url must have no path"},
+		"not a string":      {list(v2Team("team-a", `, "base_url": 1`)), "team team-a: base_url must be a URL of printable ASCII"},
+		"a ca without url":  {list(v2Team("team-a", `, "ca_file": "/etc/a.pem"`)), "team team-a: ca_file is only for a team whose base_url is https"},
+		"a relative ca":     {list(v2Team("team-a", `, "base_url": "`+approvedURL+`", "ca_file": "a.pem"`)), "team team-a: ca_file must be an absolute path"},
+		"on an Element one": {`[{"team": "team-a", "base_url": "http://bus.example.com"}]`, "team team-a: base_url may use http://"},
+	}
+	for name, c := range cases {
+		for _, urls := range []map[string]string{nil, {"team-a": approvedURL}} {
+			w := newWorld(t)
+			r := w.v2Apply(c.stdin, urls, nil)
+			if r.code != term.ExitConfig || !strings.Contains(r.errOut, c.want) || exists(w.root()) {
+				t.Errorf("%s: %+v", name, r)
+			}
 		}
 	}
 }

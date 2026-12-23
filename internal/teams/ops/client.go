@@ -22,8 +22,8 @@ type Client struct {
 
 // The clients a team can open in.
 var (
-	Element   = Client{Key: declare.ClientElement, Name: "Element", Kept: "profile"}
-	Lightning = Client{Key: declare.ClientLightning, Name: "Lightning", Kept: "instance"}
+	Element   = Client{Key: declare.ClientElement, Name: declare.ElementName, Kept: "profile"}
+	Lightning = Client{Key: declare.ClientLightning, Name: declare.LightningName, Kept: "instance"}
 )
 
 // ClientNamed is the client of a host_vars word.

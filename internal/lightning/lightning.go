@@ -22,8 +22,9 @@
 //	   client, lightning_diagnostics, lightning_look_from and lightning_tripwire only; team and base_url required; team in pingbus's team
 //	   grammar; base_url https://<host>[:port], or http:// to an IP literal; server_name, by
 //	   default <team>.agent-bus.internal, a lower-case DNS name ending in .internal; ca_file only
-//	   for an https team, an absolute plain path; client element (the default) or lightning;
-//	   lightning_diagnostics true or false (the default), true only for a lightning team;
+//	   for an https team, an absolute plain path; client element or lightning (the default);
+//	   lightning_diagnostics true or false, true only for a lightning team (absent, a lightning
+//	   team takes team-defaults.json's);
 //	   lightning_look_from, on a lightning team, another team listed for lightning;
 //	   lightning_tripwire (L20), on a team whose lightning_diagnostics is true, an object of
 //	   exactly trip and max, each a whole number of M or G, max at least 1G above trip; a team
