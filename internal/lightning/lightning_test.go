@@ -207,8 +207,8 @@ func TestL3AnInvalidListIsRefused(t *testing.T) {
 		"diagnostics a string":   {entry(`, "client": "lightning", "lightning_diagnostics": "yes"`), "team team-a: lightning_diagnostics must be true or false"},
 		"diagnostics null":       {entry(`, "client": "lightning", "lightning_diagnostics": null`), "team team-a: lightning_diagnostics must be true or false"},
 		"diagnostics a number":   {entry(`, "client": "lightning", "lightning_diagnostics": 1`), "team team-a: lightning_diagnostics must be true or false"},
-		"diagnostics on element": {entry(`, "lightning_diagnostics": true`), "team team-a: lightning_diagnostics is only for a team whose client is lightning"},
-		"tripwire on element":    {entry(`, "lightning_tripwire": {"trip": "3G", "max": "4G"}`), "team team-a: lightning_tripwire is only for a team whose lightning_diagnostics is true"},
+		"diagnostics on element": {entry(`, "client": "element", "lightning_diagnostics": true`), "team team-a: lightning_diagnostics is only for a team whose client is lightning"},
+		"tripwire on element":    {entry(`, "client": "element", "lightning_tripwire": {"trip": "3G", "max": "4G"}`), "team team-a: lightning_tripwire is only for a team whose lightning_diagnostics is true"},
 		"tripwire untraced":      {entry(`, "client": "lightning", "lightning_diagnostics": false, "lightning_tripwire": {"trip": "3G", "max": "4G"}`), "team team-a: lightning_tripwire is only for a team whose lightning_diagnostics is true"},
 		"tripwire a string":      {traced(`"3G"`), "team team-a: lightning_tripwire must be an object of exactly trip and max"},
 		"tripwire no max":        {traced(`{"trip": "3G"}`), "team team-a: lightning_tripwire must be an object of exactly trip and max"},
@@ -595,7 +595,7 @@ func TestAnAbsentDiagnosticsKeyReadsAsTheSharedDefault(t *testing.T) {
 	if entries, err = parseEntries(list(off)); err != nil || entries[0].diagnostics {
 		t.Fatalf("an explicit false must stay false: %+v %v", entries, err)
 	}
-	element := `{"team": "team-a", "base_url": "` + baseURL + `"}`
+	element := elementTeam("team-a")
 	if entries, err = parseEntries(list(element)); err != nil || entries[0].diagnostics {
 		t.Fatalf("an element team has no diagnostics: %+v %v", entries, err)
 	}

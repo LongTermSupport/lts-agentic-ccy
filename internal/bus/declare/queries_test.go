@@ -286,11 +286,15 @@ func TestNextSteps(t *testing.T) {
 	}
 	want := "Team beta is up. Later, in ccy-teams:\n" +
 		"  Sign in      Enter on your name under the team, then choose Sign in: it sets a password and shows it.\n" +
-		"  Element      Enter on the team, then choose Open in Element.\n" +
+		"  Lightning    Enter on the team, then choose Open in Lightning.\n" +
 		"  Agents       in a checkout of example-org/proj or example-org/legacy, run ccy --teams beta\n" +
 		"               (ccy-teams run there offers it; Enter on the team, then Start a ccy session, does it too).\n"
 	if got != want {
 		t.Fatalf("got %q", got)
+	}
+	got, err = HostVars("agent_bus_matrix_client: element\n" + board).NextSteps("beta")
+	if err != nil || !strings.Contains(got, "  Element      Enter on the team, then choose Open in Element.\n") {
+		t.Fatalf("a team that opens in Element: %q %v", got, err)
 	}
 	if _, err := HostVars(board).NextSteps("gamma"); !errors.Is(err, ErrRefused) {
 		t.Errorf("gamma has no port: %v", err)
