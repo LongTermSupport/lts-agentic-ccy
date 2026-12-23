@@ -134,6 +134,8 @@ func newHarness(t *testing.T) *harness {
 		Tokens:      h.tokens,
 		Hostname:    func() (string, error) { return "box", nil },
 		LookPath:    func(name string) (string, error) { return "/usr/bin/" + name, nil },
+		// No test reads the machine's own declaration or status records.
+		Seats: saying(fakeFacts{}),
 	}
 	h.app.wire()
 	// Root's LXC configuration is absent: LXC keeps its containers in the default path.

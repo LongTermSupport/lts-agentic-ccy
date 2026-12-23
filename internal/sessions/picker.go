@@ -146,7 +146,7 @@ func (a *App) newPickState(ctx context.Context) *pickState {
 	st.header = ui.Header("Enter opens the session's menu, attach first   Ctrl-T attach here, taking it from another terminal   Ctrl-X end it   Ctrl-N start a new one   Esc or q quit",
 		`"open elsewhere" is attached in another terminal: taking it over detaches that terminal and attaches this one; the session keeps running`,
 		`CPU: since the list last redrew ("-" until it has), 100% is one core`,
-		`"team-x: coordinator": a team the session is in, and its role there: coordinator, worker or host, or "role not recorded" where its membership names none`,
+		`"team-x · Scribe (name.1) · worker": a team the session is in, who it is there (its nickname where the team declares one) and its role, or "role not recorded" where neither the team nor the session names one`,
 		`network, token, SSH key: what its container is on and was started with — "no container" and "-" mean nothing to ask`)
 	return st
 }

@@ -157,7 +157,7 @@ func wholeAt(t *testing.T, cols int, got string, cards []string) {
 	long := strings.Join(strings.Fields(cards[0]), "")
 	for _, field := range []string{
 		"team-x, team-y · project-a", "open elsewhere", "CPU", "~/src/project-a", "net-a", "token-a", "key-a",
-		"team-x: coordinator", "team-y: worker",
+		"team-x · coordinator", "team-y · worker",
 	} {
 		if !strings.Contains(long, strings.Join(strings.Fields(field), "")) {
 			t.Errorf("the long session's card lacks %q:\n%s", field, cards[0])
@@ -216,10 +216,10 @@ func TestACardsTeamsAreTheSessionsMembershipRecord(t *testing.T) {
 		t.Fatalf("asked %v", teams.asked)
 	}
 	first := strings.Split(cards[0], "\n")
-	if len(first) < 4 || flat(first[2]) != "team-z: worker" || flat(first[3]) != "team-x: coordinator" {
+	if len(first) < 4 || flat(first[2]) != "team-z · worker" || flat(first[3]) != "team-x · coordinator" {
 		t.Fatalf("the long session's teams:\n%s", cards[0])
 	}
-	if !strings.Contains(flat(cards[1]), " team-y: role not recorded ") {
+	if !strings.Contains(flat(cards[1]), " team-y · role not recorded ") {
 		t.Fatalf("a seat with no duty recorded says so:\n%s", cards[1])
 	}
 }
@@ -348,22 +348,22 @@ func TestACardsTeamsComeFromTheSharedLookup(t *testing.T) {
 		{
 			"teamchat",
 			lookupWorld{teamchat: teamchatFound(t)},
-			[]string{"team-x: coordinator", "team-y: worker"},
+			[]string{"team-x · 1 · coordinator", "team-y · 2 · worker"},
 		},
 		{
 			"agent-bus",
 			lookupWorld{v1Seats: v1, v1MS: 1000, teamchat: func(string, string) (hot.TeamchatSeats, bool, error) { return nil, false, nil }},
-			[]string{"team-v1: coordinator", "team-w: role not recorded"},
+			[]string{"team-v1 · project-a.3 · coordinator", "team-w · 1 · role not recorded"},
 		},
 		{
 			"both, teamchat newer (R65)",
 			lookupWorld{v1Seats: v1, v1MS: 1000, teamchat: teamchatFound(t)},
-			[]string{"team-x: coordinator", "team-y: worker"},
+			[]string{"team-x · 1 · coordinator", "team-y · 2 · worker"},
 		},
 		{
 			"both, agent-bus newer (R65)",
 			lookupWorld{v1Seats: v1, v1MS: 3000, teamchat: teamchatFound(t)},
-			[]string{"team-v1: coordinator", "team-w: role not recorded"},
+			[]string{"team-v1 · project-a.3 · coordinator", "team-w · 1 · role not recorded"},
 		},
 		{
 			"launched off the bus beside an old desired.json",
@@ -443,8 +443,8 @@ func TestTheDefaultTeamsAreReadThroughTheLookup(t *testing.T) {
 	rel := strings.TrimPrefix(store.DesiredFile(d.Session), h.root+"/")
 	h.write(rel, string(data))
 	got, err := h.app.Teams.Of(longSession)
-	if err != nil || len(got) != 2 || got[0] != (TeamRole{Team: "team-x", Role: "coordinator"}) ||
-		got[1] != (TeamRole{Team: "team-y", Role: "worker"}) {
+	if err != nil || len(got) != 2 || got[0] != (TeamRole{Team: "team-x", Role: "coordinator", Handle: "1"}) ||
+		got[1] != (TeamRole{Team: "team-y", Role: "worker", Handle: "2"}) {
 		t.Fatalf("Of = %+v, %v", got, err)
 	}
 	if got, err := h.app.Teams.Of("session-b"); len(got) != 0 || err != nil {

@@ -28,6 +28,8 @@ folder (e.g. `00001-feature-name/`) with a `PLAN.md` file.
 
 - [00025: host cc seat restore token](00025-host-cc-seat-restore-token/PLAN.md) - In Progress: a host cc seat started at the token chooser records the chosen token's name, so the boot restore starts it with no person (issue 225)
 
+- [00026: seat nickname display](00026-seat-nickname-display/PLAN.md) - In Progress: ccy shows a seat's short nickname next to its id in ccy output, ccy-sessions and tmux titles (issue 219)
+
 - [00027: dead pane of a failed start](00027-dead-pane-of-a-failed-start/PLAN.md) - In Progress: restore treats a session holding only a failed start's dead pane as not running, closes it and starts the session; the list reads it as not started (issue 102)
 
 - [00028: seat managed settings rollout](00028-seat-managed-settings-rollout/PLAN.md) - In Progress: running seats get the managed settings by a resume into a current container, never a copy, and the file keeps mode 0444 (issue 217)
@@ -74,8 +76,13 @@ folder (e.g. `00001-feature-name/`) with a `PLAN.md` file.
 
 - [00004: port Plan 286's ccy changes](Completed/00004-port-plan-286-ccy-changes/PLAN.md) - Complete: machine-only commands take a `_ccy-` prefix and `ccy --network-policy-file`, delivered in v0.1.6 (a74a9b7)
 
+## Cancelled Plans
+
+- [00010: ccy project image rebuilds cheap](Cancelled/00010-ccy-project-image-rebuilds-cheap/PLAN.md) - Cancelled: scaffolded and never filled in; it reached the repository by mistake
+
 ## Statistics
 
-- **Total**: 31
-- **Active**: 16
+- **Total**: 33
+- **Active**: 17
 - **Completed**: 15
+- **Cancelled**: 1
