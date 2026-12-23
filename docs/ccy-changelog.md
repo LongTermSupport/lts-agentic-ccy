@@ -17,6 +17,11 @@ Two version numbers move independently — see
 
 ---
 
+## 0.1.73 — container 2.84.742
+
+- **ccy takes teamchat v0.1.72**, in the image and in the tools built from this repository. The
+  image rebuilds once.
+
 ## 0.1.72 — container 2.84.741
 
 - **`ccy-sessions` shows who each session is in its teams**: a line under the session, in the list
