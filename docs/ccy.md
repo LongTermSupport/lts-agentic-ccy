@@ -1381,6 +1381,34 @@ it keeps them. To answer in advance, export `CCY_TOKEN_IMPORT_REMOVE_OTHERS=1` (
 **`~/.claude/` on the host is never touched.** Desktop Claude Code and CCY do not share
 credentials or state.
 
+### A seat's own usage: `/run/ccy/usage/usage.json`
+
+A seat reads its own token's usage from a file, mounted read-only: it runs no ccy and holds no
+credential for it. The host writes the file every four minutes with `_ccy-session-usage-snapshot`,
+once that command's user timer is on:
+
+```bash
+ccy-sessions usage-snapshot enable    # also: disable, status
+```
+
+```json
+{"captured_at": "2030-01-02T03:00:00Z",
+ "windows": [{"window": "5h", "percent": 42.5, "reset": "2030-01-02T05:00:00Z"},
+             {"window": "7d", "percent": 10, "reset": null}]}
+```
+
+These are all the fields, and no token name is among them. `percent` is 0 to 100 with up to two
+decimals; a window the API did not report is `null`, never 0. `captured_at` is when the figures
+were fetched. When there are none, both windows are `null` and the file carries
+`"status": "unavailable"` and a `reason`: one of the `reason_code` values of
+[`--token-usage --json`](#reading-usage-without-the-menu-ccy---token-usage), or `no-token-name`
+(the session's token was not chosen by name), `token-not-listed` or `report-failed`.
+
+No file means no source: the timer is off, or the session started before its host had this, or it
+started within the last four minutes and the timer has not run since. A `captured_at` more than 15
+minutes old is stale. A running session gets the mount at its next
+launch. `ccy --ci` runs get none.
+
 ---
 
 ## opencode
