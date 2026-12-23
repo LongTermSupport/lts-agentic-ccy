@@ -122,11 +122,13 @@ Found by the rule over the whole repository (31 sites, all in `claude-yolo` and 
 
 ## Success Criteria
 
-- [ ] The rule is blocking in the gate and reports nothing.
-- [ ] Every census row is fixed, with a test that was red.
-- [ ] ccy's bash is no longer in total than before; a shared helper may lengthen its own file.
-- [ ] A second seat has reviewed it.
+- [x] The rule is blocking in the gate and reports nothing.
+- [ ] Every census row is fixed, with a test that was red. Fixed; the image probes in the
+  launcher's own body (C1 to C5, C10 to C12) had the rule as their only red check.
+- [x] ccy's bash is no longer in total than before; a shared helper may lengthen its own file.
+- [x] A second seat has reviewed the fixes (pull request 253).
 
 ## Delivery & Milestones
 
 - Census written.
+- Fixes: pull request 253. The rule: its own pull request on top.

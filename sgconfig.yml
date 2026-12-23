@@ -3,3 +3,12 @@ ruleDirs:
   - qa/ast-grep/rules
 testConfigs:
   - testDir: qa/ast-grep/tests
+# ast-grep picks a language by extension, so a shell script without one is named here, by its
+# file name: a path in this list matches nothing.
+languageGlobs:
+  bash:
+    - agent-browser-mode-required
+    - agent-browser-session-guard
+    - cc
+    - ccy-claude
+    - claude-yolo

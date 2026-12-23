@@ -1,0 +1,63 @@
+id: ccy-bash-probe-failure-read-as-absence
+valid:
+  - |
+    if ! names=$(container_cmd network ls --format '{{.Name}}'); then
+      exit 1
+    fi
+    grep -q "^$net$" <<<"$names"
+  - |
+    status=0
+    pgrep -f "run $name" >/dev/null || status=$?
+  - |
+    url=$(git config --get remote.origin.url) || rc=$?
+  - |
+    uptime=$(container_cmd ps --format '{{.RunningFor}}') || uptime="unknown"
+  - |
+    container_cmd ps --format '{{.Names}}' 2>/dev/null || echo "  (could not list running containers)"
+  - |
+    if command -v pgrep >/dev/null 2>&1; then :; fi
+  - |
+    container_cmd rm -f "$name" 2>&1 | grep -q "$name"
+  - |
+    id=$(container_cmd inspect --format '{{.Id}}' "$name")
+  - |
+    if a; then :; elif b; then container_cmd ps; fi
+  - |
+    names=$(container_cmd ps) || exit 1
+    [[ -n $names ]]
+invalid:
+  - |
+    if ! pgrep -f "run $name" >/dev/null 2>&1; then :; fi
+  - |
+    if ! pgrep -f "a" >/dev/null 2>&1 && ! pgrep -f "b" >/dev/null 2>&1; then :; fi
+  - |
+    if ! container_cmd image inspect "$IMAGE" &>/dev/null; then :; fi
+  - |
+    if container_cmd image inspect "$IMAGE" &>/dev/null; then :; fi
+  - |
+    if [ -z "$help" ] && container_cmd image inspect "$IMAGE" &>/dev/null; then :; fi
+  - |
+    if container_cmd network ls --format '{{.Name}}' | grep -q "^${net}$"; then :; fi
+  - |
+    count=$(container_cmd network inspect "$net" --format '{{len .Containers}}' 2>/dev/null) || count=0
+  - |
+    url=$(git -C "$repo" config --get remote.origin.url 2>&1) || url=""
+  - |
+    first=$(git -C "$repo" remote 2>&1) || first=""
+  - |
+    cfg=$(ssh -G "$alias" 2>/dev/null) || return 1
+  - |
+    if out=$($compose_cmd ps -q 2>/dev/null) && [[ -n "$out" ]]; then :; fi
+  - |
+    if state=$(container_cmd inspect "$cid" --format '{{.State.Running}}' 2>/dev/null) \
+        && [[ "$state" == true ]]; then :; fi
+  - |
+    if net=$(container_cmd inspect "$cid" --format x 2>/dev/null); then :; fi
+  - |
+    if a; then :; elif container_cmd image inspect "$IMAGE"; then :; fi
+  - |
+    until container_cmd inspect "$name"; do :; done
+  - |
+    if [[ -n $(container_cmd image ls -q "$image") ]]; then :; fi
+  - |
+    if [ -z "$(pgrep -f "run $name")" ]; then :; fi
