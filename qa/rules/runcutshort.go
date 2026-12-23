@@ -23,7 +23,8 @@ run has Code -1 and TimedOut set: read alone, it is reported as the command's ow
 The runner's own package and test files are not judged.
 
 Not caught: a Result whose Code is never read and whose output is trusted, and one whose verdicts
-are read in a function that does not use them.
+are read in a function that does not use them. It is judged per declaration, so a function that
+takes CutShort on one Result and reads the Code of another passes.
 
 How to fix: if err := res.CutShort(); err != nil, before the Code.`,
 	Run:        perPass(runRunCutShort),
