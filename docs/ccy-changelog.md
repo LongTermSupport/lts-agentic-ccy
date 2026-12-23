@@ -30,6 +30,10 @@ Two version numbers move independently — see
 - **A git or ssh that cannot answer stops the launch** with its own message, where ccy used to
   choose a key and a network as if the project had no remote. A `pgrep` that cannot look no
   longer gets a container offered for stopping as a zombie.
+- **Smaller ones of the same kind**: compose and engine failures are now said rather than read as
+  "nothing running"; a session whose terminals cannot be counted detaches the newcomer;
+  `ccy-claude` says it could not read the token where it said there was none; and the DNS summary
+  names only the servers that were added.
 
 ## 0.1.69 — container 2.84.738
 

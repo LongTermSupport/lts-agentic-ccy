@@ -112,9 +112,13 @@ Found by the rule over the whole repository (31 sites, all in `claude-yolo` and 
 - [x] ✅ **Task 2.4**: git and ssh probes (H8, H10, C8), test first. H8 also covers the
   `git rev-parse` guard before those reads, which the census missed; it is gone. Not covered: a
   repository git refuses for its owner answers `git config` with 1, so it reads as no remote.
-- [ ] ⬜ **Task 2.5**: compose, tmux hook and token probes (H6, H7, T1).
-- [ ] ⬜ **Task 2.6**: the DNS summary at `lib/network-management.bash:1255` says "Added" after a
-  failed add. Another class (a failure summarised as success), seen during the sweep.
+- [x] ✅ **Task 2.5**: compose, tmux hook and token probes (H6, H7, T1), test first. The hook (and
+  its Go copy) now detaches when it cannot list the terminals, as attaching already refuses. T1's
+  test stands a socket in for `/proc/1/environ`: it passes `-r` and cannot be opened.
+- [x] ✅ **Task 2.6**: the DNS summary names only the servers added. Another class (a failure
+  summarised as success), seen during the sweep.
+- [x] ✅ **Task 2.7**: the two sites judged harmless are rewritten, so the rule reports nothing and
+  needs no exemption.
 
 ## Success Criteria
 

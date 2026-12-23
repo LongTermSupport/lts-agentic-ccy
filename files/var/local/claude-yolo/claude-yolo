@@ -3849,9 +3849,7 @@ if [[ "${CCY_COMPOSE_WAS_STARTED:-}" = "true" ]]; then
     printf 'Running containers (resource usage):\n\n'
     if ! container_cmd stats --no-stream 2>/dev/null; then
         # Fallback if stats unavailable
-        if ! container_cmd ps --format "  • {{.Names}} ({{.Image}})" 2>/dev/null; then
-            echo "  (could not list running containers)"
-        fi
+        container_cmd ps --format "  • {{.Names}} ({{.Image}})" 2>/dev/null || echo "  (could not list running containers)"
     fi
     echo ""
     echo "Command: $CCY_COMPOSE_CMD down"

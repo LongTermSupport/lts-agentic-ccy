@@ -121,7 +121,7 @@ get_container_stats() {
 get_container_uptime() {
     local container_name="$1"
     local uptime
-    uptime=$(container_cmd ps --filter "name=^${container_name}$" --format '{{.RunningFor}}' 2>/dev/null) || uptime=""
+    uptime=$(container_cmd ps --filter "name=^${container_name}$" --format '{{.RunningFor}}' 2>/dev/null) || uptime="unknown"
     printf '%s\n' "${uptime:-unknown}"
 }
 

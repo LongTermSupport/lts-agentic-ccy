@@ -1120,25 +1120,26 @@ _compose_already_running() {
     # Get container IDs reported by compose (includes stopped containers)
     local compose_output
     local container_ids=()
-    if compose_output=$($compose_cmd ps -q 2>/dev/null) && [[ -n "$compose_output" ]]; then
-        # Split on newlines only, which also drops empty lines; `read -d ''` ends at end of
-        # input with status 1, which the `!` keeps from counting as a failure.
-        ! IFS=$'\n' read -r -d '' -a container_ids <<<"$compose_output"
-    fi
+    compose_output=$($compose_cmd ps -q 2>/dev/null) || { echo "⚠  Could not check what is running: '$compose_cmd ps -q' failed here." >&2; return 1; }
+    # Split on newlines only, which also drops empty lines; `read -d ''` ends at end of
+    # input with status 1, which the `!` keeps from counting as a failure.
+    ! IFS=$'\n' read -r -d '' -a container_ids <<<"$compose_output"
     [[ ${#container_ids[@]} -eq 0 ]] && return 1
 
     # Check each container ID to confirm at least one is actually running
     local cid
     for cid in "${container_ids[@]}"; do
         local running_state
-        if running_state=$(container_cmd inspect "$cid" --format '{{.State.Running}}' 2>/dev/null) \
-            && [[ "$running_state" == "true" ]]; then
+        running_state=$(container_cmd inspect "$cid" --format '{{.State.Running}}') || { echo "⚠  Could not check container $cid (above)." >&2; continue; }
+        if [[ "$running_state" == "true" ]]; then
             # Extract its non-default network so CCY can join it
             # \$ produces a literal $ in double-quoted strings (Go template vars, not shell vars)
             local net_fmt net_output net=""
             net_fmt="{{range \$k, \$v := .NetworkSettings.Networks}}{{\$k}} {{end}}"
-            if net_output=$(container_cmd inspect "$cid" --format "$net_fmt" 2>/dev/null); then
+            if net_output=$(container_cmd inspect "$cid" --format "$net_fmt"); then
                 net=$(echo "$net_output" | tr ' ' '\n' | grep -vE '^(bridge|host|none|podman|)$' | head -1)
+            else
+                echo "⚠  Could not read the network of container $cid (above)." >&2
             fi
             [[ -n "$net" ]] && COMPOSE_NETWORK="$net"
             return 0
@@ -1239,13 +1240,16 @@ ensure_network_dns() {
     # No DNS servers configured - add them
     echo "Adding DNS servers to network '$network_name' for external resolution..."
 
+    local added=()
     for dns in "${default_dns_servers[@]}"; do
-        if ! container_cmd network update "$network_name" --dns-add "$dns" >/dev/null 2>&1; then
+        if container_cmd network update "$network_name" --dns-add "$dns" >/dev/null; then
+            added+=("$dns")
+        else
             echo "  ⚠ Failed to add DNS server $dns" >&2
         fi
     done
 
-    echo "  ✓ Added DNS servers: ${default_dns_servers[*]}"
+    [ ${#added[@]} -eq 0 ] || echo "  ✓ Added DNS servers: ${added[*]}"
     return 0
 }
 
