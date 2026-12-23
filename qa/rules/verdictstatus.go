@@ -19,7 +19,10 @@ signal is carried as its negation, so the runner's "timed out" or "did not start
 and a signal as the verdict (issue 277: the status line reported a command ended by SIGHUP as timed
 out).
 
-Not caught: a verdict assigned to a variable or a field and returned later.
+Not caught: a verdict assigned to a variable, a field or a named result and returned later; a
+child's status that comes back from a call in place of a selector. Not judged: the wider class of a
+verdict inside the child's own band (a positive 124 or 127 beside its exit code). Any selector
+named ExitCode counts as a child's status, whatever its type.
 
 How to fix: give the verdict its own field or result, so the status holds only the child's.`,
 	Run:        perPass(runVerdictInChildStatus),

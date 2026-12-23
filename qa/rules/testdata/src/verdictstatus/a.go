@@ -49,6 +49,46 @@ func ownStatus(e *execx.ExitError, late bool) int {
 	return e.Code
 }
 
+type process struct{}
+
+func (process) ExitCode() int { return 0 }
+
+func method(p process, late bool) int {
+	if late {
+		return -1 // want `project_verdict_in_child_status`
+	}
+	return p.ExitCode()
+}
+
+// A function literal has returns of its own: its negative sits beside no status of the outer one,
+// and the outer function's sits beside none of the literal's.
+func literalApart(e *execx.ExitError, late bool) int {
+	unrelated := func() int { return -1 }
+	if late {
+		return unrelated()
+	}
+	return e.Code
+}
+
+func inLiteral(e *execx.ExitError) func(bool) int {
+	return func(late bool) int {
+		if late {
+			return -1 // want `project_verdict_in_child_status`
+		}
+		return e.Code
+	}
+}
+
+type reply struct{ Code int }
+
+// otherCode is a Code that is no command's status.
+func otherCode(r reply, late bool) int {
+	if late {
+		return -1
+	}
+	return r.Code
+}
+
 // noChild returns negative numbers that sit beside no child status.
 func noChild(late bool) int {
 	if late {
