@@ -5,8 +5,10 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strings"
 	"testing"
 
+	"github.com/LongTermSupport/lts-agentic-ccy/qa/internal/cmdmaintest"
 	"github.com/LongTermSupport/lts-agentic-ccy/qa/internal/proc"
 	"github.com/LongTermSupport/lts-agentic-ccy/qa/nokill"
 )
@@ -75,6 +77,15 @@ func TestPublishedListsWhatGitWouldPublishUnderTheTargets(t *testing.T) {
 func TestPublishedOutsideAWorkTreeIsAnError(t *testing.T) {
 	if _, err := published(t.TempDir()); err == nil {
 		t.Fatal("a directory that is not a git work tree was read as publishing nothing")
+	}
+}
+
+// A listing from a git cut short is not the list of what would be published.
+func TestPublishedRefusesARunCutShort(t *testing.T) {
+	cmdmaintest.LeaveAProcess(t, "git")
+	files, err := published(t.TempDir())
+	if err == nil || !strings.Contains(err.Error(), "holding its output") {
+		t.Fatalf("%q, %v", files, err)
 	}
 }
 

@@ -12,6 +12,7 @@ package cmdmaintest
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -50,11 +51,43 @@ func Main(m *testing.M) int {
 	return childCode
 }
 
+// Exit is how a child that ran to its own end ended.
+type Exit struct {
+	Code           int
+	Stdout, Stderr string
+}
+
+// exitOf reads the child's Exit from its run, Main's closing line taken off.
+func exitOf(res proc.Result) (Exit, error) {
+	if err := res.CutShort(); err != nil {
+		return Exit{}, fmt.Errorf("the child %w\nstderr: %s", err, res.Stderr)
+	}
+	stderr, found := strings.CutSuffix(res.Stderr, childMark+strconv.Itoa(res.Code)+"\n")
+	if !found {
+		return Exit{}, fmt.Errorf("the child did not end through cmdmaintest.Main (no TestMain?): exit %d\nstderr: %s", res.Code, res.Stderr)
+	}
+	return Exit{Code: res.Code, Stdout: res.Stdout, Stderr: stderr}, nil
+}
+
+// LeaveAProcess puts first on PATH a program of this name that exits 0 while a process it
+// started still holds its output: a run a caller must not take for a clean one.
+func LeaveAProcess(t *testing.T, program string) {
+	t.Helper()
+	dir := t.TempDir()
+	root, err := os.OpenRoot(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := errors.Join(root.WriteFile(program, []byte("#!/bin/sh\nsleep 30 &\n"), 0o700), root.Close()); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("PATH", dir+string(os.PathListSeparator)+os.Getenv("PATH"))
+}
+
 // Child runs run in a child of the test binary started by bash with the redirect given (">&-"
-// closes stdout, ">/dev/null" sends it to the null device), and returns the child's exit code
-// and output, Main's closing line taken off. Call it once per test: the child re-enters the same
-// test, runs run, and skips the rest of it.
-func Child(t *testing.T, redirect string, run func() int) proc.Result {
+// closes stdout, ">/dev/null" sends it to the null device), and returns how it ended. Call it
+// once per test: the child re-enters the same test, runs run, and skips the rest of it.
+func Child(t *testing.T, redirect string, run func() int) Exit {
 	t.Helper()
 	if os.Getenv(childEnv) == t.Name() {
 		childCode = run()
@@ -71,12 +104,11 @@ func Child(t *testing.T, redirect string, run func() int) proc.Result {
 	if err != nil {
 		t.Fatal(err)
 	}
-	stderr, found := strings.CutSuffix(res.Stderr, childMark+strconv.Itoa(res.Code)+"\n")
-	if !found {
-		t.Fatalf("the child did not end through cmdmaintest.Main (no TestMain?): exit %d\nstderr: %s", res.Code, res.Stderr)
+	exit, err := exitOf(res)
+	if err != nil {
+		t.Fatal(err)
 	}
-	res.Stderr = stderr
-	return res
+	return exit
 }
 
 // RefusesClosedStdout runs run in a child whose stdout was closed at start (>&-) and requires
