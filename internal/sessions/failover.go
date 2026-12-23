@@ -6,6 +6,7 @@ import (
 	"io/fs"
 	"path/filepath"
 
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/registry"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/rootfs"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/tokenfailover"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/userunit"
@@ -59,7 +60,7 @@ func (a *App) ensureFailover(ctx context.Context, registryDir string) {
 		return
 	}
 
-	in := tokenfailover.Installer{Home: a.Getenv("HOME"), Runner: a.Runner}
+	in := tokenfailover.Installer{Home: a.Getenv("HOME"), Runner: a.Runner, Lists: tokenfailover.ListsPath(registryDir)}
 
 	changed, err := in.Enable(ctx)
 	if err != nil {
@@ -77,8 +78,21 @@ func (a *App) ensureFailover(ctx context.Context, registryDir string) {
 // the units' text (tokenfailover.Units), so a host never carries its own copy. enable is
 // idempotent: a second run writes and reloads nothing. One line on stdout.
 func (a *App) failover(ctx context.Context, args []string) term.ExitCode {
+	// Installing resolves the lists file the engine will read, in the same way, so the unit names
+	// it; removing and reporting need no path.
+	lists := ""
+
+	if len(args) == 1 && args[0] == verbEnable {
+		sessions, err := registry.Dir(a.Getenv)
+		if err != nil {
+			return a.failed(err)
+		}
+
+		lists = tokenfailover.ListsPath(sessions)
+	}
+
 	return a.unitVerb(ctx, args, cmdFailover, func(home string) unitInstaller {
-		return tokenfailover.Installer{Home: home, Runner: a.Runner}
+		return tokenfailover.Installer{Home: home, Runner: a.Runner, Lists: lists}
 	})
 }
 

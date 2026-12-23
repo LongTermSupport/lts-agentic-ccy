@@ -34,11 +34,14 @@ Two version numbers move independently — see
   message, where it read as "nothing running" and offered a start (`--no-network` still launches);
   a session whose terminals cannot be counted detaches the newcomer; `ccy-claude` says it could not
   read the token where it said there was none; and the DNS summary names only the servers added.
+- **The token failover's timer and its engine now read the same lists file** when the state
+  directory is not the default one; before, the failover could silently not run. An installed unit
+  is rewritten by `ccy-sessions failover enable`, or by the next restore on an opted-in host.
+  Restores run with different state directories each rewrite it to their own, so set
+  `CCY_STATE_DIR` the same everywhere or nowhere.
 - **`ccy --token-usage --json` is safe to build on**: each token carries a `reason_code` from a
   fixed set, the fields are documented as additions-only, and the `error` text names the token
   directory by its role instead of its path.
-- **Set `CCY_STATE_DIR` the same everywhere or nowhere**: restores run with different state
-  directories each rewrite the failover unit to their own.
 
 ## 0.1.69 — container 2.84.738
 
