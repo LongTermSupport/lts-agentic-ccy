@@ -12,8 +12,10 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 
+	"github.com/LongTermSupport/lts-agentic-ccy/qa/imagebump"
 	"github.com/LongTermSupport/lts-agentic-ccy/qa/internal/proc"
 )
 
@@ -119,6 +121,13 @@ func Run(ctx context.Context, runner proc.Runner, root string, out, errOut io.Wr
 		}
 	}
 
+	if missed := unwatched(paths); len(missed) > 0 {
+		fmt.Fprintf(errOut, "✗ builder-context: the builder stage archives %s, which qa/imagebump's ImagePaths and ContainerPaths "+
+			"do not both list, so a change there demands no version bump.\n  Add each to both.\n", strings.Join(missed, " "))
+
+		return ExitFailure
+	}
+
 	for _, target := range targets {
 		res, err := runner.Run(ctx, proc.Cmd{
 			Argv: []string{"go", "build", "-o", os.DevNull, target},
@@ -127,6 +136,10 @@ func Run(ctx context.Context, runner proc.Runner, root string, out, errOut io.Wr
 		})
 		if err != nil {
 			return cannotRun(errOut, err)
+		}
+
+		if err := res.CutShort(); err != nil {
+			return cannotRun(errOut, fmt.Errorf("go build %s %w", target, err))
 		}
 
 		if res.Code != 0 {
@@ -141,6 +154,23 @@ func Run(ctx context.Context, runner proc.Runner, root string, out, errOut io.Wr
 	fmt.Fprintf(out, "✓ builder-context: %s build from the %d paths the builder stage archives\n", strings.Join(targets, " and "), len(paths))
 
 	return ExitOK
+}
+
+// unwatched are the archived Go package directories the image-version rules do not both watch.
+func unwatched(paths []string) []string {
+	var missed []string
+
+	for _, path := range paths {
+		if !strings.HasPrefix(path, "cmd/") && !strings.HasPrefix(path, "internal/") {
+			continue
+		}
+
+		if !slices.Contains(imagebump.ImagePaths, path) || !slices.Contains(imagebump.ContainerPaths, path) {
+			missed = append(missed, path)
+		}
+	}
+
+	return missed
 }
 
 // cannotRun reports a gate that could not reach a verdict.

@@ -14,8 +14,10 @@ import (
 	"syscall"
 
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/conversation"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/onesession"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/registry"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/rootfs"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/seatstyle"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/teams/membership"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/teams/seatmodel"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/teams/system"
@@ -158,6 +160,27 @@ func (v *Verbs) ccRunV1(ctx context.Context, l ccLaunch) (term.ExitCode, error) 
 		v.CC.CCClaude, "--plugin-dir", kit + "/plugin/pingbus", "--settings", l.tmp + "/settings.json",
 		"--append-system-prompt", V1Prompt,
 	}, l.claude...)})
+}
+
+// ccSeatSettings are cc's deny rules, the env block that keeps the seat's Claude Code the only
+// one in its run, and the seat output style when the host's kit holds it.
+func (v *Verbs) ccSeatSettings(kit string, deny []byte) ([]byte, error) {
+	styled, err := seatstyle.InKit(kit)
+	if err != nil {
+		return nil, fmt.Errorf("%w: %w", ErrHostKit, err)
+	}
+	settings := deny
+	if styled {
+		if settings, err = seatstyle.Select(deny); err != nil {
+			return nil, fmt.Errorf("%w: %s: %w", ErrHostKit, v.CC.DenySettings, err)
+		}
+	} else if _, err = fmt.Fprintf(v.Stderr, "ccy-teams: cc-run: the teamchat kit %s has no seat output style; the seat starts without it.\n", kit); err != nil {
+		return nil, fmt.Errorf("say that the kit has no seat output style: %w", err)
+	}
+	if settings, err = onesession.Settings(settings); err != nil {
+		return nil, fmt.Errorf("%w: %s: %w", ErrHostKit, v.CC.DenySettings, err)
+	}
+	return settings, nil
 }
 
 // v1Settings is jq's `.[0] * .[1]` of the kit's settings and cc's deny rules, with
@@ -317,14 +340,18 @@ func (v *Verbs) ccRunTeamchat(ctx context.Context, l ccLaunch) (term.ExitCode, e
 	if err != nil {
 		return 0, errors.Join(err, v.ccEnd(ctx, state, key, name, "1"))
 	}
+	settings, err := v.ccSeatSettings(kit, deny)
+	if err != nil {
+		return 0, errors.Join(err, v.ccEnd(ctx, state, key, name, "1"))
+	}
 	extra := l.tmp + "/cc-deny.json"
-	if err := fsx.WriteAtomic(extra, "cc's deny rules", deny, 0o600); err != nil {
+	if err := fsx.WriteAtomic(extra, "cc's extra settings", settings, 0o600); err != nil {
 		return 0, errors.Join(err, v.ccEnd(ctx, state, key, name, "1"))
 	}
 	run := slices.Concat([]string{"run", "--claude", "--kind", "host", "--state", store.Session(name), "--desired", store.Control(name)},
 		taken.Policy.RunFlags(), []string{"--extra-settings", extra, "--", v.CC.CCClaude, "--"},
 		taken.Policy.ClaudeFlags(slices.Concat([]string{"claude", "--append-system-prompt", TeamchatPrompt}, l.claude)))
-	exit, err := v.Foreground.Foreground(execx.Cmd{Name: teamchatProgram, Args: run, Env: append(env, daemonHost...)})
+	exit, err := v.Foreground.Foreground(execx.Cmd{Name: teamchatProgram, Args: run, Env: slices.Concat(env, daemonHost, onesession.Env())})
 	if err != nil {
 		return 0, errors.Join(err, v.ccEnd(ctx, state, key, name, "1"))
 	}

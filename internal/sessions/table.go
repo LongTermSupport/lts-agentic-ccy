@@ -23,10 +23,24 @@ type tableRow struct {
 	// Nickname is the seat's short human name, "" for none; it is shown beside the name, never
 	// instead of it (issue 219).
 	Nickname string
+	// Dead is that every pane of the session is dead: a failed start's "did not start" pane.
+	Dead bool
 	// Teams is each team the session is a seat of, and TeamsErr why they could not be read; the
 	// picker reads them (withTeams), the table does not.
 	Teams    []TeamRole
 	TeamsErr string
+}
+
+// stateWord is what the row's state column says: a session that holds only the dead pane of a
+// failed start is "not started", never "detached" (issue 102).
+func (r tableRow) stateWord() string {
+	switch {
+	case r.Dead:
+		return "not started"
+	case r.elsewhere():
+		return "open elsewhere"
+	}
+	return "detached"
 }
 
 // elsewhere says whether another terminal is on the session. The picker acts on this, never
@@ -35,11 +49,7 @@ func (r tableRow) elsewhere() bool { return r.Attached != 0 }
 
 // text is the row in the house format. A directory under home reads with "~".
 func (r tableRow) text(home string) string {
-	state := "detached"
-	if r.elsewhere() {
-		state = "open elsewhere"
-	}
-	return fullRow(nickname.Label(r.Name, r.Nickname), state, r.CPU, r.Network, r.Token, r.Keys, term.AbbrevHome(r.Dir, home))
+	return fullRow(nickname.Label(r.Name, r.Nickname), r.stateWord(), r.CPU, r.Network, r.Token, r.Keys, term.AbbrevHome(r.Dir, home))
 }
 
 // fullRow is the layout shared by the rows and the heading above them. The last column is not
@@ -72,13 +82,18 @@ func (a *App) rows(ctx context.Context) ([]tableRow, error) {
 		a.failErr(err)
 		return nil, errReported
 	}
+	dead, err := a.Tmux.DeadSessions(ctx)
+	if err != nil {
+		a.failErr(err)
+		a.sayf("A session that holds only a failed start's dead pane reads as detached — see the error above.\n")
+	}
 	rows := make([]tableRow, 0, len(sessions))
 	for _, s := range sessions {
 		r, found := byName[s.Name]
 		if !found {
 			r = tableRow{Network: unknownColumn, Token: unknownColumn, Keys: unknownColumn, CPU: unknownColumn}
 		}
-		r.Name, r.Attached, r.Dir = s.Name, s.Attached, s.Path
+		r.Name, r.Attached, r.Dir, r.Dead = s.Name, s.Attached, s.Path, dead[s.Name]
 		if a.Nicknames != nil {
 			r.Nickname = a.Nicknames(s.Name)
 		}

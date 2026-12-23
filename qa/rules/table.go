@@ -43,7 +43,8 @@ func All() []*analysis.Analyzer {
 		CheckoutConfigPin, RecordLauncherExec, PinRecordUnconfirmed, CheckoutPathSeam,
 		TranscriptLauncher, RecordRemovedOffEnd, CheckoutRootClimb,
 		OldSourceDir, CIPathNoPrompt, ToolMissingSkip, PaneTextMatched, UnitLocalBinPath,
-		PythonBytecode, StatErrorIsAbsence, UnitNameLiteral,
+		PythonBytecode, StatErrorIsAbsence, UnitNameLiteral, TeamchatClaudeRun, ExitFoldedToAbsence,
+		LauncherBareName, RunCutShort,
 	}
 }
 

@@ -125,12 +125,12 @@ ccy_registry_launch_args() {
 # -h, -v and the Go front's own flags (--build-lock, --read-launch-config, --check-token,
 # --check-network, --claude-versions, --list-containers, --stop-containers, --remove-network, --stop,
 # --secret-screen, --checkout-file, --checkout-files, --private-mounts, --compact-window,
-# --network-policy-file)
+# --network-policy-file, --image-exists, --list-unattended)
 # exit before a session exists, so they never reach a record; they are listed so the
 # population is complete.
 CCY_REGISTRY_DROP_FLAGS=(--rebuild --create-token --list-tokens --token-usage --custom --custom-docker --top
     --prevent --debug --headless --disable-custom-docker --ssh-agent --no-restore --list-containers --stop-containers
-    --help --version -h -v --build-lock --read-launch-config --write-launch-config --launch-network --check-token --check-network --claude-versions --remove-network --stop --secret-screen --checkout-file --checkout-files --private-mounts --compact-window --network-policy-file --fresh --rebind)
+    --help --version -h -v --build-lock --read-launch-config --write-launch-config --launch-network --check-token --check-network --claude-versions --remove-network --stop --secret-screen --checkout-file --checkout-files --private-mounts --compact-window --network-policy-file --image-exists --list-unattended --fresh --rebind)
 CCY_REGISTRY_DROP_VALUE_FLAGS=(--update-token --export-token --connect --disconnect --prompt --run-for --until --compose)
 CCY_REGISTRY_KEEP_VALUE_FLAGS=(--token --ssh-key --ssh-alias --network --engine --max-age --teams)
 CCY_REGISTRY_KEEP_FLAGS=(--no-ssh --github-443 --no-network --supervise --no-supervise --no-bus --opencode -oc --code-mode)
@@ -621,22 +621,23 @@ CCY_SESSION_ENDED_TEXT="Press Enter to close this session."
 # so. The launcher writes why to CCY_UNATTENDED_STOP_FILE, <registry>/../stopped/<session name>
 # (the session's name, never the record file's, which a record edited by hand need not share:
 # fedora-desktop#401), which this clears first, so it only ever says why the latest start
-# stopped; verify-restore reports NOT-STARTED <reason> from it (fedora-desktop#283). The Go twin,
-# registry.Trampoline, is held byte for byte to this string by its tests.
+# stopped; verify-restore reports NOT-STARTED <reason> from it (fedora-desktop#283).
+# This string starts a new session, with a person there to read a failure. Its Go twin,
+# registry.Trampoline, starts one again from its record and keeps it on every failure.
 ccy_registry_trampoline() {
     local record="${1:?ccy_registry_trampoline requires a record path}" name="${2:?ccy_registry_trampoline requires a session name}"
     local prefix="${3:?ccy_registry_trampoline requires a prefix}" quoted
     printf -v quoted '%q\n%q' "$record" "${record%/*}/../stopped/${name}"
-    printf '%s' "rm -f -- ${quoted#*$'\n'}; CCY_UNATTENDED_STOP_FILE=${quoted#*$'\n'} \"\$@\"; rc=\$?; if [ \"\$rc\" -eq 88 ]; then printf '\\n${prefix} did not start: nobody was there to answer, so its record is kept for the next restore. ${CCY_SESSION_ENDED_TEXT}\\n'; read -r; exit \"\$rc\"; fi; rm -f -- ${quoted%%$'\n'*}; if [ \"\$rc\" -ne 0 ]; then printf '\\n${prefix} exited with status %s. ${CCY_SESSION_ENDED_TEXT}\\n' \"\$rc\"; read -r; fi; exit \"\$rc\""
+    printf '%s' "rm -f -- ${quoted#*$'\n'}; CCY_UNATTENDED_STOP_FILE=${quoted#*$'\n'} \"\$@\"; rc=\$?; if [ \"\$rc\" -eq 88 ]; then printf '\\n${prefix}: nobody was there to answer, so its record is kept for the next restore.\\n${prefix} did not start: unattended. ${CCY_SESSION_ENDED_TEXT}\\n'; read -r; exit \"\$rc\"; fi; rm -f -- ${quoted%%$'\n'*}; if [ \"\$rc\" -ne 0 ]; then printf '\\n${prefix} exited with status %s. ${CCY_SESSION_ENDED_TEXT}\\n' \"\$rc\"; read -r; fi; exit \"\$rc\""
 }
 
 # ── the restore manifest: what the last restore brought up, for verify-restore ──────────
 #
-# A restored session's record is removed by its trampoline the moment its launcher returns,
-# so a session that failed to come back leaves no record behind to be checked. The manifest
-# is the restore's own account of every session that should now be up (the ones it started
-# and the ones it found already running), written when it finishes, and it names the boot
-# it ran in: a manifest from an earlier boot says nothing about this one.
+# A record says nothing about whether its session came back: a failed restore keeps it, and
+# one that ran and ended cleanly has removed it. The manifest is the restore's own account of
+# every session that should now be up (the ones it started and the ones it found already
+# running), written when it finishes, and it names the boot it ran in: a manifest from an
+# earlier boot says nothing about this one.
 # It lives beside the registry, never inside it: restore reads every file in the registry.
 #
 # Each entry also carries what `ccy-sessions set-going` needs and did (Plan 00135 Phase 8):

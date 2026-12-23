@@ -18,53 +18,12 @@ CCY_CONTAINER_MENU_TRIES=3
 # ZOMBIE CONTAINER DETECTION
 # ═══════════════════════════════════════════════════════════════════════════════
 
-# Find CCY containers that have lost their controlling terminal
-# These are containers started with -it but whose docker run process has died
-# Returns: newline-separated list of container names; 1 when the running containers could not
-# be listed (the Go front's cause on stderr), never "none found"
+# Find CCY containers made with a terminal that no client process is attached to any more
+# Args: suffix (default: "yolo")
+# Returns: their names, one a line; 1 when they could not be told (the Go front's cause on
+# stderr), never "none found"
 find_zombie_containers() {
-    local suffix="${1:-yolo}"  # Default to "yolo" containers
-    local zombies=()
-
-    local containers
-    containers=$("$SCRIPT_DIR/claude-yolo" --list-containers "$CONTAINER_ENGINE" "name=_${suffix}") || return 1
-
-    if [ -z "$containers" ]; then
-        return 0  # No containers found
-    fi
-    local inspect_err
-    inspect_err=$(mktemp) || return 1
-
-    while IFS= read -r container_name; do
-        [ -z "$container_name" ] && continue
-
-        # Check if this container was started with -it (TTY mode)
-        local has_tty still why
-        # A container can exit between the `ps` above and this inspect, so an inspect that
-        # failed asks the listing again: a container gone from it is that race, skipped; one
-        # still listed is the engine failing, and the scan fails with the engine's words
-        # (kept apart from the answer, so a warning is never read as one).
-        if ! has_tty=$(container_cmd inspect --format '{{.Config.Tty}}' "$container_name" 2>"$inspect_err"); then
-            why=$(<"$inspect_err")
-            still=$("$SCRIPT_DIR/claude-yolo" --list-containers "$CONTAINER_ENGINE" "name=${container_name}") || { rm -f "$inspect_err"; return 1; }
-            grep -qxF -- "$container_name" <<<"$still" || continue
-            print_error "Container $container_name could not be inspected: $why"
-            rm -f "$inspect_err"
-            return 1
-        fi
-
-        if [ "$has_tty" = "true" ]; then
-            # Check if there's a container run process still attached
-            # The run process would have the container name in its command line
-            if ! pgrep -f "${CONTAINER_ENGINE} run.*--name[= ]${container_name}[^_]" >/dev/null 2>&1 && \
-               ! pgrep -f "${CONTAINER_ENGINE} run.*--name[= ]${container_name}$" >/dev/null 2>&1; then
-                zombies+=("$container_name")
-            fi
-        fi
-    done <<< "$containers"
-    rm -f "$inspect_err"
-
-    printf '%s\n' "${zombies[@]}"
+    "$SCRIPT_DIR/claude-yolo" --list-unattended "$CONTAINER_ENGINE" "name=_${1:-yolo}"
 }
 
 # Get detailed stats for a container
@@ -118,7 +77,7 @@ get_container_stats() {
 get_container_uptime() {
     local container_name="$1"
     local uptime
-    uptime=$(container_cmd ps --filter "name=^${container_name}$" --format '{{.RunningFor}}' 2>/dev/null) || uptime=""
+    uptime=$(container_cmd ps --filter "name=^${container_name}$" --format '{{.RunningFor}}' 2>/dev/null) || uptime="unknown"
     printf '%s\n' "${uptime:-unknown}"
 }
 
@@ -341,6 +300,10 @@ show_container_top() {
     echo "Running containers: ${#containers[@]}"
     echo ""
 
+    # A scan that cannot tell leaves every row "unknown", with its cause above the table.
+    local unattended="" told=true
+    unattended=$(find_zombie_containers "$suffix") || told=false
+
     # Build table header
     printf "%-3s %-28s %-8s %-18s %-12s %-8s\n" "#" "CONTAINER" "CPU" "MEMORY" "UPTIME" "STATUS"
     echo "────────────────────────────────────────────────────────────────────────────────"
@@ -356,19 +319,10 @@ show_container_top() {
         local uptime
         uptime=$(get_container_uptime "$container")
 
-        # Check if zombie (no container run process attached)
         local status="active"
-        local has_tty=""
-        # Same race as find_zombie_containers(), but this one is NOT in a
-        # subshell — it renders the `ccy --top` table directly. A bare capture
-        # here killed the whole table the first time a container exited while it
-        # was being listed. A container that cannot be inspected is not known to
-        # run, so its row reads "unknown", never "active".
-        has_tty=$(container_cmd inspect --format '{{.Config.Tty}}' "$container" 2>/dev/null) || status="unknown"
-        if [ "$has_tty" = "true" ]; then
-            if ! pgrep -f "${CONTAINER_ENGINE} run.*--name[= ]${container}( |$)" >/dev/null 2>&1; then
-                status="orphan?"
-            fi
+        [ "$told" = true ] || status="unknown"
+        if grep -qxF -- "$container" <<<"$unattended"; then
+            status="orphan?"
         fi
 
         printf "%-3s %-28s %-8s %-18s %-12s %-8s\n" "$i)" "$container" "$cpu" "$mem" "$uptime" "$status"

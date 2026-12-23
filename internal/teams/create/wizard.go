@@ -420,7 +420,7 @@ func (c *Wizard) intro(ctx context.Context) error {
 	if err := c.Gum.Box(ctx, true, "New agent team"); err != nil {
 		return err
 	}
-	return c.Gum.Explain(ctx, "Agents and people working together in one private room on this machine, which you follow in Element. Ctrl-C leaves at any point; nothing changes until you say yes at the end.", 0)
+	return c.Gum.Explain(ctx, "Agents and people working together in one private room on this machine, which you follow from your desktop. Ctrl-C leaves at any point; nothing changes until you say yes at the end.", 0)
 }
 
 // countSteps is how many questions this run asks: what the flags leave out.
@@ -680,7 +680,7 @@ func (c *Wizard) askHumans(ctx context.Context, o *createOpts) error {
 		c.term.Printf("Your login name, %s, cannot be an account name here (%s), so there is no default.\n", login, refusal)
 		login = ""
 	}
-	if err = c.step(ctx, "People", "Each gets an Element login to the room; the installer creates the accounts. Add others after a comma."); err != nil {
+	if err = c.step(ctx, "People", "Each gets a login to the room; the installer creates the accounts. Add others after a comma."); err != nil {
 		return err
 	}
 	example := login
@@ -727,7 +727,7 @@ func (c *Wizard) askAllowFrom(ctx context.Context, o *createOpts) error {
 }
 
 func (c *Wizard) askAddress(ctx context.Context, o *createOpts) error {
-	if err := c.step(ctx, "Bus address", "Every team's room lives at one address of this machine, used for nothing else: an IP its agents and your Element can reach, such as its WireGuard address, or one added for the bus."); err != nil {
+	if err := c.step(ctx, "Bus address", "Every team's room lives at one address of this machine, used for nothing else: an IP its agents and your Matrix client can reach, such as its WireGuard address, or one added for the bus."); err != nil {
 		return err
 	}
 	address, err := c.askValid(ctx, func(ctx context.Context, answer string) (bool, error) {
@@ -965,7 +965,7 @@ func (c *Wizard) confirmSummary(ctx context.Context, o createOpts) error {
 		summaryLine("For", o.description),
 		summaryLine("People", strings.Join(nonEmpty(o.humans), " ")),
 		summaryLine("Machines", machines),
-		summaryLine("Element", "a profile for the team, set up on this desktop"),
+		summaryLine(c.ClientName(ctx, o.team), "set up for the team on this desktop"),
 	}, "\n")
 	c.term.Printf("\n")
 	if err := c.Gum.Box(ctx, false, "Team "+o.team, "", body); err != nil {
@@ -1076,7 +1076,7 @@ func (c *Wizard) afterWrite(ctx context.Context, o createOpts, here string) erro
 func withoutOffered(steps string) string {
 	var kept strings.Builder
 	for line := range strings.Lines(steps) {
-		if strings.HasPrefix(line, "  Sign in ") || strings.HasPrefix(line, "  Element ") {
+		if strings.HasPrefix(line, "  Sign in ") || strings.HasPrefix(line, "  "+ops.Element.Name+" ") || strings.HasPrefix(line, "  "+ops.Lightning.Name+" ") {
 			continue
 		}
 		kept.WriteString(line)

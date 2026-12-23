@@ -9,15 +9,16 @@ import (
 	"slices"
 	"strings"
 
+	busdeclare "github.com/LongTermSupport/lts-agentic-ccy/internal/bus/declare"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/bus/pycompat"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/bus/seat"
 	"github.com/LongTermSupport/lts-agentic-teamchat/tripwire"
 )
 
-// The clients a team may open in (element.py CLIENTS); an entry without one is an Element team.
+// The clients a team may open in (element.py CLIENTS).
 const (
-	clientElement   = "element"
-	clientLightning = "lightning"
+	clientElement   = busdeclare.ClientElement
+	clientLightning = busdeclare.ClientLightning
 )
 
 // entry is one validated team of the list; diagnostics is its lightning_diagnostics (L16),
@@ -119,16 +120,9 @@ func parseEntry(position int, v pycompat.Value) (entry, error) {
 // parseTeam is the rest of _parse_one, for an entry whose team is known: each refusal names it.
 func parseTeam(team string, d *pycompat.Dict) (entry, error) {
 	refuseKey := func(key, why string) error { return refuse("team %s: %s %s", team, key, why) }
-	baseURL, isText := text(d, keyBaseURL)
-	var hosts []string
-	if isText {
-		hosts = seat.IPHost(baseURL)
-	}
-	if err := seat.CheckBaseURL(value(d, keyBaseURL), hosts, refuseKey); err != nil {
-		if isRefusal(err) {
-			return entry{}, err
-		}
-		return entry{}, refuseKey(keyBaseURL, "is not a URL")
+	baseURL, err := checkURL(value(d, keyBaseURL), refuseKey)
+	if err != nil {
+		return entry{}, err
 	}
 	if has(d, keyServerName) {
 		if why := checkServerName(value(d, keyServerName)); why != "" {
@@ -140,7 +134,7 @@ func parseTeam(team string, d *pycompat.Dict) (entry, error) {
 			return entry{}, refuseKey(keyCAFile, why)
 		}
 	}
-	client, why := checkClient(d)
+	client, why := checkClient(d, busdeclare.DefaultClient)
 	if why != "" {
 		return entry{}, refuseKey(keyClient, why)
 	}
@@ -157,6 +151,22 @@ func parseTeam(team string, d *pycompat.Dict) (entry, error) {
 		return entry{}, refuseKey(keyTripwire, why)
 	}
 	return entry{team: team, baseURL: baseURL, client: client, diagnostics: diagnostics, lookFrom: lookFrom, tripwire: tw}, nil
+}
+
+// checkURL holds a homeserver's url to seat's rules and answers it.
+func checkURL(v pycompat.Value, refuseKey func(key, why string) error) (string, error) {
+	url, isText := v.(pycompat.Str)
+	var hosts []string
+	if isText {
+		hosts = seat.IPHost(string(url))
+	}
+	if err := seat.CheckBaseURL(v, hosts, refuseKey); err != nil {
+		if isRefusal(err) {
+			return "", err
+		}
+		return "", refuseKey(keyBaseURL, "is not a URL")
+	}
+	return string(url), nil
 }
 
 // tripwireKeys are a lightning_tripwire's keys.
@@ -193,11 +203,11 @@ func checkTripwire(d *pycompat.Dict, diagnostics bool) (*tripwire.Tripwire, stri
 	return &tw, ""
 }
 
-// checkClient is the entry's client, element when it names none, and the refusal, "" when there
-// is none.
-func checkClient(d *pycompat.Dict) (string, string) {
+// checkClient is the entry's client, unnamed when it names none, and the refusal, "" when there
+// is none. Each path has its own unnamed client: the one its declaration's reader answers.
+func checkClient(d *pycompat.Dict, unnamed string) (string, string) {
 	if !has(d, keyClient) {
-		return clientElement, ""
+		return unnamed, ""
 	}
 	named, ok := text(d, keyClient)
 	if !ok || (named != clientElement && named != clientLightning) {

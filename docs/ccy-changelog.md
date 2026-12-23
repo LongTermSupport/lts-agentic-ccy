@@ -17,6 +17,109 @@ Two version numbers move independently — see
 
 ---
 
+## 0.1.71 — container 2.84.740
+
+- **A team that names no Matrix client now opens in Lightning**, not Element, with diagnostics
+  on as for any Lightning team. To keep Element, set `agent_bus_matrix_client: element` in the
+  host_vars, or `client: element` on the team.
+- **A desktop that only runs a client can open a team in Lightning**: a `teamchat-lightning`
+  entry may give `base_url` (and `ca_file`), used where the host holds no approved record of
+  the team.
+- **Stopping a session's SSH agent filter no longer leaves its socket behind**, or fails with a
+  Python error, when the stop arrives while the filter is starting or taking a connection.
+- **A container engine that is busy or stopped no longer reads as "no image"**: the launch stops
+  with the engine's message, where it used to rebuild, skip an update or run the base image in
+  place of the project's.
+- **The same for networks**: an engine that cannot list them no longer reads as "the saved network
+  no longer exists". On podman 4 a network with its services running is now seen as running,
+  where the launch offered to start them again.
+- **A git or ssh that cannot answer stops the launch** with its own message, where ccy used to
+  choose a key and a network as if the project had no remote.
+- **Smaller ones of the same kind**: a compose command that fails now stops the launch with its
+  message, where it read as "nothing running" and offered a start (`--no-network` still launches);
+  a session whose terminals cannot be counted detaches the newcomer; `ccy-claude` says it could not
+  read the token where it said there was none; and the DNS summary names only the servers added.
+- **A container in use is no longer offered for stopping as orphaned** when its terminal came
+  from `podman start -a` or `podman attach` and not from `run`. The startup scan and `ccy --top`
+  now read every spelling of a container's client, and a scan that cannot look says so.
+- **The token failover's timer and its engine now read the same lists file** when the state
+  directory is not the default one; before, the failover could silently not run. An installed unit
+  is rewritten by `ccy-sessions failover enable`, or by the next restore on an opted-in host.
+  Restores run with different state directories each rewrite it to their own, so set
+  `CCY_STATE_DIR` the same everywhere or nowhere.
+- **`ccy --token-usage --json` is safe to build on**: each token carries a `reason_code` from a
+  fixed set, the fields are documented as additions-only, and the `error` text names the token
+  directory by its role instead of its path.
+- **A seat can read its own token's usage**, at `/run/ccy/usage/usage.json`, read-only and with no
+  token name in it. A running session needs a relaunch to get it, and the host needs the writer's
+  timer on once: `ccy-sessions usage-snapshot enable`. The writer is a new command,
+  `_ccy-session-usage-snapshot`.
+- **`ccy-sessions verify-restore` no longer passes a host whose LXC boot unit was turned off** by
+  mistake: with the unit disabled and the status of a restored LXC set still there, it fails with
+  `lxc NOT-ENABLED`. Run `play-teamchat.yml` first on a host that retired its LXC members, which
+  removes that file.
+
+## 0.1.70 — container 2.84.739
+
+- **A restore or a restart that fails keeps the session's record**, so it can be restored
+  again once the fault is fixed; it used to be deleted a moment after the launch failed. A
+  restored session that later ends in an error keeps its record too: `ccy-sessions forget`
+  removes one you do not want back.
+- **A failed restore is seen in a narrow pane too.** The line a failed launch is held on
+  wrapped in an 80-column pane, so `verify-restore` missed it (a launch nobody could answer
+  read as an exited launcher); what it reads is now a short last line of its own.
+- **The token failover reads usage through the installed launcher**, so it works from its
+  timer, where the short name `ccy` is not a command.
+- **teamchat is v0.1.70** (was v0.1.69): a teamchat that hands over to a newer kit now passes
+  the whole launch line on. One that is older than v0.1.70 and left first on `PATH` still
+  drops it, so remove old kits. The first launch after updating rebuilds the image once.
+
+## 0.1.69 — container 2.84.738
+
+- **A team seat can no longer get a second Claude Code in its run**, which left it deaf while it
+  looked live. Claude Code could start one itself (its background service), and `cc`'s update
+  before every start meant it could be a newer version. Every team seat now starts with background
+  agents and auto-update off, on the host, in a container and on a restore. So a seat has no
+  `/background`, `--bg` or agent view; sub-agents and background commands are unaffected. A seat
+  that is already running keeps its old settings until you restart it. LXC seats are started by
+  teamchat, not ccy, and are not covered.
+- **A team seat starts in teamchat's seat output style**, which keeps its terminal to a line a
+  turn. Only a team seat's launch selects it, in a container or with `cc` on the host; a person's
+  own sessions and settings are untouched, and so is the liaison, whose terminal a person reads. A kit without the style starts as before, and the
+  launch says so: Claude Code keeps its default style for a name it does not know and reports
+  nothing.
+- **The image's teamchat is v0.1.69** (was v0.1.68), the release that carries the style. The
+  container version moves to 2.84.738, so the first launch after updating rebuilds the image once.
+- **To get it:** install this release on the host and launch each seat again. It includes 0.1.68's
+  ledger carry, so one install covers both.
+
+## 0.1.68 — container 2.84.737
+
+- **A seat keeps its work ledger across a restart.** teamchat's take carries the ledger the
+  session released into the seat it takes again. A ledger it cannot trust is left behind, the seat
+  still starts, and the launcher says so in one line on standard error.
+- **The image's teamchat is v0.1.68** (was v0.1.67), the release with that change; `go.mod` and
+  the Dockerfile's pinned release, checksums and commit move together. The container version moves
+  to 2.84.737, so the first launch after updating rebuilds the image once.
+- **To get it:** install this release on the host, then stop and restore each seat. A restart
+  before the install changes nothing, because the take runs in the host's `ccy-teams`.
+
+## 0.1.67 — container 2.84.736
+
+- **The image's teamchat is v0.1.67** (was v0.1.25), the release the team's seats need; `go.mod` and
+  the Dockerfile's pinned release, checksums and commit move together. The container version moves
+  to 2.84.736, so the first launch after updating rebuilds the image once.
+- **`restore` no longer skips a failed start's dead pane.** A session whose panes have all exited
+  (a launcher that failed, or a seat quit on purpose) was counted as already running, so its seat
+  stayed down. The restore now closes it, says its last lines (at most five, each cut short, and
+  never a word that is token-shaped or longer than 32 characters), and starts the session again.
+  A seat quit on purpose that still has a restore record is started again too; forget its record,
+  or turn restore off, to keep it down. `restore --dry-run` says what it would close, and
+  `ccy-sessions list` shows such a session as `not started`. A session whose pane came back to
+  life between the read and the close is left alone.
+- **`restore` names the pool files a recorded token's launch never reads.** When a seat has a
+  recorded token, the restore now says which pool files its launch will not read.
+
 ## 0.1.66 — container 2.84.735
 
 - **`ccc` repeats no pasted token value.** A word given to `ccc` that is a token's value, with or

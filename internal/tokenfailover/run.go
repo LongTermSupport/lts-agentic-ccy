@@ -262,21 +262,7 @@ func (r *runner) finish(v *view, out outcome) {
 
 // readUsage runs `ccy --token-usage --json` once, from /, bounded (E7).
 func (r *runner) readUsage() {
-	ctx, cancel := context.WithTimeout(r.ctx, usageTimeout)
-	defer cancel()
-
-	res, err := r.deps.Runner.Run(ctx, execx.Cmd{Name: "ccy", Args: []string{"--token-usage", "--json"}, Dir: "/", Stdin: strings.NewReader("")})
-
-	switch {
-	case err == nil:
-		r.report = ParseReport(res.Stdout, r.cfg.MaxUsage, r.epoch())
-	case execx.IsNotInstalled(err):
-		r.report = unusable("no executable ccy was found to run --token-usage")
-	case errors.Is(ctx.Err(), context.DeadlineExceeded):
-		r.report = unusable("ccy --token-usage did not finish in " + usageTimeout.String())
-	default:
-		r.report = unusable(fmt.Sprintf("ccy --token-usage failed: %v", err))
-	}
+	r.report = r.usageReport()
 
 	if r.report.Usable() {
 		r.emit("token-usage " + r.report.Table())
@@ -286,6 +272,31 @@ func (r *runner) readUsage() {
 
 	r.codes[exitUnreadable] = true
 	r.emit("token-usage UNREADABLE " + r.report.Why())
+}
+
+// usageReport asks the installed launcher, by its path: ccy is a shell alias, which the timer
+// does not have.
+func (r *runner) usageReport() Report {
+	launcher, err := registry.LauncherOf(r.getenv, "ccy")
+	if err != nil {
+		return unusable(err.Error())
+	}
+
+	ctx, cancel := context.WithTimeout(r.ctx, usageTimeout)
+	defer cancel()
+
+	res, err := r.deps.Runner.Run(ctx, execx.Cmd{Name: launcher, Args: []string{"--token-usage", "--json"}, Dir: "/", Stdin: strings.NewReader("")})
+
+	switch {
+	case err == nil:
+		return ParseReport(res.Stdout, r.cfg.MaxUsage, r.epoch())
+	case execx.IsNotInstalled(err):
+		return unusable("no executable " + launcher + " was found to run --token-usage")
+	case errors.Is(ctx.Err(), context.DeadlineExceeded):
+		return unusable("ccy --token-usage did not finish in " + usageTimeout.String())
+	default:
+		return unusable(fmt.Sprintf("ccy --token-usage failed: %v", err))
+	}
 }
 
 // look is what is known of one session: its record, its copy, its tmux session and, when it runs,

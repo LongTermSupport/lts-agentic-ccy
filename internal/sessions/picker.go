@@ -320,16 +320,12 @@ func (a *App) confirmEnd(ctx context.Context, name string) step {
 		a.sayf("Kept '%s'.\n", name)
 		return redraw
 	}
-	gone := false
-	if killErr := a.Tmux.KillSession(ctx, name); errors.Is(killErr, tmuxccy.ErrSessionGone) {
-		gone = true
-	} else if killErr != nil {
-		a.failErr(killErr)
-		return leave(term.ExitFailure)
-	}
-	store, err := registry.Locate(a.Getenv)
+	gone, err := a.killSession(ctx, name)
 	if err == nil {
-		err = store.RemoveSession(name)
+		var store *registry.Store
+		if store, err = registry.Locate(a.Getenv); err == nil {
+			err = store.RemoveSession(name)
+		}
 	}
 	if err != nil {
 		a.failErr(err)

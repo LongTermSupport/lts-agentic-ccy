@@ -3,9 +3,11 @@ package cmdmaintest
 import (
 	"fmt"
 	"os"
+	"strings"
 	"testing"
 
 	"github.com/LongTermSupport/lts-agentic-ccy/qa/internal/cmdmain"
+	"github.com/LongTermSupport/lts-agentic-ccy/qa/internal/proc"
 )
 
 func TestMain(m *testing.M) { os.Exit(Main(m)) }
@@ -27,6 +29,14 @@ func TestChildReturnsTheRunsCodeAndStderr(t *testing.T) {
 	})
 	if res.Code != 5 || res.Stderr != "from the child\n" {
 		t.Fatalf("exit %d stderr %q", res.Code, res.Stderr)
+	}
+}
+
+// A child cut short has no Exit, even when its closing line is there.
+func TestAChildCutShortHasNoExit(t *testing.T) {
+	res := proc.Result{Leftover: true, Stderr: childMark + "0\n"}
+	if exit, err := exitOf(res); err == nil || !strings.Contains(err.Error(), "holding its output") {
+		t.Fatalf("%+v, %v", exit, err)
 	}
 }
 

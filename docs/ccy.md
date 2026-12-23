@@ -321,7 +321,7 @@ restored pane stuck on a dialog reads as waiting rather than OK.
 `ccy-teams` (a Go binary built from `src-go/cmd/ccy-teams` by `play-claude-yolo.yml`) is the same picker for agent teams: each team on this machine, its members,
 and the `ccy --teams` sessions in its seats, with keys to attach, start a session in a
 seat, keep a session out of the reboot restore, and open the team in its Matrix client
-(Element, or Lightning where the host_vars say so). See
+(Lightning, or Element where the host_vars say so). See
 [agent-bus.md, Getting started](agent-bus.md#getting-started).
 
 The host `cc` wrapper does all of the same: its sessions are `cc-<project>` on the same
@@ -396,8 +396,9 @@ detach and run it from the plain shell; a server outside any terminal's scope is
 
 Since CCY 3.60.0 every `ccy` and `cc` session writes a record while it runs, under
 `~/.local/state/ccy/sessions/` (one file per session, named for it). The record is removed
-the moment the launcher returns — a session that ended, however it ended — and is left
-behind when the session is killed: a reboot, a power cut, Ctrl-X in `ccy-sessions` (which
+the moment the launcher returns — a session that ended, however it ended — except where a
+restore or a restart started the session: there only a clean end removes it, and a failure
+keeps it for the next restore. It is also left behind when the session is killed: a reboot, a power cut, Ctrl-X in `ccy-sessions` (which
 removes it itself). So a record still present at boot means "this was running when the machine
 went down", with no shutdown hook and no timing to get wrong, or that it was closed to be
 resumed: a close (`ccy --stop`, `ccy-sessions` Close, `ccy-teams restart`, `ccy-teams shutdown`) writes back the record its end removed, so the closed session is restored too unless
@@ -439,6 +440,9 @@ its first prompt. The restore names it as a failure and keeps its
 record; bring it back with `ccy --resume` in its folder, whose picker lists the
 conversations. Such a record is called stale: no restore can start it, so once nothing in it
 is wanted, `ccy-sessions forget <name>` removes it (refused for a live session).
+A ccy session left in tmux with no container and no launcher running is stopped, and the
+reboot warning lists it at every warning; `ccy-sessions end-stopped` ends every such session
+and its record when asked (`--dry-run` says which first), and never by itself.
 `ccy-sessions restore NAME...` restores and judges only the named records, so a stale
 neighbour cannot fail it; `restore --dry-run` prints `would fail <name>: <why>` on stdout for
 each record that would fail, and exits 1 (fedora-desktop#396).
@@ -713,7 +717,10 @@ stderr when the boot unit looked.
   is up. A status file the user cannot read (not in the owner group) also fails.
 
 The LXC lines are printed even when a session failed, and the exit is 0 only when both halves
-pass. With the boot unit disabled or not installed, it says so on stderr and asks nothing.
+pass. With the boot unit disabled or not installed and no status file, it says so on stderr and
+passes. A status file left there prints `lxc NOT-ENABLED` and fails: the play removes it when no
+LXC member is declared, so run `play-teamchat.yml`. A status that cannot be read fails here too,
+so on a host with teamchat you need to be in the owner group even with no LXC member.
 A sudo that wants a password, a check that fails, or a line it cannot read fails the run;
 could not look is never a state. Whether each container's seats came back is reported by
 `journalctl -u teamchat-lxc-boot -b --no-pager | cat` (the boot unit's `lxc reconcile` lines),
@@ -778,6 +785,9 @@ reports all of it at once (since CCY 3.82.0):
   project. End it (`ccy-sessions`, then Ctrl-X) or install the daemon there, then try again.
   A `ccy` session with no container (still at ccy's startup prompts) is not checked: there
   is nothing in it to warn, so it is named as left out and never stops anything.
+  A project whose daemon has a CLI but where no session has written a context sidecar is
+  refused too, when it has a `ccy` session to warn: turn on the `context_sidecar` status-line
+  handler in its `.claude/hooks-daemon.yaml` and restart its daemon, or end the session.
 
 Either is a refusal: nothing is signalled and nothing reboots. `--dry-run` makes the same
 checks, prints what would be signalled, and reboots nothing.
@@ -1322,11 +1332,27 @@ work       expires 2027-10-10
 The bars are the token menu's: on a terminal the filled part is green below 50%, orange below
 85% and red from there, and `NO_COLOR` or output that is not a terminal leaves out the colour.
 
-`ccy --token-usage --json` prints one JSON object instead; `ccy --help` lists every key.
+`ccy --token-usage --json` prints one JSON object instead; its keys are listed below.
 `--token-usage` must be the first option, and `--json` is the only one it takes. Given later
 on the command line it is refused: with exit 64 inside a repository, and outside one by the
 repository check every launch makes first.
 
+- **The JSON's fields are stable**: names and meanings only gain additions, so a consumer can
+  carry the ones it names and drop the rest. It never holds a token value, and no text in it names the
+  token directory. Top level: `schema` (1), `generated_at`, `scale`, `error` (why no token
+  could be read, else null) and `tokens`. Per token: `name`, `file` (a file name, not a path),
+  `expires`, `status` (`ok` or `unavailable`), `reason` (words, may change) and `reason_code`
+  (null when `status` is `ok`, else one of the closed set below), `five_hour_pct` and
+  `seven_day_pct` (0-100 or null), `resets` (`five_hour` and `seven_day`, UTC times or null),
+  `binding_limit`, `http_status`, `fetched_at`, `warnings` and `shadowed`.
+  Present only when there is something to say: `no_5h_window`, `overage_status`,
+  `overage_disabled_reason`, `past_warning_mark` and `retry_at`.
+- **`reason_code`** is one of `no-date`, `expires-today`, `expired` (the file is one a launch
+  will not use), `not-fetched`, `stale` (no figures, or ones out of date), `no-response`,
+  `unauthorised`, `rate-limited`, `no-limits`, `http-error` (the API's answer) or
+  `no-figures` (it answered without usable figures).
+- **Where it runs**: on the host, through the launcher's path (below), which reads the token
+  pool. A seat inside a container cannot run it: the image holds neither the pool nor the launcher.
 - **It costs what `u` costs**: one small billed request per account, and the same
   15-minute cache, so running it twice in a row sends nothing the second time.
 - **Percentages are the menu's**, normalised to 0-100 under `CCY_USAGE_SCALE`. A value the
@@ -1361,6 +1387,34 @@ it keeps them. To answer in advance, export `CCY_TOKEN_IMPORT_REMOVE_OTHERS=1` (
 
 **`~/.claude/` on the host is never touched.** Desktop Claude Code and CCY do not share
 credentials or state.
+
+### A seat's own usage: `/run/ccy/usage/usage.json`
+
+A seat reads its own token's usage from a file, mounted read-only: it runs no ccy and holds no
+credential for it. The host writes the file every four minutes with `_ccy-session-usage-snapshot`,
+once that command's user timer is on:
+
+```bash
+ccy-sessions usage-snapshot enable    # also: disable, status
+```
+
+```json
+{"captured_at": "2030-01-02T03:00:00Z",
+ "windows": [{"window": "5h", "percent": 42.5, "reset": "2030-01-02T05:00:00Z"},
+             {"window": "7d", "percent": 10, "reset": null}]}
+```
+
+These are all the fields, and no token name is among them. `percent` is 0 to 100 with up to two
+decimals; a window the API did not report is `null`, never 0. `captured_at` is when the figures
+were fetched. When there are none, both windows are `null` and the file carries
+`"status": "unavailable"` and a `reason`: one of the `reason_code` values of
+[`--token-usage --json`](#reading-usage-without-the-menu-ccy---token-usage), or `no-token-name`
+(the session's token was not chosen by name), `token-not-listed` or `report-failed`.
+
+No file means no source: the timer is off, or the session started before its host had this, or it
+started within the last four minutes and the timer has not run since. A `captured_at` more than 15
+minutes old is stale. A running session gets the mount at its next
+launch. `ccy --ci` runs get none.
 
 ---
 
@@ -1681,14 +1735,13 @@ plan-mode enter and exit tools, makes every call that would have asked a person 
 only those three tools; a run of refusals can end the turn), and switches off the background
 updater and the feedback survey. It only tightens: a test holds the allowlist (issue 217).
 
-A seat already running can be given it without a restart, from its next tool call, by a host seat.
-A container started before this image has no `/etc/claude-code/` directory, and the file is
-root-owned, so the directory is made first, as root:
-`podman exec -u root <container> mkdir -p /etc/claude-code`, then
-`podman cp files/var/local/claude-yolo/managed-settings.json <container>:/etc/claude-code/managed-settings.json`.
-Claude Code's documentation says managed settings reload when the file changes but does not say
-whether a directory that did not exist when the session started is watched. Where a seat does not
-show the change, the fallback is a restart with `ccy --resume`. The other prompts (trust,
+A seat already running gets it by a resume into a container made from the current image, never by
+copying the file in. A trial (issue 217) found that putting the file back where its directory had
+also been removed did not take, and a copy lands the file as mode 0600 owned by the copying user,
+where the image has root-owned 0444, which a seat could edit. A copy with the directory already
+present was not tried, and is not the route. To see whether a running container has the file, a
+host seat runs `podman exec <container> stat -c '%a %U' /etc/claude-code/managed-settings.json`:
+`444 root` is right, anything else, or no file, needs a resume. The other prompts (trust,
 onboarding, update, resume picker, login) are covered at launch or listed as not coverable in
 issue 217.
 

@@ -58,7 +58,7 @@ podman info --format '{{.Host.Security.Rootless}}'
 podman ps -a --filter name=_yolo --filter status=exited --filter status=created --format '{{.Names}}'
 podman ps --filter name=_yolo --format '{{.Names}}'
 podman ps --filter name=difftest-project_yolo --format '{{.Names}}'
-podman image inspect claude-yolo:latest --format '{{.Id}}'
+podman image inspect --format '{{.Id}}' claude-yolo:latest
 podman image inspect claude-yolo:latest --format '{{index .Config.Labels "claude-yolo-version"}}'
 podman image inspect claude-yolo:latest --format '{{index .Config.Labels "claude-yolo-dockerfile-hash"}}'
 podman info --format '{{.Host.Security.Rootless}}'
@@ -66,7 +66,7 @@ podman run --rm --cgroup-parent agents.slice --pids-limit 16384 --memory 8192m -
 curl -fsSL https://registry.npmjs.org/@anthropic-ai/claude-code/latest
 ccy-teams internal project-mounts
 podman network ls --format '{{.Name}}'
-podman network inspect appnet --format '{{len .Containers}}'
+podman ps --quiet --filter network=appnet
 podman network inspect appnet --format '{{.DNSEnabled}}'
 podman network inspect appnet --format '{{json .NetworkDNSServers}}'
 podman info --format '{{.Host.Security.Rootless}}'

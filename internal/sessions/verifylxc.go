@@ -18,8 +18,8 @@ import (
 // last shutdown, and the list of containers, are root's alone, so the boot unit's verb (`lxc
 // boot`, or `lxc reconcile` where the host's own IaC starts the containers) writes what it found
 // to paths.LXCSetStatusFile, 0640 to the teamchat owner group, and this reads that as the user,
-// with no privilege. It is read only where the play enabled the LXC boot unit, the one place an
-// LXC set is restored.
+// with no privilege. An LXC set is restored only where the play enabled the LXC boot unit;
+// elsewhere a status is only looked for, since one left there is a fault.
 const (
 	lxcEnabled = "enabled"
 	// lxcHostRootEnv is a host path prefix the status is read under; unset is the host itself.
@@ -59,8 +59,9 @@ func (l lxcLook) final() bool { return l.found && !l.stale }
 // (recorded, not running; ABSENT when the host has no such container), "lxc:<c> NOT-RECORDED"
 // (running, not recorded: told, and it passes) and "lxc NO-RECORD" (the shutdown recorded
 // nothing); or "lxc NO-STATUS" (the boot unit has written no status) or "lxc STALE" (its status
-// is of another boot). With time left before deadline it looks again until a status of this boot
-// is there. Exit 0 when nothing is down and a record exists, or no LXC restore is set up here.
+// is of another boot); or "lxc NOT-ENABLED" (the boot unit is off and a status is still there).
+// With time left before deadline it looks again until a status of this boot is there. Exit 0
+// when nothing is down and a record exists, or no LXC restore is set up here.
 func (a *App) verifyLXC(ctx context.Context, deadline time.Time) term.ExitCode {
 	word, err := (&systemd.Systemd{Runner: a.Runner}).UnitEnabled(ctx, paths.LXCBootService)
 	switch {
@@ -68,8 +69,7 @@ func (a *App) verifyLXC(ctx context.Context, deadline time.Time) term.ExitCode {
 		a.fail("cannot tell whether the LXC containers are restored here: " + err.Error())
 		return term.ExitFailure
 	case slices.Contains(lxcNotSetUp, word):
-		a.sayf("%s is %s, so there is no LXC set to verify.\n", paths.LXCBootService, word)
-		return term.ExitOK
+		return a.verifyNoLXC(word)
 	case word != lxcEnabled:
 		a.fail(fmt.Sprintf("%s is %s, neither enabled nor disabled, so whether the LXC containers are restored here is unknown; re-run play-teamchat.yml.", paths.LXCBootService, word))
 		return term.ExitFailure
@@ -104,12 +104,38 @@ func (a *App) lxcStatus() (lxcLook, error) {
 		a.fail(err.Error() + ", so the LXC set's status cannot be dated.")
 		return lxcLook{}, errReported
 	}
-	s, found, err := lxcset.Read(a.Getenv(lxcHostRootEnv))
+	s, found, err := a.readLXC()
 	if err != nil {
-		a.fail(fmt.Sprintf("the LXC set cannot be read: %v; verify-restore reads it as a member of the teamchat owner group (teamchat_owner_group in play-teamchat.yml).", err))
-		return lxcLook{}, errReported
+		return lxcLook{}, err
 	}
 	return lxcLook{status: s, found: found, stale: found && s.BootID != boot}, nil
+}
+
+// readLXC is the status as written, of whatever boot.
+func (a *App) readLXC() (lxcset.Status, bool, error) {
+	s, found, err := lxcset.Read(a.Getenv(lxcHostRootEnv))
+	if err != nil {
+		a.fail(fmt.Sprintf("the LXC set cannot be read: %v; verify-restore reads %s as a member of the teamchat owner group, which %s names (teamchat_owner_group in play-teamchat.yml, which adds no user to it).", err, paths.StatusRoot, paths.OwnerGroupFile))
+		return lxcset.Status{}, false, errReported
+	}
+	return s, found, nil
+}
+
+// verifyNoLXC judges a host whose boot unit is off. The play removes the status when it turns
+// the unit off for want of members, so a status still there says a set was restored here and the
+// unit was turned off some other way.
+func (a *App) verifyNoLXC(word string) term.ExitCode {
+	_, found, err := a.readLXC()
+	switch {
+	case err != nil:
+		return a.failed(err)
+	case !found:
+		a.sayf("%s is %s, so there is no LXC set to verify.\n", paths.LXCBootService, word)
+		return term.ExitOK
+	}
+	a.out("lxc NOT-ENABLED\n")
+	a.sayf("%s is %s, yet the status of an LXC set it restored is still there (%s); run play-teamchat.yml, which turns the unit on where LXC members are declared and removes the status where none are.\n", paths.LXCBootService, word, paths.LXCSetStatusFile)
+	return term.ExitFailure
 }
 
 // judgeLXC prints the report and says on stderr what each line that is not plainly fine means;

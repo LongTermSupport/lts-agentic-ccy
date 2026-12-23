@@ -151,6 +151,8 @@
 //     exit 1 with its cause, never "no containers"; a stop or removal that failed is "already
 //     gone" (F22: exit 5) only when the engine's store no longer has the object, else exit 1
 //     with the engine's words. Answered under CCY_LEGACY too: the bash asks them.
+//   - F35. `--list-unattended ENGINE [FILTER...]` (unattended.go): the running containers made
+//     with a TTY that no client process names. Answered under CCY_LEGACY too.
 //   - F23. `--stop SESSION... [--no-compact] [--retire]` (stop.go, Plan 00191 Task 4.12) closes each named
 //     session on ccy's tmux server as a person would, through sessclose: /compact, its
 //     completion waited for, then /exit (only /exit with --no-compact). A turn is never
@@ -177,6 +179,9 @@
 //     policy file on the host (netpolicy.HostFile of HOME and the directory the run starts
 //     in), exit 0; another argument is exit 64, no HOME exit 1. It is the front's own flag:
 //     only CCY_LEGACY hands it over (and the bash refuses it).
+//   - F29 (imageexists.go): `--image-exists ENGINE IMAGE`: exit 0 with "yes" or "no",
+//     1 the engine could not be asked (the cause on stderr). Answered under CCY_LEGACY too: the
+//     bash asks it.
 //
 // Intended divergences from the bash, where it only replicated incidental behaviour that the
 // goldens (C locale, UTC, a pinned clock) do not exercise; each goes when the bash retires:
@@ -413,12 +418,14 @@ var bashQuestions = map[string]func(Front, context.Context) term.ExitCode{
 	listContainersFlag: Front.listContainers,
 	stopContainersFlag: Front.stopContainers,
 	removeNetworkFlag:  Front.removeNetwork,
+	listUnattendedFlag: Front.listUnattended,
 	writeConfigFlag:    func(f Front, _ context.Context) term.ExitCode { return f.writeLaunchConfig() },
 	launchNetworkFlag:  func(f Front, _ context.Context) term.ExitCode { return f.launchNetwork() },
 	privateMountsFlag:  func(f Front, _ context.Context) term.ExitCode { return f.privateMounts() },
 	checkoutFilesFlag:  func(f Front, _ context.Context) term.ExitCode { return f.checkoutFiles() },
 	checkoutFileFlag:   func(f Front, _ context.Context) term.ExitCode { return f.checkoutFile() },
 	compactWindowFlag:  func(f Front, _ context.Context) term.ExitCode { return f.compactWindow() },
+	imageExistsFlag:    Front.imageExists,
 }
 
 // flagKind is the run the front answers itself, or flagNone.
@@ -617,7 +624,7 @@ func (f Front) help(ctx context.Context, p *term.Printer, kind engine.Kind, lim 
 	}
 	if err != nil {
 		p.Print(f.Stdout, helpRule+"Claude Code Help:\n"+helpRule+"\n")
-		if !execx.ExitedNonZero(err) {
+		if !errors.Is(err, engine.ErrNoImage) {
 			p.Print(f.Stdout, "Could not ask "+string(kind)+" whether the image is built: "+err.Error()+"\n")
 			return
 		}

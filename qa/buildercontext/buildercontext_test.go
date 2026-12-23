@@ -29,6 +29,45 @@ RUN set -eu; \
     go build -trimpath -buildvcs=false -o /out/ccy-defect-report ./cmd/ccy-defect-report
 `
 
+// An archived package the image-version rules do not watch can change with no version bump, and
+// hosts keep the image built before the change.
+// A build cut short has not shown that the archived paths build.
+func TestABuildCutShortIsNotAPass(t *testing.T) {
+	root := repo(t, archiveDockerfile)
+	run := &builder{result: proc.Result{Leftover: true}}
+	var out, errOut bytes.Buffer
+	code := buildercontext.Run(context.Background(), run, root, &out, &errOut)
+	if code != buildercontext.ExitCannotRun || !strings.Contains(errOut.String(), "holding its output") {
+		t.Fatalf("exit %d, out %q, err %q", code, out.String(), errOut.String())
+	}
+}
+
+func TestAnArchivedPackageTheImageRulesDoNotWatchIsRefused(t *testing.T) {
+	root := repo(t, strings.ReplaceAll(archiveDockerfile, "internal/ccystart", "internal/ccystart internal/unwatched"))
+	path := filepath.Join(root, "internal/unwatched/u.go")
+
+	if err := os.MkdirAll(filepath.Dir(path), 0o750); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := os.WriteFile(path, []byte("package unwatched\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	run := &builder{}
+
+	var out, errOut bytes.Buffer
+	if code := buildercontext.Run(context.Background(), run, root, &out, &errOut); code != buildercontext.ExitFailure {
+		t.Fatalf("exit %d, want the failure code: %s", code, errOut.String())
+	}
+
+	for _, says := range []string{"internal/unwatched", "ImagePaths", "ContainerPaths"} {
+		if !strings.Contains(errOut.String(), says) {
+			t.Errorf("stderr %q does not say %q", errOut.String(), says)
+		}
+	}
+}
+
 // builder is a proc.Runner that records every command it is given and answers each with result;
 // staged is what the directory of the last one held.
 type builder struct {

@@ -126,7 +126,11 @@ Usage:
                                                   windows and the reboot time as well.
                                                   --post-boot finishes a restart
   ccy-sessions restore [--dry-run] [--] [NAME...] start every session recorded as running
-                                                  at the last shutdown (the boot unit). With
+                                                  at the last shutdown (the boot unit). A
+                                                  session whose panes have all exited (a
+                                                  failed or quit start) is closed, its last
+                                                  lines said, and started again: forget a
+                                                  record to keep its seat down. With
                                                   NAMEs, only those records are restored and
                                                   judged, so another record cannot fail the
                                                   run (a NAME with no record is a usage
@@ -273,6 +277,20 @@ Usage:
                                                   line on stdout: "<name> TOKEN-RECORDED",
                                                   "<name> TOKEN-UNCHANGED" or "<name>
                                                   NO-RECORD" (exit 0: nothing to record into)
+  ccy-sessions retoken NAME TOKEN [--model M] [--dry-run]
+                                                  move session NAME to the pool token TOKEN
+                                                  (a NAME, never a value), and to model M
+                                                  when given, in one step: the token is
+                                                  judged as the restore judges it first
+                                                  (expired, missing or used up refuses, exit
+                                                  1, before anything is changed); a running
+                                                  session is closed without compacting, its
+                                                  record kept; the record is written again
+                                                  and restored, then read back. A close that
+                                                  does not end the session leaves the record
+                                                  as it was. --dry-run prints the steps and
+                                                  does none. One line on stdout: "<name>
+                                                  RETOKENED <old> -> <new>"
   ccy-sessions forget [--] NAME                   remove session NAME's record, so no later
                                                   restore tries it (the way out for a stale
                                                   record): the file the record was read from,
@@ -285,6 +303,37 @@ Usage:
                                                   does not hold back a fresh start there (see
                                                   retire-conversation). One line on stdout:
                                                   "<name> FORGOTTEN"
+  ccy-sessions end-stopped [--dry-run]            end every stopped ccy session: one with no
+                                                  container and no ccy launcher running, which
+                                                  the reboot warning lists as "Left out,
+                                                  stopped" at every warning. Its record goes
+                                                  with it, as when it is ended from the list.
+                                                  Only when asked, never by itself; a session at
+                                                  ccy's startup prompts and a cc session are
+                                                  left alone, and a session list that cannot be
+                                                  read ends nothing (exit 1). --dry-run ends
+                                                  nothing. One line on stdout per session:
+                                                  "<name> ENDED" or "would end <name>"; "no
+                                                  stopped ccy sessions" when none
+  ccy-sessions job-start --kind KIND --job-file FILE --inputs DIR [--limit DURATION]
+                                                  start a job seat for one job: a seat that
+                                                  answers once and is gone. The job's record is
+                                                  written first, apart from the session
+                                                  records, so no restore ever resumes it. KIND
+                                                  is a lower-case word; FILE and DIR are
+                                                  absolute paths with no link in any part and
+                                                  no .. in them; they are copied into the
+                                                  job's own directory, owner only, when the job
+                                                  is asked for, and the seat sees the copies (a
+                                                  link or any file that is not regular refuses
+                                                  the job); DURATION (15m when not given, at
+                                                  most 24h) is how long the job may run. The
+                                                  jobs directory must be owner only. One line
+                                                  on stdout, the job id,
+                                                  once the seat has started. Until the seat's
+                                                  isolated configuration is built, no seat
+                                                  starts: the job is kept as failed, the reason
+                                                  is on stderr, and the exit is 1
   ccy-sessions retire-conversation [--] CHECKOUT NAME
                                                   retire the conversation record CHECKOUT
                                                   keeps under session NAME (its
@@ -318,6 +367,11 @@ Usage:
                                                   other action, 1 when HOME is unset or
                                                   systemctl fails (status included: a user
                                                   manager that is not running is no answer)
+  ccy-sessions usage-snapshot enable|disable|status
+                                                  the user timer that writes each seat's
+                                                  token usage to /run/ccy/usage/usage.json,
+                                                  every four minutes; one line on stdout,
+                                                  and the exit statuses of failover
   ccy-sessions boot-units enable|disable|status   the user units that finish a machine restart
                                                   (ccy owns their text and ordering): the
                                                   restore, the set-going unit and the

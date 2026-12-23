@@ -422,6 +422,9 @@ type restoreRun struct {
 	entries  []restore.Entry
 	// pending are the sessions started and not yet seen alive (confirmStarted).
 	pending []pendingStart
+	// seatsSeen is the first seat reference the seat pass started (or would start) per checkout
+	// and seat, so a seat in several teams is started once.
+	seatsSeen map[string]string
 }
 
 // restoreSessions starts every recorded session that is not running. Per record: marked
@@ -501,6 +504,9 @@ func (a *App) restoreSessions(ctx context.Context, dryRun bool, names []string) 
 	run.live = map[string]bool{}
 	for _, s := range sessions {
 		run.live[s.Name] = true
+	}
+	if err = run.closeDeadStarts(ctx); err != nil {
+		return err
 	}
 	return run.restoreAll(ctx, reading, manifest)
 }

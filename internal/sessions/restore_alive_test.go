@@ -96,7 +96,7 @@ func TestACaptureThatFailsForAnotherReasonIsUnconfirmedNotDead(t *testing.T) {
 func TestAnUnattendedStopIsTheVerdictJudgeGivesIt(t *testing.T) {
 	h := newHarness(t)
 	restoreHost(h)
-	paneOf(h, "ccy: did not start: nobody was there to answer, so its record is kept for the next restore. "+screen.EndedText+"\n")
+	paneOf(h, "ccy: "+screen.UnattendedWhyText+"\nccy "+screen.UnattendedStopText+" "+screen.EndedText+"\n")
 	dir := realDir(t, h, "a")
 	record(t, h, registry.Record{Name: "ccy-a", Dir: dir, Launcher: "/launch/ccy", Prefix: "ccy", Restore: true})
 

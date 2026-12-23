@@ -298,14 +298,6 @@ func (w *seatWorld) seatsDir() {
 	}
 }
 
-func abfYesNo(b bool) string {
-	if b {
-		return "yes"
-	}
-
-	return "no"
-}
-
 // waitFor polls until cond holds or ten seconds pass.
 func waitFor(t *testing.T, what string, cond func() bool) {
 	t.Helper()
@@ -383,7 +375,8 @@ func TestAClosedTerminalStopsTheContainerBeforePingbusIsRun(t *testing.T) {
 
 	same(t, "a hangup while the container runs: it is stopped, then pingbus is run, to its end",
 		"podman ps -q --filter name=^yolo-1$|podman stop -t 10 yolo-1|pingbus|pingbus done", strings.Join(order, "|"))
-	same(t, "  the container's process has ended", "no", abfYesNo(syscall.Kill(containerPid, 0) == nil))
+	waitForTheSignalToLand(t, func() bool { return errors.Is(syscall.Kill(containerPid, 0), syscall.ESRCH) },
+		"the container's process has not ended")
 
 	statuses := strings.Split(strings.TrimSpace(w.text("bus.log.status")), "\n")
 	same(t, "  ccy-teams is told the container still ran (its id, not an exit status)", "0123456789ab", statuses[len(statuses)-1])

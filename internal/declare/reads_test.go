@@ -261,7 +261,7 @@ func TestPlainValueReads(t *testing.T) {
 	}
 	steps := "Team alpha is up. Later, in ccy-teams:\n" +
 		"  Sign in      Enter on your name under the team, then choose Sign in: it sets a password and shows it.\n" +
-		"  Element      Enter on the team, then choose Open in Element.\n" +
+		"  Lightning    Enter on the team, then choose Open in Lightning.\n" +
 		"  Agents       in a checkout of any repository of example-org, run ccy --teams alpha\n" +
 		"               (ccy-teams run there offers it; Enter on the team, then Start a ccy session, does it too).\n"
 	if got, err := c.NextSteps(ctx, "alpha"); err != nil || got != steps {

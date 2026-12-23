@@ -255,6 +255,10 @@ func (h *wzHarness) hostVars() error {
 	if h.address != "" {
 		text = "agent_bus_address: " + h.address + "\n" + text
 	}
+	// The client clientName answers, last so that no line a refusal names moves.
+	if h.client == "" {
+		text += "agent_bus_matrix_client: element\n"
+	}
 	return os.WriteFile(wzHostVars, []byte(text), 0o600)
 }
 
@@ -521,7 +525,7 @@ func TestWizardInACheckoutAcceptsEveryDefault(t *testing.T) {
 	e := h.err()
 	wzContain(t, "summary", h.boxes(),
 		"Team proj", "Works on  only example-org/proj, on any branch", "People    owner",
-		"Machines  this one only", "Element   a profile for the team, set up on this desktop")
+		"Machines  this one only", "Element   set up for the team on this desktop")
 	wzContain(t, "stderr", e, "ccy --teams proj",
 		"1/6  What the team works on", "6/6  Other machines",
 		"✓ Repositories you list (one or more), starting with example-org/proj", "✓ example-org/proj",
@@ -1326,6 +1330,9 @@ func TestTheOffersAfterCreateNameTheTeamsClient(t *testing.T) {
 	wzCode(t, h.invoke(), 0, h)
 	wzContain(t, "gum", strings.Join(h.run.matching("gum confirm"), "\n"),
 		"Sign owner in to Lightning now?", "Open proj in Lightning now?")
+	wzContain(t, "summary", h.boxes(), "Lightning set up for the team on this desktop")
+	// Nothing a Lightning team's maker reads names the other client.
+	wzLack(t, "said", strings.Join(h.run.matching("gum"), "\n")+"\n"+h.err(), "Element")
 	if !slices.Equal(h.element, []string{"proj"}) {
 		t.Errorf("opened %v", h.element)
 	}

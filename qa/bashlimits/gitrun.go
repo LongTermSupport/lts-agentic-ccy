@@ -37,6 +37,9 @@ func (OSGit) Run(ctx context.Context, dir string, args ...string) (string, error
 	if err != nil {
 		return "", fmt.Errorf("git %s: %w", strings.Join(args, " "), err)
 	}
+	if err := res.CutShort(); err != nil {
+		return "", fmt.Errorf("git %s %w", strings.Join(args, " "), err)
+	}
 	if res.Code != 0 {
 		return "", &RefusedError{Args: args, Code: res.Code, Stderr: res.Stderr}
 	}

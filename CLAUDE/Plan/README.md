@@ -30,7 +30,23 @@ folder (e.g. `00001-feature-name/`) with a `PLAN.md` file.
 
 - [00026: seat nickname display](00026-seat-nickname-display/PLAN.md) - In Progress: ccy shows a seat's short nickname next to its id in ccy output, ccy-sessions and tmux titles (issue 219)
 
+- [00027: dead pane of a failed start](00027-dead-pane-of-a-failed-start/PLAN.md) - In Progress: restore treats a session holding only a failed start's dead pane as not running, closes it and starts the session; the list reads it as not started (issue 102)
+
+- [00028: seat managed settings rollout](00028-seat-managed-settings-rollout/PLAN.md) - In Progress: running seats get the managed settings by a resume into a current container, never a copy, and the file keeps mode 0444 (issue 217)
+
+- [00029: seat standby and job seats](00029-seat-standby-and-job-seats/PLAN.md) - In Progress: a standby seat is compacted and shut down to be resumed; a job seat takes one job, runs /clear and exits, never resumed
+
+- [00030: session retoken and restore token fallback](00030-session-retoken-and-restore-token-fallback/PLAN.md) - In Progress: one `ccy-sessions` verb moves a session to another pool token (and model) in one safe step, and restore starts a session on a token with usage left when its recorded one is used up
+
+- [00031: seat viewer and estate rollout](00031-seat-viewer-and-estate-rollout/PLAN.md) - In Progress: a design brief for a read-only view of every seat, one route to restart and upgrade seats, what ccy lacks, and the stack options
+
+- [00032: probe failure read as absence in launcher shell](00032-probe-failure-read-as-absence-in-launcher-shell/PLAN.md) - In Progress: the census of shell probes whose failure reads as "not there", a blocking rule, and each fixed red first (issue 250)
+
+- [00033: seat usage snapshot](00033-seat-usage-snapshot/PLAN.md) - In Progress: the host writes each seat's token usage windows to a file the seat reads read-only (issue 182)
+
 ## Completed Plans
+
+- [00034: unattended container scan in Go](Completed/00034-unattended-container-scan-in-go/PLAN.md) - Complete: the orphaned-container scan reads every spelling of a container's client, in Go (issue 233), delivered in 03db20e68 by PR 259
 
 - [00023: ccy boot units](Completed/00023-ccy-boot-units/PLAN.md) - Complete: `ccy-sessions boot-units enable|disable|status` writes the restore, set-going and post-boot user units and enables them without starting any, so ccy owns their text and ordering, with a blocking rule that keeps their names in one package; delivered in f03907a01 and released as v0.1.49 (installing repository's issue 627)
 
@@ -60,8 +76,13 @@ folder (e.g. `00001-feature-name/`) with a `PLAN.md` file.
 
 - [00004: port Plan 286's ccy changes](Completed/00004-port-plan-286-ccy-changes/PLAN.md) - Complete: machine-only commands take a `_ccy-` prefix and `ccy --network-policy-file`, delivered in v0.1.6 (a74a9b7)
 
+## Cancelled Plans
+
+- [00010: ccy project image rebuilds cheap](Cancelled/00010-ccy-project-image-rebuilds-cheap/PLAN.md) - Cancelled: scaffolded and never filled in; it reached the repository by mistake
+
 ## Statistics
 
-- **Total**: 24
-- **Active**: 10
-- **Completed**: 14
+- **Total**: 33
+- **Active**: 17
+- **Completed**: 15
+- **Cancelled**: 1

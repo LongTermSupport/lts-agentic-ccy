@@ -45,6 +45,7 @@ func newFixture(t *testing.T) fixture {
 		Teamchat:          filepath.Join(dir, "image/teamchat"),
 		TeamchatLink:      filepath.Join(dir, "bin/teamchat"),
 		TeamchatDesired:   filepath.Join(dir, "run-teamchat-membership"),
+		SeatSettings:      filepath.Join(dir, "image/seat-settings.json"),
 	}}
 	files := map[string]string{
 		"run-ccy-membership/membership.json":   "{}\n",

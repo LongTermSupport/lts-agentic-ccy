@@ -202,9 +202,9 @@ func TestTokenUsageJSON(t *testing.T) {
 	r.answered(t, term.ExitOK)
 	ok := `"five_hour_pct": 25, "seven_day_pct": 60, "resets": {"five_hour": "2030-01-15T13:00:00Z", "seven_day": "2030-01-18T20:53:20Z"}, "binding_limit": "five_hour", "http_status": 200, "fetched_at": "2030-01-15T12:00:00Z"`
 	want := "{\n  \"schema\": 1,\n  \"generated_at\": \"2030-01-15T12:00:00Z\",\n  \"scale\": \"fraction\",\n  \"error\": null,\n  \"tokens\": [" +
-		"\n    {\"name\": \"old\", \"file\": \"old.2030-01-14.token\", \"expires\": \"2030-01-14\", \"status\": \"unavailable\", \"reason\": \"token expired on 2030-01-14; renew: ccy --update-token=old\", \"five_hour_pct\": null, \"seven_day_pct\": null, \"resets\": {\"five_hour\": null, \"seven_day\": null}, \"binding_limit\": null, \"http_status\": null, \"fetched_at\": null, \"warnings\": [], \"shadowed\": []}," +
+		"\n    {\"name\": \"old\", \"file\": \"old.2030-01-14.token\", \"expires\": \"2030-01-14\", \"status\": \"unavailable\", \"reason\": \"token expired on 2030-01-14; renew: ccy --update-token=old\", \"five_hour_pct\": null, \"seven_day_pct\": null, \"resets\": {\"five_hour\": null, \"seven_day\": null}, \"binding_limit\": null, \"http_status\": null, \"fetched_at\": null, \"warnings\": [], \"shadowed\": [], \"reason_code\": \"expired\"}," +
 		"\n    {\"name\": \"work\", \"file\": \"work.2030-06-01.token\", \"expires\": \"2030-06-01\", \"status\": \"ok\", \"reason\": null, " + ok +
-		", \"warnings\": [\"shadows a later file of this name, which ccy never uses: remove the one you do not want\"], \"shadowed\": [\"work.2030-09-01.token\"]}" +
+		", \"warnings\": [\"shadows a later file of this name, which ccy never uses: remove the one you do not want\"], \"shadowed\": [\"work.2030-09-01.token\"], \"reason_code\": null}" +
 		"\n  ]\n}\n"
 	if r.stdout.String() != want {
 		t.Fatalf("stdout:\n%s\nwant:\n%s", r.stdout, want)

@@ -19,10 +19,18 @@ var ContainerPaths = []string{
 	DockerfilePath,
 	"cmd/ccy-start-claude",
 	"cmd/ccy-defect-report",
+	"cmd/ccy-session-token-name",
+	"cmd/ccy-pin-host-keys",
+	"cmd/ccy-cache-cap",
+	"internal/cachecap",
 	"internal/ccystart",
 	"internal/defectreport",
+	"internal/hostkeys", // GitHub's SSH host keys, pinned at start-up
 	"internal/launchpolicy",
+	"internal/onesession",
 	"internal/rootfs",
+	"internal/seatstyle",
+	"internal/sessiontoken",
 }
 
 var (

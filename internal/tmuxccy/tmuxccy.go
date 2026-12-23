@@ -213,7 +213,8 @@ func (t *Tmux) IsDetached(ctx context.Context, name string) (bool, error) {
 }
 
 // SingleAttachHook is the tmux hook command that enforces one terminal per session: when
-// the session then has more than one client, the one that just arrived is detached.
+// the session then has more than one client, or they cannot be listed, the one that just
+// arrived is detached.
 func SingleAttachHook() string {
 	return SingleAttachHookFor(Socket)
 }
@@ -223,7 +224,7 @@ func SingleAttachHook() string {
 // command, so it is shell-quoted by tmux (q:) and given as an exact-match target (=): a bare
 // "#{session_name}" would run $(...) from a directory-derived name and prefix-match a longer one.
 func SingleAttachHookFor(socket string) string {
-	return "if-shell 'test $(tmux -L " + socket + ` list-clients -t =#{q:session_name} | wc -l) -gt 1' 'detach-client'`
+	return "if-shell 'c=$(tmux -L " + socket + ` list-clients -t =#{q:session_name}) || exit 0; test $(echo "$c" | wc -l) -gt 1' 'detach-client'`
 }
 
 // AttachLine is the command a person types to attach session name on the CCY server: its name as

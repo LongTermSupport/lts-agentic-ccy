@@ -42,7 +42,7 @@ sleep() { :; }
 ccy_tmux_current_session() { printf '%s' "$STUB_SESSION"; }
 container_cmd() {
     case "$1 ${2:-}" in
-    "network inspect") cat "@RUNNING@" ;;
+    "ps --quiet") [ "$(cat "@RUNNING@")" = 0 ] || echo 0123456789ab ;;
     "network ls") printf '%s\n' project-a_default ;;
     "inspect "*) printf '%s\n' "$STUB_PS_RUNNING" ;;
     *) return 1 ;;

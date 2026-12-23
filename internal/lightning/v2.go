@@ -6,7 +6,6 @@ import (
 	"strings"
 
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/bus/pycompat"
-	"github.com/LongTermSupport/lts-agentic-ccy/internal/bus/seat"
 	"github.com/LongTermSupport/lts-agentic-ccy/matrixclients"
 	"github.com/LongTermSupport/lts-agentic-go-kit/term"
 	"github.com/LongTermSupport/lts-agentic-teamchat/declare"
@@ -18,9 +17,10 @@ import (
 // Lightning play. Its names are all formed from paths.Product, so none starts with v1's family and
 // the v1 removal's globs never match one. Its list on stdin is a teamchat_element_teams entry's
 // own keys, client, lightning_diagnostics, lightning_look_from, lightning_tripwire (as v1's,
-// L20) and team; a team's url and server
-// name are its approved record's, never declared, and the CA is the play's. Its user check is v2's
-// recorded consent, which v1's refusal of pingbus bundles does not replace on the v1 path.
+// L20) and team, and for a host with no approved record of a team, base_url and ca_file. A team's
+// url is its approved record's wherever there is one, its server name is never given, and the CA
+// is the play's. Its user check is v2's recorded consent, which v1's refusal of pingbus bundles
+// does not replace on the v1 path.
 const (
 	// CommandName is the v2 command's name and the file the play installs it as.
 	CommandName = unitfiles.LightningCommand
@@ -150,10 +150,9 @@ func (a App) checkUser(list matrixclients.List, home string) error {
 	return nil
 }
 
-var v2Keys = []string{keyClient, keyDiagnostics, keyLookFrom, keyTripwire, keyTeam}
+var v2Keys = []string{keyBaseURL, keyCAFile, keyClient, keyDiagnostics, keyLookFrom, keyTripwire, keyTeam}
 
-// parseV2 reads the list as teamchat_element_teams entries, resolving each Lightning team's url
-// from its approved record.
+// parseV2 reads the list as teamchat_element_teams entries, resolving each Lightning team's url.
 func (a App) parseV2(text string) ([]entry, error) {
 	v, err := pycompat.Loads(text, pycompat.LoadOptions{NoDuplicateKeys: true})
 	if err != nil {
@@ -195,7 +194,8 @@ func (a App) parseV2Entry(position int, v pycompat.Value) (entry, error) {
 		return entry{}, refuse("entry %d: team must match %s", position, teamPattern)
 	}
 	refuseKey := func(key, why string) error { return refuse("team %s: %s %s", team, key, why) }
-	client, why := checkClient(d)
+	// teamchat's declaration reads an entry that names no client as an Element team.
+	client, why := checkClient(d, declare.ClientElement)
 	if why != "" {
 		return entry{}, refuseKey(keyClient, why)
 	}
@@ -211,16 +211,39 @@ func (a App) parseV2Entry(position int, v pycompat.Value) (entry, error) {
 	if why != "" {
 		return entry{}, refuseKey(keyTripwire, why)
 	}
+	declared, err := declaredURL(d, refuseKey)
+	if err != nil {
+		return entry{}, err
+	}
 	e := entry{team: team, client: client, diagnostics: diagnostics, lookFrom: lookFrom, tripwire: tripwire}
 	if client != clientLightning {
 		return e, nil
 	}
-	url, err := a.approvedURL(team, refuseKey)
+	url, err := a.homeserverURL(team, declared, refuseKey)
 	if err != nil {
 		return entry{}, err
 	}
 	e.baseURL = url
 	return e, nil
+}
+
+// declaredURL is the entry's base_url, "" when it names none; it and ca_file are held to a v1
+// entry's rules.
+func declaredURL(d *pycompat.Dict, refuseKey func(key, why string) error) (string, error) {
+	var url string
+	if has(d, keyBaseURL) {
+		checked, err := checkURL(value(d, keyBaseURL), refuseKey)
+		if err != nil {
+			return "", err
+		}
+		url = checked
+	}
+	if caFile := value(d, keyCAFile); caFile != nil && !isNone(caFile) {
+		if why := checkCAFile(caFile, url); why != "" {
+			return "", refuseKey(keyCAFile, why)
+		}
+	}
+	return url, nil
 }
 
 // checkRecordedURLs refuses, before anything is written, an instance that already exists with a
@@ -240,9 +263,9 @@ func (t tree) checkRecordedURLs(entries []entry) error {
 			if !ok {
 				recorded = "(none)"
 			}
-			return refuse("team %s: its Lightning instance already records the homeserver %s, but the approved "+
-				"record's is %s; the instance (and its signed-in session) is left as it is. Remove the team's "+
-				"instance folder %s to start it afresh on the approved homeserver, or approve the url it records",
+			return refuse("team %s: its Lightning instance already records the homeserver %s, not %s, which its "+
+				"approved record or entry gives; the instance (and its signed-in session) is left as it is. Remove "+
+				"the team's instance folder %s to start it afresh, or give the url it records",
 				e.team, recorded, e.baseURL, t.team(e.team))
 		}
 	}
@@ -265,22 +288,19 @@ func recordedURL(text string) (string, bool) {
 	return "", false
 }
 
-// approvedURL is a Lightning team's url from its approved record, held to the rules a v1
-// base_url was.
-func (a App) approvedURL(team string, refuseKey func(key, why string) error) (string, error) {
+// homeserverURL is a Lightning team's url: its approved record's, held to the rules a v1
+// base_url was, else declared, the entry's own.
+func (a App) homeserverURL(team, declared string, refuseKey func(key, why string) error) (string, error) {
 	url, approved, err := a.V2.ApprovedURL(team)
 	if err != nil {
 		return "", err
 	}
-	if !approved {
-		return "", refuse("team %s: it has no approved record, so its homeserver's url is not known; "+
-			"run the teamchat play and approve the team first", team)
+	if approved {
+		return checkURL(pycompat.Str(url), refuseKey)
 	}
-	if err := seat.CheckBaseURL(pycompat.Str(url), seat.IPHost(url), refuseKey); err != nil {
-		if isRefusal(err) {
-			return "", err
-		}
-		return "", refuseKey(keyBaseURL, "is not a URL")
+	if declared == "" {
+		return "", refuse("team %s: it has no approved record and its entry gives no %s, so its homeserver's url "+
+			"is not known; run the teamchat play and approve the team first", team, keyBaseURL)
 	}
-	return url, nil
+	return declared, nil
 }
