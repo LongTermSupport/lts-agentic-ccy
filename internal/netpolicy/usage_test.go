@@ -9,6 +9,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/LongTermSupport/lts-agentic-go-kit/execx"
 	"github.com/LongTermSupport/lts-agentic-go-kit/term"
 )
 
@@ -56,5 +57,39 @@ func TestLaunchRefusesWhenTheUsageDirectoryCannotBeMade(t *testing.T) {
 	w.run(term.ExitFailure, launchArgs("podman", []string{"--network", "podman", "--label", "ccy-token=work"}, "claude")...)
 	if w.fake.Called("podman create") || !strings.Contains(w.stderr.String(), "usage directory") {
 		t.Errorf("%v\n%s", w.lines(), w.stderr.String())
+	}
+}
+
+// The client can end while its container runs on (detach keys, a killed client), and the seat
+// still reads its file then: the directory goes only with the container.
+func TestTheSeatsUsageDirectoryGoesOnlyWithItsContainer(t *testing.T) {
+	for what, c := range map[string]struct {
+		listed string
+		err    error
+		kept   bool
+		said   string
+	}{
+		"gone":            {},
+		"still there":     {listed: "0123abcd\n", kept: true},
+		"cannot be asked": {err: errors.New("database is locked"), kept: true, said: "database is locked"},
+	} {
+		w := newWorld(t)
+		w.fake.OnFunc([]string{"podman", "ps", "--all", "--quiet"}, func(execx.Cmd) (execx.Result, error) {
+			return execx.Result{Stdout: []byte(c.listed)}, c.err
+		})
+		w.run(0, launchArgs("podman", []string{"--network", "podman", "--label", "ccy-token=work"}, "claude")...)
+		// An exited container is still listed until --rm has removed it, so only a running or
+		// paused one keeps the directory.
+		asked := strings.Join(w.call("podman ps --all --quiet").Args, " ")
+		if want := "--filter name=^" + name + "$ --filter status=running --filter status=paused"; !strings.HasSuffix(asked, want) {
+			t.Errorf("%s: asked %s", what, asked)
+		}
+		_, err := os.Stat(usageView(w))
+		if kept := err == nil; kept != c.kept {
+			t.Errorf("%s: kept %v, want %v (%v)", what, kept, c.kept, err)
+		}
+		if !strings.Contains(w.stderr.String(), c.said) {
+			t.Errorf("%s: stderr %s", what, w.stderr.String())
+		}
 	}
 }

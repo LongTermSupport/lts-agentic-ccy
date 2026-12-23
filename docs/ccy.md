@@ -1404,8 +1404,9 @@ were fetched. When there are none, both windows are `null` and the file carries
 [`--token-usage --json`](#reading-usage-without-the-menu-ccy---token-usage), or `no-token-name`
 (the session's token was not chosen by name), `token-not-listed` or `report-failed`.
 
-No file means no source: the timer is off, or the session started before its host had this. A
-`captured_at` more than 15 minutes old is stale. A running session gets the mount at its next
+No file means no source: the timer is off, or the session started before its host had this, or it
+started within the last four minutes and the timer has not run since. A `captured_at` more than 15
+minutes old is stale. A running session gets the mount at its next
 launch. `ccy --ci` runs get none.
 
 ---

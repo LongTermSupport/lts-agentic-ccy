@@ -33,7 +33,7 @@ const (
 	// UsageTTL is the reader's cache time for this writer: it fetches again often enough that
 	// captured_at, when the figures were fetched, stays inside the 15 minutes a reader of the
 	// file allows.
-	UsageTTL = "CCY_USAGE_TTL=600"
+	UsageTTL = "CCY_USAGE_TTL=300"
 
 	usageLimit  = 2 * time.Minute
 	schema      = 1
@@ -141,13 +141,13 @@ type row struct {
 // Run writes each seat's file. With no seat it reads nothing. A reading that fails is written to
 // every seat as a gap with its reason, and returned.
 func (w Writer) Run(ctx context.Context) error {
-	seats, err := w.seats()
-	if err != nil || len(seats) == 0 {
-		return err
+	seats, seatsErr := w.seats()
+	if len(seats) == 0 {
+		return seatsErr
 	}
 
 	rows, readErr := w.read(ctx)
-	errs := []error{readErr}
+	errs := []error{seatsErr, readErr}
 
 	for container, token := range seats {
 		shot, shotErr := w.snapshot(token, rows, readErr != nil)
@@ -157,7 +157,8 @@ func (w Writer) Run(ctx context.Context) error {
 	return errors.Join(errs...)
 }
 
-// seats is every seat's container name with the token it runs on.
+// seats is every seat's container name with the token it runs on. An entry that cannot be read is
+// in the error, and keeps no other seat from its file.
 func (w Writer) seats() (map[string]string, error) {
 	entries, err := os.ReadDir(root(w.Runtime))
 	if errors.Is(err, fs.ErrNotExist) {
@@ -170,21 +171,22 @@ func (w Writer) seats() (map[string]string, error) {
 
 	seats := map[string]string{}
 
+	var errs []error
+
 	for _, entry := range entries {
 		token, err := os.ReadFile(filepath.Join(root(w.Runtime), entry.Name(), tokenFile))
-		if errors.Is(err, fs.ErrNotExist) {
+
+		switch {
+		case errors.Is(err, fs.ErrNotExist):
 			// A launch between making the directory and naming its token, or a seat just removed.
-			continue
+		case err != nil:
+			errs = append(errs, fmt.Errorf("the token name of %s: %w", entry.Name(), err))
+		default:
+			seats[entry.Name()] = strings.TrimSpace(string(token))
 		}
-
-		if err != nil {
-			return nil, fmt.Errorf("the token name of %s: %w", entry.Name(), err)
-		}
-
-		seats[entry.Name()] = strings.TrimSpace(string(token))
 	}
 
-	return seats, nil
+	return seats, errors.Join(errs...)
 }
 
 // read is the report's tokens by name. The reader exits non-zero when no token has figures and

@@ -235,6 +235,25 @@ func TestNoSeatMeansNoReading(t *testing.T) {
 	}
 }
 
+// A file in the usage root is no seat: it is named, and the seats are still written.
+func TestAStrayEntryIsNamedAndStopsNoSeat(t *testing.T) {
+	runtime := t.TempDir()
+	a := prepare(t, runtime, work, "work")
+
+	if err := os.WriteFile(filepath.Join(runtime, "ccy", "usage", "stray"), []byte("x"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	err := writer(t, runtime, &fakeCcy{stdout: report}).Run(context.Background())
+	if err == nil || !strings.Contains(err.Error(), "stray") {
+		t.Errorf("the run said %v", err)
+	}
+
+	if got := seen(t, a); !strings.Contains(got, `"percent":42.5`) {
+		t.Fatalf("got %s", got)
+	}
+}
+
 func TestASeatThatEndedDuringTheReadingIsNoFailure(t *testing.T) {
 	runtime := t.TempDir()
 	prepare(t, runtime, work, "work")

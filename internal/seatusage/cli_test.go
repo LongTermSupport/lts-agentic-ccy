@@ -80,7 +80,7 @@ func TestTheUnitsRunTheWriterOftenEnough(t *testing.T) {
 
 	for name, want := range map[string]string{
 		"ccy-usage-snapshot.service": "ExecStart=%h/.local/bin/_ccy-session-usage-snapshot\n",
-		// With the reader's 600 s cache this keeps captured_at inside the reader's 15 minutes.
+		// With the reader's 300 s cache the oldest figures a seat reads are under 10 minutes old.
 		"ccy-usage-snapshot.timer": "OnUnitActiveSec=240s\n",
 	} {
 		text, err := fs.ReadFile(os.DirFS(filepath.Join(home, ".config", "systemd", "user")), name)

@@ -1,6 +1,7 @@
 package netpolicy
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
@@ -10,6 +11,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -183,15 +185,13 @@ func (a App) launch(ctx context.Context, l launch) term.ExitCode {
 		return a.notStarted(fmt.Errorf("the policy directory %s: %w", dir, dirErr))
 	}
 	defer a.cleanup(dir)
-	if token, seat := tokenLabel(l.opts); seat {
-		mount, err := seatusage.Prepare(runtime, l.name, token, a.Getenv("CCY_MOUNT_RELABEL"))
-		if err != nil {
-			return a.fail("ccy: " + err.Error() + ". The session was not started.")
-		}
-		defer a.removeUsage(runtime, l.name)
-		l.opts = slices.Concat(l.opts, mount)
+	seatMount, removeMount, err := a.usageMount(ctx, runtime, l)
+	if err != nil {
+		return a.fail("ccy: " + err.Error() + ". The session was not started.")
 	}
-	cx := Context{State: Enforced, Entries: allow.Entries, HostFile: hostFile}
+	defer removeMount()
+	l.opts = slices.Concat(l.opts, seatMount)
+	cx :=Context{State: Enforced, Entries: allow.Entries, HostFile: hostFile}
 	switch {
 	case allow.Off:
 		cx.State = Off
@@ -245,7 +245,39 @@ func tokenLabel(opts []string) (string, bool) {
 	return "", false
 }
 
-func (a App) removeUsage(runtime, name string) {
+// usageMount gives a seat's container its usage file: the options to add, and what to run when
+// the launch is over. A container with no token label is no seat: no options, nothing to remove.
+func (a App) usageMount(ctx context.Context, runtime string, l launch) ([]string, func(), error) {
+	token, seat := tokenLabel(l.opts)
+	if !seat {
+		return nil, func() {}, nil
+	}
+	mount, err := seatusage.Prepare(runtime, l.name, token, a.Getenv("CCY_MOUNT_RELABEL"))
+	if err != nil {
+		return nil, nil, err
+	}
+	engine := podman
+	if l.docker {
+		engine = docker
+	}
+	return mount, func() { a.removeUsage(ctx, engine, runtime, l.name) }, nil
+}
+
+// removeUsage takes the seat's usage directory away once its container has stopped. The client
+// returning is not that: detach keys or a killed client leave the container running, and its seat
+// reading the file. An exited one is listed until --rm has removed it, so the states are named. A
+// directory that is kept is in the runtime directory, which a reboot empties.
+func (a App) removeUsage(ctx context.Context, engine, runtime, name string) {
+	listed, err := a.Runner.Run(ctx, execx.Cmd{Name: engine, Args: []string{
+		"ps", "--all", "--quiet", "--filter", "name=^" + regexp.QuoteMeta(name) + "$", "--filter", "status=running", "--filter", "status=paused",
+	}})
+	if err != nil {
+		a.say("ccy: could not ask whether " + name + " still runs, so its usage directory is left: " + err.Error() + "\n")
+		return
+	}
+	if len(bytes.TrimSpace(listed.Stdout)) > 0 {
+		return
+	}
 	if err := seatusage.Remove(runtime, name); err != nil {
 		a.say("ccy: " + err.Error() + "\n")
 	}
