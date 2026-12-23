@@ -39,6 +39,7 @@ folder (e.g. `00001-feature-name/`) with a `PLAN.md` file.
 - [00031: seat viewer and estate rollout](00031-seat-viewer-and-estate-rollout/PLAN.md) - In Progress: a design brief for a read-only view of every seat, one route to restart and upgrade seats, what ccy lacks, and the stack options
 
 - [00032: probe failure read as absence in launcher shell](00032-probe-failure-read-as-absence-in-launcher-shell/PLAN.md) - In Progress: the census of shell probes whose failure reads as "not there", a blocking rule, and each fixed red first (issue 250)
+
 - [00033: seat usage snapshot](00033-seat-usage-snapshot/PLAN.md) - In Progress: the host writes each seat's token usage windows to a file the seat reads read-only (issue 182)
 
 - [00034: unattended container scan in Go](00034-unattended-container-scan-in-go/PLAN.md) - In Progress: the orphaned-container scan reads every spelling of a container's client, in Go (issue 233)
@@ -75,6 +76,6 @@ folder (e.g. `00001-feature-name/`) with a `PLAN.md` file.
 
 ## Statistics
 
-- **Total**: 30
-- **Active**: 16
+- **Total**: 31
+- **Active**: 17
 - **Completed**: 14

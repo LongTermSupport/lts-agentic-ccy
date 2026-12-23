@@ -29,13 +29,13 @@ Two version numbers move independently — see
   where the launch offered to start them again.
 - **A git or ssh that cannot answer stops the launch** with its own message, where ccy used to
   choose a key and a network as if the project had no remote.
-- **A container in use is no longer offered for stopping as orphaned** when its terminal came
-  from `podman start -a` or `podman attach` and not from `run`. The startup scan and `ccy --top`
-  now read every spelling of a container's client, and a scan that cannot look says so.
 - **Smaller ones of the same kind**: a compose command that fails now stops the launch with its
   message, where it read as "nothing running" and offered a start (`--no-network` still launches);
   a session whose terminals cannot be counted detaches the newcomer; `ccy-claude` says it could not
   read the token where it said there was none; and the DNS summary names only the servers added.
+- **A container in use is no longer offered for stopping as orphaned** when its terminal came
+  from `podman start -a` or `podman attach` and not from `run`. The startup scan and `ccy --top`
+  now read every spelling of a container's client, and a scan that cannot look says so.
 - **The token failover's timer and its engine now read the same lists file** when the state
   directory is not the default one; before, the failover could silently not run. An installed unit
   is rewritten by `ccy-sessions failover enable`, or by the next restore on an opted-in host.
