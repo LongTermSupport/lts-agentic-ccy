@@ -44,6 +44,8 @@ folder (e.g. `00001-feature-name/`) with a `PLAN.md` file.
 
 - [00033: seat usage snapshot](00033-seat-usage-snapshot/PLAN.md) - In Progress: the host writes each seat's token usage windows to a file the seat reads read-only (issue 182)
 
+- [00036: one command surface](00036-one-command-surface/PLAN.md) - In Progress: one verb per case across `ccy`, `ccy-sessions` and `ccy-teams`, design before build (issue 280)
+
 ## Completed Plans
 
 - [00034: unattended container scan in Go](Completed/00034-unattended-container-scan-in-go/PLAN.md) - Complete: the orphaned-container scan reads every spelling of a container's client, in Go (issue 233), delivered in 03db20e68 by PR 259
@@ -82,7 +84,7 @@ folder (e.g. `00001-feature-name/`) with a `PLAN.md` file.
 
 ## Statistics
 
-- **Total**: 33
-- **Active**: 17
+- **Total**: 34
+- **Active**: 18
 - **Completed**: 15
 - **Cancelled**: 1
