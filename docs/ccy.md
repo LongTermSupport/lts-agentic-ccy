@@ -716,7 +716,9 @@ stderr when the boot unit looked.
   is up. A status file the user cannot read (not in the owner group) also fails.
 
 The LXC lines are printed even when a session failed, and the exit is 0 only when both halves
-pass. With the boot unit disabled or not installed, it says so on stderr and asks nothing.
+pass. With the boot unit disabled or not installed and no status file, it says so on stderr and
+passes. A status file left there prints `lxc NOT-ENABLED` and fails: the play removes it when no
+LXC member is declared, so run `play-teamchat.yml`.
 A sudo that wants a password, a check that fails, or a line it cannot read fails the run;
 could not look is never a state. Whether each container's seats came back is reported by
 `journalctl -u teamchat-lxc-boot -b --no-pager | cat` (the boot unit's `lxc reconcile` lines),
