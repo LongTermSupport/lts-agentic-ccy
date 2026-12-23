@@ -17,14 +17,8 @@ Two version numbers move independently — see
 
 ---
 
-## 0.1.71 — container 2.84.740
+## 0.1.72 — container 2.84.741
 
-- **A team that names no Matrix client now opens in Lightning**, not Element, with diagnostics
-  on as for any Lightning team. To keep Element, set `agent_bus_matrix_client: element` in the
-  host_vars, or `client: element` on the team.
-- **A desktop that only runs a client can open a team in Lightning**: a `teamchat-lightning`
-  entry may give `base_url` (and `ca_file`), used where the host holds no approved record of
-  the team.
 - **Stopping a session's SSH agent filter no longer leaves its socket behind**, or fails with a
   Python error, when the stop arrives while the filter is starting or taking a connection.
 - **A container engine that is busy or stopped no longer reads as "no image"**: the launch stops
@@ -58,6 +52,15 @@ Two version numbers move independently — see
   mistake: with the unit disabled and the status of a restored LXC set still there, it fails with
   `lxc NOT-ENABLED`. Run `play-teamchat.yml` first on a host that retired its LXC members, which
   removes that file.
+
+## 0.1.71 — container 2.84.740
+
+- **A team that names no Matrix client now opens in Lightning**, not Element, with diagnostics
+  on as for any Lightning team. To keep Element, set `agent_bus_matrix_client: element` in the
+  host_vars, or `client: element` on the team.
+- **A desktop that only runs a client can open a team in Lightning**: a `teamchat-lightning`
+  entry may give `base_url` (and `ca_file`), used where the host holds no approved record of
+  the team.
 
 ## 0.1.70 — container 2.84.739
 
