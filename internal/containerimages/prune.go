@@ -167,6 +167,11 @@ const (
        container-images [--engine podman|docker] replaced [--lock <file>] <repository> <ids-file>
        container-images [--engine podman|docker] stale [--lock <file>] [--yes] <ccy-version>
        container-images old-range scan|triage|plan|reown|remove ...
+       container-images claude-version
+
+  claude-version print the exact Claude Code version an image build installs on this host:
+                 the one ~/.config/claude-yolo/claude-code-version names, else (no file,
+                 or "latest" in it) the registry's newest
 
   prune          list what the daily prune would remove from the podman store (a dry run)
   prune --yes    remove it: dangling images no container uses, over a day old; tagged
@@ -229,6 +234,9 @@ func (a App) Run(ctx context.Context, args []string) term.ExitCode {
 	if name == verbOldRange {
 		return a.oldRange(ctx, rest)
 	}
+	if name == verbClaudeVersion && len(rest) == 0 {
+		return a.claudeVersion(ctx)
+	}
 	req, words, selfPrune := selfPruneArgs(a.Env.Getenv(engine.EnvName), args)
 	switch {
 	case name == verbPrune && (len(rest) == 0 || len(rest) == 1 && rest[0] == flagYes):
@@ -266,6 +274,7 @@ var verbs = []route{
 	{"replaced", true},
 	{verbStale, true},
 	{verbOldRange, false},
+	{verbClaudeVersion, false},
 }
 
 // routedVerb is the verb args name, past a leading --engine for a verb that takes it, and the

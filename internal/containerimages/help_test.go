@@ -44,6 +44,7 @@ func TestHelpVerbsAreTheDispatchTables(t *testing.T) {
 		{"replaced"},
 		{"stale"},
 		{"old-range"},
+		{"claude-version"},
 		{"old-range", "plan"},
 		{"old-range", "remove"},
 		{"old-range", "reown"},
