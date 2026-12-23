@@ -125,7 +125,9 @@ documented command that does steps 2 to 4 for one named seat. That command is th
 | reinstall project plugins at launch (a seat lost its project plugin on a resume)  | none yet                                                                                                         |
 
 Seat nicknames in the list are Plan 00026 (its plan folder and code are on the unlanded branch
-`ci/nickname-219`, not on `main`).
+`ci/nickname-219`, not on `main`). The branch is to be finished and merged: the served roster
+carries the nickname in every teamchat release from v0.1.67 at the latest, so it waits on no
+teamchat release. What is left is Plan 00026's tmux titles and the roster lookup.
 
 ## Rollout across the estate
 
