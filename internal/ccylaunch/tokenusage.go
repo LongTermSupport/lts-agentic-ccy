@@ -2,6 +2,7 @@ package ccylaunch
 
 import (
 	"bytes"
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -80,8 +81,8 @@ type usageName struct {
 
 // usageRow is what the cache says of one name.
 type usageRow struct {
-	status, reason, p5, p7, r5, r7, claim, http, fetched string
-	warn                                                 []string
+	status, reason, code, p5, p7, r5, r7, claim, http, fetched string
+	warn                                                       []string
 	// no5h is the operator's declaration that this token's account has no 5-hour window, and
 	// none5h that the API sent no 5-hour figure and the declaration accounted for it: a figure
 	// sent badly is neither.
@@ -199,12 +200,14 @@ type usageReport struct {
 	dir, cacheDir, tmp string
 	now                time.Time
 	today, err         string
-	json               bool
-	listNames, shape   bool
-	log                namesLog
-	no5h               map[string]bool
-	names              []usageName
-	rows               []usageRow
+	// errForwarded is what the JSON says in place of err, when err's words name a path.
+	errForwarded     string
+	json             bool
+	listNames, shape bool
+	log              namesLog
+	no5h             map[string]bool
+	names            []usageName
+	rows             []usageRow
 }
 
 // tokenUsage is F11: what it cannot read is refused before anything is written.
@@ -317,6 +320,10 @@ func (r *usageReport) prepare() string {
 	r.dir = r.f.tokenDir()
 	r.cacheDir = filepath.Dir(r.dir) + "/usage-cache"
 	curl := r.f.curlProblem()
+	// A failed lookup's own words name the PATH entry, which can be under the install's home.
+	if curl != "" && curl != usageNeedsCurl && !s.off {
+		r.errForwarded = "could not look for " + usageCurl + " (run without --json to see why)"
+	}
 	switch {
 	case s.off:
 		r.err = "usage reading is turned off (CCY_TOKEN_USAGE=0)"
@@ -341,6 +348,8 @@ func (r *usageReport) prepare() string {
 	return r.checkFetch()
 }
 
+const usageNeedsCurl = "needs curl (run play-claude-yolo.yml)"
+
 // curlProblem is why the usage reading cannot use curl, or "": it is not on PATH, or the lookup
 // itself failed (a PATH entry that cannot be looked at), which is a different fact.
 func (f Front) curlProblem() string {
@@ -349,7 +358,7 @@ func (f Front) curlProblem() string {
 	case err == nil:
 		return ""
 	case errors.Is(err, exec.ErrNotFound):
-		return "needs curl (run play-claude-yolo.yml)"
+		return usageNeedsCurl
 	default:
 		return fmt.Sprintf("could not look for %s: %v", usageCurl, err)
 	}
@@ -735,17 +744,17 @@ func (r *usageReport) row(n usageName) usageRow {
 	if !n.valid {
 		switch n.expires {
 		case "":
-			row.reason = "the file name has no date (NAME.YYYY-MM-DD.token), so ccy will not launch with it"
+			row.reason, row.code = "the file name has no date (NAME.YYYY-MM-DD.token), so ccy will not launch with it", "no-date"
 		case r.today:
-			row.reason = "token expires today, so ccy will not launch with it; renew: ccy --update-token=" + n.name
+			row.reason, row.code = "token expires today, so ccy will not launch with it; renew: ccy --update-token="+n.name, "expires-today"
 		default:
-			row.reason = "token expired on " + n.expires + "; renew: ccy --update-token=" + n.name
+			row.reason, row.code = "token expired on "+n.expires+"; renew: ccy --update-token="+n.name, "expired"
 		}
 		return row
 	}
 	lines, info, why := r.entry(n.name)
 	if why != "" || line(lines, 0) != n.file {
-		row.reason = "no figures were fetched for this token file"
+		row.reason, row.code = "no figures were fetched for this token file", "not-fetched"
 		return row
 	}
 	mtime := r.f.clock().ModTime(info).Unix()
@@ -768,9 +777,9 @@ func (r *usageReport) row(n usageName) usageRow {
 	}
 	switch {
 	case stale:
-		row.reason = "this run's fetch did not complete, and the cached figures are out of date"
+		row.reason, row.code = "this run's fetch did not complete, and the cached figures are out of date", "stale"
 	case record == "":
-		row.reason = usageFailureReason(code, line(lines, 3))
+		row.reason, row.code = usageFailureReason(code, line(lines, 3)), usageStatusCode(code)
 	default:
 		r.figures(&row, record)
 	}
@@ -807,7 +816,7 @@ func (r *usageReport) figures(row *usageRow, record string) {
 	if row.p5 != "" || row.p7 != "" {
 		row.status = "ok"
 	} else {
-		row.reason = "the API sent no usable figures"
+		row.reason, row.code = "the API sent no usable figures", "no-figures"
 	}
 	if usageEpoch.MatchString(r5) {
 		row.r5 = r5
@@ -863,6 +872,22 @@ func usageStatusReason(code string) string {
 	return "HTTP " + code
 }
 
+// usageStatusCode is usageStatusReason as a word a consumer can switch on: the closed set
+// documented as reason_code.
+func usageStatusCode(code string) string {
+	switch code {
+	case usageNoResponse:
+		return "no-response"
+	case "401", "403":
+		return "unauthorised"
+	case "429":
+		return "rate-limited"
+	case "200":
+		return "no-limits"
+	}
+	return "http-error"
+}
+
 // print writes the report and is its exit code: 0 when any token's usage was read.
 func (r *usageReport) print() term.ExitCode {
 	var p term.Printer
@@ -888,7 +913,7 @@ func (r *usageReport) print() term.ExitCode {
 func (r *usageReport) jsonText() string {
 	var b strings.Builder
 	b.WriteString("{\n  \"schema\": 1,\n  \"generated_at\": " + usageJSONTime(strconv.FormatInt(r.now.Unix(), 10)) +
-		",\n  \"scale\": " + usageJSONString(r.s.scale) + ",\n  \"error\": " + usageJSONOrNull(r.err) + ",\n  \"tokens\": [")
+		",\n  \"scale\": " + usageJSONString(r.s.scale) + ",\n  \"error\": " + usageJSONOrNull(cmp.Or(r.errForwarded, r.scrub(r.err))) + ",\n  \"tokens\": [")
 	for i, n := range r.names {
 		row := r.rows[i]
 		if i > 0 {
@@ -900,10 +925,10 @@ func (r *usageReport) jsonText() string {
 			}
 			return s
 		}
-		fmt.Fprintf(&b, "\n    {\"name\": %s, \"file\": %s, \"expires\": %s, \"status\": %s, \"reason\": %s, \"five_hour_pct\": %s, \"seven_day_pct\": %s, \"resets\": {\"five_hour\": %s, \"seven_day\": %s}, \"binding_limit\": %s, \"http_status\": %s, \"fetched_at\": %s, \"warnings\": [%s], \"shadowed\": [%s]%s}",
+		fmt.Fprintf(&b, "\n    {\"name\": %s, \"file\": %s, \"expires\": %s, \"status\": %s, \"reason\": %s, \"five_hour_pct\": %s, \"seven_day_pct\": %s, \"resets\": {\"five_hour\": %s, \"seven_day\": %s}, \"binding_limit\": %s, \"http_status\": %s, \"fetched_at\": %s, \"warnings\": [%s], \"shadowed\": [%s], \"reason_code\": %s%s}",
 			usageJSONString(n.name), usageJSONString(n.file), usageJSONOrNull(n.expires), usageJSONString(row.status),
 			usageJSONOrNull(row.reason), num(row.p5), num(row.p7), usageJSONTime(row.r5), usageJSONTime(row.r7),
-			usageJSONOrNull(row.claim), num(row.http), usageJSONTime(row.fetched), usageJSONList(row.warn), usageJSONList(n.shadows), no5hKey(row)+extraKeys(row.extra)+retryKey(row))
+			usageJSONOrNull(row.claim), num(row.http), usageJSONTime(row.fetched), usageJSONList(row.warn), usageJSONList(n.shadows), usageJSONOrNull(row.code), no5hKey(row)+extraKeys(row.extra)+retryKey(row))
 	}
 	if len(r.names) > 0 {
 		b.WriteString("\n  ]\n}\n")
@@ -911,6 +936,17 @@ func (r *usageReport) jsonText() string {
 		b.WriteString("]\n}\n")
 	}
 	return b.String()
+}
+
+// scrub is the error with the token and cache directories named by role: the JSON is forwarded,
+// and those paths hold the install's home.
+func (r *usageReport) scrub(text string) string {
+	for _, d := range []struct{ path, role string }{{r.cacheDir, "the usage cache"}, {r.dir, "the token directory"}} {
+		if d.path != "" {
+			text = strings.ReplaceAll(text, d.path, d.role)
+		}
+	}
+	return text
 }
 
 func usageJSONList(items []string) string {

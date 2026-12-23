@@ -214,7 +214,7 @@ func TestTokenUsageJSONOfAnEmptyPoolAndOfNoCurlNamesTheErrorWithNoTokens(t *test
 	r.answered(t, term.ExitFailure)
 
 	doc := parseUsage(t, r)
-	if doc.Error == nil || *doc.Error != "no tokens in "+r.pool()+" (create one with: ccy --create-token)" || len(doc.Tokens) != 0 {
+	if doc.Error == nil || *doc.Error != "no tokens in the token directory (create one with: ccy --create-token)" || len(doc.Tokens) != 0 {
 		t.Errorf("an empty pool: error %v, %d tokens", doc.Error, len(doc.Tokens))
 	}
 
