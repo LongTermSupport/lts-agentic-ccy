@@ -17,7 +17,7 @@ Two version numbers move independently — see
 
 ---
 
-## 0.1.73 — container 2.84.742
+## 0.1.74 — container 2.84.743
 
 - **Stopping a session's SSH agent filter no longer leaves its socket behind**, or fails with a
   Python error, when the stop arrives while the filter is starting or taking a connection.
@@ -52,6 +52,11 @@ Two version numbers move independently — see
   mistake: with the unit disabled and the status of a restored LXC set still there, it fails with
   `lxc NOT-ENABLED`. Run `play-teamchat.yml` first on a host that retired its LXC members, which
   removes that file.
+
+## 0.1.73 — container 2.84.742
+
+- **ccy takes teamchat v0.1.72**, in the image and in the tools built from this repository. The
+  image rebuilds once.
 
 ## 0.1.72 — container 2.84.741
 
