@@ -5,6 +5,8 @@ import (
 	"errors"
 	"strings"
 	"testing"
+
+	"github.com/LongTermSupport/lts-agentic-ccy/qa/internal/cmdmaintest"
 )
 
 // fakeGit answers by the first two arguments of the call; a reply starting "!" is a refusal.
@@ -77,6 +79,15 @@ func TestMergeBaseWithDefault(t *testing.T) {
 	noBase := fakeGit{"symbolic-ref --quiet": "refs/remotes/origin/F44\n"}
 	if _, err := (gitRepo{noBase, "."}).mergeBaseWithDefault(ctx); err == nil {
 		t.Fatal("a failed merge-base was not an error")
+	}
+}
+
+// git that exits 0 with its output still held has given no answer.
+func TestOSGitRefusesARunCutShort(t *testing.T) {
+	cmdmaintest.LeaveAProcess(t, "git")
+	out, err := OSGit{}.Run(context.Background(), t.TempDir(), "status")
+	if err == nil || !strings.Contains(err.Error(), "holding its output") {
+		t.Fatalf("%q, %v", out, err)
 	}
 }
 

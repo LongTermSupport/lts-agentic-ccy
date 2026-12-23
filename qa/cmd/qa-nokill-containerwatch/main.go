@@ -57,6 +57,9 @@ func published(root string) ([]string, error) {
 	if err != nil {
 		return nil, fmt.Errorf("git ls-files: %w", err)
 	}
+	if err := res.CutShort(); err != nil {
+		return nil, fmt.Errorf("git ls-files %w", err)
+	}
 	if res.Code != 0 {
 		return nil, fmt.Errorf("git ls-files exited %d: %s", res.Code, strings.TrimSpace(res.Stderr))
 	}

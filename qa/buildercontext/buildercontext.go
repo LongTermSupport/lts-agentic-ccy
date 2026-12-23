@@ -138,6 +138,10 @@ func Run(ctx context.Context, runner proc.Runner, root string, out, errOut io.Wr
 			return cannotRun(errOut, err)
 		}
 
+		if err := res.CutShort(); err != nil {
+			return cannotRun(errOut, fmt.Errorf("go build %s %w", target, err))
+		}
+
 		if res.Code != 0 {
 			fmt.Fprintf(errOut, "✗ builder-context: %s does not build from the paths the Dockerfile's builder stage archives (%s):\n%s%s\n"+
 				"  Add the directory of each package it names to the `git archive FETCH_HEAD --` line in %s, and to the image's source lists in qa/imagebump.\n",

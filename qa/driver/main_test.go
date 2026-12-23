@@ -22,6 +22,7 @@ func TestDriverRegistersEveryRule(t *testing.T) {
 		"project_record_removed_off_end": true, "project_checkout_root_climb": true,
 		"project_old_source_dir": true, "project_stat_error_is_absence": true, "project_unit_name_literal": true,
 		"project_launcher_bare_name": true,
+		"project_run_cut_short":      true,
 	}
 	for _, a := range as {
 		delete(want, a.Name)

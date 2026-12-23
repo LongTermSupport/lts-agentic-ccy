@@ -274,6 +274,17 @@ func TestOSCleanRunIsNotLeftover(t *testing.T) {
 	}
 }
 
+func TestCutShortSaysWhichWayTheRunWasCut(t *testing.T) {
+	if err := (Result{Code: 3}).CutShort(); err != nil {
+		t.Fatalf("a command's own exit: %v", err)
+	}
+	for want, res := range map[string]Result{"deadline": {Code: -1, TimedOut: true}, "holding its output": {Leftover: true}} {
+		if err := res.CutShort(); err == nil || !strings.Contains(err.Error(), want) {
+			t.Errorf("%+v: %v, want %q", res, err, want)
+		}
+	}
+}
+
 func TestOSCancelledIsNotATimeout(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()

@@ -31,6 +31,17 @@ RUN set -eu; \
 
 // An archived package the image-version rules do not watch can change with no version bump, and
 // hosts keep the image built before the change.
+// A build cut short has not shown that the archived paths build.
+func TestABuildCutShortIsNotAPass(t *testing.T) {
+	root := repo(t, archiveDockerfile)
+	run := &builder{result: proc.Result{Leftover: true}}
+	var out, errOut bytes.Buffer
+	code := buildercontext.Run(context.Background(), run, root, &out, &errOut)
+	if code != buildercontext.ExitCannotRun || !strings.Contains(errOut.String(), "holding its output") {
+		t.Fatalf("exit %d, out %q, err %q", code, out.String(), errOut.String())
+	}
+}
+
 func TestAnArchivedPackageTheImageRulesDoNotWatchIsRefused(t *testing.T) {
 	root := repo(t, strings.ReplaceAll(archiveDockerfile, "internal/ccystart", "internal/ccystart internal/unwatched"))
 	path := filepath.Join(root, "internal/unwatched/u.go")
