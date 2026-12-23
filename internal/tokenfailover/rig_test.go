@@ -284,7 +284,8 @@ func (r *rig) script() {
 
 		return execx.Result{Stdout: []byte(out.String())}, nil
 	})
-	r.fake.OnFunc([]string{"ccy", "--token-usage", "--json"}, func(execx.Cmd) (execx.Result, error) {
+	// The installed launcher by its path: "ccy" is a shell alias, which the timer does not have.
+	r.fake.OnFunc([]string{"/var/local/claude-yolo/claude-yolo", "--token-usage", "--json"}, func(execx.Cmd) (execx.Result, error) {
 		doc := r.usage
 		if doc == "" {
 			doc = r.usageDoc(r.pct)

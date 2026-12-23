@@ -44,6 +44,7 @@ func All() []*analysis.Analyzer {
 		TranscriptLauncher, RecordRemovedOffEnd, CheckoutRootClimb,
 		OldSourceDir, CIPathNoPrompt, ToolMissingSkip, PaneTextMatched, UnitLocalBinPath,
 		PythonBytecode, StatErrorIsAbsence, UnitNameLiteral, TeamchatClaudeRun, ExitFoldedToAbsence,
+		LauncherBareName,
 	}
 }
 
