@@ -82,9 +82,22 @@ type engineClient struct {
 // found by that attach, a child of it.
 const networkPolicy = "_ccy-network-policy"
 
+// ClientTargets is every container engine (podman or docker) has a client process for, each as
+// that client's command line spells it: a name, or an ID or a prefix of one.
+func ClientTargets(procs []Proc, engine string) []string {
+	var targets []string
+	for _, p := range procs {
+		if c, ok := clientOf(p.Args); ok && c.engine == engine {
+			targets = append(targets, c.container)
+		}
+	}
+	return targets
+}
+
 // clientOf reads the engine and container from one command line: the network policy's launch,
-// an engine's `start NAME`, or any other engine command with --name. --name is not an
-// engine-only flag, so the command itself has to be one of these.
+// an engine's `start NAME` or `attach NAME` (with or without the `container` word), or any
+// other engine command with --name. --name is not an engine-only flag, so the command itself
+// has to be one of these.
 func clientOf(args string) (engineClient, bool) {
 	fields := strings.Fields(args)
 	if len(fields) == 0 {
@@ -95,11 +108,16 @@ func clientOf(args string) (engineClient, bool) {
 		return policyLaunchOf(fields[1:])
 	case engine != podmanEngine && engine != dockerEngine:
 		return engineClient{}, false
-	case len(fields) > 1 && fields[1] == "start":
-		container, ok := startedName(fields[2:])
-		return engineClient{engine, container}, ok
 	default:
-		container, ok := nameFlag(fields[1:])
+		words := fields[1:]
+		if len(words) > 0 && words[0] == "container" {
+			words = words[1:]
+		}
+		if len(words) > 0 && (words[0] == "start" || words[0] == "attach") {
+			container, ok := startedName(words[1:])
+			return engineClient{engine, container}, ok
+		}
+		container, ok := nameFlag(words)
 		return engineClient{engine, container}, ok
 	}
 }
@@ -139,8 +157,8 @@ func policyLaunchOf(fields []string) (engineClient, bool) {
 	return engineClient{engine, container}, ok
 }
 
-// startedName is the first container `start` names, past its flags and their values (the
-// flags of podman's and docker's start that take the next word as their value are
+// startedName is the first container `start` or `attach` names, past its flags and their values
+// (the flags of podman's and docker's that take the next word as their value are
 // --detach-keys, --checkpoint and --checkpoint-dir). --all, --latest and --filter name no one
 // container.
 func startedName(fields []string) (string, bool) {

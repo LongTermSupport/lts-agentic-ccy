@@ -28,8 +28,10 @@ Two version numbers move independently — see
   no longer exists". On podman 4 a network with its services running is now seen as running,
   where the launch offered to start them again.
 - **A git or ssh that cannot answer stops the launch** with its own message, where ccy used to
-  choose a key and a network as if the project had no remote. A `pgrep` that cannot look no
-  longer gets a container offered for stopping as a zombie.
+  choose a key and a network as if the project had no remote.
+- **A container in use is no longer offered for stopping as orphaned** when its terminal came
+  from `podman start -a` or `podman attach` and not from `run`. The startup scan and `ccy --top`
+  now read every spelling of a container's client, and a scan that cannot look says so.
 - **Smaller ones of the same kind**: a compose command that fails now stops the launch with its
   message, where it read as "nothing running" and offered a start (`--no-network` still launches);
   a session whose terminals cannot be counted detaches the newcomer; `ccy-claude` says it could not

@@ -4,7 +4,7 @@ import (
 	"os"
 	"path"
 	"path/filepath"
-	"regexp"
+	"slices"
 	"strings"
 	"testing"
 
@@ -59,11 +59,10 @@ func TestSessionsFindEveryRecordedLaunch(t *testing.T) {
 			if len(got) != 1 || got[0].Container != name || got[0].Engine != engine {
 				t.Errorf("%s: ccy-sessions does not find container %s (%s) in the launch %q: got %+v", file, name, engine, line, got)
 			}
-			// lib/docker-health.bash finds a session's live client with this pgrep -f pattern
-			// (a container without one is a zombie, and is removed).
-			attached := regexp.MustCompile(engine + " run.*--name[= ]" + regexp.QuoteMeta(name) + "( |$)")
-			if !attached.MatchString(line) {
-				t.Errorf("%s: docker-health's pgrep %q does not match the launch %q", file, attached, line)
+			// The orphan scan (claude-yolo --list-unattended) offers a container with no client
+			// for stopping, so the launch has to be one it reads.
+			if !slices.Contains(sessprobe.ClientTargets(tree, engine), name) {
+				t.Errorf("%s: the orphan scan does not find a client of %s in the launch %q", file, name, line)
 			}
 		}
 	}

@@ -43,8 +43,8 @@ ps) out="${FAKE_PS_OUT-proj_yolo
 }"
     [[ " $* " == *" name=_"* || -z "${FAKE_PS_RELIST+set}" ]] || out="$FAKE_PS_RELIST"
     printf '%s' "$out"; printf '%s' "${FAKE_PS_ERR:-}" >&2; exit "${FAKE_PS_EXIT:-0}" ;;
-inspect) printf '%s' "${FAKE_INSPECT_OUT-true
-}"; printf '%s' "${FAKE_INSPECT_ERR:-}" >&2; exit "${FAKE_INSPECT_EXIT:-0}" ;;
+inspect) printf '%s' "${FAKE_INSPECT_OUT-true 4f9c2b7d1e80
+}";printf '%s' "${FAKE_INSPECT_ERR:-}" >&2; exit "${FAKE_INSPECT_EXIT:-0}" ;;
 stop) printf '%s' "${FAKE_STOP_ERR:-}" >&2; exit "${FAKE_STOP_EXIT:-0}" ;;
 container) exit "${FAKE_EXISTS_EXIT:-0}" ;;
 info) printf 'true\n'; exit 0 ;;
@@ -326,7 +326,7 @@ func TestTheZombieScanFailsOnAnEngineFailureAndSkipsAContainerThatExited(t *test
 		{
 			name: "an inspect that failed on a listed container",
 			env:  []string{"FAKE_INSPECT_EXIT=" + engineFail, "FAKE_INSPECT_ERR=" + lockedErr}, rc: 1,
-			output: map[string]int{"proj_yolo could not be inspected: .*database is locked": 1, "not a zombie": 0},
+			output: map[string]int{"inspect container proj_yolo: .*database is locked": 1},
 		},
 		{
 			name: "a container that exited before its inspect",
@@ -335,7 +335,7 @@ func TestTheZombieScanFailsOnAnEngineFailureAndSkipsAContainerThatExited(t *test
 			},
 			rc: 0, want: text(""),
 		},
-		{name: "a TTY container with no run process", rc: 0, want: text("proj_yolo")},
+		{name: "a TTY container with no client process", rc: 0, want: text("proj_yolo")},
 	}
 
 	for _, c := range cases {
@@ -351,6 +351,22 @@ func TestTheZombieScanFailsOnAnEngineFailureAndSkipsAContainerThatExited(t *test
 				t.Errorf("said %q, want %q", strings.TrimSpace(got.out), *c.want)
 			}
 		})
+	}
+}
+
+// The table of --top says what it knows of each row: an orphan only when the scan lists it, and
+// unknown when the scan could not look.
+func TestTheTopTableCallsAnOrphanOnlyWhatTheScanLists(t *testing.T) {
+	const stats = "get_container_stats() { printf '1%%|1MiB\\n'; }\nget_container_uptime() { printf 'a minute\\n'; }\n"
+
+	for want, env := range map[string][]string{
+		`orphan\?`: nil,
+		"active":   {"FAKE_INSPECT_OUT=false 4f9c2b7d1e80"},
+		"unknown":  {"FAKE_INSPECT_EXIT=" + engineFail, "FAKE_INSPECT_ERR=" + lockedErr},
+	} {
+		got := newDockerMenuWorld(t).run(t, stats+"show_container_top yolo", "q\n", env...)
+
+		expectLines(t, got.out, map[string]int{"proj_yolo .* " + want: 1})
 	}
 }
 

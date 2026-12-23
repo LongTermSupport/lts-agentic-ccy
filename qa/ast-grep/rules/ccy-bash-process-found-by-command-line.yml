@@ -1,0 +1,13 @@
+# A command line is one spelling of a command: a container's client may be `run`, `start
+# --attach`, `attach` or a wrapper. Matched with `pgrep -f`, a live one spelled another way
+# reads as not running (issue 233).
+id: ccy-bash-process-found-by-command-line
+language: bash
+severity: error
+message: a process is found here by matching its command line
+note: |
+  Read the process table in Go, where each spelling is parsed (internal/sessprobe).
+  See docs/defences/ccy-bash-process-found-by-command-line.md.
+rule:
+  kind: command
+  regex: '^(pgrep|pkill)\b.* (-[A-Za-z]*f|--full)( |$)'

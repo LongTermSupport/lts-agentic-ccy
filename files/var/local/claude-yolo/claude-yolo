@@ -191,7 +191,8 @@ if [[ "$1" = "--build-lock" || "$1" = "--read-launch-config" || "$1" = "--write-
     "$1" = "--check-network" || "$1" = "--claude-versions" || "$1" = "--list-containers" ||
     "$1" = "--stop-containers" || "$1" = "--remove-network" || "$1" = "--stop" || "$1" = "--secret-screen" ||
     "$1" = "--checkout-file" || "$1" = "--checkout-files" || "$1" = "--private-mounts" ||
-    "$1" = "--token-usage" || "$1" = "--compact-window" || "$1" = "--network-policy-file" || "$1" = "--image-exists" ]]; then
+    "$1" = "--token-usage" || "$1" = "--compact-window" || "$1" = "--network-policy-file" || "$1" = "--image-exists" ||
+    "$1" = "--list-unattended" ]]; then
     ccy_front_lead="but " ccy_front_advice=" is this bash launcher itself. $CCY_SELF_FRONT_HELP"
     [ "$SCRIPT_DIR/claude-yolo" -ef "${BASH_SOURCE[0]}" ] || ccy_front_lead="" ccy_front_advice="; run it without CCY_LEGACY."
     print_error "ccy $1 is answered by the Go front, ${ccy_front_lead}$SCRIPT_DIR/claude-yolo$ccy_front_advice"

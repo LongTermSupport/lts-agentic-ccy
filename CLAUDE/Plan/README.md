@@ -31,6 +31,7 @@ folder (e.g. `00001-feature-name/`) with a `PLAN.md` file.
 - [00027: dead pane of a failed start](00027-dead-pane-of-a-failed-start/PLAN.md) - In Progress: restore treats a session holding only a failed start's dead pane as not running, closes it and starts the session; the list reads it as not started (issue 102)
 
 - [00028: seat managed settings rollout](00028-seat-managed-settings-rollout/PLAN.md) - In Progress: running seats get the managed settings by a resume into a current container, never a copy, and the file keeps mode 0444 (issue 217)
+
 - [00029: seat standby and job seats](00029-seat-standby-and-job-seats/PLAN.md) - In Progress: a standby seat is compacted and shut down to be resumed; a job seat takes one job, runs /clear and exits, never resumed
 
 - [00030: session retoken and restore token fallback](00030-session-retoken-and-restore-token-fallback/PLAN.md) - In Progress: one `ccy-sessions` verb moves a session to another pool token (and model) in one safe step, and restore starts a session on a token with usage left when its recorded one is used up
@@ -38,6 +39,8 @@ folder (e.g. `00001-feature-name/`) with a `PLAN.md` file.
 - [00031: seat viewer and estate rollout](00031-seat-viewer-and-estate-rollout/PLAN.md) - In Progress: a design brief for a read-only view of every seat, one route to restart and upgrade seats, what ccy lacks, and the stack options
 
 - [00032: probe failure read as absence in launcher shell](00032-probe-failure-read-as-absence-in-launcher-shell/PLAN.md) - In Progress: the census of shell probes whose failure reads as "not there", a blocking rule, and each fixed red first (issue 250)
+
+- [00034: unattended container scan in Go](00034-unattended-container-scan-in-go/PLAN.md) - In Progress: the orphaned-container scan reads every spelling of a container's client, in Go (issue 233)
 
 ## Completed Plans
 
@@ -71,6 +74,6 @@ folder (e.g. `00001-feature-name/`) with a `PLAN.md` file.
 
 ## Statistics
 
-- **Total**: 29
-- **Active**: 15
+- **Total**: 30
+- **Active**: 16
 - **Completed**: 14
