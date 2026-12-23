@@ -17,6 +17,11 @@ Two version numbers move independently — see
 
 ---
 
+## 0.1.75 — container 2.84.744
+
+- **The team status line no longer reports a command ended by SIGHUP as timed out**
+  ([issue 277](https://github.com/LongTermSupport/lts-agentic-ccy/issues/277)).
+
 ## 0.1.74 — container 2.84.743
 
 - **`ccy-sessions end-stopped` ends every stopped ccy session** and removes its record, when asked
