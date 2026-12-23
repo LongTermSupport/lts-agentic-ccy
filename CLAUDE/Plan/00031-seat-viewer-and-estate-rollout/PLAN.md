@@ -125,7 +125,8 @@ documented command that does steps 2 to 4 for one named seat. That command is th
 | reinstall project plugins at launch (a seat lost its project plugin on a resume)  | none yet                                                                                                         |
 
 Seat nicknames in the list are Plan 00026 (its plan folder and code are on the unlanded branch
-`ci/nickname-219`, not on `main`).
+`ci/nickname-219`, not on `main`). **Held:** the branch waits for the teamchat release that
+carries the nickname field and the owner's word to land; it is kept, not deleted.
 
 ## Rollout across the estate
 
