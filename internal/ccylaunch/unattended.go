@@ -14,8 +14,9 @@ import (
 
 // F35, --list-unattended ENGINE [FILTER...]: of the running containers the filters select, the
 // names of those made with a TTY for which no client process is left (no `run`, `start`,
-// `attach` or network policy launch names them), one a line on stdout, exit 0. A listing, an
-// inspect or a process table that could not be read is exit 1 with its cause.
+// `attach` or network policy launch names them), one a line on stdout, exit 0. A client started
+// with --latest names no container that can be told, so then none is listed, said on stderr. A
+// listing, an inspect or a process table that could not be read is exit 1 with its cause.
 
 const (
 	listUnattendedFlag = "--list-unattended"
@@ -59,7 +60,12 @@ func (f Front) unattended(ctx context.Context, kind string, filters []string) ([
 	if err != nil {
 		return nil, err
 	}
-	targets := sessprobe.ClientTargets(procs, kind)
+	clients := sessprobe.TerminalClients(procs, kind)
+	if clients.Latest {
+		var p term.Printer
+		p.Print(f.Stderr, "ccy: a "+kind+" client was started with --latest, which names no container that can be told now, so none is called without a terminal.\n")
+		return nil, p.Err()
+	}
 
 	var unattended []string
 	for _, name := range names {
@@ -76,7 +82,7 @@ func (f Front) unattended(ctx context.Context, kind string, filters []string) ([
 			}
 			continue
 		}
-		attended := slices.ContainsFunc(targets, func(target string) bool {
+		attended := slices.ContainsFunc(clients.Targets, func(target string) bool {
 			return target == name || strings.HasPrefix(id, target)
 		})
 		if terminal && !attended {

@@ -2,6 +2,7 @@ package ccylaunch
 
 import (
 	"errors"
+	"strings"
 	"testing"
 
 	"github.com/LongTermSupport/lts-agentic-go-kit/execx"
@@ -35,6 +36,10 @@ func TestAContainerWithAnyClientIsNotUnattended(t *testing.T) {
 		"podman container attach --detach-keys ctrl-p proj_yolo",
 		"podman attach " + someID[:12],
 		"_ccy-network-policy launch --name proj_yolo --image i -- podman run -it",
+		"podman --remote attach proj_yolo",
+		"podman --connection far start -a proj_yolo",
+		"podman --log-level debug container attach proj_yolo",
+		"podman-remote attach proj_yolo",
 	} {
 		r := unattendedRun(t, client, noRules)
 		if code := r.start(t); code != term.ExitOK || r.stdout.Len() != 0 {
@@ -49,10 +54,31 @@ func TestATtyContainerWithNoClientIsUnattended(t *testing.T) {
 		"podman run -it --name other_yolo image",
 		"podman logs --follow proj_yolo",
 		"vim podman attach proj_yolo",
+		"podman run -it --name other_yolo image attach proj_yolo",
+		"podman exec -it other_yolo attach proj_yolo -l",
 	} {
 		r := unattendedRun(t, other, noRules)
 		if code := r.start(t); code != term.ExitOK || r.stdout.String() != "proj_yolo\n" {
 			t.Errorf("%s: exit %d, stdout %q, stderr %q", other, code, r.stdout, r.stderr)
+		}
+	}
+}
+
+// --latest names whichever container was newest when the client started, which cannot be told
+// afterwards, so nothing can be called unattended.
+func TestAClientOfTheLatestContainerLeavesNothingListed(t *testing.T) {
+	for _, client := range []string{
+		"podman attach --latest",
+		"podman attach -l",
+		"podman start -ail",
+		"podman --remote start --attach --latest=true",
+	} {
+		r := unattendedRun(t, client, noRules)
+		if code := r.start(t); code != term.ExitOK || r.stdout.Len() != 0 {
+			t.Errorf("%s: exit %d, stdout %q", client, code, r.stdout)
+		}
+		if !strings.Contains(r.stderr.String(), "--latest") {
+			t.Errorf("%s: stderr %q does not say why nothing is listed", client, r.stderr)
 		}
 	}
 }

@@ -61,7 +61,7 @@ func TestSessionsFindEveryRecordedLaunch(t *testing.T) {
 			}
 			// The orphan scan (claude-yolo --list-unattended) offers a container with no client
 			// for stopping, so the launch has to be one it reads.
-			if !slices.Contains(sessprobe.ClientTargets(tree, engine), name) {
+			if !slices.Contains(sessprobe.TerminalClients(tree, engine).Targets, name) {
 				t.Errorf("%s: the orphan scan does not find a client of %s in the launch %q", file, name, line)
 			}
 		}
