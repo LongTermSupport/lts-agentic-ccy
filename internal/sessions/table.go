@@ -21,10 +21,11 @@ type tableRow struct {
 	CPU      string
 	// Dead is that every pane of the session is dead: a failed start's "did not start" pane.
 	Dead bool
-	// Teams is each team the session is a seat of, and TeamsErr why they could not be read; the
-	// picker reads them (withTeams), the table does not.
+	// Teams is each team the session is a seat of, TeamsErr why they could not be read, and
+	// Seats each of those seats' line in parts (withTeams).
 	Teams    []TeamRole
 	TeamsErr string
+	Seats    [][]string
 }
 
 // stateWord is what the row's state column says: a session that holds only the dead pane of a
@@ -95,7 +96,8 @@ func (a *App) rows(ctx context.Context) ([]tableRow, error) {
 	return rows, nil
 }
 
-// list prints the heading and the rows on stdout, with no terminal needed.
+// list prints the heading and the rows on stdout, each with its seats' lines under it, with no
+// terminal needed.
 func (a *App) list(ctx context.Context) term.ExitCode {
 	rows, err := a.rows(ctx)
 	if err != nil {
@@ -107,8 +109,19 @@ func (a *App) list(ctx context.Context) term.ExitCode {
 	}
 	home := a.Getenv("HOME")
 	lines := make([]string, 0, len(rows))
-	for _, r := range rows {
+	said := map[string]bool{}
+	for _, r := range a.withTeams(rows) {
 		lines = append(lines, r.text(home))
+		if r.TeamsErr != "" {
+			if !said[r.TeamsErr] {
+				said[r.TeamsErr] = true
+				a.sayf("The teams of a session cannot be read: %s\n", r.TeamsErr)
+			}
+			lines = append(lines, "  teams unknown")
+		}
+		for _, seat := range r.Seats {
+			lines = append(lines, wrapParts("  ", "    ", seat, seatListWidth)...)
+		}
 	}
 	a.out(heading() + "\n" + strings.Join(lines, "\n") + "\n")
 	return term.ExitOK

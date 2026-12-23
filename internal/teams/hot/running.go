@@ -90,6 +90,9 @@ func (l Lookup) Running(runtime, kind string, rec registry.Record) (Running, err
 // TeamRole is one team of a running session and its role there, "" where none is recorded.
 type TeamRole struct {
 	Team, Role string
+	// Handle is the member handle of the session's seat, or its seat name where a v1 keeper has
+	// reported none yet.
+	Handle string
 }
 
 // Roles is each team of the running session, in its membership's order, with the role session
@@ -102,7 +105,7 @@ func (r Running) Roles(session string) ([]TeamRole, error) {
 		seats := r.V2.Desired().Seats
 		out := make([]TeamRole, 0, len(seats))
 		for _, s := range seats {
-			out = append(out, TeamRole{Team: s.Team.String(), Role: string(s.Duty)})
+			out = append(out, TeamRole{Team: s.Team.String(), Role: string(s.Duty), Handle: s.Seat})
 		}
 		return out, nil
 	case BusV1:
@@ -112,13 +115,13 @@ func (r Running) Roles(session string) ([]TeamRole, error) {
 		}
 		out := make([]TeamRole, 0, len(r.V1.Seats))
 		for _, s := range r.V1.Seats {
-			role := ""
+			role, handle := "", s.Seat
 			for _, held := range rep.Seats {
 				if held.Team == s.Team && held.Seat == s.Seat {
-					role = rep.ToldRole(s.Team, held.Handle)
+					role, handle = rep.ToldRole(s.Team, held.Handle), held.Handle
 				}
 			}
-			out = append(out, TeamRole{Team: s.Team, Role: role})
+			out = append(out, TeamRole{Team: s.Team, Role: role, Handle: handle})
 		}
 		return out, nil
 	case BusNone:

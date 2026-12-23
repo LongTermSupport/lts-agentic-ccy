@@ -20,6 +20,14 @@ const File = "/var/local/claude-yolo/checkout"
 // play is the play that writes File, named in every refusal.
 const play = "playbooks/imports/play-claude-yolo.yml"
 
+// missing is the refusal of a record that does not exist. It is fs.ErrNotExist to errors.Is.
+type missing string
+
+func (m missing) Error() string { return string(m) }
+
+// Is makes errors.Is(m, fs.ErrNotExist) true.
+func (m missing) Is(target error) bool { return target == fs.ErrNotExist }
+
 // Read is the checkout recorded in File: one absolute path. readFile is os.ReadFile and getenv
 // os.Getenv in a run; getenv matters only to the parity suites' build (path_tagged.go). A
 // record that is missing, empty, relative or longer than one line is refused, naming the play
@@ -28,7 +36,7 @@ func Read(readFile func(string) ([]byte, error), getenv func(string) string) (st
 	file := path(getenv)
 	data, err := readFile(file)
 	if errors.Is(err, fs.ErrNotExist) {
-		return "", fmt.Errorf("%s is not there; run %s, which records the checkout", file, play)
+		return "", missing(fmt.Sprintf("%s is not there; run %s, which records the checkout", file, play))
 	}
 	if err != nil {
 		return "", fmt.Errorf("%s could not be read (%w); run %s, which records the checkout", file, err, play)

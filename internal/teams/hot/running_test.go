@@ -142,12 +142,13 @@ func TestAV2SessionWithAnOlderEmptyV1MembershipIsV2(t *testing.T) {
 }
 
 // Roles is what session list shows for each team: a v2 seat's duty, a v1 seat's told role from
-// its keeper's report ("" before the report, or where it told none), and none for BusNone.
+// its keeper's report ("" before the report, or where it told none), and none for BusNone. The
+// handle is a v2 seat's name, and a v1 seat's from the report, its seat name before there is one.
 func TestTheRolesOfARunningSession(t *testing.T) {
 	r, v2 := newV2Rig(t)
 	v2.desired.Seats[0].Duty = duty.Coordinator
 	got, err := Running{Bus: BusV2, V2: v2}.Roles(session)
-	if err != nil || !reflect.DeepEqual(got, []TeamRole{{Team: "alpha", Role: "coordinator"}}) {
+	if err != nil || !reflect.DeepEqual(got, []TeamRole{{Team: "alpha", Role: "coordinator", Handle: "1"}}) {
 		t.Fatalf("v2: %+v %v", got, err)
 	}
 	v1 := Running{Bus: BusV1, V1: membership.Desired{Checkout: r.Checkout(), Seats: []membership.Seat{{Team: "alpha", Seat: "3"}, {Team: "beta", Seat: "1"}}}}
@@ -155,7 +156,7 @@ func TestTheRolesOfARunningSession(t *testing.T) {
 	if err = os.RemoveAll(report); err != nil {
 		t.Fatal(err)
 	}
-	if got, err = v1.Roles(session); err != nil || !reflect.DeepEqual(got, []TeamRole{{Team: "alpha"}, {Team: "beta"}}) {
+	if got, err = v1.Roles(session); err != nil || !reflect.DeepEqual(got, []TeamRole{{Team: "alpha", Handle: "3"}, {Team: "beta", Handle: "1"}}) {
 		t.Fatalf("v1 with no report: %+v %v", got, err)
 	}
 	if err = os.MkdirAll(filepath.Dir(report), 0o750); err != nil {
@@ -169,7 +170,7 @@ func TestTheRolesOfARunningSession(t *testing.T) {
 	}
 	write(`{"v":1,"generation":1,"seats":[{"team":"alpha","seat":"3","handle":"proj.3+box.podman","state":"held"}],"refused":[],` +
 		`"told":{"generation":1,"roles":[{"team":"alpha","handle":"proj.3+box.podman","role":"coordinator"}]}}`)
-	if got, err = v1.Roles(session); err != nil || !reflect.DeepEqual(got, []TeamRole{{Team: "alpha", Role: "coordinator"}, {Team: "beta"}}) {
+	if got, err = v1.Roles(session); err != nil || !reflect.DeepEqual(got, []TeamRole{{Team: "alpha", Role: "coordinator", Handle: "proj.3+box.podman"}, {Team: "beta", Handle: "1"}}) {
 		t.Fatalf("v1 told: %+v %v", got, err)
 	}
 	write("{")

@@ -125,7 +125,7 @@ func (r tableRow) title() string {
 	return title
 }
 
-// noRole is a seat whose record gives no duty.
+// noRole is a seat for which neither the team nor the session's record gives a role.
 const noRole = "role not recorded"
 
 // cardIndent leads every line of a card after the session's name.
@@ -133,8 +133,8 @@ const cardIndent = "  "
 
 // card is the session as the picker shows it, one fact a line, so ui wraps each line to the
 // window rather than fzf cutting a wide row: its name; whether another terminal has it, its CPU
-// and its directory; each team it is a seat of, with its role there; then what its
-// container is on and was started with.
+// and its directory; each team it is a seat of, with who it is and its role there; then what
+// its container is on and was started with.
 func (r tableRow) card(home string) string {
 	state := r.stateWord()
 	lines := []string{
@@ -147,12 +147,8 @@ func (r tableRow) card(home string) string {
 	case len(r.Teams) == 0:
 		lines = append(lines, cardIndent+"in no team")
 	}
-	for _, t := range r.Teams {
-		role := t.Role
-		if role == "" {
-			role = noRole
-		}
-		lines = append(lines, cardIndent+t.Team+": "+role)
+	for _, seat := range r.Seats {
+		lines = append(lines, cardIndent+strings.Join(seat, " · "))
 	}
 	lines = append(lines, cardIndent+labelled("network", r.Network)+" · "+labelled("token", r.Token)+" · "+labelled("SSH key", r.Keys))
 	return strings.Join(lines, "\n")
@@ -166,8 +162,8 @@ func labelled(label, value string) string {
 	return strings.ReplaceAll(label, " ", noBreak) + noBreak + value
 }
 
-// withTeams is the rows with each session's teams read from its membership record; a record
-// that cannot be read is said on its card.
+// withTeams is the rows with each session's teams read from its membership record, and each
+// seat's line; a record that cannot be read is said on its card.
 func (a *App) withTeams(rows []tableRow) []tableRow {
 	for i := range rows {
 		teams, err := a.Teams.Of(rows[i].Name)
@@ -177,5 +173,5 @@ func (a *App) withTeams(rows []tableRow) []tableRow {
 		}
 		rows[i].Teams = teams
 	}
-	return rows
+	return a.withSeats(rows)
 }
