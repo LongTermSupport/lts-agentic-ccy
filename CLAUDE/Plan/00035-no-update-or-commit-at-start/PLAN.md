@@ -75,7 +75,11 @@ the release that removes the start update.
 
 ### Phase 2: the version and the managed route
 
-- [ ] ⬜ **Task 2.1**: the configuration file, validation, build argument and labels, tests first.
+- [ ] 🔄 **Task 2.1**: the configuration file, validation, build argument and labels, tests first.
+  Done: `~/.config/claude-yolo/claude-code-version`, its validation and `latest` resolution
+  (`internal/claudeversion`), printed by `container-images claude-version`. Next: the build passes
+  it as `CLAUDE_CODE_VERSION` (`build_container_with_hash`, the Dockerfile's install line, the
+  launcher's golden files), and the labels.
 - [ ] ⬜ **Task 2.2**: the managed command, including project images; `--rebuild=claude` uses the
   build; documentation.
 
