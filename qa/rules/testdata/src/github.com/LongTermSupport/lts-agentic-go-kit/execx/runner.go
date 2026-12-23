@@ -9,7 +9,7 @@ type Result struct {
 }
 
 // ExitError is a command that ran and exited non-zero.
-type ExitError struct{ Code int }
+type ExitError struct{ Code, Signal int }
 
 func (e *ExitError) Error() string { return "exit" }
 

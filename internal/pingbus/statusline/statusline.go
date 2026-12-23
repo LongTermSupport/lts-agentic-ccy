@@ -35,13 +35,11 @@ const (
 	inputMaxBytes  = 1 << 20
 	maxRecord      = 4096
 	innerTimeout   = 10 * time.Second
-	// timedOut is the status of an inner command killed at its timeout (Python's TIMED_OUT).
-	timedOut      = -1
-	label         = "👥"
-	roleUnknown   = "role?"
-	memberUnknown = "member?"
-	noRecord      = "no record of this session's teams (pingbus status)"
-	notRun        = "(status line could not be run)"
+	label          = "👥"
+	roleUnknown    = "role?"
+	memberUnknown  = "member?"
+	noRecord       = "no record of this session's teams (pingbus status)"
+	notRun         = "(status line could not be run)"
 	// noProjectNote is shown instead of running a command that spells the project variable when
 	// no project can be found to give it (S9a).
 	noProjectNote = "status line: the command uses $CLAUDE_PROJECT_DIR, but CLAUDE_PROJECT_DIR is unset or not an absolute path, " +
@@ -214,20 +212,21 @@ func innerText(ctx context.Context, in Input, payload pyjson.Object, stderr io.W
 	if err != nil {
 		return "", err
 	}
-	text, status, err := runInner(ctx, line, in, dir, stderr)
+	ran, err := runInner(ctx, line, in, dir, stderr)
 	if err != nil {
 		return "", err
 	}
-	text = strings.TrimRight(text, "\n")
-	if status == 0 {
-		return text, nil
-	}
-	note := "(status line exit " + strconv.Itoa(status) + ")"
-	switch status {
-	case timedOut:
+	text := strings.TrimRight(ran.stdout, "\n")
+	var note string
+	switch {
+	case ran.timedOut:
 		note = "(status line timed out after 10 s)"
-	case notStarted:
+	case ran.notStarted:
 		note = notRun
+	case ran.status == 0:
+		return text, nil
+	default:
+		note = "(status line exit " + strconv.Itoa(ran.status) + ")"
 	}
 	if text == "" {
 		return red + note + reset, nil
@@ -254,16 +253,22 @@ func innerDir(project string, hasProject bool, cwd string, stderr io.Writer) (st
 	return cwd, nil
 }
 
-// notStarted is the status of an inner command that could not be started at all.
-const notStarted = -1 << 16
+// innerRun is how an inner command ended. status is the command's own, a signal as its negation,
+// so what this command decided about it has fields of its own.
+type innerRun struct {
+	stdout     string
+	status     int
+	timedOut   bool
+	notStarted bool
+}
 
 // runInner runs the inner command as `/bin/sh -c`, in its own session, with the payload on
 // stdin and this process's environment plus the loop guard (S9 to S14). Its stdout is decoded
 // as UTF-8 with replacement; its stderr goes to stderr as it is written. A command that could
-// not be started has the status notStarted; only a cancel is an error.
-func runInner(ctx context.Context, line string, in Input, dir string, stderr io.Writer) (string, int, error) {
+// not be started says so; only a cancel is an error.
+func runInner(ctx context.Context, line string, in Input, dir string, stderr io.Writer) (innerRun, error) {
 	if err := cancelOf(ctx); err != nil {
-		return "", 0, err
+		return innerRun{}, err
 	}
 	env := make(map[string]string, len(in.Env)+1)
 	maps.Copy(env, in.Env)
@@ -282,21 +287,21 @@ func runInner(ctx context.Context, line string, in Input, dir string, stderr io.
 	}
 	res, err := (execx.OS{}).Run(inner, cmd)
 	if cancelErr := cancelOf(ctx); cancelErr != nil {
-		return "", 0, cancelErr
+		return innerRun{}, cancelErr
 	}
 	if errors.Is(context.Cause(inner), errInnerTimeout) {
-		return "", timedOut, nil
+		return innerRun{timedOut: true}, nil
 	}
 	exitErr, isExit := errors.AsType[*execx.ExitError](err)
 	switch {
 	case err == nil:
-		return decodeLossy(res.Stdout), 0, nil
+		return innerRun{stdout: decodeLossy(res.Stdout)}, nil
 	case !isExit:
-		return "", notStarted, nil
+		return innerRun{notStarted: true}, nil
 	case exitErr.Signal != 0:
-		return decodeLossy(res.Stdout), -int(exitErr.Signal), nil
+		return innerRun{stdout: decodeLossy(res.Stdout), status: -int(exitErr.Signal)}, nil
 	}
-	return decodeLossy(res.Stdout), exitErr.Code, nil
+	return innerRun{stdout: decodeLossy(res.Stdout), status: exitErr.Code}, nil
 }
 
 // envPairs is env as NAME=value pairs, sorted by name so a run is the same every time.
