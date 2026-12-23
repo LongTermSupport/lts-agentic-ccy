@@ -2,6 +2,7 @@ package ccylaunch
 
 import (
 	"encoding/json"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"slices"
@@ -42,7 +43,43 @@ func usageFields(t *testing.T, r *run, want term.ExitCode) map[string]any {
 		t.Fatalf("not JSON: %v\n%s", err, r.stdout)
 	}
 
+	everyUnavailableRowHasACode(t, doc)
+
 	return doc
+}
+
+// A consumer switches on reason_code, so no unavailable token may be without one.
+func everyUnavailableRowHasACode(t *testing.T, doc map[string]any) {
+	t.Helper()
+	tokens, ok := doc["tokens"].([]any)
+	if !ok {
+		t.Fatalf("tokens is %v", doc["tokens"])
+	}
+
+	for _, token := range tokens {
+		if row, isRow := token.(map[string]any); !isRow || row["status"] == "unavailable" && row["reason_code"] == nil {
+			t.Errorf("an unavailable token without a reason_code: %v", token)
+		}
+	}
+}
+
+// A lookup that fails names the PATH entry it failed at, which can be under the install's home.
+func TestTokenUsageJSONNeverNamesThePathEntryOfAFailedCurlLookup(t *testing.T) {
+	r := usageRun(t, []string{"work.2030-06-01.token"}, "200", usageHeaders, "--json")
+	look := r.front.LookPath
+	r.front.LookPath = func(name string) (string, error) {
+		if name == "curl" {
+			return "", &fs.PathError{Op: "stat", Path: filepath.Join(r.home, "bin", "curl"), Err: fs.ErrPermission}
+		}
+
+		return look(name)
+	}
+
+	doc := usageFields(t, r, term.ExitFailure)
+
+	if want := "could not look for curl (run without --json to see why)"; doc["error"] != want || strings.Contains(r.stdout.String(), r.home) {
+		t.Fatalf("error %q, and the output names the home %q:\n%s", doc["error"], r.home, r.stdout)
+	}
 }
 
 func firstToken(t *testing.T, doc map[string]any) map[string]any {
@@ -245,6 +282,8 @@ func reasonCodeOf(t *testing.T, file, code, headers string, exit int, setup func
 	if err := json.Unmarshal(r.stdout.Bytes(), &doc); err != nil {
 		t.Fatalf("not JSON: %v\n%s", err, r.stdout)
 	}
+
+	everyUnavailableRowHasACode(t, doc)
 
 	got, present := firstToken(t, doc)["reason_code"]
 	if !present {

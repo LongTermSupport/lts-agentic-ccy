@@ -2,6 +2,7 @@ package ccylaunch
 
 import (
 	"bytes"
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -199,12 +200,14 @@ type usageReport struct {
 	dir, cacheDir, tmp string
 	now                time.Time
 	today, err         string
-	json               bool
-	listNames, shape   bool
-	log                namesLog
-	no5h               map[string]bool
-	names              []usageName
-	rows               []usageRow
+	// errForwarded is what the JSON says in place of err, when err's words name a path.
+	errForwarded     string
+	json             bool
+	listNames, shape bool
+	log              namesLog
+	no5h             map[string]bool
+	names            []usageName
+	rows             []usageRow
 }
 
 // tokenUsage is F11: what it cannot read is refused before anything is written.
@@ -317,6 +320,10 @@ func (r *usageReport) prepare() string {
 	r.dir = r.f.tokenDir()
 	r.cacheDir = filepath.Dir(r.dir) + "/usage-cache"
 	curl := r.f.curlProblem()
+	// A failed lookup's own words name the PATH entry, which can be under the install's home.
+	if curl != "" && curl != usageNeedsCurl && !s.off {
+		r.errForwarded = "could not look for " + usageCurl + " (run without --json to see why)"
+	}
 	switch {
 	case s.off:
 		r.err = "usage reading is turned off (CCY_TOKEN_USAGE=0)"
@@ -341,6 +348,8 @@ func (r *usageReport) prepare() string {
 	return r.checkFetch()
 }
 
+const usageNeedsCurl = "needs curl (run play-claude-yolo.yml)"
+
 // curlProblem is why the usage reading cannot use curl, or "": it is not on PATH, or the lookup
 // itself failed (a PATH entry that cannot be looked at), which is a different fact.
 func (f Front) curlProblem() string {
@@ -349,7 +358,7 @@ func (f Front) curlProblem() string {
 	case err == nil:
 		return ""
 	case errors.Is(err, exec.ErrNotFound):
-		return "needs curl (run play-claude-yolo.yml)"
+		return usageNeedsCurl
 	default:
 		return fmt.Sprintf("could not look for %s: %v", usageCurl, err)
 	}
@@ -904,7 +913,7 @@ func (r *usageReport) print() term.ExitCode {
 func (r *usageReport) jsonText() string {
 	var b strings.Builder
 	b.WriteString("{\n  \"schema\": 1,\n  \"generated_at\": " + usageJSONTime(strconv.FormatInt(r.now.Unix(), 10)) +
-		",\n  \"scale\": " + usageJSONString(r.s.scale) + ",\n  \"error\": " + usageJSONOrNull(r.scrub(r.err)) + ",\n  \"tokens\": [")
+		",\n  \"scale\": " + usageJSONString(r.s.scale) + ",\n  \"error\": " + usageJSONOrNull(cmp.Or(r.errForwarded, r.scrub(r.err))) + ",\n  \"tokens\": [")
 	for i, n := range r.names {
 		row := r.rows[i]
 		if i > 0 {
