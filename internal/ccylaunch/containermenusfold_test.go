@@ -40,8 +40,8 @@ ps) out="${FAKE_PS_OUT-proj_yolo
     fi
     [[ " $* " == *" name=_"* || -z "${FAKE_PS_RELIST+set}" ]] || out="$FAKE_PS_RELIST"
     printf '%s' "$out"; printf '%s' "${FAKE_PS_ERR:-}" >&2; exit "$code" ;;
-inspect) printf '%s' "${FAKE_INSPECT_OUT-true
-}"; printf '%s' "${FAKE_INSPECT_ERR:-}" >&2; exit "${FAKE_INSPECT_EXIT:-0}" ;;
+inspect) printf '%s' "${FAKE_INSPECT_OUT-true 4f9c2b7d1e80
+}";printf '%s' "${FAKE_INSPECT_ERR:-}" >&2; exit "${FAKE_INSPECT_EXIT:-0}" ;;
 stop) printf '%s' "${FAKE_STOP_ERR:-}" >&2; exit "${FAKE_STOP_EXIT:-0}" ;;
 container) exit "${FAKE_EXISTS_EXIT:-0}" ;;
 esac
@@ -235,7 +235,7 @@ func TestTheZombieScanFailsWhenTheEngineFailsAndSkipsOnlyARace(t *testing.T) {
 
 	r = w.run(`out=$(FAKE_INSPECT_EXIT=125 FAKE_INSPECT_ERR="Error: database is locked" find_zombie_containers yolo 2>&1); rc=$?`)
 	r.want(t, "a scan whose inspect failed on a listed container is a failure", 1)
-	r.says(t, "with the engine's words, never 'not a zombie'", "proj_yolo could not be inspected: ", 1)
+	r.says(t, "with the engine's words, never 'not a zombie'", "inspect container proj_yolo: ", 1)
 	r.says(t, "and the cause", "database is locked", 1)
 
 	r = w.run(`out=$(FAKE_INSPECT_EXIT=125 FAKE_INSPECT_ERR="Error: database is locked" FAKE_PS_RELIST_EXIT=125 find_zombie_containers yolo 2>&1); rc=$?`)
@@ -250,7 +250,7 @@ func TestTheZombieScanFailsWhenTheEngineFailsAndSkipsOnlyARace(t *testing.T) {
 
 	r = w.run(`out=$(find_zombie_containers yolo 2>&1); rc=$?`)
 	if r.out != "proj_yolo" {
-		t.Errorf("a TTY container with no run process is a zombie: %q", r.out)
+		t.Errorf("a TTY container with no client process is a zombie: %q", r.out)
 	}
 }
 

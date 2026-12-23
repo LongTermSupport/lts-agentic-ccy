@@ -82,6 +82,67 @@ type engineClient struct {
 // found by that attach, a child of it.
 const networkPolicy = "_ccy-network-policy"
 
+// Terminals is what the process table says of which containers a client of one engine holds the
+// terminal of, for the orphan scan. A container missed is offered for stopping, so it is read
+// generously.
+type Terminals struct {
+	// Targets are the words that may name such a container: a name, an ID or a prefix of one.
+	Targets []string
+	// Latest is set when a client named "the latest container", which cannot be told afterwards.
+	Latest bool
+}
+
+// TerminalClients reads every client of engine: what clientOf reads (a `run` by its --name, the
+// network policy's launch), and every word after `start` or `attach`, whatever options of the
+// engine come before them.
+func TerminalClients(procs []Proc, engine string) Terminals {
+	var t Terminals
+	for _, p := range procs {
+		if c, ok := clientOf(p.Args); ok && c.engine == engine {
+			t.Targets = append(t.Targets, c.container)
+		}
+		for _, word := range startedWords(p.Args, engine) {
+			switch {
+			case !strings.HasPrefix(word, "-"):
+				t.Targets = append(t.Targets, word)
+			case namesLatest(word):
+				t.Latest = true
+			}
+		}
+	}
+	return t
+}
+
+// startedWords is what follows `start` or `attach` on an engine client's command line; nothing
+// when another command comes first, so a `run`'s own command is never read as one.
+func startedWords(args, engine string) []string {
+	fields := strings.Fields(args)
+	if len(fields) == 0 {
+		return nil
+	}
+	if program := path.Base(fields[0]); program != engine && program != engine+"-remote" {
+		return nil
+	}
+	for i, f := range fields[1:] {
+		switch f {
+		case "start", "attach":
+			return fields[i+2:]
+		case "run", "exec", "create", "logs":
+			return nil
+		}
+	}
+	return nil
+}
+
+// namesLatest reports whether a flag of start or attach is --latest, alone or in a cluster of
+// short flags such as -ail.
+func namesLatest(flag string) bool {
+	if long, isLong := strings.CutPrefix(flag, "--"); isLong {
+		return long == "latest" || long == "latest=true"
+	}
+	return strings.Contains(flag, "l")
+}
+
 // clientOf reads the engine and container from one command line: the network policy's launch,
 // an engine's `start NAME`, or any other engine command with --name. --name is not an
 // engine-only flag, so the command itself has to be one of these.

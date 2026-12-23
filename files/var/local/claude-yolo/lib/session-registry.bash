@@ -125,12 +125,12 @@ ccy_registry_launch_args() {
 # -h, -v and the Go front's own flags (--build-lock, --read-launch-config, --check-token,
 # --check-network, --claude-versions, --list-containers, --stop-containers, --remove-network, --stop,
 # --secret-screen, --checkout-file, --checkout-files, --private-mounts, --compact-window,
-# --network-policy-file, --image-exists)
+# --network-policy-file, --image-exists, --list-unattended)
 # exit before a session exists, so they never reach a record; they are listed so the
 # population is complete.
 CCY_REGISTRY_DROP_FLAGS=(--rebuild --create-token --list-tokens --token-usage --custom --custom-docker --top
     --prevent --debug --headless --disable-custom-docker --ssh-agent --no-restore --list-containers --stop-containers
-    --help --version -h -v --build-lock --read-launch-config --write-launch-config --launch-network --check-token --check-network --claude-versions --remove-network --stop --secret-screen --checkout-file --checkout-files --private-mounts --compact-window --network-policy-file --image-exists --fresh --rebind)
+    --help --version -h -v --build-lock --read-launch-config --write-launch-config --launch-network --check-token --check-network --claude-versions --remove-network --stop --secret-screen --checkout-file --checkout-files --private-mounts --compact-window --network-policy-file --image-exists --list-unattended --fresh --rebind)
 CCY_REGISTRY_DROP_VALUE_FLAGS=(--update-token --export-token --connect --disconnect --prompt --run-for --until --compose)
 CCY_REGISTRY_KEEP_VALUE_FLAGS=(--token --ssh-key --ssh-alias --network --engine --max-age --teams)
 CCY_REGISTRY_KEEP_FLAGS=(--no-ssh --github-443 --no-network --supervise --no-supervise --no-bus --opencode -oc --code-mode)

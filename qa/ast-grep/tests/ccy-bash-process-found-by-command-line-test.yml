@@ -1,0 +1,12 @@
+id: ccy-bash-process-found-by-command-line
+valid:
+  - pgrep -x tmux
+  - pkill -u "$UID" -x ssh-agent
+  - |
+    "$SCRIPT_DIR/claude-yolo" --list-unattended "$CONTAINER_ENGINE" "name=_yolo"
+invalid:
+  - pgrep -f "${CONTAINER_ENGINE} run.*--name[= ]${1}( |$)" >/dev/null
+  - pgrep -u "$UID" -af "podman run"
+  - pkill --full "claude-yolo"
+  - |
+    if pgrep -f "$pattern"; then echo found; fi

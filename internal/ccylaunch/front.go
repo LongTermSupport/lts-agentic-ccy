@@ -151,6 +151,8 @@
 //     exit 1 with its cause, never "no containers"; a stop or removal that failed is "already
 //     gone" (F22: exit 5) only when the engine's store no longer has the object, else exit 1
 //     with the engine's words. Answered under CCY_LEGACY too: the bash asks them.
+//   - F35. `--list-unattended ENGINE [FILTER...]` (unattended.go): the running containers made
+//     with a TTY that no client process names. Answered under CCY_LEGACY too.
 //   - F23. `--stop SESSION... [--no-compact] [--retire]` (stop.go, Plan 00191 Task 4.12) closes each named
 //     session on ccy's tmux server as a person would, through sessclose: /compact, its
 //     completion waited for, then /exit (only /exit with --no-compact). A turn is never
@@ -416,6 +418,7 @@ var bashQuestions = map[string]func(Front, context.Context) term.ExitCode{
 	listContainersFlag: Front.listContainers,
 	stopContainersFlag: Front.stopContainers,
 	removeNetworkFlag:  Front.removeNetwork,
+	listUnattendedFlag: Front.listUnattended,
 	writeConfigFlag:    func(f Front, _ context.Context) term.ExitCode { return f.writeLaunchConfig() },
 	launchNetworkFlag:  func(f Front, _ context.Context) term.ExitCode { return f.launchNetwork() },
 	privateMountsFlag:  func(f Front, _ context.Context) term.ExitCode { return f.privateMounts() },

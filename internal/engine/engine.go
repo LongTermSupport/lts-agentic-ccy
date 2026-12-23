@@ -352,6 +352,19 @@ func (e Engine) Containers(ctx context.Context, q ContainerQuery) ([]string, err
 	return lines(res.Stdout), nil
 }
 
+// Terminal is whether the container was made with a TTY (-t), and its full ID.
+func (e Engine) Terminal(ctx context.Context, name string) (bool, string, error) {
+	res, err := e.run(ctx, "inspect", "--format", "{{.Config.Tty}} {{.Id}}", name)
+	if err != nil {
+		return false, "", fmt.Errorf("inspect container %s: %w", name, err)
+	}
+	fields := strings.Fields(string(res.Stdout))
+	if len(fields) != 2 || (fields[0] != "true" && fields[0] != "false") {
+		return false, "", fmt.Errorf("inspect container %s: unreadable answer %q", name, res.Stdout)
+	}
+	return fields[0] == "true", fields[1], nil
+}
+
 // Remove removes a container, running or not (`rm -f`).
 func (e Engine) Remove(ctx context.Context, name string) error {
 	if _, err := e.run(ctx, "rm", "-f", name); err != nil {
