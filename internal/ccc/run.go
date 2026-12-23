@@ -62,6 +62,9 @@ func sessionArgs(s session) []string {
 	args = append(args,
 		"--entrypoint", "/usr/bin/tini",
 		"--volume", s.Folder+":"+containerWorkspace+":z",
+		// The host runs git in the folder after the session: its .git is the session's to read and
+		// not to rewrite (issue 213), and the bind comes after the folder's own mount so it shows.
+		"--volume", s.Folder+"/.git:"+containerWorkspace+"/.git:ro,z",
 		"--volume", s.State+":"+containerState+":z",
 		"--workdir", containerWorkspace,
 		"--env", s.Agent.LoginEnv,

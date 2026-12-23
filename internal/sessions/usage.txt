@@ -82,8 +82,55 @@ Usage:
                                                   wait: "<name> SKIPPED busy: ...". Without
                                                   it a turn is let finish. The self-update
                                                   cycle runs it before its reboot
+  ccy-sessions restart-vm [--dry-run|--no-reboot] the one unattended restart of this machine's
+                                                  sessions (Plan 00016):
+                                                  each live session's screen, record and
+                                                  whether the restore would bring it back are
+                                                  read. --dry-run prints the ordered steps
+                                                  (wind-down, the compact barrier, reboot,
+                                                  restore, set-going, verify), or one
+                                                  "BLOCKED <session>: <why>" line each when any
+                                                  session blocks the run (exit 1), and types
+                                                  into nothing. --no-reboot winds every
+                                                  session down together and stops at the
+                                                  barrier: "<session> COMPACTED" or
+                                                  "<session> NOT-COMPACTED <why>", exit 1 when
+                                                  any did not compact; nothing is rebooted and
+                                                  every session is left running. Each LXC guest
+                                                  named in ~/.config/ccy/restart-vm-guests
+                                                  ("<name> lxc-attach <user>" or "<name> ssh
+                                                  <target>" a line; none declared, none
+                                                  reached) is one more session: its own
+                                                  "ccy-sessions wind-down" is asked, and only
+                                                  its exit code is read. With neither flag
+                                                  it is the full run: it refuses, touching
+                                                  nothing, while a shutdown another tool
+                                                  scheduled, or any busy-path or busy-command
+                                                  declared in ~/.config/ccy/restart-vm-reboot,
+                                                  holds a reboot off, or while the next clear
+                                                  time is not now (a "window <name> | <systemd
+                                                  calendar> | <duration> [| <margin>]" line
+                                                  there is a timer to keep out of; it prints
+                                                  the earliest clear time). Otherwise it winds
+                                                  warns every live session's project as
+                                                  notify going-down does (a "notice
+                                                  <minutes>|off" line sets it; on by default;
+                                                  a warning that fails stops the run, and one
+                                                  made is withdrawn if the run then fails),
+                                                  winds every session down, applies the barrier,
+                                                  keeps the state and reboots by systemctl
+                                                  reboot, or by the one "hook <program>
+                                                  [words]" declared there, never by a power
+                                                  cut. A "wanted-path" is shown, never
+                                                  refused on. --dry-run prints the route, the
+                                                  windows and the reboot time as well.
+                                                  --post-boot finishes a restart
   ccy-sessions restore [--dry-run] [--] [NAME...] start every session recorded as running
-                                                  at the last shutdown (the boot unit). With
+                                                  at the last shutdown (the boot unit). A
+                                                  session whose panes have all exited (a
+                                                  failed or quit start) is closed, its last
+                                                  lines said, and started again: forget a
+                                                  record to keep its seat down. With
                                                   NAMEs, only those records are restored and
                                                   judged, so another record cannot fail the
                                                   run (a NAME with no record is a usage
@@ -168,8 +215,12 @@ Usage:
                                                   stopped where nobody could answer, its
                                                   record kept, <why> the reason it wrote:
                                                   token-used-up, token-select, ...); exit 0
-                                                  only if all
-                                                  are OK. --wait polls until the restore
+                                                  only if all are OK, exit 75 if none has
+                                                  failed but a session is still STARTING
+                                                  or SETTING-GOING (not settled yet, no
+                                                  resource held: look again later), exit 1
+                                                  if any has failed.
+                                                  --wait polls until the restore
                                                   has settled (nothing STARTING or
                                                   SETTING-GOING, and the same answer twice
                                                   running), or the time is up. Where
@@ -214,6 +265,32 @@ Usage:
                                                   while it runs, even with --replace; declare
                                                   again after it stops). The name defaults to
                                                   ccy's for DIR. Run as the session's user
+  ccy-sessions record-token cc-NAME TOKEN         what cc runs once a person has chosen a
+                                                  token at its chooser: put `--token TOKEN`
+                                                  (a pool token's NAME, never its value) into
+                                                  host cc session cc-NAME's record, so the
+                                                  boot restore starts it on that token with
+                                                  no chooser. Never replaces a name the
+                                                  record holds (exit 1 if it differs), and
+                                                  refuses a ccy session (exit 1) and a word
+                                                  that is no token's name (exit 64). One
+                                                  line on stdout: "<name> TOKEN-RECORDED",
+                                                  "<name> TOKEN-UNCHANGED" or "<name>
+                                                  NO-RECORD" (exit 0: nothing to record into)
+  ccy-sessions retoken NAME TOKEN [--model M] [--dry-run]
+                                                  move session NAME to the pool token TOKEN
+                                                  (a NAME, never a value), and to model M
+                                                  when given, in one step: the token is
+                                                  judged as the restore judges it first
+                                                  (expired, missing or used up refuses, exit
+                                                  1, before anything is changed); a running
+                                                  session is closed without compacting, its
+                                                  record kept; the record is written again
+                                                  and restored, then read back. A close that
+                                                  does not end the session leaves the record
+                                                  as it was. --dry-run prints the steps and
+                                                  does none. One line on stdout: "<name>
+                                                  RETOKENED <old> -> <new>"
   ccy-sessions forget [--] NAME                   remove session NAME's record, so no later
                                                   restore tries it (the way out for a stale
                                                   record): the file the record was read from,
@@ -226,6 +303,37 @@ Usage:
                                                   does not hold back a fresh start there (see
                                                   retire-conversation). One line on stdout:
                                                   "<name> FORGOTTEN"
+  ccy-sessions end-stopped [--dry-run]            end every stopped ccy session: one with no
+                                                  container and no ccy launcher running, which
+                                                  the reboot warning lists as "Left out,
+                                                  stopped" at every warning. Its record goes
+                                                  with it, as when it is ended from the list.
+                                                  Only when asked, never by itself; a session at
+                                                  ccy's startup prompts and a cc session are
+                                                  left alone, and a session list that cannot be
+                                                  read ends nothing (exit 1). --dry-run ends
+                                                  nothing. One line on stdout per session:
+                                                  "<name> ENDED" or "would end <name>"; "no
+                                                  stopped ccy sessions" when none
+  ccy-sessions job-start --kind KIND --job-file FILE --inputs DIR [--limit DURATION]
+                                                  start a job seat for one job: a seat that
+                                                  answers once and is gone. The job's record is
+                                                  written first, apart from the session
+                                                  records, so no restore ever resumes it. KIND
+                                                  is a lower-case word; FILE and DIR are
+                                                  absolute paths with no link in any part and
+                                                  no .. in them; they are copied into the
+                                                  job's own directory, owner only, when the job
+                                                  is asked for, and the seat sees the copies (a
+                                                  link or any file that is not regular refuses
+                                                  the job); DURATION (15m when not given, at
+                                                  most 24h) is how long the job may run. The
+                                                  jobs directory must be owner only. One line
+                                                  on stdout, the job id,
+                                                  once the seat has started. Until the seat's
+                                                  isolated configuration is built, no seat
+                                                  starts: the job is kept as failed, the reason
+                                                  is on stderr, and the exit is 1
   ccy-sessions retire-conversation [--] CHECKOUT NAME
                                                   retire the conversation record CHECKOUT
                                                   keeps under session NAME (its
@@ -259,6 +367,81 @@ Usage:
                                                   other action, 1 when HOME is unset or
                                                   systemctl fails (status included: a user
                                                   manager that is not running is no answer)
+  ccy-sessions boot-units enable|disable|status   the user units that finish a machine restart
+                                                  (ccy owns their text and ordering): the
+                                                  restore, the set-going unit and the
+                                                  post-boot unit, as ccy-sessions-restore,
+                                                  -set-going and -post-boot .service under
+                                                  ~/.config/systemd/user. enable writes them
+                                                  where they differ, reloads systemd only when
+                                                  it wrote, and enables the restore and the
+                                                  post-boot unit for the next boot: it starts
+                                                  nothing, so a running session is never
+                                                  restarted by an install. enable takes
+                                                  --ssh-passphrase-file PATH (an absolute path
+                                                  written into the restore's drop-in; its
+                                                  contents are never read) and
+                                                  --compact-floor-tokens N (written into the
+                                                  set-going unit); a flag left out removes what
+                                                  it wrote. disable disables without stopping
+                                                  and removes the units and the drop-in. One
+                                                  line on stdout: "boot-units ENABLED (units
+                                                  written)", "boot-units ENABLED (already
+                                                  installed)", "boot-units DISABLED",
+                                                  "boot-units nothing to remove" or
+                                                  "boot-units installed=yes enabled=...
+                                                  active=..."; exit 64 for any other action or
+                                                  flag, 1 when a value cannot be written, HOME
+                                                  is unset or systemctl fails
+  ccy-sessions token-report [--json]            the daily token check, read-only and names
+                                                  only. Joins ccy's own usage reader (run in
+                                                  this process: no ccy on the PATH needed),
+                                                  the token each session runs on and the token
+                                                  lists file. The usage reader keeps a
+                                                  short-lived cache, so the report is not
+                                                  strictly write-free, and the usage and the
+                                                  session list are read at slightly different
+                                                  moments. A window the API does not report
+                                                  reads "not reported", never 0. Flags a token
+                                                  above the failover limit, a session on a
+                                                  token its list does not permit, a session on
+                                                  a later-resetting token while a
+                                                  sooner-resetting one has headroom, a token
+                                                  the usage could not read (UNREADABLE), and a
+                                                  session on a token with no usage line, and a
+                                                  session the failover keeps where it is
+                                                  for want of a compaction (NOT COMPACTED),
+                                                  which needs a human's decision.
+                                                  A cc session has no token: left out. Exit 0
+                                                  when nothing is flagged, 1 when something is
+                                                  or the usage cannot be read, 64 for any other
+                                                  argument
+  ccy-sessions screen-watch enable|disable|status the user service that runs the not-normal-screen
+                                                  detector (ccy owns the unit's text). enable
+                                                  writes ccy-session-screen-watch.service under
+                                                  ~/.config/systemd/user, reloads systemd only
+                                                  when it wrote, and enables and starts it: a
+                                                  second run changes nothing. disable stops it
+                                                  and removes it. enable restarts a running
+                                                  service and refuses when
+                                                  ~/.local/bin/_ccy-session-screen-watch is not
+                                                  installed; after a new binary, run enable
+                                                  again or restart the service. enable --feed
+                                                  adds --feed to the service's command, so a
+                                                  bounced delivery to a seat is looked at at
+                                                  once; it refuses on a teamchat with no
+                                                  failures verb, and a plain enable writes the
+                                                  unit without it. status prints
+                                                  installed, enabled and active (a service that
+                                                  could not start reads active=failed). One
+                                                  line on stdout:
+                                                  "screen-watch ENABLED (units written)",
+                                                  "screen-watch ENABLED (already installed)",
+                                                  "screen-watch DISABLED", "screen-watch nothing
+                                                  to remove" or "screen-watch installed=yes
+                                                  enabled=... active=..."; exit 64 for any
+                                                  other action, 1 when HOME is unset or
+                                                  systemctl fails
   ccy-sessions -h|--help                          this text
 
 notify and reboot speak to each project through ITS OWN hooks-daemon CLI

@@ -126,7 +126,7 @@ func TestASecondEnableChangesNothingButStillMakesSureTheTimerRuns(t *testing.T) 
 
 	got := systemctlCalls(r.fake)
 	if len(got) != 1 || got[0] != "--user enable --now "+timerArg {
-		t.Fatalf("a second enable ran %q, want only the enable of the timer (no reload: nothing changed)", got)
+		t.Fatalf("a second enable ran %q, want only the enable of the timer: no reload, and no restart that would re-arm its clock on every restore", got)
 	}
 }
 

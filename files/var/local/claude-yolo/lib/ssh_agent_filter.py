@@ -33,6 +33,7 @@ import base64
 import hashlib
 import os
 import re
+import selectors
 import signal
 import socket
 import struct
@@ -273,12 +274,22 @@ def _bind(listen_path: str) -> socket.socket:
     return server
 
 
-class _Stop(Exception):
-    pass
+def _leave_to_the_wakeup(_signum, _frame) -> None:
+    """A handled signal writes to the wakeup socket and does not take its default action.
+
+    Nothing is raised: an exception from a handler lands in whatever the main thread is doing,
+    and in the middle of Thread.start() it leaves a lock in a state the next release fails on.
+    """
 
 
-def _raise_stop(_signum, _frame) -> None:
-    raise _Stop
+def _stop_signals() -> socket.socket:
+    """A socket that turns readable once a signal that stops the filter has arrived."""
+    reader, writer = socket.socketpair()
+    writer.setblocking(False)
+    signal.set_wakeup_fd(writer.detach())
+    for signum in (signal.SIGTERM, signal.SIGINT, signal.SIGHUP):
+        signal.signal(signum, _leave_to_the_wakeup)
+    return reader
 
 
 def _serve_counted(client: _Client, slots: threading.BoundedSemaphore) -> None:
@@ -294,29 +305,31 @@ def serve(listen_path: str, upstream_path: str, allowed: set[str], parent_pid: i
         parent_start = process_start_time(parent_pid)
         if parent_start is None:
             raise ProcessLookupError(f"process {parent_pid} (--parent-pid) is not running")
+    # Before the socket exists: whoever can see it may stop the filter, and the default action
+    # of a stop signal would leave it behind.
+    stop = _stop_signals()
     server = _bind(listen_path)
-    signal.signal(signal.SIGTERM, _raise_stop)
-    signal.signal(signal.SIGINT, _raise_stop)
-    signal.signal(signal.SIGHUP, _raise_stop)
-    server.settimeout(PARENT_POLL_SECONDS)
-    slots = threading.BoundedSemaphore(MAX_CLIENTS)
-    log(f"serving {len(allowed)} key(s) on {listen_path}")
     try:
-        while parent_pid is None or process_alive(parent_pid, parent_start):
-            try:
+        slots = threading.BoundedSemaphore(MAX_CLIENTS)
+        log(f"serving {len(allowed)} key(s) on {listen_path}")
+        with selectors.DefaultSelector() as waiting:
+            waiting.register(server, selectors.EVENT_READ)
+            waiting.register(stop, selectors.EVENT_READ)
+            while parent_pid is None or process_alive(parent_pid, parent_start):
+                ready = [key.fileobj for key, _events in waiting.select(PARENT_POLL_SECONDS)]
+                if stop in ready:
+                    log("stopping on a signal")
+                    return
+                if server not in ready:
+                    continue
                 client, _address = server.accept()
-            except socket.timeout:
-                continue
-            client.settimeout(None)
-            if not slots.acquire(blocking=False):
-                log(f"closed a client: {MAX_CLIENTS} are already being served")
-                client.close()
-                continue
-            handler = _Client(client, upstream_path, allowed)
-            threading.Thread(target=_serve_counted, args=(handler, slots), daemon=True).start()
+                if not slots.acquire(blocking=False):
+                    log(f"closed a client: {MAX_CLIENTS} are already being served")
+                    client.close()
+                    continue
+                handler = _Client(client, upstream_path, allowed)
+                threading.Thread(target=_serve_counted, args=(handler, slots), daemon=True).start()
         log(f"process {parent_pid} is gone; stopping")
-    except _Stop:
-        log("stopping on a signal")
     finally:
         server.close()
         os.unlink(listen_path)

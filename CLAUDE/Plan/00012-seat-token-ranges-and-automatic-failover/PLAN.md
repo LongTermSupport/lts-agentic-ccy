@@ -1,6 +1,9 @@
 # Plan 00012: seat token ranges and automatic failover
 
-**Status**: In Progress
+**Status**: Blocked
+**Blocked on**: criterion 1 waits for the operations hold to lift and for a host that declares the
+failover (a laptop keeps it off until the owner wants it); criterion 2 waits for the play change
+filed in the fedora-desktop repository (#627), taken by its own seat. Everything ccy owns is done.
 **Created**: 2026-12-11
 **Owner**: dev
 **Priority**: High
@@ -82,7 +85,7 @@ Defence Before Fix, the coverage floor of 90 and the full gate in a fresh clone 
 - [ ] On a host with a token list and the timer enabled, a seat whose token is used up moves
   with no action by anyone, and a seat with nothing left waits and its coordinator hears once.
 - [ ] No other repository writes a ccy unit.
-- [ ] The full gate is green and the coverage of every changed package is at least 90.
+- [x] ✅ The full gate is green and the coverage of every changed package is at least 90.
 
 ## Delivery & Milestones
 

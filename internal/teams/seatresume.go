@@ -35,8 +35,9 @@ const seatResumeUsage = "internal seat-resume [--fresh] [--rebind] [--relaunch=<
 //     restore, a team restart or the supervisor's: it resumes the session's own conversation);
 //     another id is refused, naming --rebind and the plain launch;
 //   - --continue: refused (the owner's ruling Q67), naming the plain launch and --fresh;
-//   - the bare --resume picker: refused, naming the recorded conversation and the plain launch
-//     that resumes it (issue 170, replacing Q70's leaving it to Claude Code's picker);
+//   - the bare --resume picker, alone: taken as the plain launch (issue 218, replacing issue 170's
+//     refusal), the bare flag dropped so claude gets one --resume with the recorded id; with
+//     --fresh, --rebind or another selector it is refused as any two selectors are;
 //   - --given=<list>, the --teams list as the person gave it (issue 423): when no seat of the
 //     launch is named in it, the seats were picked in the chooser, so a plain launch whose seats
 //     no session ever used (conversation.CaseNoSession) starts fresh, said, instead of the
@@ -161,6 +162,12 @@ func parseSeatLaunch(args []string) (seatLaunch, error) {
 	}
 	req.rest = claude[before:]
 	req.sel = registry.Selectors(append(slices.Clone(req.own), req.rest...))
+	if req.sel.Picker && req.sel.Count() == 1 && !req.fresh && !req.rebind {
+		// Nobody is there to choose (issue 218): a bare --resume is the plain launch, which resumes
+		// the seats' recorded conversation, so claude is not given a flag that opens its picker.
+		req.own, req.rest = registry.WithoutPicker(req.own), registry.WithoutPicker(req.rest)
+		req.sel = registry.Selectors(append(slices.Clone(req.own), req.rest...))
+	}
 	return req, nil
 }
 
@@ -194,8 +201,6 @@ func (r *SeatResume) decide(wd string, req seatLaunch) ([]string, error) {
 		return nil, usageErr("--fresh starts a new conversation, and claude's arguments already select one; drop one")
 	case req.rebind && req.sel.Resume == "" && req.sel.SessionID == "":
 		return nil, usageErr("--rebind moves the seats onto the conversation --resume <id> names, and none is named")
-	case req.sel.Picker:
-		return nil, r.refusePicker(wd, req)
 	case req.fresh:
 		return r.fresh(wd, req)
 	case req.sel.Resume != "" || req.sel.SessionID != "":
@@ -257,6 +262,11 @@ func (r *SeatResume) recorded(wd string, req seatLaunch) ([]string, error) {
 			return nil, err
 		}
 		return r.fresh(wd, req)
+	case errors.As(err, &seatErr) && seatErr.Case == conversation.CaseOtherLauncher:
+		// The conversation exists and another launcher resumes it: the error says whose it is, the one
+		// command that resumes it and the fresh start. No repair is offered, since --rebind onto an id
+		// this launcher cannot resume is no way on (issue 218).
+		return nil, usageErr("%w", err)
 	case errors.As(err, &seatErr):
 		return nil, usageErr("no conversation of the seats %s can be resumed: %w\n%s", req.list, err, conversation.WaysOn(membership.KindCcy, req.list))
 	case err != nil:
@@ -269,24 +279,6 @@ func (r *SeatResume) recorded(wd string, req seatLaunch) ([]string, error) {
 		return nil, err
 	}
 	return []string{"--resume", got.ID}, nil
-}
-
-// refusePicker is a bare --resume, always refused (issue 170): Claude Code would open its picker,
-// whose first entry is any conversation of the checkout and not the seats' own. It names the
-// conversation the seats recorded, or says they have none.
-func (r *SeatResume) refusePicker(wd string, req seatLaunch) error {
-	plain := membership.Launch("ccy", req.list)
-	got, err := conversation.ForSeatsOf(membership.KindCcy, wd, req.list, conversation.Here(r.Getenv))
-	var seatErr *conversation.SeatError
-	switch {
-	case errors.As(err, &seatErr):
-		return usageErr("a bare --resume opens Claude Code's picker, not the seats' conversation, and no conversation of the seats %s can be resumed: %w\n%s",
-			req.list, err, conversation.WaysOn(membership.KindCcy, req.list))
-	case err != nil:
-		return fmt.Errorf("%w\n%s", err, conversation.WaysOn(membership.KindCcy, req.list))
-	}
-	return usageErr("a bare --resume opens Claude Code's picker, whose first entry may be any conversation and not the seats'.\n"+
-		"  Resume the conversation the seats %s recorded, %s:\n    %s\n  Or name another with --resume <id> --rebind.", req.list, got.ID, plain)
 }
 
 // record writes the seat records of list (none when it is empty).

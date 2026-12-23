@@ -138,6 +138,17 @@ func (r *restoreRun) seat(ctx context.Context, reading registry.Reading, dir, te
 		r.notStartedSeat(words, dir, "the restore starts ccy seats only; run ccy-teams seats recent there to resume it with cc")
 		return nil
 	}
+	// One seat is one conversation in its checkout whatever teams it is in: a second record for it
+	// under another team would put two writers on the checkout.
+	key := dir + "\x00" + s.Name
+	if first, started := r.seatsSeen[key]; started {
+		r.notStartedSeat(words, dir, "it is already started under "+first+", so a second session would write the same checkout")
+		return nil
+	}
+	if r.seatsSeen == nil {
+		r.seatsSeen = map[string]string{}
+	}
+	r.seatsSeen[key] = ref
 	resuming := "its conversation"
 	if ran.Prompt != "" {
 		resuming = `"` + ran.Prompt + `"`

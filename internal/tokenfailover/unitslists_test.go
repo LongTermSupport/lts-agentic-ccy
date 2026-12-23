@@ -21,7 +21,8 @@ func serviceSettings(t *testing.T, lists string) (condition, stateDir string) {
 			condition = strings.ReplaceAll(v, "%%", "%")
 		}
 
-		if v, ok := strings.CutPrefix(line, "Environment="); ok {
+		// The PATH line is fixed text, asserted with the service's other lines.
+		if v, ok := strings.CutPrefix(line, "Environment="); ok && !strings.HasPrefix(v, "PATH=") {
 			unquoted, err := strconv.Unquote(v)
 			if err != nil {
 				t.Fatalf("Environment value %s is not a quoted string: %v", v, err)

@@ -33,11 +33,14 @@ func newWaiting(t *testing.T) waiting {
 	return w
 }
 
-// recorded is what the waiting mark of a session holds, empty when there is none.
-func (w waiting) recorded(t *testing.T, session string) string {
+// waitingSession is the one session the waiting tests limit.
+const waitingSession = "ccy-a"
+
+// recorded is what the waiting mark of the waiting session holds, empty when there is none.
+func (w waiting) recorded(t *testing.T) string {
 	t.Helper()
 
-	data, err := rootfs.ReadFile(filepath.Join(w.r.base, "token-failover", "waiting", session))
+	data, err := rootfs.ReadFile(filepath.Join(w.r.base, "token-failover", "waiting", waitingSession))
 	if errors.Is(err, os.ErrNotExist) {
 		return ""
 	}
@@ -62,7 +65,7 @@ func TestAnEmptyRangeRecordsTheEarliestResetAndExitsAsToday(t *testing.T) {
 		t.Fatalf("the line must name the earliest reset %s: %q", want, res.line("ccy-a"))
 	}
 
-	if got := w.recorded(t, "ccy-a"); got != strconv.FormatInt(w.early, 10) {
+	if got := w.recorded(t); got != strconv.FormatInt(w.early, 10) {
 		t.Fatalf("the wait records the earliest reset %d, not %q", w.early, got)
 	}
 }
@@ -106,7 +109,7 @@ func TestAMoveEndsTheWait(t *testing.T) {
 	w.r.onRestore = func() { w.r.restoreOnto("gamma") }
 	w.r.run()
 
-	if got := w.recorded(t, "ccy-a"); got != "" {
+	if got := w.recorded(t); got != "" {
 		t.Fatalf("the wait must be gone once the session moved: %q", got)
 	}
 }

@@ -77,7 +77,7 @@ func TestForgetVerbRefusesNothingHereAndUsage(t *testing.T) {
 	if code := w.run("forget", "dead"); code != term.ExitConfig || !strings.Contains(w.errOut.String(), w.store.PoolTeam(key, mustTeam(t, "dead"))) {
 		t.Fatalf("nothing here: exit %d: %s", code, w.errOut.String())
 	}
-	for _, args := range [][]string{{"forget"}, {"forget", "Not A Team"}, {"forget", "dead", "extra"}, {"forget", "dead", "--allow-known-team", "ops"}, {"forget", "dead", "--reason", "x"}} {
+	for _, args := range [][]string{{"forget"}, {"forget", "Not A Team"}, {"forget", "dead", seat1, "extra"}, {"forget", "dead", "--allow-known-team", "ops"}, {"forget", "dead", "--reason", "x"}} {
 		if code := w.run(args...); code != term.ExitUsage {
 			t.Errorf("%q: exit %d, want 64", args, code)
 		}

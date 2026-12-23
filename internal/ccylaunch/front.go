@@ -7,7 +7,8 @@
 //
 // Intended behaviour, each held by a test:
 //
-//   - F1. `--version` or `-v` as the first argument prints `ccy version <V>` and
+//   - F1. `-v`, or `--version` followed by more arguments, as the first argument prints
+//     `ccy version <V>` and
 //     `Hash: <H>`: V is the version the build was given (-X main.Version, from the bash
 //     launcher's CCY_VERSION), H the bash launcher's integrity hash (IntegrityHash), so a Quick
 //     Launch file the bash wrote holds the hash the front prints. Further arguments are ignored,
@@ -176,6 +177,9 @@
 //     policy file on the host (netpolicy.HostFile of HOME and the directory the run starts
 //     in), exit 0; another argument is exit 64, no HOME exit 1. It is the front's own flag:
 //     only CCY_LEGACY hands it over (and the bash refuses it).
+//   - F29 (imageexists.go): `--image-exists ENGINE IMAGE`: exit 0 with "yes" or "no",
+//     1 the engine could not be asked (the cause on stderr). Answered under CCY_LEGACY too: the
+//     bash asks it.
 //
 // Intended divergences from the bash, where it only replicated incidental behaviour that the
 // goldens (C locale, UTC, a pinned clock) do not exercise; each goes when the bash retires:
@@ -414,10 +418,11 @@ var bashQuestions = map[string]func(Front, context.Context) term.ExitCode{
 	removeNetworkFlag:  Front.removeNetwork,
 	writeConfigFlag:    func(f Front, _ context.Context) term.ExitCode { return f.writeLaunchConfig() },
 	launchNetworkFlag:  func(f Front, _ context.Context) term.ExitCode { return f.launchNetwork() },
-	envLocalCopyFlag:   func(f Front, _ context.Context) term.ExitCode { return f.envLocalCopy() },
+	privateMountsFlag:  func(f Front, _ context.Context) term.ExitCode { return f.privateMounts() },
 	checkoutFilesFlag:  func(f Front, _ context.Context) term.ExitCode { return f.checkoutFiles() },
 	checkoutFileFlag:   func(f Front, _ context.Context) term.ExitCode { return f.checkoutFile() },
 	compactWindowFlag:  func(f Front, _ context.Context) term.ExitCode { return f.compactWindow() },
+	imageExistsFlag:    Front.imageExists,
 }
 
 // flagKind is the run the front answers itself, or flagNone.
@@ -616,7 +621,7 @@ func (f Front) help(ctx context.Context, p *term.Printer, kind engine.Kind, lim 
 	}
 	if err != nil {
 		p.Print(f.Stdout, helpRule+"Claude Code Help:\n"+helpRule+"\n")
-		if !execx.ExitedNonZero(err) {
+		if !errors.Is(err, engine.ErrNoImage) {
 			p.Print(f.Stdout, "Could not ask "+string(kind)+" whether the image is built: "+err.Error()+"\n")
 			return
 		}

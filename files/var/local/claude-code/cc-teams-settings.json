@@ -1,6 +1,9 @@
 {
   "permissions": {
     "deny": [
+      "AskUserQuestion",
+      "EnterPlanMode",
+      "ExitPlanMode",
       "Read(~/.var/app/im.riot.Riot/**)",
       "Edit(~/.var/app/im.riot.Riot/**)",
       "Read(~/.config/Element/**)",
@@ -53,8 +56,6 @@
       "Bash(python3 -m pytest*)",
       "Bash(make)",
       "Bash(make *)",
-      "Bash(podman build)",
-      "Bash(podman build *)",
       "Bash(ansible-playbook)",
       "Bash(ansible-playbook *)",
       "Bash(semgrep)",

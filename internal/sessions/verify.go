@@ -48,7 +48,8 @@ func parseVerify(args []string) (time.Duration, string) {
 // verifyRestore checks every session this boot's restore brought up, one line each on stdout:
 // "<name> OK", "<name> STARTING", "<name> SETTING-GOING", "<name> NOT-SET-GOING <why>",
 // "<name> WAITING-AT-PROMPT <which>", "<name> DEAD <why>" or "<name> NOT-STARTED <why>" (a
-// recorded session the restore could not start). Exit 0 only if all are OK. --wait polls until
+// recorded session the restore could not start). Exit 0 only if all are OK; exit 75 (exitWaiting)
+// if none has failed but some is still STARTING or SETTING-GOING; exit 1 if any has failed. --wait polls until
 // the restore has settled, or the time is up. An empty manifest is a restore that had no record
 // to start; one whose every record failed holds a NOT-STARTED entry for each. The LXC set
 // follows (verifyLXC, Plan 00266 C.3), reported whatever the sessions' half found, and exit 0
@@ -60,7 +61,8 @@ func (a *App) verifyRestore(ctx context.Context, args []string) term.ExitCode {
 	}
 	deadline := a.Now().Add(wait)
 	sessions := a.verifySessions(ctx, wait)
-	if containers := a.verifyLXC(ctx, deadline); sessions == term.ExitOK {
+	containers := a.verifyLXC(ctx, deadline)
+	if sessions == term.ExitOK || containers == term.ExitFailure {
 		return containers
 	}
 	return sessions
@@ -98,16 +100,36 @@ func (a *App) verifySessions(ctx context.Context, wait time.Duration) term.ExitC
 	}
 	a.out(strings.Join(states, "\n") + "\n")
 	if !allOK(states) {
-		a.sayf("Not every restored session is running and past its prompts; attach with ccy-sessions to answer or look.\n")
+		if stillWaiting(states) {
+			a.sayf("No restored session has failed, but not all have settled yet: ask again later, or give --wait SECONDS.\n")
+		} else {
+			a.sayf("Not every restored session is running and past its prompts; attach with ccy-sessions to answer or look.\n")
+		}
 		if err = a.sayAwaitingSetGoing(store, states); err != nil {
 			return a.failed(err)
 		}
 		if slices.ContainsFunc(states, func(s string) bool { return strings.Contains(s, " "+string(restore.StateNotStarted)+" ") }) {
 			a.sayf("A session NOT-STARTED was never started by this boot's restore; journalctl --user -u ccy-sessions-restore -b --no-pager | cat says why, and its record is kept.\n")
 		}
+		if stillWaiting(states) {
+			return exitWaiting
+		}
 		return term.ExitFailure
 	}
 	return term.ExitOK
+}
+
+// exitWaiting is verify-restore's answer when nothing has failed but a session is still STARTING
+// or SETTING-GOING once the wait is over: the caller may look again later, which is what the
+// sysexits EX_TEMPFAIL code (term.ExitBusy) says. A failed session is exit 1, whatever else waits.
+const exitWaiting = term.ExitBusy
+
+// stillWaiting reports whether no session has failed and some is yet to finish: every state is OK,
+// STARTING or SETTING-GOING, and not all are OK.
+func stillWaiting(states []string) bool {
+	return !allOK(states) && !slices.ContainsFunc(states, func(s string) bool {
+		return !strings.HasSuffix(s, " OK") && !strings.HasSuffix(s, " STARTING") && !strings.HasSuffix(s, " SETTING-GOING")
+	})
 }
 
 // sayAwaitingSetGoing says, for each session still SETTING-GOING whose entry set-going has not
@@ -267,7 +289,7 @@ func (a *App) stateOf(ctx context.Context, e restore.Entry, view hostView) (stri
 		return "", err
 	}
 	going := restore.GoingState(e.Going, at, e.Detail, a.Now().Unix(), int64(a.cfg.StartWindow.Seconds()), took)
-	verdict, err := a.stopped(e.Name, restore.Judge(e.Prefix, live, pane, container, going))
+	verdict, err := a.stopped(e.Name, restore.Settled(restore.Judge(e.Prefix, live, pane, container, going), pane))
 	if err != nil {
 		return "", err
 	}

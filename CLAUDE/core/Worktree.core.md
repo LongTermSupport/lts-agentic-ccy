@@ -66,14 +66,14 @@ never cross-copying applies no matter which mechanism created the worktree.
 
 ### Branch Practice
 
-This is the one home for these three habits; other documents point here.
+This is the one home for these habits; other documents point here.
 
-- **Recovery copies are not branches.** The branch pools count only branches,
-  so a rescue or backup kept as a branch is counted as open work. Keep a
-  recovery copy as a ref under `refs/archive/<name>`
-  (`git update-ref refs/archive/<name> <sha>`) or as a `git bundle`. A branch
-  created with a `rescue/*`, `recovery/*`, `backup/*`, `*-rescue` or
-  `*-backup` name draws a daemon advisory saying so; it never blocks.
+- **No recovery copies.** Merged means done and safe, so no backup, archive or
+  restore copy is kept, as a branch or as any other ref. Merge the work, or,
+  when a branch holds nothing needed, file it for the no-value vote
+  (`branch-reject request <name>`). A branch created with a `rescue/*`,
+  `recovery/*`, `backup/*`, `*-rescue` or `*-backup` name draws a daemon
+  advisory saying so; it never blocks.
 - **Create worktrees from the main checkout, never nested.** A worktree
   inside another worktree is lost when the outer one is removed. The
   advisory above also fires on `git worktree add` into a linked worktree and
@@ -81,6 +81,31 @@ This is the one home for these three habits; other documents point here.
 - **Reap an agent's worktree after the agent.** Once the agent's branch is
   pushed and its report is in, remove the worktree
   (`git worktree remove <path>`); the daemon's housekeeping lists stale ones.
+- **Every branch ends completed or removed.** Merged work is completed. Unmerged
+  work nothing else clears is removed by three votes, never by a human running
+  a pasted command: vote 1 is your reasons (`.claude/hooks-daemon/bin/hooks-daemon branch-reject request <branch> --reasons '<why>'`);
+  vote 2 is an Opus-or-above defender who argues for keeping it or concedes
+  (a concession deletes the branch, local and remote, on any seat); vote 3 is
+  an Opus-or-above decider, final, who answers `remove` or `complete` when the
+  defender argued keep or review threads are unresolved. No recovery bundle is
+  written: the ledger and the daily report line (branch, tip, each vote and
+  the reasons) are the record, so a removal is not undone. A tag is left in
+  place; the route never deletes one. A `complete` is a KEEP: finishing and
+  merging the work is tracked work (`.claude/hooks-daemon/bin/hooks-daemon branch-reject cite <branch> --work 'Plan NNNNN Task X.Y'`
+  or `--work '#N'`) that must end by its date, and past it the branch returns to the vote.
+- **Parking is time-boxed.** The park clock belongs to the work, not the
+  branch name: it runs from the first park of the same work, and a re-park
+  with a new reason, after commits on top, after an unpark, or under another
+  name (a copy or rename) keeps that first clock. Only a merge ends it; a
+  reused name holding different work starts a fresh one. Past
+  `branches.parked.max_age_days` in total a re-park is refused, the work
+  counts as open work again, and the stop guard blocks a session that owns or
+  touched it:
+  complete it, or request its removal with `branch-reject request <branch>`.
+  A branch held up by something real is blocked on a named blocker
+  (`branch-block <branch> --on <ref>`), which is not parking: it sits in no
+  capped pool, and a block pauses the park clock until it ends. Design and the decision
+  record: `CLAUDE/Plan/Completed/00637-coordinator-no-value-remote-branch-retire/THREE-VOTE-REMOVAL.md`.
 
 ### Hierarchical Structure
 
@@ -142,6 +167,17 @@ Worktrees support **parent-child relationships** for complex plans:
 
 ### 3. Daemon Installation Per Worktree (CRITICAL)
 
+> **Current behaviour (GitHub #1020).** A linked git worktree never has a
+> daemon of its own. Its hooks never build a venv, start a daemon or talk to
+> one an older version left there. They print "Not active in this linked git
+> worktree", naming the main checkout. The provision, install and upgrade
+> scripts and the worktree's `bin/hooks-daemon` refuse there. Sub-agents
+> working in a worktree keep the main checkout's guards. A Claude session
+> whose project is the worktree itself runs without them, so run sessions
+> from the main checkout. The reinstall steps in this section and the
+> per-worktree daemon in section 4 describe the older model; they are being
+> revised (GitHub #1030).
+
 **A fresh worktree does not have the daemon installed, and nothing about
 `git worktree add` gives it one.** `.claude/hooks-daemon/` (the daemon's own
 clone, code, and virtual environment) and everything under `untracked/` are
@@ -177,6 +213,10 @@ anchors to its own location and resolves that worktree's venv itself.
 
 ### 4. Daemon Process Isolation (CRITICAL)
 
+> Since GitHub #1020 a linked worktree runs no daemon of its own: see the note
+> at the head of section 3. What follows still applies to a daemon an older
+> version left running in a worktree.
+
 **Each worktree gets its own daemon process with isolated socket/PID/log files.**
 
 #### How It Works
@@ -190,13 +230,14 @@ to the worktree root:
 Main checkout daemon:
   Socket: .claude/hooks-daemon/untracked/daemon-{hostname}.sock
   PID:    .claude/hooks-daemon/untracked/daemon-{hostname}.pid
-  Log:    .claude/hooks-daemon/untracked/daemon-{hostname}.log
 
 Worktree daemon (isolated automatically):
   Socket: {worktree}/.claude/hooks-daemon/untracked/daemon-{hostname}.sock
   PID:    {worktree}/.claude/hooks-daemon/untracked/daemon-{hostname}.pid
-  Log:    {worktree}/.claude/hooks-daemon/untracked/daemon-{hostname}.log
 ```
+
+Logs are in memory only: read them with `hooks-daemon logs`. A deny's durable
+cause is in `verdicts.jsonl`.
 
 No collision occurs because each worktree has a different absolute path for
 `.claude/hooks-daemon/untracked/`.
@@ -259,7 +300,6 @@ Alternatively, use env vars to override automatic resolution:
 # Force specific paths (usually not needed - automatic isolation works)
 export CLAUDE_HOOKS_SOCKET_PATH={worktree}/.claude/hooks-daemon/untracked/daemon-wt.sock
 export CLAUDE_HOOKS_PID_PATH={worktree}/.claude/hooks-daemon/untracked/daemon-wt.pid
-export CLAUDE_HOOKS_LOG_PATH={worktree}/.claude/hooks-daemon/untracked/daemon-wt.log
 ```
 
 **Note**: CLI flags take precedence over environment variables if both are specified.
@@ -277,7 +317,7 @@ WT=untracked/worktrees/worktree-my-feature
 
 # NOW safe to remove worktree
 git worktree remove "$WT"
-git branch -d worktree-my-feature
+hooks-daemon delete-branch worktree-my-feature
 ```
 
 #### Orphaned Daemon Recovery
@@ -410,7 +450,7 @@ WT=untracked/worktrees/worktree-child-plan-handler-1
 
 # 2. Remove worktree and branch
 git worktree remove "$WT"
-git branch -d worktree-child-plan-handler-1
+hooks-daemon delete-branch worktree-child-plan-handler-1
 
 # After parent merges to main:
 # 1. Stop parent's daemon
@@ -419,7 +459,7 @@ WT=untracked/worktrees/worktree-plan
 
 # 2. Remove worktree and branch
 git worktree remove "$WT"
-git branch -d worktree-plan
+hooks-daemon delete-branch worktree-plan
 ```
 
 **Why mandatory:**
@@ -512,7 +552,7 @@ CHILD_WT=untracked/worktrees/worktree-child-plan-handler-1
 # 4. Immediately cleanup child
 cd -
 git worktree remove "$CHILD_WT"
-git branch -d worktree-child-plan-handler-1
+hooks-daemon delete-branch worktree-child-plan-handler-1
 ```
 
 ### Merging Parent → Main Project
@@ -579,7 +619,7 @@ WT=untracked/worktrees/worktree-plan
 # STEP 9: ONLY NOW cleanup parent worktree
 # (Not before merge push - we need it in case merge fails)
 git worktree remove "$WT"
-git branch -D worktree-plan
+hooks-daemon delete-branch worktree-plan
 
 # STEP 10: Final verification
 git status  # Confirm everything clean
@@ -611,13 +651,13 @@ daemon first.**
 CHILD_WT=untracked/worktrees/worktree-child-plan-handler-1
 "$CHILD_WT/.claude/hooks-daemon/bin/hooks-daemon" stop || true
 git worktree remove "$CHILD_WT"
-git branch -d worktree-child-plan-handler-1
+hooks-daemon delete-branch worktree-child-plan-handler-1
 
 # After merging parent to main:
 WT=untracked/worktrees/worktree-plan
 "$WT/.claude/hooks-daemon/bin/hooks-daemon" stop || true
 git worktree remove "$WT"
-git branch -d worktree-plan
+hooks-daemon delete-branch worktree-plan
 ```
 
 **Never leave merged worktrees around** - cleanup prevents confusion,
@@ -663,7 +703,7 @@ WT=untracked/worktrees/worktree-child-plan-handler-a
 "$WT/.claude/hooks-daemon/bin/hooks-daemon" stop || true
 cd -
 git worktree remove "$WT"
-git branch -d worktree-child-plan-handler-a
+hooks-daemon delete-branch worktree-child-plan-handler-a
 
 cd untracked/worktrees/worktree-plan
 git merge worktree-child-plan-handler-b
@@ -696,7 +736,7 @@ git push
 WT=untracked/worktrees/worktree-plan
 "$WT/.claude/hooks-daemon/bin/hooks-daemon" stop || true
 git worktree remove "$WT"
-git branch -d worktree-plan
+hooks-daemon delete-branch worktree-plan
 ```
 
 ### Benefits of the Hierarchical Approach
@@ -798,8 +838,8 @@ Never force-remove a teammate's worktree or force-delete its branch
 (`worktree remove --force`, `branch -D`): both lose unmerged or uncommitted
 work, and `destructive_git` denies them. A worktree the reaper keeps names
 its reason (unmerged, unpushed, dirty, live process). Push or merge that
-work first, or drop the branch through the no-value route
-(`branch-reject request <branch>`).
+work first, or put the branch to the three votes
+(`.claude/hooks-daemon/bin/hooks-daemon branch-reject request <branch> --reasons '<why>'`; see Branch Practice).
 
 ### Avoiding Conflicts Between Teammates
 
@@ -968,8 +1008,7 @@ $ git worktree list
 │       └── untracked/
 │           ├── venv-{slug}-py{MM}-{fingerprint}/   # This checkout's own venv
 │           ├── daemon-{hostname}.sock              # Main checkout daemon socket
-│           ├── daemon-{hostname}.pid               # Main checkout daemon PID
-│           └── daemon-{hostname}.log               # Main checkout daemon log
+│           └── daemon-{hostname}.pid               # Main checkout daemon PID
 ├── untracked/                                      # Not tracked by git
 │   └── worktrees/                                  # All manually-created worktrees here
 │       ├── worktree-plan/                          # Parent (Plan) worktree
@@ -977,8 +1016,7 @@ $ git worktree list
 │       │   │   └── hooks-daemon/                    # Worktree's own daemon clone + venv
 │       │   │       └── untracked/
 │       │   │           ├── daemon-{hostname}.sock  # Worktree's own daemon socket
-│       │   │           ├── daemon-{hostname}.pid   # Worktree's own daemon PID
-│       │   │           └── daemon-{hostname}.log   # Worktree's own daemon log
+│       │   │           └── daemon-{hostname}.pid   # Worktree's own daemon PID
 │       │   └── ... (full copy of the repo)
 │       ├── worktree-child-plan-handler-a/          # Child (Task) worktree
 │       │   ├── .claude/hooks-daemon/               # Child's own daemon clone + venv
@@ -1093,7 +1131,7 @@ which loses whatever the worktree still holds:
 
 ```bash
 .claude/hooks-daemon/bin/hooks-daemon worktree-reap          # one verdict per worktree: keep, remove or human
-.claude/hooks-daemon/bin/hooks-daemon worktree-reap --reap   # remove the lossless ones (scratch archived first, restorable)
+.claude/hooks-daemon/bin/hooks-daemon worktree-reap --reap   # remove the lossless ones (their scratch is deleted, permanently)
 ```
 
 A worktree made from the other side of a shared checkout is never removed
@@ -1157,7 +1195,7 @@ rm -f /path/to/.claude/hooks-daemon/untracked/daemon-*.sock
 2. Recreate the child from the parent branch:
    ```bash
    git worktree remove untracked/worktrees/worktree-child-plan-task
-   git branch -D worktree-child-plan-task
+   hooks-daemon delete-branch worktree-child-plan-task
    git worktree add untracked/worktrees/worktree-child-plan-task \
      -b worktree-child-plan-task worktree-plan
    ```

@@ -483,7 +483,7 @@ func TestTokenUsageErrors(t *testing.T) {
 
 	r = usageRun(t, []string{"work.2030-06-01.token"}, "200", usageHeaders, "--json", "--fast", "--slow")
 	r.answered(t, term.ExitUsage)
-	if want := "ccy --token-usage: unknown option --fast (usage: ccy --token-usage [--json])\n"; r.stderr.String() != want || r.stdout.Len() != 0 {
+	if want := "ccy --token-usage: unknown option --fast (usage: ccy --token-usage [--json | --names [--shape]])\n"; r.stderr.String() != want || r.stdout.Len() != 0 {
 		t.Fatalf("stdout %q stderr %q", r.stdout, r.stderr)
 	}
 }

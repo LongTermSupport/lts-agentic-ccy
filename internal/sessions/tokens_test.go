@@ -4,6 +4,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"syscall"
 	"testing"
@@ -48,6 +49,47 @@ func TestLaunchFileIsTheLaunchersChoice(t *testing.T) {
 	if got, found, err := (launchTokens{front: ccylaunch.Front{Environ: []string{"HOME=" + t.TempDir()}}}).LaunchFile("work"); found || err != nil {
 		t.Errorf("no token directory: %q %v", got, err)
 	}
+}
+
+// The files a launch does not read are the pool's other files of the name, every one after the
+// first in byte order, found literally.
+func TestShadowedIsTheFilesAfterTheFirstOfTheName(t *testing.T) {
+	home := t.TempDir()
+	dir := filepath.Join(home, ".claude-tokens", "ccy", "tokens")
+	if err := os.MkdirAll(dir, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range []string{"work.2031-05-01.token", "work.2030-06-01.token", "work.2029-01-01.token", "workday.2029-01-01.token"} {
+		if err := os.WriteFile(filepath.Join(dir, name), []byte("x"), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	l := launchTokens{front: ccylaunch.Front{Environ: []string{"HOME=" + home}}}
+	got, err := l.Shadowed("work")
+	if err != nil || !slices.Equal(got, []string{"work.2030-06-01.token", "work.2031-05-01.token"}) {
+		t.Errorf("work: %v %v", got, err)
+	}
+	for _, token := range []string{"workday", "nobody", "../tokens/work"} {
+		if got, err := l.Shadowed(token); err != nil || len(got) != 0 {
+			t.Errorf("%s: %v %v", token, got, err)
+		}
+	}
+}
+
+// A record whose token name two pool files share is restorable, and the restore says in its own
+// output which file its launch leaves unread, since the warning cc-token prints at the seat's
+// start is on a stderr nobody reads at a reboot.
+func TestRestoreCheckSaysWhichFilesOfARecordedTokenAreNeverRead(t *testing.T) {
+	h := newHarness(t)
+	restoreHost(h)
+	restoreOn(h, true)
+	record(t, h, registry.Record{Name: "cc-proj", Dir: realDir(t, h, "c"), Launcher: "/launch/cc", Prefix: "cc", Restore: true, Args: []string{"--bus", "--token", "work"}})
+	h.tokens.shadowed = map[string][]string{"work": {"work.2031-05-01.token"}}
+	exitCodeIs(t, h.run("restore", "--check"), 0, h)
+	if h.stdout() != "cc-proj RESTORABLE\n" {
+		t.Fatalf("stdout %q", h.stdout())
+	}
+	contains(t, "the shadow note", h.stderr(), "cc-proj: its token work has 1 other pool file(s) that its launch does not read: work.2031-05-01.token.")
 }
 
 // A token file that cannot be looked at (a symlink loop) is a failure to look, not a token that

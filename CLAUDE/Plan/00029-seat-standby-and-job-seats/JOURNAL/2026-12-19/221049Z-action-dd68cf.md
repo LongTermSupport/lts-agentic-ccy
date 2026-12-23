@@ -1,0 +1,3 @@
+## 22:10 · action · — — Task 3.2 built: the end of a job seat
+
+Task 3.2 built: internal/jobend ends an answered job seat. /clear is typed only at a ready, empty box (a busy box is waited for, unsent text is never typed over); /exit only once the screen has changed to a ready box; a seat not gone within its bound is reported as still running with its container left alone; a container still there after the seat ended is removed and must be gone afterwards. It acts through a Pane and an Engine interface and is tested through fakes (11 tests). The tmux and engine adapters are not written: they come with the seat start in Task 3.4, which is the first thing that has a real seat to point them at.

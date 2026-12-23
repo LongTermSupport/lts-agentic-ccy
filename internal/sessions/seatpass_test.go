@@ -45,6 +45,12 @@ func newSeatWorld(t *testing.T, h *harness) *seatWorld {
 // seat places pool seat handle of team alpha in the checkout.
 func (w *seatWorld) seat(t *testing.T, handle string) {
 	t.Helper()
+	w.seatOf(t, "alpha", handle)
+}
+
+// seatOf places pool seat handle of the named team in the checkout.
+func (w *seatWorld) seatOf(t *testing.T, team, handle string) {
+	t.Helper()
 	state, err := paths.StateHome(w.h.app.Getenv("HOME"), w.h.app.Getenv("XDG_STATE_HOME"))
 	if err != nil {
 		t.Fatal(err)
@@ -61,7 +67,7 @@ func (w *seatWorld) seat(t *testing.T, handle string) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	id, err := paths.ParseTeamID("alpha")
+	id, err := paths.ParseTeamID(team)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -173,6 +179,37 @@ func TestRestoreStartsEverySeatNoRecordCovers(t *testing.T) {
 	if h.count("systemd-run") != before {
 		t.Fatal("a seat a record covers was started again")
 	}
+}
+
+// A seat that belongs to several teams has one conversation in the checkout: the restore starts it
+// once, under the first team, and names the other team's seat as covered, so two sessions never
+// write one checkout (issue 235).
+func TestRestoreStartsAMultiTeamSeatOnce(t *testing.T) {
+	h := newHarness(t)
+	restoreHost(h)
+	w := newSeatWorld(t, h)
+	w.seatOf(t, "alpha", "repo.1+site.podman")
+	w.seatOf(t, "beta", "repo.1+site.podman")
+	w.ran(t, "1@alpha", seatConvA, "Plan the release")
+	w.ran(t, "1@beta", seatConvA, "Plan the release")
+
+	exitCodeIs(t, h.run("restore"), 0, h)
+
+	if n := h.count("systemd-run"); n != 1 {
+		t.Fatalf("started %d sessions for one seat, want 1:\n%s", n, strings.Join(h.ran(), "\n"))
+	}
+	regdir, err := registry.Dir(h.app.Getenv)
+	if err != nil {
+		t.Fatal(err)
+	}
+	reading, err := registry.New(regdir).ReadAll()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(reading.Records) != 1 {
+		t.Fatalf("%d records were written for one seat: %+v", len(reading.Records), reading.Records)
+	}
+	contains(t, "restore", h.stderr(), "it is already started under 1@alpha")
 }
 
 // A restore of named sessions is about those records alone: no seat is started.

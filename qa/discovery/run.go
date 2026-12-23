@@ -12,6 +12,7 @@ import (
 	"io"
 	"os"
 	"path"
+	"path/filepath"
 	"slices"
 	"strings"
 
@@ -38,7 +39,7 @@ type Env struct {
 	Runner proc.Runner
 }
 
-const usageText = `usage: qa-discovery [--root DIR] LIST
+const usageText = `usage: qa-discovery [--root DIR] [--trees FILE] LIST
 
 Prints one list of files, each ended by NUL, sorted. LIST is one of:
 
@@ -54,6 +55,8 @@ Prints one list of files, each ended by NUL, sorted. LIST is one of:
   tracked-python      tracked Python files; repository-relative
 
   --root DIR      the repository root, which holds qa/trees.tsv (default: the current directory)
+  --trees FILE    the table of excluded trees, for a repository that keeps it elsewhere than
+                  qa/trees.tsv (a relative path is the current directory's)
   -h, --help      this text
 
 Exit codes: 0 the list, 2 bad usage or the list could not be made (including an empty one, except
@@ -62,9 +65,10 @@ python-templates and markdown). stdout is the list; diagnostics go to stderr.
 
 // options is the parsed command line.
 type options struct {
-	help bool
-	root string
-	list string
+	help  bool
+	root  string
+	trees string
+	list  string
 }
 
 // parseArgs reads the command line; anything unknown is a usage error.
@@ -80,6 +84,12 @@ func parseArgs(args []string) (options, error) {
 			}
 			i++
 			opts.root = args[i]
+		case arg == "--trees":
+			if i+1 >= len(args) || args[i+1] == "" || strings.HasPrefix(args[i+1], "-") {
+				return opts, fmt.Errorf("%s needs a file", arg)
+			}
+			i++
+			opts.trees = args[i]
 		case strings.HasPrefix(arg, "-"):
 			return opts, fmt.Errorf("unknown argument '%s'", arg)
 		case opts.list != "":
@@ -166,7 +176,11 @@ func Main(args []string, env Env) ExitCode {
 	if err != nil {
 		return fail(env, err, false)
 	}
-	paths, err := list(context.Background(), env, root, listings[opts.list])
+	trees := opts.trees
+	if trees != "" && !filepath.IsAbs(trees) {
+		trees = filepath.Join(env.Cwd, trees)
+	}
+	paths, err := list(context.Background(), env, root, trees, listings[opts.list])
 	if err != nil {
 		return fail(env, err, false)
 	}
@@ -180,9 +194,17 @@ func Main(args []string, env Env) ExitCode {
 	return write(env, out.String())
 }
 
+// loadTable reads the excluded trees: the file trees names, else the root's qa/trees.tsv.
+func loadTable(root, trees string) (qatrees.Table, error) {
+	if trees != "" {
+		return qatrees.LoadFile(trees)
+	}
+	return qatrees.Load(os.DirFS(root))
+}
+
 // list makes one list: the source, less the excluded trees, the kept paths; sorted.
-func list(ctx context.Context, env Env, root string, l listing) ([]string, error) {
-	t, err := qatrees.Load(os.DirFS(root))
+func list(ctx context.Context, env Env, root, trees string, l listing) ([]string, error) {
+	t, err := loadTable(root, trees)
 	if err != nil {
 		return nil, err
 	}

@@ -18,12 +18,13 @@ import (
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/screen"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/teams/membership"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/tmuxccy"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/unitnames"
 	"github.com/LongTermSupport/lts-agentic-go-kit/fsx"
 	"github.com/LongTermSupport/lts-agentic-go-kit/term"
 )
 
 // unlockFileEnv names the file holding the SSH key passphrase on a headless server.
-const unlockFileEnv = "CCY_RESTORE_SSH_PASSPHRASE_FILE"
+const unlockFileEnv = unitnames.UnlockFileEnv
 
 // unlockFileFix is what to do about a passphrase file that cannot be used.
 const unlockFileFix = "Re-run play-claude-yolo.yml on this server (it writes the file from github_ssh_passphrase in host_vars)."
@@ -309,7 +310,7 @@ func ownArgs(args []string) []string {
 // manages). A link that points at nothing pulls in nothing at boot, so it counts as off; a link
 // that cannot be looked at is an error, not an answer.
 func (a *App) restoreEnabled() (bool, error) {
-	path := a.Getenv("HOME") + "/.config/systemd/user/default.target.wants/ccy-sessions-restore.service"
+	path := filepath.Join(a.Getenv("HOME"), ".config/systemd/user/default.target.wants", unitnames.RestoreService)
 	_, err := os.Stat(path)
 	switch {
 	case err == nil:
@@ -421,6 +422,9 @@ type restoreRun struct {
 	entries  []restore.Entry
 	// pending are the sessions started and not yet seen alive (confirmStarted).
 	pending []pendingStart
+	// seatsSeen is the first seat reference the seat pass started (or would start) per checkout
+	// and seat, so a seat in several teams is started once.
+	seatsSeen map[string]string
 }
 
 // restoreSessions starts every recorded session that is not running. Per record: marked
@@ -501,6 +505,9 @@ func (a *App) restoreSessions(ctx context.Context, dryRun bool, names []string) 
 	for _, s := range sessions {
 		run.live[s.Name] = true
 	}
+	if err = run.closeDeadStarts(ctx); err != nil {
+		return err
+	}
 	return run.restoreAll(ctx, reading, manifest)
 }
 
@@ -564,7 +571,30 @@ func (r *restoreRun) restoreAll(ctx context.Context, reading registry.Reading, m
 	} else {
 		a.sayf("ccy session restore: %d started, %d failed.\n", r.started, r.failures)
 	}
+	r.sayHowSetGoing()
 	return r.result()
+}
+
+// sayHowSetGoing names the command that sets the sessions this restore started going. The boot's
+// set-going unit does it once, as the boot's restore finishes; a restore run after it has nothing
+// else to do it (lts-agentic-ccy#223).
+func (r *restoreRun) sayHowSetGoing() {
+	if r.dryRun {
+		return
+	}
+
+	var names []string
+
+	for _, e := range r.entries {
+		if e.Going == restore.GoingPending {
+			names = append(names, e.Name)
+		}
+	}
+
+	if len(names) > 0 {
+		r.app.sayf("set-going: the boot's set-going unit does this once; a restore after it needs: ccy-sessions set-going %s\n",
+			strings.Join(names, " "))
+	}
 }
 
 // notStarted counts a session the restore could not start and puts it in the manifest as
@@ -630,6 +660,9 @@ func (r *restoreRun) record(ctx context.Context, rec registry.Record, file strin
 		return
 	}
 	command := []string{"env", "CCY_SESSION_RESTORE=1"}
+	if rec.Prefix == prefixCC {
+		command = append(command, a.hostAgentEnv(rec.Name)...)
+	}
 	if r.passphrase != "" && rec.Prefix == prefixCcy {
 		command = append(command, unlockFileEnv+"="+r.passphrase)
 	}
@@ -638,7 +671,10 @@ func (r *restoreRun) record(ctx context.Context, rec registry.Record, file strin
 		command = append(command, noComposeWhyEnv+"="+noComposeProvisioned)
 	}
 	command = append(append(command, plan.launcher), args...)
-	spec := tmuxccy.StartSpec{Name: rec.Name, Dir: rec.Dir, Command: command, RecordPath: file, Prefix: rec.Prefix}
+	spec := tmuxccy.StartSpec{
+		Name: rec.Name, Dir: rec.Dir, Command: command, RecordPath: file, Prefix: rec.Prefix,
+		Path: tmuxccy.LauncherPath(a.Getenv),
+	}
 	if err := a.Tmux.StartDetached(ctx, spec); err != nil {
 		a.failErr(err)
 		a.fail("could not start " + rec.Name + " in " + rec.Dir + keptAt(file))

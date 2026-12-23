@@ -17,7 +17,565 @@ Two version numbers move independently — see
 
 ---
 
-## Unreleased
+## 0.1.70 — container 2.84.738
+
+- **Stopping a session's SSH agent filter no longer leaves its socket behind**, or fails with a
+  Python error, when the stop arrives while the filter is starting or taking a connection.
+- **A container engine that is busy or stopped no longer reads as "no image"**: the launch stops
+  with the engine's message, where it used to rebuild, skip an update or run the base image in
+  place of the project's.
+- **The same for networks**: an engine that cannot list them no longer reads as "the saved network
+  no longer exists". On podman 4 a network with its services running is now seen as running,
+  where the launch offered to start them again.
+- **A git or ssh that cannot answer stops the launch** with its own message, where ccy used to
+  choose a key and a network as if the project had no remote. A `pgrep` that cannot look no
+  longer gets a container offered for stopping as a zombie.
+- **Smaller ones of the same kind**: a compose command that fails now stops the launch with its
+  message, where it read as "nothing running" and offered a start (`--no-network` still launches);
+  a session whose terminals cannot be counted detaches the newcomer; `ccy-claude` says it could not
+  read the token where it said there was none; and the DNS summary names only the servers added.
+- **The token failover's timer and its engine now read the same lists file** when the state
+  directory is not the default one; before, the failover could silently not run. An installed unit
+  is rewritten by `ccy-sessions failover enable`, or by the next restore on an opted-in host.
+
+## 0.1.69 — container 2.84.738
+
+- **A team seat can no longer get a second Claude Code in its run**, which left it deaf while it
+  looked live. Claude Code could start one itself (its background service), and `cc`'s update
+  before every start meant it could be a newer version. Every team seat now starts with background
+  agents and auto-update off, on the host, in a container and on a restore. So a seat has no
+  `/background`, `--bg` or agent view; sub-agents and background commands are unaffected. A seat
+  that is already running keeps its old settings until you restart it. LXC seats are started by
+  teamchat, not ccy, and are not covered.
+- **A team seat starts in teamchat's seat output style**, which keeps its terminal to a line a
+  turn. Only a team seat's launch selects it, in a container or with `cc` on the host; a person's
+  own sessions and settings are untouched, and so is the liaison, whose terminal a person reads. A kit without the style starts as before, and the
+  launch says so: Claude Code keeps its default style for a name it does not know and reports
+  nothing.
+- **The image's teamchat is v0.1.69** (was v0.1.68), the release that carries the style. The
+  container version moves to 2.84.738, so the first launch after updating rebuilds the image once.
+- **To get it:** install this release on the host and launch each seat again. It includes 0.1.68's
+  ledger carry, so one install covers both.
+
+## 0.1.68 — container 2.84.737
+
+- **A seat keeps its work ledger across a restart.** teamchat's take carries the ledger the
+  session released into the seat it takes again. A ledger it cannot trust is left behind, the seat
+  still starts, and the launcher says so in one line on standard error.
+- **The image's teamchat is v0.1.68** (was v0.1.67), the release with that change; `go.mod` and
+  the Dockerfile's pinned release, checksums and commit move together. The container version moves
+  to 2.84.737, so the first launch after updating rebuilds the image once.
+- **To get it:** install this release on the host, then stop and restore each seat. A restart
+  before the install changes nothing, because the take runs in the host's `ccy-teams`.
+
+## 0.1.67 — container 2.84.736
+
+- **The image's teamchat is v0.1.67** (was v0.1.25), the release the team's seats need; `go.mod` and
+  the Dockerfile's pinned release, checksums and commit move together. The container version moves
+  to 2.84.736, so the first launch after updating rebuilds the image once.
+- **`restore` no longer skips a failed start's dead pane.** A session whose panes have all exited
+  (a launcher that failed, or a seat quit on purpose) was counted as already running, so its seat
+  stayed down. The restore now closes it, says its last lines (at most five, each cut short, and
+  never a word that is token-shaped or longer than 32 characters), and starts the session again.
+  A seat quit on purpose that still has a restore record is started again too; forget its record,
+  or turn restore off, to keep it down. `restore --dry-run` says what it would close, and
+  `ccy-sessions list` shows such a session as `not started`. A session whose pane came back to
+  life between the read and the close is left alone.
+- **`restore` names the pool files a recorded token's launch never reads.** When a seat has a
+  recorded token, the restore now says which pool files its launch will not read.
+
+## 0.1.66 — container 2.84.735
+
+- **`ccc` repeats no pasted token value.** A word given to `ccc` that is a token's value, with or
+  without its `sk-ant-` prefix, was echoed in the usage error; it is judged by the same name check
+  as every other path and never shown.
+
+## 0.1.65 — container 2.84.735
+
+- **A token's name has a length cap.** A token's value written without its `sk-ant-` prefix is 90
+  or more characters a name may hold, so it passed as a name and could be written into a record or
+  repeated in a message. A name is now at most 64 characters, and a word past that is refused
+  without being shown, by `cc --token`, `cc-token`, `ccy-sessions record-token` and the
+  restore's own check of a record. A pool token file whose name is over 64 characters stops
+  working by name; rename it. The restore tells a too-long name its length is the fault.
+- **`ccc` no longer repeats a token's value.** `ccc --token=VALUE` or a bare value as an argument
+  was echoed in the usage error; it now says `--token NAME` and shows nothing of the value.
+- **Held by tests, not changed:** the restore already reports a host cc seat whose recorded token
+  is gone, expired, used up or unreadable, with the fix; the tests now cover the missing and
+  expired cases for a cc seat, and a record `record-token` wrote is judged restorable by
+  `restore --check`.
+
+## 0.1.64 — container 2.84.735
+
+- **A host `cc` seat started at the token chooser is restored with its token (issue 225).** After a
+  person chooses a token, `cc` puts that token's name (never its value) into the seat's restore
+  record as `--token NAME`, through the new `ccy-sessions record-token cc-NAME TOKEN`, so the boot
+  restore starts the seat on it with nobody there. A seat started before this release has no name
+  in its record: it is restarted by hand once. The record never replaces a name it holds, a name
+  the token pool no longer resolves fails that seat with the fix and never opens the chooser, and
+  a seat started with `--token NAME` records nothing new.
+- **The chooser is for the pane's own launcher.** A `cc` started as a command inside a ccy
+  session's pane (an agent's, or a person's own in a new window or split of that session) has no
+  session of its own and is refused at the chooser (exit 78) with the way out: start `cc` at a
+  terminal outside ccy's tmux, or name the token with `--token NAME`. Keystrokes sent to a pane
+  that is already at the chooser cannot be told from a person's. And `ccy-sessions record-token`
+  and `cc-token record` are open to anything that can run them, as `ccy-sessions declare` already
+  is: the refusal guards the chooser, not those verbs.
+- **A token's value is never taken for its name.** A word that starts `sk-ant-` is refused where a
+  name belongs, and no message repeats it. A name that starts with `-` is refused too, since it
+  would be read as an option: a pool file named that way (`-x.DATE.token`) is no longer usable by
+  `cc --token`; make a token under another name with `ccy --create-token`.
+- **A record is never brought back.** `record-token` looks at the record again before it writes,
+  so a session that ended while its token was being recorded does not leave a record for the next
+  boot to restore.
+
+## 0.1.63 — container 2.84.735
+
+- **The image's teamchat is v0.1.25.** It carries the rule that an answer to a human's top-level
+  post names its question threads and teamchat posts the link message itself. The Dockerfile
+  pins the release's per-arch sha256 and its commit, and go.mod pins the same version. The
+  container moves to 2.84.735: rebuild once. A running seat keeps the teamchat it started with
+  until it is restarted.
+- **`token-report` reads a host `cc` seat's line (issue 222).** The token lists and the session
+  declarations accepted only `ccy-` names, so one `cc-` line failed the whole report and left
+  every session unread, with a token at its limit unseen. They now accept both: the report is
+  read again. A host seat is read and not attributed to a token (it has no container to read one
+  from), so a host seat on a token at its limit is still not shown against that token. The
+  failover prints a listed `cc-` seat as `UNKNOWN` with that reason on each run, exit 0, moves
+  nothing for it and judges the ccy sessions beside it as before. The one-command seat move to
+  another token that checks the target's usage first is not part of this and stays open on the
+  issue.
+
+## 0.1.62 — container 2.84.734
+
+- **`set-going` waits out an image build, and `verify-restore` reads the screen again (issue 224).**
+  A restored session still building its project image has no prompt yet. `set-going` now
+  recognises a pane whose last line is a build's output, restarts its wait from each look while
+  the build runs, and gives up at six times the wait at most, naming the build
+  (`image-build-running-after-Ns`). `verify-restore` re-reads the pane for a session `set-going`
+  gave up on because its prompt had not drawn: one now working is OK, one now at an idle prompt
+  says `prompt-drawn-after-Ns` (never set going, so a person types `continue`), and any other
+  screen stands as recorded. The image is unchanged, so no rebuild.
+
+## 0.1.61 — container 2.84.734
+
+- **`ccy-sessions set-going` takes session names (issue 223).** `set-going <name>...` sets
+  only the named sessions going and leaves the other pending ones as they are, so one team
+  restored late is set going while another stays idle. A name the restore manifest does not
+  hold fails the run before anything is typed; a named session that is not waiting is said not
+  to be, with what its entry says, and is not an error. A restore now names the command that
+  sets the sessions it started going, because only the boot's set-going unit did it before and
+  a restore run after that unit sat at SETTING-GOING. The image is unchanged, so no rebuild.
+
+## 0.1.60 — container 2.84.734
+
+- **A restored host seat is given the user's ssh-agent socket (issue 226).** A restore started at
+  boot has no login's environment, so a restored `cc` seat had no agent and `git` over ssh failed
+  with `publickey`. The restore now launches a host seat with `SSH_AUTH_SOCK` set to the socket in
+  its own environment, else to the user's agent under the runtime directory (`ssh-agent.socket`,
+  `gcr/ssh`, `keyring/ssh`). With no socket the seat still starts, since a host whose keys are
+  plain default files restores today, and the restore says "no SSH agent socket". A ccy session is
+  never given one. The socket is looked for, not asked for its keys, so a stale socket file is
+  carried as found. The image is unchanged, so no rebuild.
+
+## 0.1.59 — container 2.84.734
+
+- **A failed self-update of the host launcher no longer ends the start (issue 221).** `cc` ran
+  `claude update` under `set -e`, so when the registry could not be reached (several seats started
+  at once, or no network) the start ended with exit 1 and the seat never started. It now says the
+  update failed and goes on with the installed version. `ccy`'s own in-place update already did
+  this. The image is unchanged, so no rebuild.
+
+## 0.1.58 — container 2.84.734
+
+- **The image carries teamchat v0.1.24** (was v0.1.14), the release the team's seats need; `go.mod`
+  requires the same version. A test now refuses an image that bundles a teamchat older than that
+  floor.
+- The container moves to 2.84.734: rebuild once. A running seat keeps the teamchat it started
+  with, so restart each seat on the new image.
+
+## 0.1.57 — container 2.84.733
+
+- **A restart resumes a seat and never adds one that is running (issue 218).** Three ways a restart
+  with nobody at the terminal used to dead-end:
+
+  - `ccy --teams <team> --resume` (either order) used to refuse with a lecture about Claude Code's
+    picker. A bare `--resume` alone now means what a plain launch means: the seats' recorded
+    conversation, with the bare flag dropped so no picker opens. With `--fresh` or `--rebind` it is
+    still refused.
+  - When every seat of a team is held by a running session, the seat question's default was the
+    new-seat row, so a launch that took the default ran `ccy-teams seats add` and made a duplicate
+    seat. The default is now the re-attach of the held seat that ran last; a new seat is a row
+    someone must choose.
+  - A seat whose recorded conversation a `cc` session ran was refused with "no conversation can be
+    resumed" and a repair that could not work. The refusal now says whose conversation it is, gives
+    the one command that resumes it and the fresh start, and offers no repair.
+
+  The image is unchanged, so no rebuild.
+
+## 0.1.56 — container 2.84.733
+
+- **A host seat cannot block on the question tool or plan-mode approval (issue 217).** The deny
+  rules a team launch of a host seat hands to Claude Code (`cc-teams-settings.json`) now take away
+  `AskUserQuestion`, `EnterPlanMode` and `ExitPlanMode`, as the image's managed settings do for a
+  container seat. Only a team launch reads that file, so a person's own session is untouched. A
+  seat already running keeps what it started with: it takes the rule at its next start. The image
+  is unchanged, so no rebuild.
+
+## 0.1.55 — container 2.84.733
+
+- **A seat cannot block on the question tool or plan-mode approval (issue 217).** The image ships a
+  managed settings file at `/etc/claude-code/managed-settings.json`, the one settings source no
+  seat's own settings, project settings or flags can loosen, which Claude Code reloads when it
+  changes. It withdraws the question tool and the plan-mode enter and exit tools, makes a call that
+  would have asked a person a refusal instead, and switches off the background updater and the
+  feedback survey. It only tightens: no allow rule, no permission mode, no bypass key, and a test
+  holds that allowlist. It covers every container seat, `ccc` sessions included, with or without the
+  hooks daemon. Each host rebuilds the image once on its next launch.
+
+## 0.1.54 — container 2.84.732
+
+- **The screen watch raises a seat whose input box holds an unsent typed line for a long time
+  (issue 189).** A drawn box with a half-typed message that nobody sends was a normal screen to
+  the watch, so the seat was never flagged. A typed line unchanged for `TypedHold` (15 minutes by
+  default; zero turns it off) now raises as `stalled`, held since the line was first seen; an edit
+  restarts the hold, and sending or clearing the line clears the raise. Only a hash of the line is
+  compared and kept, never its text, and a restart keeps a hold that began before it.
+
+## 0.1.53 — container 2.84.732
+
+- **The image names `xz-utils` and `gitleaks` and fails its build without them** (issue 215). Neither
+  was ever installed by name: both were on the image only because the base image or another package
+  brought them, and a rebuild on a newer base dropped them, so a project's tests that unpack `.xz`
+  archives, and its pre-push secret scan, failed inside a seat. `xz-utils` is now in the apt line and
+  gitleaks is a pinned release download (version and a sha256 for each of amd64 and arm64, checked
+  before it is unpacked), each followed by a `command -v` check in the same build step. The container
+  version moves to 2.84.732, so the next launch rebuilds the image once. A test holds the list of
+  tools the image must install and check, so the next one is a line there.
+
+## 0.1.52 — container 2.84.731
+
+- **The pinned private-terms list is bound read-only into the container** (issue 201). The git
+  hooks' private-names check reads a list the install pins in the checkout's git directory
+  (`.git/private-terms-pinned`). A launched checkout never showed it to the container, so a commit
+  there could not be checked against it. The launcher now binds a private copy of it read-only at
+  that path, as it already did for `ccy.env.local`: a link a container put there is refused, a
+  missing file binds nothing, and the copy is taken at launch, so a list pinned later is seen from
+  the next launch. One Go question, `--private-mounts`, now answers both files and replaces
+  `--env-local-copy`.
+
+## 0.1.51 — container 2.84.731
+
+- **`ccy-sessions screen-watch enable --feed` turns the failed-delivery feed on** (issue 188, Plan
+  00014 Task 3.3). The detector already read teamchat's `failures` record behind `--feed`; the unit's
+  command line had no way to carry it. `enable --feed` writes the unit with it, so a delivery that
+  bounces to a seat is a reason to look at that seat's screen at once. It is the host's to ask for,
+  on a host whose teamchat has the verb: a plain `enable` writes the unit without it, and a
+  running unit is restarted either way.
+
+## 0.1.50 — container 2.84.731
+
+- **`ccy-teams seats forget <team> <member>` takes one named free seat out of the pool** (issue 193).
+  A seat of a team that is still live can be retired without taking its neighbours, held or free,
+  and without `--allow-known-team`, since the team being known is the point. A seat a session holds
+  is refused (exit 75) and the message names `seats abandon`; a seat the pool does not have is
+  refused (exit 78), so a second run changes nothing and a caller can tell it from a failure. One
+  `forgot seat <seat> of team <team>` line per seat taken, as before. `seats forget <team>` alone
+  is unchanged. A second word after the team is now a seat name, so a stray valid word that used to
+  be a usage error (64) is a seat the pool lacks (78); an invalid one is still 64.
+
+## 0.1.49 — container 2.84.731
+
+- **`ccy-sessions boot-units enable|disable|status` writes the units that finish a machine
+  restart** (issue 627 of the installing repository). The restore, the set-going unit and the
+  post-boot unit, and the restore's passphrase drop-in, are ccy's text now, so a host carries no copy
+  and a rename cannot leave an ordering line pointing at nothing. `enable` enables the restore and
+  the post-boot unit and starts nothing, so an install never restarts a running session. The
+  passphrase file and the compact floor are flags of `enable`; a flag left out removes what it
+  wrote. `disable` disables without stopping. The installing play replaces its three unit
+  templates with one call to the verb and keeps linger and the values it passes.
+- **A boot unit's name is written once** (`internal/unitnames`), and a blocking rule,
+  `project_unit_name_literal`, fails a copy. Its sweep found six, in five packages, now fixed.
+- The shared unit installer can enable without starting, enable several units in one call, and
+  remove a unit a host stopped asking for with its emptied drop-in directory. `failover` is unchanged.
+
+## 0.1.48 — container 2.84.731
+
+- **The released `ccc` carries the image version it needs** (issue 214). The release build linked
+  only the release tag into each command, so `ccc`'s required image version was empty and, once
+  `ccc` is switched on, it would have refused every run; re-running the installing play could not
+  fix a release asset. The release now links it from the same release's launcher
+  (`REQUIRED_CONTAINER_VERSION`) and fails the release if the launcher declares none. A test
+  fails when any command documents a value as set by a link flag that the release does not link.
+
+## 0.1.47 — container 2.84.731
+
+- **A path ccy could not look at is no longer read as a path that is not there** (issue 212). A
+  `Stat` or `Lstat` whose error was read only as "not nil" took a permission error, a link loop or
+  an I/O error for an absent file. The CI path's image choice ran a job on the stock image when it
+  could not look at the checkout's project Dockerfile; it now stops, naming the path. The same
+  reading is fixed in the `_ccy-ssh-alias` key lookup (a key it cannot look at is an error naming
+  it, not a later key or none), the CI MCP-config check (the error is in the message), the token
+  failover's hooks-daemon directory lookup and its "coordinator told" mark (an unreadable mark is
+  an error, not "not told yet"). The class is now a blocking QA rule, `project_stat_error_is_absence`.
+- Behaviour change: a CI job whose project Dockerfile cannot be looked at now exits 78 where it ran
+  in the stock image.
+
+## 0.1.46 — container 2.84.731
+
+- **`--ssh-alias ALIAS` adds a GitHub deploy key for another repository to a launch** (repeatable;
+  issue 207). The alias is the name your `~/.ssh/config` gives the key; `ssh -G` must bind it to
+  `github.com` or `ssh.github.com` with an `IdentityFile` that exists. The key is mounted read-only
+  as `--ssh-key` is, and the container's ssh config gets one `Host` stanza per alias naming only that
+  alias's key (`IdentitiesOnly yes`), with its host and port pinned in `known_hosts`. A name that
+  could read as an ssh option or start another config line, an alias bound elsewhere, a missing key,
+  a key forwarded from an ssh-agent, and a duplicate, colliding or key-sharing alias each stop the
+  launch with the reason. An alias's key is mounted but never loaded into the container's agent nor
+  listed under `Host github.com`, and ssh's default identity files never count as an alias's key.
+  A restore replays `--ssh-alias`; a Quick Launch replays the key, not the
+  alias. The image does not change.
+- **New host command `_ccy-ssh-alias`** (`cmd/ccy-ssh-alias`) resolves the aliases and renders the
+  stanzas. It must be installed beside the other ccy host commands: a launch with `--ssh-alias`
+  and no `_ccy-ssh-alias` stops and names the command; a launch without the flag never calls it.
+
+## 0.1.45 — container 2.84.731
+
+- **Fixes issue 213: a `ccc` session could rewrite the `.git` the host's git then reads.** `ccc`
+  mounts its folder read-write into the agent's container and runs git on the host after every
+  session, so a session could plant a hook, a `core.hooksPath`, a `core.fsmonitor`,
+  `core.sshCommand` or `core.pager` program, or a `core.worktree` or gitfile naming another
+  folder, in the folder's `.git`. The kit's git already runs every command pinned to the folder
+  and with the program-starting keys neutralised or refused; real-git tests now show that the
+  hooks, hooks path, fsmonitor and worktree plants do nothing through `ccc`'s own snapshot, that a
+  `core.sshCommand` and a gitfile naming another repository are refused, and that each plant does
+  run under a plain git. What the pinning cannot close is a config rewritten between its check
+  and git's own read, so the session now binds the folder's `.git` read-only over itself, after
+  the folder's own mount; the bind is shown in the session's arguments, not yet by a run under
+  podman. A `.git` that is a link or a file is refused before the session, and the session's
+  guide file says the history is read-only. Inside a `ccc` session `git add` and `git commit`
+  therefore fail: `ccc` commits the folder itself when the session ends. The kit moves to v0.6.2,
+  which also makes the first run in a new folder work under git 2.47 and refuses a repository
+  nested in the folder before staging it as a gitlink. Behaviour change: a folder that holds a
+  nested repository its `.gitignore` does not ignore now fails at its first snapshot, where it
+  used to succeed once and fail from the second on; an ignored nested repository still commits.
+
+## 0.1.44 — container 2.84.731
+
+- **A liaison seat's checkout is read-only and the seat holds no write credential.** A teamchat
+  liaison reads and reports, and the launch contract puts that wall in the launcher, not in the
+  seat's good behaviour. A launch of a seat whose team declares it the liaison now mounts the
+  checkout read-only, and removes the forge token, the ssh agent and key mounts, the git and ssh
+  password helpers and the provider keys from the container. The wall is an allowlist: a liaison
+  launch carries only the options, mounts and variables the launcher emits for a seat, so anything
+  else (a read-write mount in or below the checkout, a mount that shows the checkout under another
+  name, an engine socket, an env file, a privileged container, an added capability or device) is
+  refused before any container is created. Every other seat's launch is unchanged.
+- **The image has a read-only-seat mode** (`CCY_READONLY_SEAT=1`, set by the wall): the entrypoint
+  does not ask for a forge token or log `gh` in, and keeps the agent's state in the session's own
+  seat directory, not in the checkout. This changes the image, so the first launch after the
+  update rebuilds it once.
+- **Not yet proven on a real host.** The check that a write fails and no credential is present,
+  with the real entrypoint, needs a rootless engine (`internal/seatwall`,
+  `CCY_SEATWALL_PROOF_IMAGE`); until it passes, no liaison seat is to be launched. Issue 203.
+- **`qa-lxc-attach-streams` takes `--trees FILE`.** A repository that keeps its table of excluded
+  trees somewhere other than `qa/trees.tsv` names the file, and the discovery of the tracked
+  scripts reads that table (a relative path is the working directory's). Without the flag the
+  command reads `qa/trees.tsv`, as before. The same tag carries the command's judgment of scripts
+  that source one another (issue 202).
+
+## 0.1.43 — container 2.84.730
+
+- **A session's package caches stay under one size limit.** The npm, pip and composer caches sit
+  in the container's writable layer and grew for as long as a session ran (2.7 GB on one
+  long-lived seat). `_ccy-cache-cap`, a small command in the image, now checks them at start and
+  every five minutes and, above `CCY_CACHE_LIMIT_MIB` (whole MiB, default 1024, never unlimited),
+  prunes each with its own tool's command. A tool that is not installed is skipped; a failed
+  prune or caches still over the limit are written to `/tmp/ccy-cache-cap.log` and retried, and
+  the session is never stopped. A bad value stops the launch. This changes the image, so the
+  first launch after the update rebuilds it once. Issue 208.
+
+## 0.1.42 — container 2.84.729
+
+- **`ccy --token-usage` shows more of what the API sends.** When the API sends them, a token's
+  block gains an `overage` line (the state, and its reason when there is one), a `▲ past the warning mark` note on the weekly bar once the weekly warning threshold is passed, and, for a
+  refused token that was told when to retry, `REFUSED: at its limit, retry after <time>` in
+  place of "rate limited". `--json` carries the same facts (`overage_status`,
+  `overage_disabled_reason`, `past_warning_mark`, `retry_at`) only when they were sent. The
+  failover reads `retry_at`: a token refused until later is unread, with the time, and not one to
+  move a session onto. Only plain words and numbers are kept; anything else is dropped. The new
+  facts sit on an optional fifth line of the usage cache entry, which the older four-line
+  readers ignore.
+- **`ccy --token-usage --names --shape` also says the class of each value** (flag, whole number,
+  fraction, word, empty, object, list, or other), never the value, so what the API offers can be
+  settled without a real token's value being printed. `--shape` goes with `--names`. Issue 210.
+
+## 0.1.41 — container 2.84.729
+
+- **The "no 5-hour window" declaration moves to ccy's config directory.** `ccy --token-usage`
+  reads the token names from `~/.config/ccy/no-5h-window` (or `$XDG_CONFIG_HOME/ccy/no-5h-window`),
+  one name per line, next to the `restart-vm` declarations. The token directory is closed to
+  agents, so no seat could ever write the old file. The old file there is still read for this
+  release, with a deprecation line on stderr naming the new place; when both exist the new file
+  wins and the report says the old one is ignored. The old location stops being read in the next
+  release: move the file now.
+- **An error reply is never evidence of "no 5-hour window".** A token whose probe got an error
+  reply, or whose figures are stale, now shows its warning as before and is never reported as
+  having no 5-hour window, in the table or in the failover's `no_5h_window` field. Only a
+  successful reply that lacks the 5-hour headers counts.
+
+## 0.1.40 — container 2.84.729
+
+- **Cargo keeps line tables only in debug info.** The image sets `CARGO_PROFILE_DEV_DEBUG` and
+  `CARGO_PROFILE_TEST_DEBUG` to `line-tables-only`, so a Rust `target/` tree built in the
+  container is much smaller (full debug info was the bulk of it and nothing in the container
+  reads it) and a backtrace keeps its file and line. They are Cargo's own environment
+  overrides, so they apply over a project's profile; set the variable in the project to change
+  it. The value needs Cargo 1.71 or newer: a project that installs an older toolchain in the
+  container must unset the two variables. A test fails when the image does not set both. This
+  changes the image, so the first launch after the update rebuilds it once. Issue 200.
+
+## 0.1.39 — container 2.84.728
+
+- **`ccy-sessions restart-vm` restarts a machine's sessions unattended.** With no flag it is the
+  full run: it judges every live session, refuses (touching nothing) while a shutdown another
+  tool scheduled, a declared busy signal or a declared timer window is in the way, warns every
+  session's project as `notify going-down` does, winds every session down together, applies the
+  barrier, keeps its state, and reboots by `systemctl reboot` or one declared outside command,
+  never by a power cut. `--dry-run` prints the plan, the route, the windows and the reboot time;
+  `--no-reboot` stops after the barrier; `--post-boot` restores, sets going and verifies every
+  session after the boot and prints a table. LXC guests declared in `restart-vm-guests` are
+  sessions of the restart. The operator's `restart-vm-reboot` declares windows, busy signals,
+  the notice and the hook; nothing is hard-coded. See
+  [Restarting a whole machine unattended](ccy.md#restarting-a-whole-machine-unattended).
+  Issue 206.
+
+## 0.1.38 — container 2.84.728
+
+- **The release carries the QA commands.** The commands of the separate `qa` module
+  (`qa-bash-limits`, `qa-builder-context`, `qa-command-class`, `qa-image-version-bump`,
+  `qa-lxc-attach-streams`, `qa-nokill-containerwatch`) are built with the others, as
+  `<command>-linux-<arch>` for amd64 and arm64, covered by the same checksums and signature, and
+  each answers `--version` with the release tag, which the smoke job checks like every other
+  binary. A repository can run the same checks without building them from a checkout. A test
+  fails when a command under `qa/cmd` does not answer `--version`, and the release fails when a
+  QA command shares its name with a command under `cmd/`. Issue 211.
+
+## 0.1.37 — container 2.84.728
+
+- **`ccy --token-usage` no longer warns of a missing 5-hour window for a token declared to have
+  none.** An account with no 5-hour limit never reports one, so `warning: 5-hour: the API did not report it` was noise. The subscription tier cannot be read from a stored token (the profile and
+  usage routes refuse its scope), so the operator declares it: a file named `no-5h-window` in the
+  token directory, one token name a line. A declared token shows `5-hour limit   none declared`,
+  its JSON entry carries `"no_5h_window": true`, and the token failover reads the same
+  declaration, so the report and the failover agree. A missing 7-day window always warns, and a
+  5-hour figure the API did send is shown as sent. A declaration that cannot be read stops the
+  report. Issue 210.
+- **`ccy --token-usage --names` lists what the API's answer holds, by name only.** For each token
+  it prints each response header's name and each top-level body key, never a value, so the
+  operator can see which fields the answer offers (it always makes the call, ignoring a fresh
+  cache entry, and is not asked together with `--json`).
+
+## 0.1.36 — container 2.84.728
+
+- **The ssh-agent filter ends cleanly on a signal during start-up.** Its signal handlers were set
+  before the guarded block, so a SIGTERM, SIGINT or SIGHUP arriving between them and the block
+  ended it as a traceback with the socket left behind. The handlers and everything after them now
+  sit inside the guarded block, so every signal ends the filter through its stop path and the
+  socket is removed. The container version moves because the filter ships in the image.
+- **The remaining bash suites are ported to Go tests** (Plan 00013): the container menus, the
+  quick launch, info flags, the prompt registry, the browser guard, the image build libraries,
+  the restore askpass, compose restore, the cc teams refusals, the network probes, the lifecycle
+  and restart libraries, takeover, tmux targets and the ssh-agent filter. Test code only; no
+  launcher behaviour changes.
+
+## 0.1.35 — container 2.84.727
+
+- **`ccy-sessions token-report` judges a later reset by tier** (issue 196). It flagged a session on
+  a token that resets later than any other token with headroom on the host, which the failover
+  will never act on since 0.1.34 moves a session by tier. It now compares a session only with the
+  tokens of its own tier, does not judge a session with no list line or on a token its line does
+  not hold, and shows the tiers as the lists file writes them (`declared: a,b c`).
+- **A host seat may build a container image.** The shared deny file the host plays install,
+  `cc-teams-settings.json`, no longer denies `podman build` and `podman build *`, on the owner's
+  word for every host seat. Every other rule of the host seat's lane is unchanged, and a test pins
+  both rules as gone so they cannot come back unnoticed.
+
+## 0.1.34 — container 2.84.727
+
+- **A move honours the order of a session's token list between groups again** (issue 196).
+  0.1.33 chose the soonest weekly reset across the whole list, which let a token of another group
+  outrank the group a seat should take first. A list is now read as tiers: a comma joins the
+  tokens of one tier, a token with no comma is a tier of its own, and the earliest tier with a
+  usable token that has headroom wins. Only inside a tier does the soonest weekly reset win, list
+  order breaking a tie. A list with no comma behaves as it did before 0.1.33. A weekly reset
+  already past counts as none. Do not run 0.1.33's failover on a host whose lists mix groups.
+
+## 0.1.33 — container 2.84.727
+
+- **A token move compacts the session first, and never kills one it could not compact** (issue
+  196). `ccy-session-token-failover` has the session compacted before it rewrites the record and
+  restarts it, waiting at most `CCY_TOKEN_FAILOVER_COMPACT_WAIT` seconds (default 300; 30 for a
+  session already at its limit, which the provider refuses to compact). A session that cannot be
+  compacted is left as it is, reported `NOT-COMPACTED` (exit 3), and tried again on the next run.
+  A session with nothing since its last compaction moves at once. `--dry-run` says it would
+  compact and compacts nothing.
+- **Early compaction below the limit.** An idle running session whose token reads
+  `--compact-at` percent or more (default 85, `CCY_TOKEN_FAILOVER_COMPACT_AT`) is compacted by the
+  run, so a session rarely reaches its limit uncompacted. A session in a turn is left to the next
+  run; a failed early compaction is said on the session's line and does not fail the run.
+- **`ccy-sessions token-report` names a session kept for want of a compaction.** The failover
+  records each `NOT-COMPACTED` session with the time it was first recorded, and the report lists
+  it as `NOT COMPACTED` (and `not_compacted` in `--json`), so the daily check gets a decision made
+  instead of a silent stall.
+
+---
+
+## 0.1.32 — container 2.84.727
+
+- **`ccy-sessions restore` enables the failover timer only on a host the play opted in** (issue 197).
+  The host's play writes an empty `failover-autostart` file under `$XDG_STATE_HOME/ccy` (else
+  `~/.local/state/ccy`); a relative `XDG_STATE_HOME` is ignored. A host with token lists and no
+  such file keeps its timer as it is and restore says so in one line. A host with no token list
+  stays silent. `ccy-sessions failover enable` is unchanged and needs no marker.
+
+- **`ccy-sessions token-report [--json]` is the read-only daily token check** (issue 195). It
+  joins `ccy --token-usage` with the sessions on each token and the declared lists, and flags a
+  token above the usage limit, a session on a token its list does not permit, a token with a
+  later weekly reset than a usable one, a usage that could not be read, and a session on a token
+  the usage does not list. It names tokens and never a value, and exits 0 clean, 1 flagged, 64
+  for a bad argument.
+
+- **`ccy-sessions verify-restore` exits 75 for a session still waiting** (issue 194), so a caller
+  can tell "not settled yet" from a failure and wait again.
+
+The launcher bumps its version for the release; the image is unchanged.
+
+## 0.1.31 — container 2.84.727
+
+- **A session left on a screen that is not a normal one is raised to its coordinator** (issue 188).
+  The new `ccy-session-screen-watch` samples each team session, and tells each team's coordinator
+  once through `teamchat notice` when one has sat on a dialog, a prompt or a limit screen.
+  `ccy-sessions screen-watch enable|disable|status` installs its user service, which shares one
+  installer with the failover timer. `verify-restore` no longer reports a pane stuck on a dialog as
+  OK. The launcher and the image are unchanged.
+
+- **A restored session starts with `~/.local/bin` on its PATH.** A restore and a team restart pass
+  the PATH to the pane with `tmux new-session -e`, which needs **tmux 3.2 or newer** on the host
+  (`tmux -V`). `verify-restore` reads a pane that has only drawn its banner as
+  `WAITING-AT-PROMPT` `not-a-normal-screen` until it settles; use `--wait`.
+
+- **The user units ccy writes put `~/.local/bin` on their PATH.** The seat sweep, the token
+  failover and the detector start from a user manager that boot-time linger starts with systemd's
+  default PATH, so what they ran by bare name could not find the user's commands (the same defect
+  stopped a restored session from coming back). Each now sets
+  `Environment=PATH=%h/.local/bin:/usr/local/bin:/usr/bin`, and a QA rule,
+  `project_unit_local_bin_path`, fails any unit text that runs a command from `~/.local/bin`
+  without it. The failover unit also runs `_ccy-session-token-failover`, the name the play
+  installs, and the detector runs `_ccy-session-screen-watch`. Re-run `ccy-sessions failover enable` to rewrite the failover units on a host; the launcher and the image are unchanged.
+
+- **A session can read the name of its token** (launcher 0.1.31, container 2.84.727). The launcher
+  hands the session `CCY_SESSION_TOKEN_NAME`, and the image ships `ccy-session-token-name`, which
+  prints that name and never a value. The container version moves, so the image rebuilds once.
 
 - **ccy owns the token failover timer** (issue 176). `ccy-sessions failover enable|disable|status`
   writes, removes and reports the service and timer units, and a real `ccy-sessions restore`

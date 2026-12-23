@@ -14,6 +14,11 @@ func (a *App) confirmEnd(name string) error {
 	return a.Store.RemoveSession(name)
 }
 
+// endStopped is the end-stopped verb: named by the table.
+func (a *App) endStopped(name string) error {
+	return a.Store.RemoveSession(name)
+}
+
 // forget is the forget verb: named by the table.
 func (a *App) forget(file string) error {
 	return a.Store.RemoveFile(file)
@@ -27,6 +32,9 @@ func (a *App) confirmClose(name string) error {
 // Use keeps the methods used.
 func (a *App) Use() error {
 	if err := a.confirmEnd("a"); err != nil {
+		return err
+	}
+	if err := a.endStopped("a"); err != nil {
 		return err
 	}
 	if err := a.forget("a"); err != nil {

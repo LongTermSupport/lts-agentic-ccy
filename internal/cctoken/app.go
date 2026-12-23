@@ -18,6 +18,11 @@
 //   - K6. `cc-token check FILE`: the file holds a token (sk-ant-oat01-, 90 to 120 bytes, a last
 //     newline aside), else exit 1 naming the file and the fix. The value is never printed.
 //   - K7. --help prints the usage, exit 0; any other call is the usage on stderr, exit 64.
+//   - K8. `cc-token record SESSION FILE`: the token a person chose at cc's chooser is put into
+//     SESSION's restore record by `ccy-sessions record-token SESSION NAME`, NAME read from the
+//     file's name and nothing of its content (lts-agentic-ccy#225). A path that is no dated pool
+//     file's, or whose name is no token's name, is refused and nothing runs; a failure of the
+//     record is exit 1 saying the seat would not start again by itself.
 //
 // stdout is the payload (K1's words, K3's path); every message goes to stderr.
 package cctoken
@@ -32,6 +37,7 @@ import (
 	"time"
 
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/tokens"
+	"github.com/LongTermSupport/lts-agentic-go-kit/execx"
 	"github.com/LongTermSupport/lts-agentic-go-kit/term"
 )
 
@@ -44,7 +50,8 @@ const (
 	maxBytes  = 120
 	usage     = "usage: cc-token args [words...]   cc's --token NAME taken out of a launch's words\n" +
 		"       cc-token file NAME          the pool file a token name starts on\n" +
-		"       cc-token check FILE         whether a token file holds a token\n"
+		"       cc-token check FILE         whether a token file holds a token\n" +
+		"       cc-token record SESSION FILE  put the chosen token's name into SESSION's restore record\n"
 )
 
 // errUsage is a call cc never makes, or a launch word it refuses: exit 64.
@@ -55,11 +62,12 @@ type App struct {
 	Stdout, Stderr io.Writer
 	Getenv         func(string) string
 	Now            func() time.Time
+	Runner         execx.Runner
 }
 
 // NewApp is the run on this process.
 func NewApp() *App {
-	return &App{Stdout: os.Stdout, Stderr: os.Stderr, Getenv: os.Getenv, Now: time.Now}
+	return &App{Stdout: os.Stdout, Stderr: os.Stderr, Getenv: os.Getenv, Now: time.Now, Runner: execx.OS{}}
 }
 
 // Run is one call, its exit code.
@@ -97,6 +105,8 @@ func (a *App) verb(args []string) (string, error) {
 		return splitArgs(args[1:])
 	case len(args) == 2 && args[0] == "file":
 		return a.file(args[1])
+	case len(args) >= 1 && args[0] == "record":
+		return "", a.record(args[1:])
 	case len(args) == 2 && args[0] == "check":
 		return "", check(args[1])
 	}
@@ -113,7 +123,7 @@ func splitArgs(words []string) (string, error) {
 		case strings.Contains(w, "\n"):
 			return "", fmt.Errorf("%w: a word holding a newline cannot be passed on", errUsage)
 		case strings.HasPrefix(w, flagToken+"="):
-			return "", fmt.Errorf("%w: %s is written %s NAME", errUsage, w, flagToken)
+			return "", fmt.Errorf("%w: %s=... is written %s NAME", errUsage, flagToken, flagToken)
 		case w != flagToken:
 			rest = append(rest, w)
 			continue
@@ -124,6 +134,9 @@ func splitArgs(words []string) (string, error) {
 		}
 		i++
 		if err := tokens.ValidName(words[i]); err != nil {
+			if !tokens.Shown(err) {
+				return "", fmt.Errorf("%w: %s: %w", errUsage, flagToken, err)
+			}
 			return "", fmt.Errorf("%w: %s %s: %w", errUsage, flagToken, words[i], err)
 		}
 		name, given = words[i], true

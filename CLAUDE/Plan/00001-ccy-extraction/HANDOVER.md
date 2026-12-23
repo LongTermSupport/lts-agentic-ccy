@@ -5,7 +5,7 @@ Plan 00001 Task 2.3. Read a file's history from before the import in a fedora-de
 ## The sources
 
 - Re-import, the one this table maps: fedora-desktop commit `3ef0a1afa63e56e950489903556a84c8a5ca6cad`.
-  It is the raw commit `491f1cb` on the branch `ci/import-2` (the merge into main landed as
+  It is the raw commit `491f1cb`, held by the signed tag `archive/import-raw-491f1cbe` (the merge into main landed as
   `96ab8a7`, released in v0.1.19).
 - Original import: fedora-desktop commit `d7c487b7011d6493f1e593d44e302c006373a2cb`, main's commit
   `231587e` (72 units, 2257 files). The re-import took 73 units and 2265 files.

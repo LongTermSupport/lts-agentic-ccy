@@ -81,6 +81,12 @@ func TokenNameRefusal(rec Record) (token, why string) {
 		return "", ""
 	}
 	if err := tokens.ValidName(token); err != nil {
+		if !tokens.Shown(err) {
+			return "(a token's value, not shown)", err.Error()
+		}
+		if errors.Is(err, tokens.ErrBadName) {
+			return token, tokens.ErrBadName.Error()
+		}
 		return token, err.Error()
 	}
 	return "", ""

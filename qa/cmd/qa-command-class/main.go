@@ -14,6 +14,9 @@ import (
 )
 
 func main() {
+	if code, answered := cmdmain.AnswersVersion(os.Args[1:], os.Stdout, os.Stderr, commandclass.ExitCannotRun); answered {
+		os.Exit(code)
+	}
 	os.Exit(run())
 }
 

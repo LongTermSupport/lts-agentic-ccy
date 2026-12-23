@@ -21,6 +21,18 @@ that came from fedora-desktop (Plan 00001, HANDOVER.md). A test is imported only
 the bash-limits above; one that is over them is ported to Go as a test of its own, proven against
 its bash original, and its bash copy is then not imported at all.
 
+## qa-tests
+
+The `qa-tests` stage (`runners` phase) runs `go -C qa test ./...` uncached. The `test` step runs
+these tests too, but answers a local run from Go's test cache, which does not watch the files
+outside `qa/` that some of them judge.
+
+## ast-grep
+
+The `ast-grep` step runs the rules `sgconfig.yml` names, in `qa/ast-grep/rules`, each proven by a
+case in `qa/ast-grep/tests`. They hold what the Go analyzers cannot read; each rule's file says
+what it judges.
+
 ## command-class
 
 The `command-class` stage (`detectors` phase, `qa/go-qa.toml`) runs `qa/cmd/qa-command-class`

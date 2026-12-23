@@ -11,7 +11,8 @@ import (
 // testLists is the lists file of a host whose state directory is not the default one.
 const testLists = "/srv/state/ccy/session-token-lists"
 
-const failoverCommand = "ccy-session-token-failover"
+// It is the installed name of a machine-only command, the one the play installs (issue 96).
+const failoverCommand = "_ccy-session-token-failover"
 
 // The unit names and where they go under the owner's home are what `ccy-sessions failover enable`
 // writes and what the play of another repository must stop writing (plan 00012).
@@ -50,6 +51,7 @@ func TestTheServiceIsAOneshotOfTheFailoverCommandAndNeedsTheTokenLists(t *testin
 		},
 		"Service": {
 			"Type=oneshot",
+			"Environment=PATH=%h/.local/bin:/usr/local/bin:/usr/bin",
 			"ExecStart=%h/.local/bin/" + failoverCommand,
 			"NoNewPrivileges=yes",
 		},

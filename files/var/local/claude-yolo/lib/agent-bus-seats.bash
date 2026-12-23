@@ -58,7 +58,7 @@ ccy_seats_check() {
 # --fresh and --rebind reach CLAUDE_ARGS through the parse's last branch; ccy-teams takes them out
 # of the words before any `--` and prints that count, then the new CLAUDE_ARGS: with
 # `--resume <id>` (a plain launch resumes the seats' recorded conversation) or `--session-id <id>`
-# (--fresh) added, or nothing added (the arguments already say it, or the bare --resume picker).
+# (--fresh) added, or nothing added (the arguments already say it).
 # It refuses --continue (the owner's ruling Q67), seats with no conversation that can be named
 # (naming the repair and --fresh) and --resume <id> other than the record without --rebind.
 # relaunch is non-empty for a restore, a team restart or the supervisor's relaunch, whose

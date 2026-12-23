@@ -81,7 +81,45 @@ func TestTheTrackedShellScriptsOfARealTreeAreJudged(t *testing.T) {
 
 func TestADiscoveryThatFailsCannotRun(t *testing.T) {
 	root := t.TempDir()
-	if _, err := tracked(root); err == nil || !strings.Contains(err.Error(), "discovery of the tracked shell scripts failed") {
+	if _, err := tracked(root, ""); err == nil || !strings.Contains(err.Error(), "discovery of the tracked shell scripts failed") {
 		t.Fatalf("%v", err)
+	}
+}
+
+// A repository that keeps its table of excluded trees in another file than qa/trees.tsv is judged
+// by that file: --trees, relative to the directory the command runs in, reaches the discovery.
+func TestATreesFileOutsideTheDefaultPlaceIsRead(t *testing.T) {
+	repo := reporoot.Dir(t)
+	fixture, err := os.ReadFile(filepath.Join(repo, lxcattach.FixturePath))
+	if err != nil {
+		t.Fatal(err)
+	}
+	table, err := os.ReadFile(filepath.Join(repo, qatrees.File))
+	if err != nil {
+		t.Fatal(err)
+	}
+	root := gitRepo(t, map[string]string{
+		lxcattach.FixturePath: string(fixture),
+		"scripts/bad.bash":    "#!/usr/bin/env bash\nsudo lxc-attach -n c -- true 2>\"$e\"\n",
+	})
+	var stdout, stderr bytes.Buffer
+	args := []string{"--root", root, "--trees", "config/excluded.tsv"}
+	// The command runs in another directory than the root: the relative table path is that
+	// directory's, so it is a file placed there and the root holds none.
+	cwd := t.TempDir()
+	if err = os.MkdirAll(filepath.Join(cwd, "config"), 0o750); err != nil {
+		t.Fatal(err)
+	}
+	if err = os.WriteFile(filepath.Join(cwd, "config", "excluded.tsv"), table, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	code := lxcattach.Main(args, newEnv(&stdout, &stderr, cwd))
+	if code != lxcattach.ExitFailed || !strings.Contains(stderr.String(), "scripts/bad.bash:2: lxc-attach-file-stream") {
+		t.Fatalf("exit %d\n%s\n%s", code, stdout.String(), stderr.String())
+	}
+	stdout.Reset()
+	stderr.Reset()
+	if code = lxcattach.Main([]string{"--root", root}, newEnv(&stdout, &stderr, root)); code != lxcattach.ExitCannotRun {
+		t.Fatalf("with no table anywhere the run did not refuse: exit %d\n%s", code, stderr.String())
 	}
 }
