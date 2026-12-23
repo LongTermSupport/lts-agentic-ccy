@@ -25,6 +25,17 @@ func TestReadIsTheRecordedPathWithoutItsNewline(t *testing.T) {
 	}
 }
 
+// A reader that only shows what a checkout says takes a missing record as a host with none; an
+// unusable one is never that.
+func TestOnlyAMissingRecordIsNotExist(t *testing.T) {
+	if _, err := Read(reader("", fs.ErrNotExist), noEnv); !errors.Is(err, fs.ErrNotExist) {
+		t.Fatalf("missing: %v", err)
+	}
+	if _, err := Read(reader("", errors.New("permission denied")), noEnv); errors.Is(err, fs.ErrNotExist) {
+		t.Fatalf("unreadable: %v", err)
+	}
+}
+
 func TestReadRefusesWhatIsNotAUsableRecord(t *testing.T) {
 	for _, tc := range []struct {
 		name string

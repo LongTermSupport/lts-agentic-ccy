@@ -24,7 +24,6 @@ import (
 
 	"github.com/LongTermSupport/lts-agentic-ccy/ccyenv"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/hostcheckout"
-	"github.com/LongTermSupport/lts-agentic-ccy/internal/nickname"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/registry"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/restartvm"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/sessclose"
@@ -166,10 +165,6 @@ type App struct {
 	// Unsetenv removes a variable from this process, so a child never inherits it.
 	Unsetenv func(string) error
 
-	// Nicknames is a session's seat nickname by the session's name; nil names none. Nothing wires
-	// it to the team roster until teamchat ships the field (plan 00026).
-	Nicknames nickname.Lookup
-
 	Term *term.Term
 	Tmux *tmuxccy.Tmux
 	Git  *gitx.Git
@@ -200,9 +195,11 @@ type App struct {
 	Tokens TokenReader
 	// TokenUsage is `ccy --token-usage --json`'s document, for token-report.
 	TokenUsage func(context.Context) ([]byte, error)
-	// Teams says which teams each session is a seat of, and its role in each: the picker's
-	// cards show them.
+	// Teams says which teams each session is a seat of, and its role in each: the list and the
+	// picker's cards show them.
 	Teams Memberships
+	// Seats makes the reader of what those teams say of each seat, one for each draw.
+	Seats func() SeatFacts
 
 	// Now is the clock. Pause waits d, or until a signal arrives on sig, and reports whether
 	// it was interrupted. Signals starts listening for INT and TERM and returns the channel
@@ -426,6 +423,9 @@ func (a *App) wireTokens() {
 	}
 	if a.Teams == nil {
 		a.Teams = lookupTeams{getenv: a.Getenv, lookup: hot.Lookup{Teamchat: TeamchatSeats(a.Getenv, a.Stderr)}}
+	}
+	if a.Seats == nil {
+		a.Seats = func() SeatFacts { return hostSeatFacts(a.Getenv, os.ReadFile) }
 	}
 }
 

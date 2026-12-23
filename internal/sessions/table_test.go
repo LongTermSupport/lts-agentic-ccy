@@ -4,7 +4,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/LongTermSupport/lts-agentic-ccy/internal/nickname"
 	"github.com/LongTermSupport/lts-agentic-go-kit/execx"
 )
 
@@ -42,30 +41,6 @@ func TestListPrintsTheHeadingThenOneRowPerSessionOnStdout(t *testing.T) {
 	}
 	if !strings.HasPrefix(lines[1], "ccy-a"+strings.Repeat(" ", 23)+"  detached") {
 		t.Fatalf("columns are padded: %q", lines[1])
-	}
-}
-
-// A seat with a nickname shows it after its id, never instead of it, and a seat without one, or
-// one whose nickname fails the team's limits, shows exactly what it shows today.
-func TestListShowsASeatsNicknameAfterItsIdAndNeverInsteadOfIt(t *testing.T) {
-	plain := newHarness(t)
-	probeTables(plain, plain.env["HOME"])
-	exitCodeIs(t, plain.run("--list"), 0, plain)
-
-	h := newHarness(t)
-	probeTables(h, h.env["HOME"])
-	h.app.Nicknames = nickname.FromMap(map[string]string{"ccy-a": "Reviewer two", "cc-b": "bad\nname"})
-	exitCodeIs(t, h.run("--list"), 0, h)
-	lines := strings.Split(strings.TrimSuffix(h.stdout(), "\n"), "\n")
-	if !strings.HasPrefix(lines[1], "ccy-a (Reviewer two)") {
-		t.Fatalf("the nickname is missing after the id: %q", lines[1])
-	}
-	if strings.Fields(lines[1])[0] != "ccy-a" {
-		t.Fatalf("the first word is not the id: %q", lines[1])
-	}
-	plainLines := strings.Split(strings.TrimSuffix(plain.stdout(), "\n"), "\n")
-	if lines[2] != plainLines[2] {
-		t.Fatalf("a seat with an invalid nickname changed: %q, was %q", lines[2], plainLines[2])
 	}
 }
 

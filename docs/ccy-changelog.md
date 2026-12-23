@@ -19,6 +19,9 @@ Two version numbers move independently — see
 
 ## 0.1.72 — container 2.84.741
 
+- **`ccy-sessions` shows who each session is in its teams**: a line under the session, in the list
+  and on its card, with the team, the seat's nickname where the team declares one, its handle and
+  its role ([issue 219](https://github.com/LongTermSupport/lts-agentic-ccy/issues/219)).
 - **Stopping a session's SSH agent filter no longer leaves its socket behind**, or fails with a
   Python error, when the stop arrives while the filter is starting or taking a connection.
 - **A container engine that is busy or stopped no longer reads as "no image"**: the launch stops
