@@ -444,7 +444,7 @@ func TestTheSingleAttachHookNamesItsSessionSafely(t *testing.T) {
 	}
 
 	hook := w.bash(`ccy_tmux_single_attach_hook`).stdout
-	want := "if-shell 'test $(tmux -L " + socket + " list-clients -t =#{q:session_name} | wc -l) -gt 1' 'detach-client'"
+	want := "if-shell 'c=$(tmux -L " + socket + ` list-clients -t =#{q:session_name}) || exit 0; test $(echo "$c" | wc -l) -gt 1' 'detach-client'`
 
 	if hook != want {
 		t.Errorf("the hook must target the session shell-quoted and exactly:\n got %q\nwant %q", hook, want)

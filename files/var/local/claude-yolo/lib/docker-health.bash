@@ -18,6 +18,11 @@ CCY_CONTAINER_MENU_TRIES=3
 # ZOMBIE CONTAINER DETECTION
 # ═══════════════════════════════════════════════════════════════════════════════
 
+# pgrep's own status for the `run` process of container $1: 0 found, 1 none, else it could not look.
+_container_run_process() {
+    pgrep -f "${CONTAINER_ENGINE} run.*--name[= ]${1}( |$)" >/dev/null
+}
+
 # Find CCY containers that have lost their controlling terminal
 # These are containers started with -it but whose docker run process has died
 # Returns: newline-separated list of container names; 1 when the running containers could not
@@ -54,12 +59,10 @@ find_zombie_containers() {
         fi
 
         if [ "$has_tty" = "true" ]; then
-            # Check if there's a container run process still attached
-            # The run process would have the container name in its command line
-            if ! pgrep -f "${CONTAINER_ENGINE} run.*--name[= ]${container_name}[^_]" >/dev/null 2>&1 && \
-               ! pgrep -f "${CONTAINER_ENGINE} run.*--name[= ]${container_name}$" >/dev/null 2>&1; then
-                zombies+=("$container_name")
-            fi
+            local looked=0
+            _container_run_process "$container_name" || looked=$?
+            [ "$looked" -ne 1 ] || zombies+=("$container_name")
+            [ "$looked" -le 1 ] || { rm -f "$inspect_err"; print_error "pgrep could not look for the run process of $container_name (exit $looked)"; return 1; }
         fi
     done <<< "$containers"
     rm -f "$inspect_err"
@@ -118,7 +121,7 @@ get_container_stats() {
 get_container_uptime() {
     local container_name="$1"
     local uptime
-    uptime=$(container_cmd ps --filter "name=^${container_name}$" --format '{{.RunningFor}}' 2>/dev/null) || uptime=""
+    uptime=$(container_cmd ps --filter "name=^${container_name}$" --format '{{.RunningFor}}' 2>/dev/null) || uptime="unknown"
     printf '%s\n' "${uptime:-unknown}"
 }
 
@@ -366,9 +369,10 @@ show_container_top() {
         # run, so its row reads "unknown", never "active".
         has_tty=$(container_cmd inspect --format '{{.Config.Tty}}' "$container" 2>/dev/null) || status="unknown"
         if [ "$has_tty" = "true" ]; then
-            if ! pgrep -f "${CONTAINER_ENGINE} run.*--name[= ]${container}( |$)" >/dev/null 2>&1; then
-                status="orphan?"
-            fi
+            local looked=0
+            _container_run_process "$container" || looked=$?
+            [ "$looked" -ne 1 ] || status="orphan?"
+            [ "$looked" -le 1 ] || status="unknown"
         fi
 
         printf "%-3s %-28s %-8s %-18s %-12s %-8s\n" "$i)" "$container" "$cpu" "$mem" "$uptime" "$status"

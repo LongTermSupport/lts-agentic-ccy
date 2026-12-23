@@ -106,8 +106,9 @@ ccy_tmux_is_detached() {
 # if the session then has more than one client, the client that just arrived is detached.
 # tmux's own #{session_attached} is not reliable inside this hook, hence list-clients.
 # tmux expands the name before sh reads it, so #{q:} shell-quotes it and = makes it exact.
+# A list that fails detaches too: a terminal that cannot be shown to be the only one does not stay.
 ccy_tmux_single_attach_hook() {
-    printf "if-shell 'test \$(tmux -L %s list-clients -t =#{q:session_name} | wc -l) -gt 1' 'detach-client'" \
+    printf "if-shell 'c=\$(tmux -L %s list-clients -t =#{q:session_name}) || exit 0; test \$(echo \"\$c\" | wc -l) -gt 1' 'detach-client'" \
         "$CCY_TMUX_SOCKET"
 }
 

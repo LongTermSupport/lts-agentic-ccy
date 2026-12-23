@@ -21,6 +21,19 @@ Two version numbers move independently — see
 
 - **Stopping a session's SSH agent filter no longer leaves its socket behind**, or fails with a
   Python error, when the stop arrives while the filter is starting or taking a connection.
+- **A container engine that is busy or stopped no longer reads as "no image"**: the launch stops
+  with the engine's message, where it used to rebuild, skip an update or run the base image in
+  place of the project's.
+- **The same for networks**: an engine that cannot list them no longer reads as "the saved network
+  no longer exists". On podman 4 a network with its services running is now seen as running,
+  where the launch offered to start them again.
+- **A git or ssh that cannot answer stops the launch** with its own message, where ccy used to
+  choose a key and a network as if the project had no remote. A `pgrep` that cannot look no
+  longer gets a container offered for stopping as a zombie.
+- **Smaller ones of the same kind**: a compose command that fails now stops the launch with its
+  message, where it read as "nothing running" and offered a start (`--no-network` still launches);
+  a session whose terminals cannot be counted detaches the newcomer; `ccy-claude` says it could not
+  read the token where it said there was none; and the DNS summary names only the servers added.
 
 ## 0.1.69 — container 2.84.738
 
