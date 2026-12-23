@@ -191,7 +191,7 @@ func (a App) launch(ctx context.Context, l launch) term.ExitCode {
 	}
 	defer removeMount()
 	l.opts = slices.Concat(l.opts, seatMount)
-	cx :=Context{State: Enforced, Entries: allow.Entries, HostFile: hostFile}
+	cx := Context{State: Enforced, Entries: allow.Entries, HostFile: hostFile}
 	switch {
 	case allow.Off:
 		cx.State = Off
