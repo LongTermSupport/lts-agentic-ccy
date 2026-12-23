@@ -388,6 +388,23 @@ func TestVerifyRestoreWaitThatEndsWithNoManifestStillFails(t *testing.T) {
 	contains(t, "none", h.stderr(), "no session restore has been recorded")
 }
 
+func TestVerifyRestoreWaitThatEndsOnAnEarlierBootsManifestStillFails(t *testing.T) {
+	h := verifyHost(t)
+	h.env["CCY_SESSIONS_POLL_SECONDS"] = "1"
+	if err := os.WriteFile(h.env["CCY_BOOT_ID_FILE"], []byte("earlier-boot\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	writeEntries(t, h, kept("ccy-z", "ccy", "/srv/z"))
+	if err := os.WriteFile(h.env["CCY_BOOT_ID_FILE"], []byte("this-boot\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	_, code := verifyReport(h, "--wait", "3")
+	if code != term.ExitFailure || len(h.pauses) != 3 {
+		t.Fatalf("%d %v", code, h.pauses)
+	}
+	contains(t, "earlier", h.stderr(), "ran in an earlier boot")
+}
+
 func TestVerifyRestoreWaitSeesWhatSetGoingWritesMeanwhile(t *testing.T) {
 	h := verifyHost(t)
 	h.env["CCY_SESSIONS_POLL_SECONDS"] = "1"

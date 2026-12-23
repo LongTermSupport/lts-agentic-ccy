@@ -168,7 +168,8 @@ func (a *App) sayAwaitingSetGoing(store *restore.Store, states []string) error {
 }
 
 // manifestOfBoot reads the manifest until it is boot's or the deadline passes, because the
-// restore writes it only at its end. What it returns at the deadline is the last thing read.
+// restore writes it only at its end. The write is atomic, so a manifest that does not parse is
+// broken rather than half written. What it returns at the deadline is the last thing read.
 func (a *App) manifestOfBoot(store *restore.Store, boot string, deadline time.Time) (restore.Manifest, error) {
 	for {
 		m, err := store.Read()
