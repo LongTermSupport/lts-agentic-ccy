@@ -11,8 +11,6 @@ Issue 272. A start can run a container, install the newest Claude Code into the 
 it, while somebody waits and at a large cost in disk writes. Upgrades are to be made by
 infrastructure code, never by a start, and a host must be able to name the version.
 
-No code is built until an independent reviewer has read this plan.
-
 ## Findings (read from the launcher on `main`, nothing run)
 
 - `auto_update_claude_code` runs at launch, once a day per image: it reads the image's version by
@@ -28,28 +26,34 @@ No code is built until an independent reviewer has read this plan.
 
 ## Design
 
-1. **A start never updates.** Remove `auto_update_claude_code` and its stamp cache, and the update
-   on the restart path. No version probe at start either: it runs a container.
-2. **One host setting, the version**: default `latest`; anything else must be an exact version or
-   the command stops. The build takes it as a build argument, `update_claude_inplace` installs it,
-   and the image is labelled with the version installed. `CCY_AUTO_UPDATE` is removed.
-3. **One managed command** brings the base image to the named version and exits without starting a
-   session. Infrastructure code runs it on a schedule; this repository ships the command and
-   documents the line, and the host's own tooling owns the schedule.
-4. `--rebuild=...` stays as the by-hand route.
+1. **One install route: the image build.** The managed command, `--rebuild=claude` and a first
+   start run the build with the version as a build argument. `update_claude_inplace` and the
+   commit go.
+2. **The version is exact before the build.** `latest` is resolved against the registry first and
+   passed as that version, so the build cache cannot keep an old layer. An unreachable registry
+   fails the command by name, with no fallback. The image label records what `claude --version`
+   says inside the build.
+3. **One host configuration file names the version** (exact, or `latest`, the default; anything
+   else stops). The build, the managed command and `--rebuild` read it. Not an environment
+   variable: a shell, a schedule and systemd would differ. The file and its owner are named in
+   Task 2.1.
+4. **A managed command** brings the base image and the existing project images to that version and
+   starts no session. Project images carry a label naming the project and the base version so
+   they can be found. This repository ships the command; the host's infrastructure code schedules
+   it.
+5. **A start never updates.** The daily check, its stamp cache, the restart-path update and
+   `CCY_AUTO_UPDATE` go. A start that still finds that variable set says once that it is unused.
+6. **A stopped schedule shows.** An image label holds the install time; a start reads the label
+   only (no container, no network) and warns when it is older than 14 days.
 
-A start still **builds** where it must: no image yet, a changed ccy image version, a changed
-project Dockerfile, or a project image whose base moved. After a managed update each project's
-next start therefore rebuilds its image.
+A start still builds where it must: no image, a changed ccy image version, a changed project
+Dockerfile, or a project image whose base moved without the managed command.
 
-## Open questions for the review
+## Order
 
-- Is that project rebuild at start acceptable, or must the managed command rebuild project images
-  too? It cannot list checkouts that have never started on the host.
-- Where the version setting lives: an environment variable, or ccy's host configuration.
-- Each in-place commit adds a layer. Should the managed command do a full build instead?
-- How a host notices its schedule stopped: the label and a warning at start that reads only the
-  label (no container)?
+The setting and the managed command land before the start update is removed, or in one release.
+The host schedule is another repository's change and must be in place before that repository pins
+the release that removes the start update.
 
 ## Goals
 
@@ -67,25 +71,30 @@ next start therefore rebuilds its image.
 
 ### Phase 1: review
 
-- [ ] ⬜ **Task 1.1**: independent review of this design; answer the open questions.
+- [x] ✅ **Task 1.1**: independent review of this design (notes, none blocking; taken in above).
 
-### Phase 2: no update at start
+### Phase 2: the version and the managed route
 
-- [ ] ⬜ **Task 2.1**: red test: a launch on an image behind the registry, and a restart, make no
-  engine `run` for an update and no `commit`.
-- [ ] ⬜ **Task 2.2**: remove the start and restart update; update help, docs and changelog.
+- [ ] ⬜ **Task 2.1**: the configuration file, validation, build argument and labels, tests first.
+- [ ] ⬜ **Task 2.2**: the managed command, including project images; `--rebuild=claude` uses the
+  build; documentation.
 
-### Phase 3: the version and the managed route
+### Phase 3: no update at start
 
-- [ ] ⬜ **Task 3.1**: version setting, validation, build argument and image label, tests first.
-- [ ] ⬜ **Task 3.2**: the managed command and its documentation.
+- [ ] ⬜ **Task 3.1**: red tests: a launch on an image behind the registry, and a restart, make no
+  engine `run` for an update and no `commit`; a start with no image still builds.
+- [ ] ⬜ **Task 3.2**: remove the start and restart update; add the age warning and the unused
+  variable notice.
+- [ ] ⬜ **Task 3.3**: every text in images, help and docs that tells a session to restart for a
+  newer Claude Code says what is now true.
 
 ## Success Criteria
 
-- [ ] The tests of Task 2.1 fail before the change and pass after it.
+- [ ] The tests of Task 3.1 fail before the change and pass after it.
 - [ ] With a version set, a fresh build and the managed command end on exactly it.
 - [ ] With nothing set, a build installs the latest.
 
 ## Delivery & Milestones
 
 - Issue 272 filed.
+- Design reviewed.
