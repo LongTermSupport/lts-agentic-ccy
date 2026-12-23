@@ -46,31 +46,20 @@
 
 # Read the project's git remote URL — origin if present, else first remote.
 # Echoes the URL on stdout (or empty when the cwd isn't a git repo or has no
-# remote configured).
+# remote configured). Returns 1 when git could not read the configuration.
 get_project_remote_url() {
-    local repo_path="${1:-.}"
+    local repo_path="${1:-.}" url listed
 
-    local probe
-    probe=$(git -C "$repo_path" rev-parse --git-dir 2>&1) || return 0
-    : "${probe:=}"  # silence shellcheck SC2034 — we only need the exit code
-
-    local url
-    url=$(git -C "$repo_path" config --get remote.origin.url 2>&1) || url=""
+    # git config exits 1 for a key that is not set, in a repository or out of one.
+    url=$(git -C "$repo_path" config --get remote.origin.url) || [ "$?" -eq 1 ] || return 1
     if [ -z "$url" ]; then
-        local first
-        first=$(git -C "$repo_path" remote 2>&1) || first=""
-        first=$(echo "$first" | head -1)
-        if [ -n "$first" ]; then
-            url=$(git -C "$repo_path" config --get "remote.${first}.url" 2>&1) || url=""
-        fi
+        listed=$(git -C "$repo_path" config --get-regexp '^remote\..*\.url$') || [ "$?" -eq 1 ] || return 1
+        listed=$(LC_ALL=C sort <<<"$listed")
+        listed=${listed%%$'\n'*}
+        url=${listed#* }
     fi
-    # An empty URL is a valid outcome (no remote configured), not an error.
-    # Must return 0 explicitly — callers assign via `var=$(...)` under `set -e`,
-    # where a non-zero command substitution would abort the whole script.
-    if [ -n "$url" ]; then
-        echo "$url"
-    fi
-    return 0
+    # No remote is a valid answer, not an error.
+    [ -z "$url" ] || echo "$url"
 }
 
 # The host part of an SSH remote URL: `git@HOST:path` or `ssh://git@HOST[:port]/path`.
@@ -100,14 +89,14 @@ remote_ssh_host() {
 # when none does — that case is still rc 0, because "the remote names a GitHub
 # alias whose key is missing" must be reported, not treated as "no keys here".
 # Returns 1 when the host is GitHub written literally, empty, or bound to
-# something that is not GitHub.
+# something that is not GitHub; 2 when ssh could not say.
 resolve_github_ssh_alias() {
     local alias="$1"
     case "$alias" in
         ""|github.com|ssh.github.com) return 1 ;;
     esac
     local cfg
-    cfg=$(ssh -G "$alias" 2>/dev/null) || return 1
+    cfg=$(ssh -G "$alias") || return 2
     local hostname port
     hostname=$(awk '$1 == "hostname" { print $2; exit }' <<< "$cfg")
     port=$(awk '$1 == "port" { print $2; exit }' <<< "$cfg")
@@ -161,11 +150,11 @@ parse_github_owner_repo() {
     fi
     local host
     host=$(remote_ssh_host "$url")
-    if [ -n "$host" ] && resolve_github_ssh_alias "$host" >/dev/null; then
-        if [[ "$url" =~ ^git@[^:/]+:(.+)$ ]] || [[ "$url" =~ ^ssh://git@[^:/]+(:[0-9]+)?/(.+)$ ]]; then
-            echo "${BASH_REMATCH[${#BASH_REMATCH[@]}-1]}"
-            return 0
-        fi
+    [ -n "$host" ] || return 1
+    resolve_github_ssh_alias "$host" >/dev/null || return
+    if [[ "$url" =~ ^git@[^:/]+:(.+)$ ]] || [[ "$url" =~ ^ssh://git@[^:/]+(:[0-9]+)?/(.+)$ ]]; then
+        echo "${BASH_REMATCH[${#BASH_REMATCH[@]}-1]}"
+        return 0
     fi
     return 1
 }
@@ -181,7 +170,8 @@ parse_github_owner_repo() {
 # project has no such remote (not a repo, no remote, literal GitHub host, alias
 # bound elsewhere); 2 when the alias IS GitHub but its identity file does not
 # exist — printed to stderr with the alias and the path, because that box was
-# provisioned to reach this repo and the key it was given is gone.
+# provisioned to reach this repo and the key it was given is gone — and when git or ssh
+# could not be asked.
 GITHUB_ALIAS_HOST=""
 GITHUB_ALIAS_HOSTNAME=""
 GITHUB_ALIAS_PORT=""
@@ -194,19 +184,18 @@ detect_project_github_alias() {
     GITHUB_ALIAS_KEY=""
 
     local url host resolved
-    url=$(get_project_remote_url "$repo_path")
+    url=$(get_project_remote_url "$repo_path") || return 2
     [ -n "$url" ] || return 1
     host=$(remote_ssh_host "$url")
     [ -n "$host" ] || return 1
-    resolved=$(resolve_github_ssh_alias "$host") || return 1
+    resolved=$(resolve_github_ssh_alias "$host") || return
 
     local hostname port keyfile
     IFS=$'\t' read -r hostname port keyfile <<< "$resolved"
     if [ -z "$keyfile" ]; then
-        local declared=""
-        if ! declared=$(ssh -G "$host" 2>&1 | awk '$1 == "identityfile" { print $2 }' | paste -sd ' '); then
-            declared=""
-        fi
+        local declared
+        declared=$(ssh -G "$host") || return 2
+        declared=$(awk '$1 == "identityfile" { print $2 }' <<<"$declared" | paste -sd ' ')
         printf '%s\n' "ERROR: the remote $url uses the ssh alias '$host', which your ~/.ssh/config binds to" \
             "       $hostname:$port — but none of its IdentityFile entries exist on disk:" >&2
         echo "         ${declared:-"(none declared)"}" >&2
@@ -324,7 +313,7 @@ probe_gh_keys_for_remote() {
     [ -z "$remote_url" ] && return 0
 
     local owner_repo
-    owner_repo=$(parse_github_owner_repo "$remote_url") || return 0
+    owner_repo=$(parse_github_owner_repo "$remote_url") || { [ "$?" -eq 1 ] && return 0; return 1; }
     [ -z "$owner_repo" ] && return 0
 
     # Source the gh aliases file — required because this lib runs in a
@@ -462,7 +451,7 @@ discover_and_select_ssh_keys() {
     fi
 
     local remote_url=""
-    remote_url=$(get_project_remote_url ".")
+    remote_url=$(get_project_remote_url ".") || return 1
 
     # The remote's key, alone: nothing to choose, so nothing to ask.
     if [ "$alias_rc" -eq 0 ] && [ ${#GITHUB_KEYS[@]} -eq 0 ] && [ "$agent_ok" = false ]; then

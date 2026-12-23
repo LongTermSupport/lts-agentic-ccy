@@ -177,6 +177,9 @@
 //     policy file on the host (netpolicy.HostFile of HOME and the directory the run starts
 //     in), exit 0; another argument is exit 64, no HOME exit 1. It is the front's own flag:
 //     only CCY_LEGACY hands it over (and the bash refuses it).
+//   - F29 (imageexists.go): `--image-exists ENGINE IMAGE`: exit 0 with "yes" or "no",
+//     1 the engine could not be asked (the cause on stderr). Answered under CCY_LEGACY too: the
+//     bash asks it.
 //
 // Intended divergences from the bash, where it only replicated incidental behaviour that the
 // goldens (C locale, UTC, a pinned clock) do not exercise; each goes when the bash retires:
@@ -419,6 +422,7 @@ var bashQuestions = map[string]func(Front, context.Context) term.ExitCode{
 	checkoutFilesFlag:  func(f Front, _ context.Context) term.ExitCode { return f.checkoutFiles() },
 	checkoutFileFlag:   func(f Front, _ context.Context) term.ExitCode { return f.checkoutFile() },
 	compactWindowFlag:  func(f Front, _ context.Context) term.ExitCode { return f.compactWindow() },
+	imageExistsFlag:    Front.imageExists,
 }
 
 // flagKind is the run the front answers itself, or flagNone.

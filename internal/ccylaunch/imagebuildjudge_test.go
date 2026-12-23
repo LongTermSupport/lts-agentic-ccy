@@ -62,7 +62,7 @@ ccy_claude_is claude-yolo:latest 2.1.5; echo rc=$?`
 }
 
 func TestTheProjectImageIsCurrentOnlyWhenItsHashFilesSayItWasBuiltFromThisDockerfileAndBase(t *testing.T) {
-	const script = `container_cmd() { printf '%s' "${FAKE_ID-sha256:abc}"; return "${FAKE_RC:-0}"; }
+	const script = `ccy_image_exists() { [ -z "${NO_IMAGE:-}" ]; }
 [ -n "${NO_HASH:-}" ] || printf %s H1 >"$D/hash"
 [ -n "${NO_BASE:-}" ] || printf %s B1 >"$D/base"
 ccy_project_image_current "${REASON:-a version bump}" proj-image "$D/hash" "${WANT_HASH:-H1}" "$D/base" "${WANT_BASE:-B1}"; echo rc=$?`
@@ -77,8 +77,7 @@ ccy_project_image_current "${REASON:-a version bump}" proj-image "$D/hash" "${WA
 		{"every file agrees", nil, "rc=0"},
 		{"a launch for another reason takes the current image", []string{"REASON=a version bump"}, "rc=0"},
 		{"a --rebuild never takes it", []string{"REASON=--rebuild flag"}, "rc=1"},
-		{"an image the engine does not know", []string{"FAKE_ID="}, "rc=1"},
-		{"an engine that failed", []string{"FAKE_RC=1"}, "rc=1"},
+		{"an image the engine does not have", []string{"NO_IMAGE=1"}, "rc=1"},
 		{"a Dockerfile hash that moved on", []string{"WANT_HASH=H2"}, "rc=1"},
 		{"a base image that moved on", []string{"WANT_BASE=B2"}, "rc=1"},
 		{"no Dockerfile hash file", []string{"NO_HASH=1"}, "rc=1"},

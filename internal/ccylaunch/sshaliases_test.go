@@ -33,6 +33,7 @@ for a in "$@"; do
 done
 case "$mode" in
     G)
+        if [ -n "${STUB_SSH_G_FAIL:-}" ]; then echo "ssh: bad configuration option" >&2; exit 255; fi
         f="${STUB_SSH_G_DIR:?}/$target"
         if [ -f "$f" ]; then cat "$f"; exit 0; fi
         printf 'hostname %s\nport 22\nuser %s\nidentityfile ~/keys/default\n' "$target" "${USER:-nobody}"

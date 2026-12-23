@@ -74,7 +74,7 @@ podman info --format '{{.Host.Security.Rootless}}'
 podman ps -a --filter name=_yolo --filter status=exited --filter status=created --format '{{.Names}}'
 podman ps --filter name=_yolo --format '{{.Names}}'
 podman ps --filter name=difftest-project_yolo --format '{{.Names}}'
-podman image inspect claude-yolo:latest
+podman image inspect --format '{{.Id}}' claude-yolo:latest
 podman image inspect claude-yolo:latest --format '{{.Id}}'
 podman image inspect claude-yolo:latest --format '{{.Id}}'
 container-images --engine podman before claude-yolo
@@ -84,8 +84,8 @@ podman commit --change 'ENTRYPOINT ["/usr/bin/tini", "--", "/usr/local/bin/entry
 podman rm -f 'ccy-claude-update-{pid}'
 container-images --engine podman replaced --lock '{sandbox}/run/ccy/image-builds/claude-yolo_latest.lock' claude-yolo /dev/stdin
 container-images --engine podman stale --lock '{sandbox}/run/ccy/image-builds/claude-yolo_latest.lock' --yes '{ccy_version}'
-podman image inspect claude-yolo:base
-podman image inspect claude-yolo:latest --format '{{.Id}}'
+podman image inspect --format '{{.Id}}' claude-yolo:base
+podman image inspect --format '{{.Id}}' claude-yolo:latest
 podman image inspect claude-yolo:latest --format '{{index .Config.Labels "claude-yolo-version"}}'
 podman image inspect claude-yolo:latest --format '{{index .Config.Labels "claude-yolo-dockerfile-hash"}}'
 podman info --format '{{.Host.Security.Rootless}}'

@@ -23,7 +23,7 @@ import (
 // signal that stops it, a parent that was never there, no upstream, and an upstream that hangs up.
 
 // Each check runs in its own python3 and fails by raising; the module is loaded by path.
-const filterUnitChecks = `import base64, importlib.util, os, socket, struct, subprocess, sys, threading, time
+const filterUnitChecks = `import base64, importlib.util, os, signal, socket, struct, subprocess, sys, threading, time, types
 
 spec = importlib.util.spec_from_file_location("agent_filter", sys.argv[1])
 f = importlib.util.module_from_spec(spec)
@@ -154,9 +154,54 @@ elif name == "parse-fingerprint":
     check(f.parse_fingerprint(fp_a) == fp_a, "a SHA256 fingerprint is accepted")
     for bad in ("", "MD5:aa:bb", "SHA256:", "SHA256:not base64!", fp_a + "=", fp_a + "\n", fp_a + "A", fp_a[:-1], " " + fp_a):
         raises(ValueError, f.parse_fingerprint, bad)
+elif name == "stop-as-the-socket-appears":
+    listen = os.path.join(os.path.dirname(pub_a), "early.sock")
+    link = os.link
+
+    def link_then_stop(source, target):
+        link(source, target)
+        os.kill(os.getpid(), signal.SIGTERM)
+
+    f.os.link = link_then_stop
+    f.serve(listen, listen + ".upstream", set(), None)
+    check(not os.path.lexists(listen), "the socket is left behind")
+elif name == "stop-while-a-client-starts":
+    listen = os.path.join(os.path.dirname(pub_a), "busy.sock")
+    link = os.link
+    client = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+    went_on = []
+
+    def link_then_connect(source, target):
+        link(source, target)
+        client.connect(target)
+
+    class StoppedInStart(threading.Thread):
+        def start(self):
+            os.kill(os.getpid(), signal.SIGTERM)
+            went_on.append(True)
+            super().start()
+
+    f.os.link = link_then_connect
+    f.threading = types.SimpleNamespace(Thread=StoppedInStart, BoundedSemaphore=threading.BoundedSemaphore)
+    f.serve(listen, listen + ".upstream", set(), None)
+    check(went_on, "the stop signal raised into the middle of Thread.start")
+    check(not os.path.lexists(listen), "the socket is left behind")
 else:
     raise SystemExit(f"unknown check {name}")
 `
+
+// A stop signal ends the filter cleanly wherever it lands: from the moment its socket can be
+// seen, and in the middle of whatever the main thread is doing, which the signal never breaks
+// off.
+func TestAStopSignalEndsTheFilterCleanlyWhereverItLands(t *testing.T) {
+	u := newFilterUnit(t)
+
+	for _, name := range []string{"stop-as-the-socket-appears", "stop-while-a-client-starts"} {
+		t.Run(name, func(t *testing.T) {
+			newFilterUnitOn(t, u).check(name)
+		})
+	}
+}
 
 // filterUnit is the keys of a fresh directory for the unit checks: a is allowed, b is not.
 type filterUnit struct {

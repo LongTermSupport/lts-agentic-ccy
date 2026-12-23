@@ -13,7 +13,7 @@
 # the rebuild banner prints it verbatim to the user. Release notes go in
 # docs/ccy-changelog.md; per-change detail is in git.
 #
-CCY_VERSION="0.1.69"  # Container 2.84.738: a team seat starts in teamchat's seat output style; see docs/ccy-changelog.md
+CCY_VERSION="0.1.70"  # Container 2.84.738: the SSH agent filter stops cleanly when signalled; see docs/ccy-changelog.md
 
 # Secrets are never exported for the whole script: every program it starts (getenforce, curl,
 # timedatectl, tmux, whose server would give them to every pane) would get them. A token the
@@ -191,7 +191,7 @@ if [[ "$1" = "--build-lock" || "$1" = "--read-launch-config" || "$1" = "--write-
     "$1" = "--check-network" || "$1" = "--claude-versions" || "$1" = "--list-containers" ||
     "$1" = "--stop-containers" || "$1" = "--remove-network" || "$1" = "--stop" || "$1" = "--secret-screen" ||
     "$1" = "--checkout-file" || "$1" = "--checkout-files" || "$1" = "--private-mounts" ||
-    "$1" = "--token-usage" || "$1" = "--compact-window" || "$1" = "--network-policy-file" ]]; then
+    "$1" = "--token-usage" || "$1" = "--compact-window" || "$1" = "--network-policy-file" || "$1" = "--image-exists" ]]; then
     ccy_front_lead="but " ccy_front_advice=" is this bash launcher itself. $CCY_SELF_FRONT_HELP"
     [ "$SCRIPT_DIR/claude-yolo" -ef "${BASH_SOURCE[0]}" ] || ccy_front_lead="" ccy_front_advice="; run it without CCY_LEGACY."
     print_error "ccy $1 is answered by the Go front, ${ccy_front_lead}$SCRIPT_DIR/claude-yolo$ccy_front_advice"
@@ -428,8 +428,9 @@ Project-Specific Container Extensions:
 
 EOF
 
-    # Check if container image exists to show Claude Code help
-    if container_cmd image inspect "$IMAGE_NAME" &> /dev/null 2>&1; then
+    # Claude Code's own help comes from the image. Run by source path there is no Go front to ask
+    # whether it exists, so the engine's own words are shown when it gives no image.
+    if image_said=$(container_cmd image inspect "$IMAGE_NAME" 2>&1); then
         echo "════════════════════════════════════════════════════════════════════════════════"
         echo "Claude Code Help (from container):"
         echo "════════════════════════════════════════════════════════════════════════════════"
@@ -451,6 +452,7 @@ EOF
         echo ""
         echo "Container image not built yet. Run 'ccy --rebuild' first to build the container,"
         echo "then run 'ccy --help' again to see Claude Code options."
+        case "${image_said,,}" in *"image not known"* | *"no such"*) ;; *) echo "($CONTAINER_ENGINE could not say: $image_said)" ;; esac
     fi
 
     exit 0
@@ -984,7 +986,7 @@ if [ ${#suspect_flags[@]} -gt 0 ]; then
         claude_help=$(claude --help 2>&1) || claude_help=""
         grep -q '^Usage:' <<< "$claude_help" || claude_help=""
     fi
-    if [ -z "$claude_help" ] && container_cmd image inspect "$IMAGE_NAME" &>/dev/null; then
+    if [ -z "$claude_help" ] && ccy_image_exists "$IMAGE_NAME"; then
         if ! claude_help=$(container_cmd run --rm "${CCY_LIMIT_ARGS[@]}" --entrypoint claude "$IMAGE_NAME" --help 2>&1); then
             print_error "Could not run 'claude --help' in $IMAGE_NAME to validate flags"
             echo "$claude_help" >&2
@@ -1986,12 +1988,12 @@ if [ "$FORCE_REBUILD" = true ]; then
     case "$REBUILD_MODE" in
         claude)
             echo "Updating Claude Code in-place (fast path)..."
-            if ! container_cmd image inspect "$IMAGE_NAME" &>/dev/null; then
+            if ! ccy_image_exists "$IMAGE_NAME"; then
                 echo "No base image found - running full build first..."
                 ccy_image_build_locked "$IMAGE_NAME" ccy_base_image_current "$REQUIRED_CONTAINER_VERSION" -- ccy_base_image_build --no-cache
             else
                 ccy_image_build_locked "$IMAGE_NAME" --unless-changed "$IMAGE_NAME" -- update_claude_inplace "$IMAGE_NAME"
-                if container_cmd image inspect "$BASE_IMAGE_NAME" &>/dev/null; then
+                if ccy_image_exists "$BASE_IMAGE_NAME"; then
                     ccy_image_build_locked "$IMAGE_NAME" --unless-changed "$BASE_IMAGE_NAME" -- update_claude_inplace "$BASE_IMAGE_NAME"
                 fi
             fi
@@ -2000,9 +2002,9 @@ if [ "$FORCE_REBUILD" = true ]; then
             ;;
         project)
             echo "Updating Claude Code and rebuilding project image..."
-            if container_cmd image inspect "$IMAGE_NAME" &>/dev/null; then
+            if ccy_image_exists "$IMAGE_NAME"; then
                 ccy_image_build_locked "$IMAGE_NAME" --unless-changed "$IMAGE_NAME" -- update_claude_inplace "$IMAGE_NAME"
-                if container_cmd image inspect "$BASE_IMAGE_NAME" &>/dev/null; then
+                if ccy_image_exists "$BASE_IMAGE_NAME"; then
                     ccy_image_build_locked "$IMAGE_NAME" --unless-changed "$BASE_IMAGE_NAME" -- update_claude_inplace "$BASE_IMAGE_NAME"
                 fi
             fi
@@ -2053,13 +2055,9 @@ if [ -n "$PROJECT_DOCKERFILE" ]; then
     # The base image's ID, not its version label: the label moves only when the base
     # Dockerfile's version is bumped, but its build context (the pingbus zipapp, the
     # plugin) changes without one, and a project image left on the old base runs old code.
-    # The fallback is stated separately from the substitution, so "the engine could not be
-    # asked" is a decision made here rather than a string that silently becomes the answer.
-    if ! current_base_image=$(container_cmd image inspect "claude-yolo:latest" \
-        --format '{{.Id}}' 2>&1); then
-        current_base_image="unknown"
-    fi
-    [ -n "$current_base_image" ] || current_base_image="unknown"
+    # The base image is built by now, so an inspect that fails ends the launch: a stand-in value
+    # would compare as a changed base and rebuild (issue 250).
+    current_base_image=$(container_cmd image inspect "claude-yolo:latest" --format '{{.Id}}') || exit 1
 
     # The base image the project image was built on
     previous_base_image=""
@@ -2071,7 +2069,7 @@ if [ -n "$PROJECT_DOCKERFILE" ]; then
     should_build=false
     rebuild_reason=""
 
-    if ! container_cmd image inspect "$PROJECT_IMAGE_NAME" &> /dev/null; then
+    if ! ccy_image_exists "$PROJECT_IMAGE_NAME"; then
         echo "Building project-specific image (first time)..."
         should_build=true
         rebuild_reason="first time"
@@ -2092,7 +2090,7 @@ if [ -n "$PROJECT_DOCKERFILE" ]; then
         should_build=true
         rebuild_reason="base image updated"
     elif [ "$FORCE_REBUILD" = true ]; then
-        if [ "$REBUILD_MODE" = "claude" ] && container_cmd image inspect "$PROJECT_IMAGE_NAME" &>/dev/null; then
+        if [ "$REBUILD_MODE" = "claude" ] && ccy_image_exists "$PROJECT_IMAGE_NAME"; then
             echo "Updating Claude Code in project image (fast)..."
             ccy_image_build_locked "$PROJECT_IMAGE_NAME" --unless-changed "$PROJECT_IMAGE_NAME" -- update_claude_inplace "$PROJECT_IMAGE_NAME"
             echo "$current_project_hash" > "$PROJECT_DOCKERFILE_HASH_FILE"
@@ -2188,7 +2186,7 @@ if [ -n "$PROJECT_DOCKERFILE" ]; then
     fi
 
     # Use project-specific image if it exists (skip if build just failed — use base image for diagnosis)
-    if [ "${DOCKER_BUILD_FAILED:-false}" = false ] && container_cmd image inspect "$PROJECT_IMAGE_NAME" &> /dev/null; then
+    if [ "${DOCKER_BUILD_FAILED:-false}" = false ] && ccy_image_exists "$PROJECT_IMAGE_NAME"; then
         IMAGE_NAME="$PROJECT_IMAGE_NAME"
         echo "✓ Using project-specific image"
     fi
@@ -2473,7 +2471,7 @@ AUTO_CONNECT_NETWORK=""
 if [[ -n "$SPECIFIED_NETWORK" ]]; then
     # --network flag provided (or loaded from config)
     # Verify network exists
-    if container_cmd network ls --format '{{.Name}}' | grep -q "^${SPECIFIED_NETWORK}$"; then
+    if _engine_has_network "$SPECIFIED_NETWORK"; then
         # Network exists - check if services are running. A restart rejoins the network the
         # session had and starts nothing: whatever ran on it before the restart is unchanged.
         if [ -n "$CCY_RESTART_RELAUNCH_SESSION" ] \
@@ -2597,7 +2595,7 @@ else
 
     if [[ -n "$PERSISTED_NETWORK" ]]; then
         # Found persisted network - verify it exists
-        if container_cmd network ls --format '{{.Name}}' | grep -q "^${PERSISTED_NETWORK}$"; then
+        if _engine_has_network "$PERSISTED_NETWORK"; then
             # Network exists - check if services are running
             if check_and_start_compose_services "$PERSISTED_NETWORK" "$PROJECT_NAME"; then
                 # Services running (or were started)
@@ -3851,9 +3849,7 @@ if [[ "${CCY_COMPOSE_WAS_STARTED:-}" = "true" ]]; then
     printf 'Running containers (resource usage):\n\n'
     if ! container_cmd stats --no-stream 2>/dev/null; then
         # Fallback if stats unavailable
-        if ! container_cmd ps --format "  • {{.Names}} ({{.Image}})" 2>/dev/null; then
-            echo "  (could not list running containers)"
-        fi
+        container_cmd ps --format "  • {{.Names}} ({{.Image}})" 2>/dev/null || echo "  (could not list running containers)"
     fi
     echo ""
     echo "Command: $CCY_COMPOSE_CMD down"

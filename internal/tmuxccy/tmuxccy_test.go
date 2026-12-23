@@ -173,7 +173,7 @@ func TestIsDetached(t *testing.T) {
 }
 
 func TestSingleAttachHook(t *testing.T) {
-	want := `if-shell 'test $(tmux -L ccy list-clients -t =#{q:session_name} | wc -l) -gt 1' 'detach-client'`
+	want := `if-shell 'c=$(tmux -L ccy list-clients -t =#{q:session_name}) || exit 0; test $(echo "$c" | wc -l) -gt 1' 'detach-client'`
 	if got := tmuxccy.SingleAttachHook(); got != want {
 		t.Fatalf("got %q", got)
 	}

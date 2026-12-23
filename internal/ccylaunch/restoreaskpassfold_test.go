@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	"io/fs"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -28,6 +29,12 @@ printf 'argv=%s|SSH_ASKPASS=%s|SSH_ASKPASS_REQUIRE=%s|SOCK=%s\n' "$*" "${SSH_ASK
     "${SSH_ASKPASS_REQUIRE:-unset}" "${SSH_AUTH_SOCK:-unset}" >>"$SHIM_LOG"
 if [ -n "${SHIM_RECORD_ONLY:-}" ]; then exit 0; fi
 if [ -n "${SHIM_KILL_PARENT:-}" ]; then
+    if [ -n "${SHIM_SLOW_AGENT:-}" ]; then
+        # The agent acts on its signal only later, as it does on a loaded host.
+        read -r agent <"$SHIM_LOG.agent"
+        kill -STOP "$agent"
+        (sleep 0.5; kill -CONT "$agent") >/dev/null 2>&1 &
+    fi
     kill "-$SHIM_KILL_PARENT" "$PPID"
     exit 1
 fi
@@ -38,6 +45,13 @@ exec "$REAL_SSH_ADD" "$@"
 // for what ccy_restore_passphrase_take set at the top of the launch.
 const sshAgentShim = `#!/usr/bin/env bash
 [ -z "${SHIM_NO_AGENT:-}" ] || exit 1
+if [ -n "${SHIM_SLOW_AGENT:-}" ]; then
+    out=$("$REAL_SSH_AGENT" "$@") || exit
+    pid=${out#*SSH_AGENT_PID=}
+    printf '%s\n' "${pid%%;*}" >"$SHIM_LOG.agent"
+    printf '%s\n' "$out"
+    exit 0
+fi
 exec "$REAL_SSH_AGENT" "$@"
 `
 
@@ -365,7 +379,7 @@ func TestAKilledProbeLeavesNeitherACopyNorAnAgentBehind(t *testing.T) {
 	}
 
 	for _, sig := range []string{"TERM", "HUP"} {
-		w.drive([]string{"TEST_RESTORE_FILE=" + w.ppFile, "SHIM_KILL_PARENT=" + sig}, "probe-killed", w.key("github_fixture"))
+		w.drive([]string{"TEST_RESTORE_FILE=" + w.ppFile, "SHIM_KILL_PARENT=" + sig, "SHIM_SLOW_AGENT=1"}, "probe-killed", w.key("github_fixture"))
 
 		if strings.Contains(w.output(), "the kill did not land") {
 			t.Errorf("SIG%s: the launcher was not killed", sig)
@@ -380,9 +394,12 @@ func TestAKilledProbeLeavesNeitherACopyNorAnAgentBehind(t *testing.T) {
 			t.Fatalf("SIG%s: ssh-add never saw an agent socket", sig)
 		}
 
-		if _, err := os.Stat(sock[1]); err == nil {
-			t.Errorf("SIG%s: the probe agent's socket %s is still there", sig, sock[1])
-		}
+		// The launcher signals the agent and is gone; the agent removes its socket when it acts.
+		waitForTheSignalToLand(t, func() bool {
+			_, err := os.Stat(sock[1])
+
+			return errors.Is(err, fs.ErrNotExist)
+		}, "SIG"+sig+": the probe agent's socket "+sock[1]+" is still there")
 	}
 }
 

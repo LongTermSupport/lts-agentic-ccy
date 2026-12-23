@@ -11,8 +11,7 @@
 # ccy_base_image_current <required version> — claude-yolo:latest exists and is that version,
 # built from this Dockerfile; validate_container_version says why not.
 ccy_base_image_current() {
-    local probe
-    if ! probe="$(container_cmd image inspect "$IMAGE_NAME" --format '{{.Id}}' 2>&1)" || [ -z "$probe" ]; then
+    if ! ccy_image_exists "$IMAGE_NAME"; then
         echo "Building Claude YOLO container image (first time setup)..."
         return 1
     fi
@@ -45,7 +44,6 @@ ccy_claude_is() {
 # project image exists, and its hash files say it was built from this Dockerfile hash on this
 # base image. Never for a --rebuild (reason "--rebuild flag"), which asked for a new build.
 ccy_project_image_current() {
-    local probe
-    [ "$1" != "--rebuild flag" ] && probe="$(container_cmd image inspect "$2" --format '{{.Id}}' 2>&1)" &&
-        [ -n "$probe" ] && [ -f "$3" ] && [ "$(<"$3")" = "$4" ] && [ -f "$5" ] && [ "$(<"$5")" = "$6" ]
+    [ "$1" != "--rebuild flag" ] && ccy_image_exists "$2" &&
+        [ -f "$3" ] && [ "$(<"$3")" = "$4" ] && [ -f "$5" ] && [ "$(<"$5")" = "$6" ]
 }
