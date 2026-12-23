@@ -429,23 +429,63 @@ func shipSupervisor(t *testing.T, dir string) {
 	}
 }
 
-func TestTrampolineIsByteIdenticalToBashForPlainPaths(t *testing.T) {
-	for _, c := range []struct{ path, name string }{
-		{"/home/u/.local/state/ccy/sessions/ccy-proj", "ccy-proj"},
-		{"/x/y_z-1.2/ccy@a+b:c=e%f", "ccy@a+b:c=e%f"},
-		{"/home/u/.local/state/ccy/sessions/renamed-proj", "ccy-proj"},
-	} {
-		got := Trampoline(c.path, c.name, "ccy")
-		want := bashWithArgs(t, `ccy_registry_trampoline "$1" "$2" "$3"`, c.path, c.name, "ccy")
-		if got != want {
-			t.Errorf("go %q, bash %q", got, want)
+// The bash trampoline starts a new session and Go's starts one again from its record. They end
+// an unattended stop and a clean exit alike; a launch that fails keeps its record only in Go's,
+// where nobody may be watching and the record is what starts the session next time.
+func TestTrampolineAndBashDifferOnlyWhereALaunchFails(t *testing.T) {
+	for _, c := range []struct {
+		status           int
+		goKept, bashKept bool
+	}{{0, false, false}, {ExitUnattendedStop, true, true}, {1, true, false}, {64, true, false}} {
+		rec := newRecord(t)
+		if got := keptAfter(t, Trampoline(rec, "ccy-proj", "ccy"), rec, c.status); got != c.goKept {
+			t.Errorf("go, status %d: record kept %v, want %v", c.status, got, c.goKept)
+		}
+		rec = newRecord(t)
+		bash := bashWithArgs(t, `ccy_registry_trampoline "$1" "$2" "$3"`, rec, "ccy-proj", "ccy")
+		if got := keptAfter(t, bash, rec, c.status); got != c.bashKept {
+			t.Errorf("bash, status %d: record kept %v, want %v", c.status, got, c.bashKept)
 		}
 	}
 }
 
+func newRecord(t *testing.T) string {
+	t.Helper()
+	regdir := filepath.Join(t.TempDir(), "sessions")
+	if err := os.MkdirAll(regdir, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	rec := filepath.Join(regdir, "ccy-proj")
+	if err := os.WriteFile(rec, []byte("x"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	return rec
+}
+
+// keptAfter runs a trampoline over a launch that exits with status, and says whether the record
+// survived it.
+func keptAfter(t *testing.T, script, rec string, status int) bool {
+	t.Helper()
+	_, err := execx.OS{}.Run(context.Background(), execx.Cmd{
+		Name: "bash", Args: []string{"-c", script, "ccy-tmux", "sh", "-c", "exit " + strconv.Itoa(status)},
+		Stdin: strings.NewReader("\n"),
+	})
+	code := 0
+	if exitErr, ok := errors.AsType[*execx.ExitError](err); ok {
+		code = exitErr.Code
+	} else if err != nil {
+		t.Fatal(err)
+	}
+	if code != status {
+		t.Fatalf("status %d: the trampoline ended with %d", status, code)
+	}
+	_, statErr := os.Stat(rec)
+	return statErr == nil
+}
+
 func TestTrampolineBehaviour(t *testing.T) {
 	dir := t.TempDir()
-	run := func(rec string, cmd ...string) (string, int) {
+	run := func(rec string, cmd ...string) (string, int, bool) {
 		t.Helper()
 		if err := os.WriteFile(rec, []byte("x"), 0o600); err != nil {
 			t.Fatal(err)
@@ -460,20 +500,19 @@ func TestTrampolineBehaviour(t *testing.T) {
 		} else if err != nil {
 			t.Fatal(err)
 		}
-		if _, statErr := os.Stat(rec); statErr == nil {
-			t.Errorf("the record %s was not removed", rec)
-		}
-		return string(res.Stdout) + string(res.Stderr), code
+		_, statErr := os.Stat(rec)
+		return string(res.Stdout) + string(res.Stderr), code, statErr == nil
 	}
-	if out, code := run(filepath.Join(dir, "ccy-clean"), "true"); out != "" || code != 0 {
-		t.Fatalf("clean: %q %d", out, code)
+	if out, code, kept := run(filepath.Join(dir, "ccy-clean"), "true"); out != "" || code != 0 || kept {
+		t.Fatalf("clean: %q %d, record kept %v", out, code, kept)
 	}
-	out, code := run(filepath.Join(dir, "ccy-fail"), "sh", "-c", "exit 7")
-	if code != 7 || !strings.HasSuffix(out, "ccy exited with status 7. Press Enter to close this session.\n") {
-		t.Fatalf("fail: %q %d", out, code)
+	out, code, kept := run(filepath.Join(dir, "ccy-fail"), "sh", "-c", "exit 7")
+	want := "ccy exited with status 7, so its record is kept for the next restore. Press Enter to close this session.\n"
+	if code != 7 || !strings.HasSuffix(out, want) || !kept {
+		t.Fatalf("fail: %q %d, record kept %v", out, code, kept)
 	}
-	if _, code := run(filepath.Join(dir, "ccy odd's \"name\" $x"), "true"); code != 0 {
-		t.Fatalf("odd name: %d", code)
+	if _, code, kept := run(filepath.Join(dir, "ccy odd's \"name\" $x"), "true"); code != 0 || kept {
+		t.Fatalf("odd name: %d, record kept %v", code, kept)
 	}
 	if got := Trampoline("", "ccy-x", "ccy"); !strings.Contains(got, "rm -f -- ''") {
 		t.Fatalf("got %q", got)
@@ -482,8 +521,8 @@ func TestTrampolineBehaviour(t *testing.T) {
 
 // A launcher that stops where nobody could answer did not end a session: the record is kept for
 // the next restore, the held line says so in words verify-restore reads, and the reason the
-// launcher wrote to the stop file the trampoline named is there to read. Any other status
-// removes the record as before. A stop file left by an earlier start is cleared before the
+// launcher wrote to the stop file the trampoline named is there to read. Any other failure
+// keeps the record too, and says so in the line of a launcher that exited. A stop file left by an earlier start is cleared before the
 // launcher runs (fedora-desktop#283).
 func TestTrampolineKeepsTheRecordOnAnUnattendedStop(t *testing.T) {
 	regdir := filepath.Join(t.TempDir(), "sessions")
@@ -493,14 +532,16 @@ func TestTrampolineKeepsTheRecordOnAnUnattendedStop(t *testing.T) {
 	writeStop := func(status int) string {
 		return `mkdir -p "$(dirname "$` + StopEnv + `")" && printf 'token-used-up the token has no usage left\n' >"$` + StopEnv + `"; exit ` + strconv.Itoa(status)
 	}
+	failed := func(status int) string {
+		return fmt.Sprintf("ccy exited with status %d, so its record is kept for the next restore. %s", status, screen.EndedText)
+	}
 	for _, c := range []struct {
 		status int
-		kept   bool
 		line   string
 	}{
-		{ExitUnattendedStop, true, "ccy " + screen.UnattendedStopText + " " + screen.EndedText},
-		{1, false, "ccy exited with status 1. " + screen.EndedText},
-		{ExitUnattendedStop + 1, false, fmt.Sprintf("ccy exited with status %d. %s", ExitUnattendedStop+1, screen.EndedText)},
+		{ExitUnattendedStop, "ccy " + screen.UnattendedStopText + " " + screen.EndedText},
+		{1, failed(1)},
+		{ExitUnattendedStop + 1, failed(ExitUnattendedStop + 1)},
 	} {
 		name := fmt.Sprintf("ccy-%d", c.status)
 		rec := filepath.Join(regdir, name)
@@ -514,8 +555,8 @@ func TestTrampolineKeepsTheRecordOnAnUnattendedStop(t *testing.T) {
 		if exitErr, ok := errors.AsType[*execx.ExitError](err); !ok || exitErr.Code != c.status {
 			t.Fatalf("status %d: the trampoline ended with %v", c.status, err)
 		}
-		if _, statErr := os.Stat(rec); (statErr == nil) != c.kept {
-			t.Errorf("status %d: record kept %v, want %v", c.status, statErr == nil, c.kept)
+		if _, statErr := os.Stat(rec); statErr != nil {
+			t.Errorf("status %d: the record was not kept: %v", c.status, statErr)
 		}
 		if got := string(res.Stdout) + string(res.Stderr); got != "\n"+c.line+"\n" {
 			t.Errorf("status %d: printed %q, want %q", c.status, got, "\n"+c.line+"\n")
@@ -633,7 +674,7 @@ func TestTrampolineShowsAHostilePrefixLiterally(t *testing.T) {
 		if exitErr, ok := errors.AsType[*execx.ExitError](err); !ok || exitErr.Code != 3 {
 			t.Fatalf("%q: want exit 3, got %v", prefix, err)
 		}
-		want := "\n" + prefix + " exited with status 3. Press Enter to close this session.\n"
+		want := "\n" + prefix + " exited with status 3, so its record is kept for the next restore. Press Enter to close this session.\n"
 		if got := string(res.Stdout) + string(res.Stderr); got != want {
 			t.Errorf("%q: printed %q, want %q", prefix, got, want)
 		}
