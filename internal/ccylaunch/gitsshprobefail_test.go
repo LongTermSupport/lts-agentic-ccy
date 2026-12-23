@@ -80,9 +80,14 @@ printf 'rc=%s\n' "$?"
 
 // Without an origin, the remote taken is the first by name, as git remote lists them.
 func TestTheProjectRemoteUrlWithoutOriginIsTheFirstByName(t *testing.T) {
-	got := projectRemote(t, "zed=git@github.com:o/zed.git", "alpha=git@github.com:o/alpha.git")
+	for want, remotes := range map[string][]string{
+		"git@github.com:o/alpha.git": {"zed=git@github.com:o/zed.git", "alpha=git@github.com:o/alpha.git"},
+		"git@github.com:o/a.git":     {"a-b=git@github.com:o/a-b.git", "a=git@github.com:o/a.git"},
+	} {
+		got := projectRemote(t, remotes...)
 
-	if got.code != 0 || got.stdout != "git@github.com:o/alpha.git\n" {
-		t.Errorf("got %q (exit %d, stderr %q)", got.stdout, got.code, got.stderr)
+		if got.code != 0 || got.stdout != want+"\n" {
+			t.Errorf("got %q (exit %d, stderr %q), want %q", got.stdout, got.code, got.stderr, want)
+		}
 	}
 }

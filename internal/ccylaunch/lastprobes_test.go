@@ -18,21 +18,20 @@ func (w *sshWorld) stub(name, body string) {
 	}
 }
 
-// A compose or engine that cannot say what is running once read as "not running", with nothing
-// said, and the launch went on to offer a start (issue 250).
-func TestComposeThatCannotSayWhatIsRunningSaysSo(t *testing.T) {
+// A compose or engine that cannot say what is running once read as "not running", and the
+// launch went on to offer a start (issue 250).
+func TestComposeThatCannotSayWhatIsRunningEndsTheLaunch(t *testing.T) {
 	const asks = `cd "$2" || exit 94
 _compose_already_running
 printf 'rc=%s net=[%s]\n' "$?" "${COMPOSE_NETWORK:-}"
 `
 
-	cases := map[string]struct{ compose, engine, rc, said string }{
-		"compose cannot list":       {"exit 1", "echo true", "rc=1", "podman-compose ps -q"},
-		"a container not inspected": {"echo 0123abcd", "exit 125", "rc=1", "Could not check container 0123abcd"},
-		"a network not read": {
-			"echo 0123abcd", `case "$*" in *State.Running*) echo true ;; *) exit 125 ;; esac`, "rc=0",
-			"Could not read the network of container 0123abcd",
-		},
+	const fails = `echo "engine: the storage is locked" >&2; exit 125`
+
+	cases := map[string]struct{ compose, engine string }{
+		"compose cannot list":       {fails, "echo true"},
+		"a container not inspected": {"echo 0123abcd", fails},
+		"a network not read":        {"echo 0123abcd", `case "$*" in *State.Running*) echo true ;; *) ` + fails + ` ;; esac`},
 	}
 
 	for name, c := range cases {
@@ -43,7 +42,11 @@ printf 'rc=%s net=[%s]\n' "$?" "${COMPOSE_NETWORK:-}"
 
 			res := w.run(networkProbeSetup+asks, nil, w.scratch)
 
-			expectText(t, res.stdout+res.stderr, []string{c.rc + " net=[]", c.said}, nil)
+			if res.code == 0 {
+				t.Errorf("exit 0: %s%s", res.stdout, res.stderr)
+			}
+
+			expectText(t, res.stdout+res.stderr, []string{"the storage is locked"}, []string{"rc="})
 		})
 	}
 }

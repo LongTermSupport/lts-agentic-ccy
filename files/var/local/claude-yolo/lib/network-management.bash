@@ -1104,7 +1104,8 @@ _do_compose_start() {
 
 # Check if any compose services are currently running in this directory
 # Sets COMPOSE_NETWORK if a running container is found on a non-default network
-# Returns: 0 if at least one service is running, 1 if not or undetermined
+# Returns: 0 if at least one service is running, 1 if not; ends the launch when compose or the
+# engine cannot say
 _compose_already_running() {
     # Determine available compose command (mirrors _do_compose_start logic)
     local compose_cmd=""
@@ -1120,7 +1121,7 @@ _compose_already_running() {
     # Get container IDs reported by compose (includes stopped containers)
     local compose_output
     local container_ids=()
-    compose_output=$($compose_cmd ps -q 2>/dev/null) || { echo "⚠  Could not check what is running: '$compose_cmd ps -q' failed here." >&2; return 1; }
+    compose_output=$($compose_cmd ps -q) || { echo "Could not check what is running: '$compose_cmd ps -q' failed (above). Fix it, or launch with --no-network." >&2; exit 1; }
     # Split on newlines only, which also drops empty lines; `read -d ''` ends at end of
     # input with status 1, which the `!` keeps from counting as a failure.
     ! IFS=$'\n' read -r -d '' -a container_ids <<<"$compose_output"
@@ -1130,17 +1131,14 @@ _compose_already_running() {
     local cid
     for cid in "${container_ids[@]}"; do
         local running_state
-        running_state=$(container_cmd inspect "$cid" --format '{{.State.Running}}') || { echo "⚠  Could not check container $cid (above)." >&2; continue; }
+        running_state=$(container_cmd inspect "$cid" --format '{{.State.Running}}') || exit 1
         if [[ "$running_state" == "true" ]]; then
             # Extract its non-default network so CCY can join it
             # \$ produces a literal $ in double-quoted strings (Go template vars, not shell vars)
             local net_fmt net_output net=""
             net_fmt="{{range \$k, \$v := .NetworkSettings.Networks}}{{\$k}} {{end}}"
-            if net_output=$(container_cmd inspect "$cid" --format "$net_fmt"); then
-                net=$(echo "$net_output" | tr ' ' '\n' | grep -vE '^(bridge|host|none|podman|)$' | head -1)
-            else
-                echo "⚠  Could not read the network of container $cid (above)." >&2
-            fi
+            net_output=$(container_cmd inspect "$cid" --format "$net_fmt") || exit 1
+            net=$(echo "$net_output" | tr ' ' '\n' | grep -vE '^(bridge|host|none|podman|)$' | head -1)
             [[ -n "$net" ]] && COMPOSE_NETWORK="$net"
             return 0
         fi

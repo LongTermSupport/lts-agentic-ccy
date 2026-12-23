@@ -54,7 +54,8 @@ get_project_remote_url() {
     url=$(git -C "$repo_path" config --get remote.origin.url) || [ "$?" -eq 1 ] || return 1
     if [ -z "$url" ]; then
         listed=$(git -C "$repo_path" config --get-regexp '^remote\..*\.url$') || [ "$?" -eq 1 ] || return 1
-        listed=$(LC_ALL=C sort <<<"$listed")
+        # Sorted by remote name, as git remote lists them.
+        listed=$(LC_ALL=C sort <<<"${listed//.url / }")
         listed=${listed%%$'\n'*}
         url=${listed#* }
     fi
