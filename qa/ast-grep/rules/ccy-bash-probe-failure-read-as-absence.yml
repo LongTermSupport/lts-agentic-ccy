@@ -46,6 +46,19 @@ rule:
       inside:
         kind: while_statement
         field: condition
+    # An elif's condition has no field name; it is the clause's first statement.
+    - matches: run
+      nthChild: 1
+      inside:
+        kind: elif_clause
+    # Substituted into a test, the empty answer of a failed probe is what gets judged.
+    - matches: run
+      inside:
+        stopBy: end
+        kind: command_substitution
+        inside:
+          stopBy: end
+          kind: test_command
     # Piped on, the probe's status is lost and an empty listing answers for it.
     - matches: run
       nthChild: 1

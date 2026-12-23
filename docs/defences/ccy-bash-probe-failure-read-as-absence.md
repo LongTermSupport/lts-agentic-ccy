@@ -4,8 +4,8 @@
 
 A probe in ccy's shell (`pgrep`, a `container_cmd` listing or inspect, `git config --get`,
 `git remote`, `ssh -G`, `$compose_cmd ps`) whose failure is taken as "there is none": negated or
-used as a condition, piped on, turned into an empty or zero value, or branched on with its stderr
-thrown away.
+used as a condition, piped on, substituted into a test, turned into an empty or zero value, or
+branched on with its stderr thrown away.
 
 ## Why
 
@@ -28,9 +28,10 @@ A probe whose failure is only shown to the reader may print that it "could not" 
 
 A probe it does not name, one run through a variable (`"$OTHER_ENGINE" network ls`), one inside a
 string (the tmux hook in `lib/tmux-session.bash`), and a read of `/proc`. A failure that is
-captured and never printed (`if ! out=$(probe 2>&1)`), and an `unknown` that is later compared as
-an answer: syntax shows neither. A shell script without an extension is seen only when
-`sgconfig.yml` names it, which `qa/shellglobs` enforces.
+captured and never printed (`if ! out=$(probe 2>&1)`), and a stand-in other than empty or zero
+(`unknown`, `false`, `-1`) that is later compared as an answer: syntax shows neither. A shell
+script without an extension is seen only when `sgconfig.yml` names it, which `qa/shellglobs`
+enforces for `files/` and `scripts/`.
 
 ## Suppression
 

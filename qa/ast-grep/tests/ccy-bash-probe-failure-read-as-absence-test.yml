@@ -20,6 +20,11 @@ valid:
     container_cmd rm -f "$name" 2>&1 | grep -q "$name"
   - |
     id=$(container_cmd inspect --format '{{.Id}}' "$name")
+  - |
+    if a; then :; elif b; then container_cmd ps; fi
+  - |
+    names=$(container_cmd ps) || exit 1
+    [[ -n $names ]]
 invalid:
   - |
     if ! pgrep -f "run $name" >/dev/null 2>&1; then :; fi
@@ -48,3 +53,11 @@ invalid:
         && [[ "$state" == true ]]; then :; fi
   - |
     if net=$(container_cmd inspect "$cid" --format x 2>/dev/null); then :; fi
+  - |
+    if a; then :; elif container_cmd image inspect "$IMAGE"; then :; fi
+  - |
+    until container_cmd inspect "$name"; do :; done
+  - |
+    if [[ -n $(container_cmd image ls -q "$image") ]]; then :; fi
+  - |
+    if [ -z "$(pgrep -f "run $name")" ]; then :; fi
