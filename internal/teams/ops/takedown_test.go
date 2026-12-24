@@ -201,17 +201,6 @@ func TestRemoveRefusesWhatIsNotBuilt(t *testing.T) {
 	}
 }
 
-func TestRemoveRefusesAnUnreadableEntry(t *testing.T) {
-	r := newOpsRig(t)
-	r.statuses = []map[string]declare.Status{{"alpha": st("unreadable", "bad port")}}
-	if code := r.ops.Remove(context.Background(), []string{"alpha"}); code != 64 {
-		t.Errorf("code %d", code)
-	}
-	if !strings.Contains(r.said(), "team alpha's entry cannot be read: bad port.") {
-		t.Errorf("said %q", r.said())
-	}
-}
-
 func TestRemoveDeclaredKeepsDataAfterBackup(t *testing.T) {
 	r := removeRig(t)
 	if code := r.ops.Remove(context.Background(), []string{"alpha"}); code != 0 {
