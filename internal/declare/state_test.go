@@ -21,7 +21,7 @@ const stateVars = "agent_bus_teams:\n" +
 func stateClient(t *testing.T, text string) (*Client, *bytes.Buffer) {
 	t.Helper()
 	file := filepath.Join(t.TempDir(), "localhost.yml")
-	if err := os.WriteFile(file, []byte(text), 0o640); err != nil {
+	if err := os.WriteFile(file, []byte(text), 0o400); err != nil {
 		t.Fatal(err)
 	}
 	notes := &bytes.Buffer{}
@@ -106,7 +106,7 @@ func TestRemoveEditsTheHostVarsKeepingABackupAndTheMode(t *testing.T) {
 	}
 	for _, path := range []string{c.File, backups[0]} {
 		info, err := os.Stat(path)
-		if err != nil || info.Mode().Perm() != 0o640 {
+		if err != nil || info.Mode().Perm() != 0o400 {
 			t.Errorf("%s: err %v, info %v", path, err, info)
 		}
 	}

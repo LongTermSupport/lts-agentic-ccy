@@ -39,8 +39,11 @@ func MarkAbsent(text, team string, purge bool) (string, error) {
 			return "", refusedf("team %s's %s has nested lines; set it by hand", team, key)
 		}
 		// What stands before the key, a list dash included, stays.
-		old := bare(lines[k.index])
-		lines[k.index] = old[:strings.Index(old, key)] + line
+		before, _, found := strings.Cut(bare(lines[k.index]), key)
+		if !found {
+			return "", refusedf("team %s's %s is not on its line; set it by hand", team, key)
+		}
+		lines[k.index] = before + line
 	}
 	if !strings.HasSuffix(lines[teamKey.index], "\n") {
 		lines[teamKey.index] += "\n"
