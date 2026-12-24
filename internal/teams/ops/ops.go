@@ -163,11 +163,10 @@ func (o *Ops) Apply(ctx context.Context, args []string) term.ExitCode {
 	}
 	var targets []string
 	if args[0] == FlagAll {
-		all, code, done := o.allTargets(status)
-		if done {
-			return code
+		targets = o.allTargets(status)
+		if len(targets) == 0 {
+			return term.ExitOK
 		}
-		targets = all
 	} else {
 		team := args[0]
 		s := status[team]
@@ -357,9 +356,9 @@ func (o *Ops) elementTeams(ctx context.Context, teams []string) ([]string, error
 }
 
 // allTargets sorts the teams for "apply --all": out of date or unbuilt ones are to be
-// applied, and those awaiting a decision are named and left. done is true when the run ends
-// here, with code.
-func (o *Ops) allTargets(status map[string]declare.Status) ([]string, term.ExitCode, bool) {
+// applied, and those awaiting a decision are named and left. It has said so when there is
+// nothing to apply.
+func (o *Ops) allTargets(status map[string]declare.Status) []string {
 	var targets []string
 	var waiting []string
 	for _, team := range slices.Sorted(maps.Keys(status)) {
@@ -378,9 +377,8 @@ func (o *Ops) allTargets(status map[string]declare.Status) ([]string, term.ExitC
 	}
 	if len(targets) == 0 {
 		o.Term.Printf("No team is out of date or waiting to be built.\n")
-		return nil, term.ExitOK, true
 	}
-	return targets, term.ExitOK, false
+	return targets
 }
 
 // clientGroups is the named teams by the Matrix client each opens in, read from the host_vars
