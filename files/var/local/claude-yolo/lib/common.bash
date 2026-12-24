@@ -144,7 +144,7 @@ file_selinux_label() {
 # subordinate-owned 0700 directory (a container's data directory, say) is passed over,
 # and a foreign entry inside one is the only kind this cannot see.
 #
-# Args: <dir> <find predicates from relabel_foreign_owner_args...>
+# Args: <dir> <find predicates from `ccy-teams internal relabel-owner-args`...>
 # Returns find's own status; any failure means the walk is incomplete.
 _relabel_foreign_entries() {
     local dir="$1"
@@ -156,7 +156,7 @@ _relabel_foreign_entries() {
 # Stop podman failing on a workspace it cannot relabel, and offer the fix.
 #
 # Rootless podman relabels every entry under a `:z` bind, and may relabel only entries
-# owned by a uid its user namespace maps (relabel_foreign_owner_args). One root-owned
+# it owns, or whose uid and gid its user namespace both maps. One root-owned
 # entry — left by something run in the project under sudo — makes it refuse the
 # container: `lsetxattr(label=…) <path>: operation not permitted`, exit 126, nothing
 # said about why. It walks as SELinux's own relabel does: when the top of the bind
@@ -178,12 +178,13 @@ workspace_relabel_preflight() {
     [ "$CONTAINER_ENGINE" = podman ] || return 0
 
     # stdout only: a warning podman prints goes to the terminal, not into the map.
-    local uid_map="" owner_text
+    local uid_map="" gid_map="" owner_text
     if ! uid_map=$(container_cmd unshare cat /proc/self/uid_map) \
-        || ! owner_text=$(relabel_foreign_owner_args "$uid_map"); then
-        print_error "ccy cannot read the uid map of podman's user namespace, so it cannot tell"
-        echo "  which entries in $dir podman may relabel. podman's errors are above; it printed:" >&2
-        printf '%s\n' "$uid_map" | awk '{ print "    " $0 }' >&2
+        || ! gid_map=$(container_cmd unshare cat /proc/self/gid_map) \
+        || ! owner_text=$(ccy-teams internal relabel-owner-args "$uid_map" "$gid_map"); then
+        print_error "ccy cannot read the uid and gid maps of podman's user namespace, so it cannot tell"
+        echo "  which entries in $dir podman may relabel. The errors are above; podman printed:" >&2
+        printf '%s\n' "$uid_map" "$gid_map" | awk '{ print "    " $0 }' >&2
         return 1
     fi
     local -a owner_args

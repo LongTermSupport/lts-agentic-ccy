@@ -17,6 +17,13 @@ Two version numbers move independently — see
 
 ---
 
+## 0.1.77 — container 2.84.744
+
+- **The relabel check judges an entry's group as well as its owner**
+  ([issue 287](https://github.com/LongTermSupport/lts-agentic-ccy/issues/287)). An entry with
+  one of your container uids and a group your containers do not have is now named, with the
+  fix, before the launch, not refused by podman during it.
+
 ## 0.1.76 — container 2.84.744
 
 - **Mounts in `~/.config/claude-yolo/extra-mounts` reach every launch of the host**
