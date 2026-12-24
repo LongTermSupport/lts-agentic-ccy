@@ -298,6 +298,7 @@ type blockingFzf struct {
 
 // await blocks until n screens have been drawn.
 func (b *blockingFzf) await(t *testing.T, n int) {
+	t.Helper()
 	deadline := time.After(time.Minute)
 	for len(b.shown()) < n {
 		select {
