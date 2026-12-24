@@ -444,7 +444,8 @@ record to start fresh (below): `ccy --no-bus`, a plain `cc`, or a session that e
 its first prompt. The restore names it as a failure and keeps its
 record; bring it back with `ccy --resume` in its folder, whose picker lists the
 conversations. Such a record is called stale: no restore can start it, so once nothing in it
-is wanted, `ccy-sessions forget <name>` removes it (refused for a live session).
+is wanted, `ccy-sessions forget <name>` removes it (refused for a live session). To keep a
+record and only stop boots starting it, `ccy-sessions restore-off <name>`.
 A ccy session left in tmux with no container and no launcher running is stopped, and the
 reboot warning lists it at every warning; `ccy-sessions end-stopped` ends every such session
 and its record when asked (`--dry-run` says which first), and never by itself.
