@@ -72,6 +72,34 @@ So ccy can stop reading those files only by giving up the "applied as declared" 
 Until then fedora-desktop must keep the files (its Plan 00282, Task 4.2): without them
 `declare.py status` fails, and `ccy-teams remove` stops there having changed nothing.
 
+**A is approved.**
+
+Root problem: ccy still runs fedora-desktop's v1 helpers from the checkout for a system that only needs taking down and backing up.
+Stops it coming back: a test that runs the board and `ccy-teams remove` on a checkout with no `helpers/` and no installer sources, and fails on any `helpers.agent_bus` process.
+
+### Design of A
+
+- **State, in Go** (replaces `declare.Client.Status` and all of `verdict.go`, `Bridge` included):
+  declared `absent` with a stamp is decide/absent, without one removed; declared present with a
+  stamp or a homeserver unit is built (new `ApplyBuilt`, word "built"), else unbuilt; a stamp with
+  no entry is decide/undeclared. A stamp is `<team>.json` in the applied directory. `remove`
+  accepts built and decide. The `ApplyCurrent`/`ApplyOutdated` constants stay for the unreachable
+  v1 code.
+- **The edit, in Go**: port `mark_absent` of fedora-desktop's `helpers/agent_bus/declare.py`
+  (branch F44): set `state` and `purge` in the team's entry and keep every other line; refuse a
+  key with nested lines; reparse and require absent and the purge value; keep a backup as its
+  `write` does.
+- **`host.NeedCheckout`** keys on the host_vars file, not `declare.py`.
+- **Refused on a v1 row** (add to `v1Refused` in `picker/keys.go`): `actElement`, `actElementAll`,
+  `actPassword`, `actCoordinator`, `actDemote`. These are the other reachable routes that run
+  `declare.py` (`element`, `lxc-role`, `lxc-script`, `lxc-identity`) or change a v1 team.
+- **Stays**: `remove`, `backup`, taking sessions and seats off, shutdown, wind-down, attach.
+- **Release**: `CCY_VERSION` 0.1.84 in `files/var/local/claude-yolo/claude-yolo`, an entry in
+  `docs/ccy-changelog.md`, and `internal/teams/usage.txt`.
+- **Tests to rewrite** (they script `declare status`): `board/{collect,fetch,readsudo,redraw_cost,startup,graph,list,table}_test.go`,
+  `picker/{helpers,offers,opencost,picker,sessions}_test.go`, `app_test.go`,
+  `declare/{declare,reads,verdict}_test.go`, `teamtest/{world.go,world_test.go}`.
+
 ## Tasks
 
 ### Phase 1: take down without the play
@@ -82,7 +110,8 @@ Until then fedora-desktop must keep the files (its Plan 00282, Task 4.2): withou
 
 ### Phase 2: stop reading the v1 installer files
 
-- [ ] ⬜ **Task 2.1**: Owner chooses A or B
+- [x] ✅ **Task 2.1**: A approved
+- [ ] ⬜ **Task 2.2**: The red test, then the design of A, the version and the changelog
 
 ## Success Criteria
 
