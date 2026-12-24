@@ -114,7 +114,7 @@ exit "$rc"
 `
 
 const (
-	paneNoToken   = "INNER GH_TOKEN=unset HANDOFF=unset CHILD=unset/unset"
+	paneInnerBare = "INNER GH_TOKEN=unset HANDOFF=unset CHILD=unset/unset"
 	paneOnTTY     = `bash "$T_DRIVER"`
 	paneEntryMark = ` "$PROJECT_NAME" "$CCY_LAUNCHER_PATH" "$@" || exit 1`
 )
@@ -381,7 +381,7 @@ func TestWithNoTokenNoHandoffFileIsNamed(t *testing.T) {
 		t.Fatalf("exit %d: %s", code, w.clean(out))
 	}
 
-	w.wantLines(`^INNER `, paneNoToken)
+	w.wantLines(`^INNER `, paneInnerBare)
 	w.wantLines(`^MODES `)
 	w.wantRuntimeEmpty()
 }
@@ -399,7 +399,7 @@ func TestThePidsLimitReachesThePaneAndNotTmux(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			w := newPaneWorld(t)
-			token, inner := "", paneNoToken
+			token, inner := "", paneInnerBare
 
 			if tc.withToken {
 				token, inner = w.token, w.holding()
