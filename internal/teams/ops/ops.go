@@ -492,6 +492,17 @@ func (o *Ops) elementPlay(ctx context.Context, left string) error {
 	return nil
 }
 
+// notAsDeclared names each of teams that is neither built nor current, with its state.
+func notAsDeclared(status map[string]declare.Status, teams []string) []string {
+	var behind []string
+	for _, team := range teams {
+		if state := status[team].State; state != declare.ApplyBuilt && state != declare.ApplyCurrent {
+			behind = append(behind, team+" ("+status[team].Word()+")")
+		}
+	}
+	return behind
+}
+
 // applyHeld is ApplyTeams inside the hold.
 func (o *Ops) applyHeld(ctx context.Context, teams []string) error {
 	if err := o.runPlay(ctx, teams); err != nil {
@@ -510,13 +521,7 @@ func (o *Ops) applyHeld(ctx context.Context, teams []string) error {
 	if err != nil {
 		return fmt.Errorf("%w: %w", errOpFailed, err)
 	}
-	var behind []string
-	for _, team := range teams {
-		if state := status[team].State; state != declare.ApplyBuilt && state != declare.ApplyCurrent {
-			behind = append(behind, team+" ("+status[team].Word()+")")
-		}
-	}
-	if len(behind) > 0 {
+	if behind := notAsDeclared(status, teams); len(behind) > 0 {
 		o.Term.PrintError("the play finished, but these teams are still not as declared: " + strings.Join(behind, " ") + ".")
 		return errOpFailed
 	}
