@@ -17,9 +17,13 @@ the kit's and does not compile. The copies are not identical to what the kit pub
 difference is read before the import paths change. The kit's `ADOPTION.md` (its Plan 00003) gives
 the steps.
 
+The version to pin is v0.11.0, not the v0.9.0 the folder is named for: it has the same four
+packages, lacks the same things listed below, and its `discovery` refuses a root below its
+checkout's top level.
+
 ## Goals
 
-- `qa` requires kit v0.9.0 and imports the four packages from `qakit/`; the four copies are gone.
+- `qa` requires kit v0.11.0 and imports the four packages from `qakit/`; the four copies are gone.
 - Every project rule that names a copy's path still fires, shown by a red fixture at the kit path.
 
 ## Non-Goals
@@ -50,14 +54,14 @@ test here pins the narrower behaviour. The kit's `ReplaceFile` also syncs before
 
 ### Phase 2: move, on one branch
 
-- [ ] ⬜ **Task 2.1**: require kit v0.9.0.
+- [ ] ⬜ **Task 2.1**: require kit v0.11.0.
 - [ ] ⬜ **Task 2.2**: move `proc`, after reading every reader of what a run leaves over. Point
   `qa/rules/owners.go`, which names `qa/internal/proc`, and the `runcutshort` fixtures at the kit's
   path, red first: a rule that still names the old path passes everything without a word.
 - [ ] ⬜ **Task 2.3**: move `cmdmain` and `cmdmaintest` together.
-- [ ] ⬜ **Task 2.4**: move `discovery`, keeping the tests that read this checkout. A kit release
-  after v0.9.0 makes `discovery` refuse a root below its checkout's top level: look for a gate
-  here that uses such a root (a `testdata` tree inside the repository) and record what is found.
+- [ ] ⬜ **Task 2.4**: move `discovery`, keeping the tests that read this checkout. Look for a
+  gate here that gives `discovery` a root below its checkout's top level (a `testdata` tree inside
+  the repository), which v0.11.0 refuses, and record what is found.
 - [ ] ⬜ **Task 2.5**: delete the four directories.
 
 ## Success Criteria
