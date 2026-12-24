@@ -512,7 +512,7 @@ func (o *Ops) applyHeld(ctx context.Context, teams []string) error {
 	}
 	var behind []string
 	for _, team := range teams {
-		if status[team].State != declare.ApplyCurrent {
+		if state := status[team].State; state != declare.ApplyBuilt && state != declare.ApplyCurrent {
 			behind = append(behind, team+" ("+status[team].Word()+")")
 		}
 	}

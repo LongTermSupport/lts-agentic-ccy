@@ -46,7 +46,7 @@ func TestMarkAbsentRefusesWhatItCannotEdit(t *testing.T) {
 		code           int
 	}{
 		{"not declared", "agent_bus_teams:\n  - team: beta\n", "team alpha is not declared in agent_bus_teams", 64},
-		{"nested lines", "agent_bus_teams:\n  - team: alpha\n    state: >\n      present\n", "set it by hand", 78},
+		{"nested lines", "agent_bus_teams:\n  - team: alpha\n    purge: false\n      more\n", "set it by hand", 78},
 		{"a file the reader refuses", "agent_bus_teams: []\n", "written inline", 78},
 	}
 	for _, c := range cases {

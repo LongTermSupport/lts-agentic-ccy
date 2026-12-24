@@ -199,9 +199,18 @@ func TestPickerStillRefusedAfterSudoLeaves(t *testing.T) {
 	}
 }
 
+// noTeams leaves a machine with no agent-bus team: none declared, none built.
+func (h rig) noTeams(t *testing.T) {
+	t.Helper()
+	h.WriteHostVars(t, "")
+	if err := os.RemoveAll(h.Host.AppliedDir); err != nil {
+		t.Fatal(err)
+	}
+}
+
 func TestPickerNoTeamsOffersCreate(t *testing.T) {
 	h := newRig(t)
-	h.WriteHostVars(t, "")
+	h.noTeams(t)
 	h.On("systemctl list-units", "", 0)
 	// yes to the offer: the teamchat (v2) create wizard runs, never the v1 one (Plan 00282, the
 	// v1 deactivation), and its exit ends the picker
@@ -224,7 +233,7 @@ func TestPickerNoTeamsOffersCreate(t *testing.T) {
 
 func TestPickerNoTeamsDeclinedAndCancelled(t *testing.T) {
 	h := newRig(t)
-	h.WriteHostVars(t, "")
+	h.noTeams(t)
 	h.On("systemctl list-units", "", 0)
 	h.Script.Gum = []string{"NO"}
 	if code := h.run(); code != term.ExitOK {
@@ -234,7 +243,7 @@ func TestPickerNoTeamsDeclinedAndCancelled(t *testing.T) {
 		t.Fatalf("stderr %q gum %v", h.ErrOut.String(), h.Script.GumLog)
 	}
 	h = newRig(t)
-	h.WriteHostVars(t, "")
+	h.noTeams(t)
 	h.On("systemctl list-units", "", 0)
 	h.Script.Gum = []string{"CANCEL"}
 	if code := h.run(); code != term.ExitCancelled {
@@ -247,7 +256,7 @@ func TestPickerNoTeamsDeclinedAndCancelled(t *testing.T) {
 
 func TestPickerMissingGumIsRefusedWhereItIsNeeded(t *testing.T) {
 	h := newRig(t)
-	h.WriteHostVars(t, "")
+	h.noTeams(t)
 	h.On("systemctl list-units", "", 0)
 	h.p.Kit.LookPath = func(name string) (string, error) { return "", &exec.Error{Name: name, Err: exec.ErrNotFound} }
 	if code := h.run(); code != term.ExitFailure {

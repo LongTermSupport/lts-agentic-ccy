@@ -708,7 +708,7 @@ func TestRefreshReadsTeamsAndStatusOnly(t *testing.T) {
 func TestStatusesIsTheAppliedStateOfEveryTeam(t *testing.T) {
 	h := populated(t)
 	got, err := h.c.Statuses(t.Context())
-	if err != nil || len(got) != 1 || got["alpha"].State != "current" {
+	if err != nil || len(got) != 1 || got["alpha"].State != "built" {
 		t.Fatalf("%+v %v", got, err)
 	}
 	broken := newRig(t)

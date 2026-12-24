@@ -86,7 +86,7 @@ func TestATeamsMenuOpensEveryTeamInElement(t *testing.T) {
 	if rows := h.menuRows(); !slices.Contains(rows, "Open every team in Element, a window each") {
 		t.Fatalf("menu %q", rows)
 	}
-	if !strings.Contains(h.ErrOut.String(), "alpha has no Element profile on this desktop yet") {
+	if !strings.Contains(h.ErrOut.String(), "opening the agent-bus teams in their Matrix clients: agent-bus (v1) teams are deactivated") {
 		t.Fatalf("stderr %q", h.ErrOut.String())
 	}
 }
@@ -103,7 +103,7 @@ func TestATeamsMenuNamesTheClientItOpensIn(t *testing.T) {
 	if !slices.Contains(rows, "Open alpha in Lightning") || !slices.Contains(rows, "Open every team in Lightning, a window each") {
 		t.Fatalf("menu %q", rows)
 	}
-	if !strings.Contains(h.ErrOut.String(), "alpha has no Lightning instance on this desktop yet") {
+	if !strings.Contains(h.ErrOut.String(), "opening the agent-bus teams in their Matrix clients: agent-bus (v1) teams are deactivated") {
 		t.Fatalf("stderr %q", h.ErrOut.String())
 	}
 }
@@ -245,35 +245,36 @@ func TestEscInTheMenuGoesBackToTheListAndNothingIsAsked(t *testing.T) {
 	}
 }
 
-func TestOpeningElementFromTheMenuStartsItApartAndKeepsTheBoard(t *testing.T) {
+// The v1 menu line is refused; the flow behind it is dormant and held here until v1's code is
+// deleted.
+func TestOpeningElementStartsItApart(t *testing.T) {
 	h := newRig(t)
 	teamtest.MustWrite(t, h.o.ElementLauncher("alpha"), "[Desktop Entry]\n")
 	h.On("systemd-run", "", 0)
 	h.On(teamtest.SudoBus+"human devices alpha owner", "DEVICE\ta\t-\n", 0)
-	h.Script.Fzf = []string{"|guest", "|Open alpha in Element", "|ABORT"}
-	if code := h.run(); code != term.ExitOK {
-		t.Fatalf("exit %d: %s", code, h.ErrOut.String())
+	r := h.run1(t)
+	if _, err := r.p.Login.OpenTeam(context.Background(), r.snap, "alpha"); err != nil {
+		t.Fatal(err)
 	}
 	if !h.Fake.Called(teamtest.ClientLaunch) {
 		t.Fatal("Element was not started")
-	}
-	if len(h.Script.Rows) != 3 {
-		t.Fatalf("the board is drawn again once Element has started: %d draws", len(h.Script.Rows))
 	}
 	if !strings.Contains(h.ErrOut.String(), "Element is starting; its own messages go to ") {
 		t.Fatalf("stderr %q", h.ErrOut.String())
 	}
 }
 
-func TestNewPasswordFromTheMenuAsksFirstAndDefaultsToNo(t *testing.T) {
+// Dormant as above: the v1 menu line is refused.
+func TestANewPasswordAsksFirstAndDefaultsToNo(t *testing.T) {
 	h := newRig(t)
-	h.Script.Fzf = []string{"|guest", "|New password", "|EXIT", "|ABORT"}
-	if code := h.run(); code != term.ExitOK {
-		t.Fatalf("exit %d: %s", code, h.ErrOut.String())
+	h.Script.Fzf = []string{"|EXIT"}
+	r := h.run1(t)
+	if _, err := r.p.Login.PasswordRow(context.Background(), r.snap, h.row(t, r.snap, "guest")); err != nil {
+		t.Fatal(err)
 	}
-	if !strings.Contains(h.HeaderOf(2), "This signs out guest's 2 sessions on the homeserver.") ||
-		!slices.Contains(h.Script.FzfArgs[2], "--bind=start:last") {
-		t.Fatalf("header %q", h.HeaderOf(2))
+	if !strings.Contains(h.HeaderOf(0), "This signs out guest's 2 sessions on the homeserver.") ||
+		!slices.Contains(h.Script.FzfArgs[0], "--bind=start:last") {
+		t.Fatalf("header %q", h.HeaderOf(0))
 	}
 	if h.Fake.Called(teamtest.SudoBus + "human password") {
 		t.Fatal("declined, so no password was set")
@@ -551,7 +552,7 @@ func TestChoosingMakeCoordinatorChangesTheRoleThroughSudo(t *testing.T) {
 	h.On(teamtest.SudoBus+"set-role alpha", "", 0)
 	h.Script.Fzf = []string{"|YES"}
 	r := h.run1(t)
-	if _, err := r.do(context.Background(), actCoordinator, h.row(t, r.snap, "1")); err != nil {
+	if _, err := r.p.Seats.ToggleCoordinator(context.Background(), r.snap, h.row(t, r.snap, "1")); err != nil {
 		t.Fatal(err)
 	}
 	if !h.Fake.Called(teamtest.SudoBus + "set-role alpha proj.1+local.podman --role=coordinator") {
@@ -585,7 +586,7 @@ func TestChoosingTheRoleOfAnLxcMemberChangesItThroughTheSharedPath(t *testing.T)
 	h.On(teamtest.SudoBus+"set-role alpha", "", 0)
 	h.Script.Fzf = []string{"|YES"}
 	r := h.run1(t)
-	if _, err := r.do(context.Background(), actCoordinator, h.row(t, r.snap, "proj.box+role.lxc")); err != nil {
+	if _, err := r.p.Seats.ToggleCoordinator(context.Background(), r.snap, h.row(t, r.snap, "proj.box+role.lxc")); err != nil {
 		t.Fatal(err)
 	}
 	if !h.Fake.Called(teamtest.SudoBus + "set-role alpha proj.box+role.lxc --role=coordinator") {

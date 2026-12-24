@@ -15,8 +15,8 @@ func TestAMenuLineRoutesToTheFlowThatOwnsIt(t *testing.T) {
 		line, member, want string
 	}{
 		{"Start a ccy session", "owner", "is not a project folder"},
-		{"Open alpha in Element", board.NoDescription, "has no Element profile"},
-		{"New password", "guest", "Sets a new password for guest"},
+		{"Open alpha in Element", board.NoDescription, "agent-bus (v1) teams are deactivated"},
+		{"New password", "guest", "agent-bus (v1) teams are deactivated"},
 		{"", "owner", "What to do with owner in alpha"},
 		{"What the columns", "owner", "Each team is a bold row"},
 		{"", board.NoDescription, "What to do with team alpha"},
