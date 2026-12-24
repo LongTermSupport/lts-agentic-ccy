@@ -263,6 +263,14 @@ func TestImageBuildLockBothBuildsAreGivenTheSourceCommitOfTheContext(t *testing.
 	want("the commits the two builds were given", iblSourceCommit+" "+iblSourceCommit, strings.Join(strings.Fields(fileText(t, filepath.Join(w.state, "commits.log"))), " "))
 }
 
+func TestImageBuildLockBothBuildsInstallTheClaudeCodeVersionTheHostNames(t *testing.T) {
+	w := newIblWorld(t)
+	want := newWant(t)
+
+	want("the launch", "0", strconv.Itoa(w.launch("base.bash", []string{"TEST_BUILD_SLEEP=0"}, "force").code))
+	want("the versions the two builds were given", "2.1.300 2.1.300", strings.Join(strings.Fields(fileText(t, filepath.Join(w.state, "claude-versions.log"))), " "))
+}
+
 func TestImageBuildLockWithNoSourceCommitTheLaunchFailsNamesTheFileAndBuildsNothing(t *testing.T) {
 	w := newIblWorld(t)
 	want := newWant(t)

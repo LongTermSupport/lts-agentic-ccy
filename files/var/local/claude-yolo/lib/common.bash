@@ -867,8 +867,13 @@ build_container_with_hash() {
         print_error "$dockerfile_dir/source-commit not found: the image build needs the commit it is built from. Run the play: playbooks/imports/play-claude-yolo.yml"
         return 1
     fi
+    # The exact Claude Code version to install (the host's claude-code-version file, else the
+    # registry's newest), so a cached layer cannot keep an older one (issue 272).
+    local claude_version
+    claude_version=$("${CCY_CONTAINER_IMAGES:-container-images}" claude-version) || return
     build=(container_cmd build "${extra_flags[@]}" --build-arg CCY_SOURCE_COMMIT="$(<"$dockerfile_dir/source-commit")"
-        --build-arg DOCKERFILE_HASH="$dockerfile_hash" --label "ccy-version=${CCY_VERSION:?the build needs CCY_VERSION}")
+        --build-arg DOCKERFILE_HASH="$dockerfile_hash" --build-arg CLAUDE_CODE_VERSION="$claude_version"
+        --label "ccy-version=${CCY_VERSION:?the build needs CCY_VERSION}")
     [[ -z "$base_image_name" ]] || "${build[@]}" --target base -t "$base_image_name" "$dockerfile_dir" || return
     "${build[@]}" -t "$image_name" "$dockerfile_dir"
 }

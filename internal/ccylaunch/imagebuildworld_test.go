@@ -94,6 +94,7 @@ build)
             case "$2" in
             DOCKERFILE_HASH=*) hash="${2#DOCKERFILE_HASH=}" ;;
             CCY_SOURCE_COMMIT=*) echo "${2#CCY_SOURCE_COMMIT=}" >>"$TEST_STATE/commits.log" ;;
+            CLAUDE_CODE_VERSION=*) echo "${2#CLAUDE_CODE_VERSION=}" >>"$TEST_STATE/claude-versions.log" ;;
             esac
             shift 2 ;;
         --target) shift 2 ;;
@@ -342,6 +343,11 @@ func (w *iblWorld) reset(version string) {
 	w.writeFile(filepath.Join(w.state, "builds.log"), "")
 	w.setVersion(version)
 	w.writeFile(filepath.Join(w.context, "source-commit"), iblSourceCommit+"\n")
+	// An exact version in the host's file, so the real container-images asks no registry.
+	if err := os.MkdirAll(filepath.Join(w.home, ".config", "claude-yolo"), 0o700); err != nil {
+		w.t.Fatal(err)
+	}
+	w.writeFile(filepath.Join(w.home, ".config", "claude-yolo", "claude-code-version"), "2.1.300\n")
 }
 
 func (w *iblWorld) setVersion(version string) {
