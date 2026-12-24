@@ -17,8 +17,21 @@ Two version numbers move independently — see
 
 ---
 
-## 0.1.73 — container 2.84.742
+## 0.1.75 — container 2.84.744
 
+- **The team status line no longer reports a command ended by SIGHUP as timed out**
+  ([issue 277](https://github.com/LongTermSupport/lts-agentic-ccy/issues/277)).
+
+## 0.1.74 — container 2.84.743
+
+- **`ccy-sessions end-stopped` ends every stopped ccy session** and removes its record, when asked
+  and never by itself; `--dry-run` says which first.
+- **`ccy-sessions verify-restore --wait` now waits while the boot's restore is still running**,
+  where it reported that nothing had been restored
+  ([issue 276](https://github.com/LongTermSupport/lts-agentic-ccy/issues/276)).
+- **The release tarball builds the image by itself**: the fzf pin ships beside the Dockerfile as
+  `fzf-pin.yml` ([issue 274](https://github.com/LongTermSupport/lts-agentic-ccy/issues/274)). An
+  installer takes it from the release tree.
 - **Stopping a session's SSH agent filter no longer leaves its socket behind**, or fails with a
   Python error, when the stop arrives while the filter is starting or taking a connection.
 - **A container engine that is busy or stopped no longer reads as "no image"**: the launch stops
@@ -52,6 +65,11 @@ Two version numbers move independently — see
   mistake: with the unit disabled and the status of a restored LXC set still there, it fails with
   `lxc NOT-ENABLED`. Run `play-teamchat.yml` first on a host that retired its LXC members, which
   removes that file.
+
+## 0.1.73 — container 2.84.742
+
+- **ccy takes teamchat v0.1.72**, in the image and in the tools built from this repository. The
+  image rebuilds once.
 
 ## 0.1.72 — container 2.84.741
 

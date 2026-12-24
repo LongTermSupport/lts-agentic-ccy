@@ -186,6 +186,15 @@ func innerRender(t *testing.T, command string, env map[string]string, stdin stri
 	return string(out)
 }
 
+// A signal is carried as its negation, so SIGHUP's -1 must not read as the runner's own verdict
+// that the command timed out (issue 277).
+func TestAnInnerEndedBySIGHUPIsNotReportedAsTimedOut(t *testing.T) {
+	got := innerRender(t, `kill -HUP $$`, map[string]string{}, `{}`)
+	if !strings.Contains(got, "status line exit -1") || strings.Contains(got, "timed out") {
+		t.Fatalf("got %q", got)
+	}
+}
+
 // S9: a payload that names the project runs an inner command that spells $CLAUDE_PROJECT_DIR
 // with the variable unset, because the inner sees the project this command resolved.
 func TestInnerSeesTheResolvedProjectWhenTheVariableIsUnset(t *testing.T) {

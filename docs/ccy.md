@@ -672,7 +672,8 @@ The host's tmux must be 3.2 or newer: a restore, and a team restart, start each 
 (`tmux -V` shows the version; a current Fedora has it).
 
 Check with `ccy-sessions verify-restore [--wait SECONDS]`. It reads the manifest the boot's
-restore wrote (`~/.local/state/ccy/last-restore`) and prints one line per session: `OK`,
+restore wrote (`~/.local/state/ccy/last-restore`), which it writes at its end, so `--wait` also
+waits for that file, and prints one line per session: `OK`,
 `STARTING`, `SETTING-GOING`, `NOT-SET-GOING <reason>`, `WAITING-AT-PROMPT <prompt>`,
 `DEAD <reason>` or `NOT-STARTED <reason>` (a record the restore could not start:
 `no-conversation`, `directory-gone`, `directory-unreadable` (its directory could not be looked at,
