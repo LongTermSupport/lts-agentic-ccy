@@ -42,15 +42,17 @@ host with no declaration shows the handle and the role the session recorded.
   cannot be read is said once and never stops the list or an attach. There is no separate status
   or attach-hint line that names a session; the restore and verify lines name sessions in a
   machine-read form and are left as they are.
-- [ ] ⬜ **Task 2.2**: tmux window and session titles carry the cleaned nickname. Blocked: it needs
-  a host with tmux to check, which the coordinator routes to the laptop host seat.
+- [x] ✅ **Task 2.2**: attaching or taking over from `ccy-sessions` titles the session's window,
+  and the terminal, with its seats' nicknames; checked against a real tmux server. The session
+  keeps its name, which is its id. A plain `ccy` reattach does not title it.
 - [x] ✅ **Task 2.3**: the nickname comes from the declaration, the role from the team's status
   record, else the duty the session's own record holds, else "role not recorded".
 
 ## Success Criteria
 
 - [x] Output with and without a nickname; every seat line still holds the handle.
-- [ ] A title built from a name with spaces or control characters is cleaned as titles are today.
+- [x] A title built from a name with spaces or control characters is cleaned: only a name
+  teamchat accepts as a nickname reaches it.
 
 ## Delivery & Milestones
 

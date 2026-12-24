@@ -393,6 +393,7 @@ func closeWords(r sessclose.Result) string {
 // returns only when the session was taken or ended between the list and the key, or another
 // terminal was on it afterwards, which counts as a try.
 func (a *App) attachHere(ctx context.Context, name string) step {
+	a.titleSeats(ctx, name)
 	outcome, err := a.Tmux.Attach(ctx, name)
 	switch {
 	case err == nil && outcome != tmuxccy.Kicked:
@@ -448,6 +449,7 @@ func (a *App) confirmTakeOver(ctx context.Context, st *pickState, name string) s
 // takeOver detaches the other terminals and attaches this one. A session that ended, or was
 // taken again before the attach, refreshes the list; anything else ends the picker.
 func (a *App) takeOver(ctx context.Context, st *pickState, name string) step {
+	a.titleSeats(ctx, name)
 	outcome, err := a.Tmux.TakeOver(ctx, name, a.cfg.TakeOverWaitTenths)
 	switch {
 	case err == nil && outcome != tmuxccy.Kicked:

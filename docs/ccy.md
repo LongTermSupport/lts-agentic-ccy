@@ -201,7 +201,8 @@ Each team seat a session holds has a line of its own, under its row in that tabl
 card: the team, the seat's handle without its `+host` part (with it where two listed seats would
 read the same), its nickname in front where the team declares one, and its role. The role is the
 team status record's, else the one the session recorded; a desktop that runs no team has neither
-a declaration nor a status record, and shows handle and recorded role.
+a declaration nor a status record, and shows handle and recorded role. Attaching or taking over
+from `ccy-sessions` also titles the session's window, and the terminal, with those nicknames.
 Arrow keys choose, and Enter on a session lists what can be done to it: attach it here,
 take it over (Ctrl-T), close it (`/compact`, then `/exit`, as you would type them: it ends
 cleanly and its next resume starts from the summary; or without compacting, `/exit` only), or

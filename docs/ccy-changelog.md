@@ -17,6 +17,11 @@ Two version numbers move independently — see
 
 ---
 
+## 0.1.80 — container 2.84.744
+
+- **Attaching from `ccy-sessions` titles the window and terminal with the seat's nickname**, where
+  the team declares one ([issue 219](https://github.com/LongTermSupport/lts-agentic-ccy/issues/219)).
+
 ## 0.1.79 — container 2.84.744
 
 - **`ccy-sessions verify-restore` says when session restore is not enabled**, where no restore
