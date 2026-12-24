@@ -17,6 +17,13 @@ Two version numbers move independently — see
 
 ---
 
+## 0.1.81 — container 2.84.744
+
+- **A close that has to kill a session waits for its pane's process to end** before it writes the
+  session's record back, so the exiting process can no longer remove it afterwards
+  ([issue 236](https://github.com/LongTermSupport/lts-agentic-ccy/issues/236)). One that does not
+  end is reported as a failure.
+
 ## 0.1.80 — container 2.84.744
 
 - **Attaching from `ccy-sessions` titles the window and terminal with the seat's nickname**, where

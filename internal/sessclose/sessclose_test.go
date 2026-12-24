@@ -101,9 +101,14 @@ func newWorld(t *testing.T, names ...string) *world {
 		Now:   func() time.Time { return w.now },
 		Sleep: func(d time.Duration) { w.now = w.now.Add(d) },
 		Waits: DefaultWaits,
+		// A killed pane's process is gone at once unless a test says otherwise.
+		Alive: func(int) (bool, error) { return false, nil },
 	}
 	return w
 }
+
+// panePID is the first fake pane's process id.
+const panePID = 4000
 
 func (w *world) CompactedLast(path string) (bool, error) {
 	if w.readErr != nil {
@@ -169,6 +174,15 @@ func (w *world) fakeServer(key string, server ...string) {
 		for _, s := range w.sessions {
 			if s.server == key {
 				b.WriteString(s.name + " 0 /srv/proj\n")
+			}
+		}
+		return execx.Result{Stdout: []byte(b.String())}, nil
+	})
+	w.fake.OnFunc(on("list-panes"), func(execx.Cmd) (execx.Result, error) {
+		var b strings.Builder
+		for i, s := range w.sessions {
+			if s.server == key {
+				b.WriteString(s.name + " " + strconv.Itoa(panePID+i) + "\n")
 			}
 		}
 		return execx.Result{Stdout: []byte(b.String())}, nil

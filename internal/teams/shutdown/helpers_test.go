@@ -114,6 +114,7 @@ func (m *machine) build() {
 	closer := sessclose.New(h.Tmux, h.Registry, h.Getenv)
 	closer.Now, closer.Sleep = m.s.Now, m.s.Sleep
 	closer.Transcripts = m
+	closer.Alive = func(int) (bool, error) { return false, nil }
 	closer.Transcript = func(rec registry.Record) (string, error) { return "/t/" + rec.Name + ".jsonl", nil }
 	m.s.Closer = closer
 }
@@ -170,7 +171,7 @@ func (m *machine) tmuxOn(key string, args []string) execx.Result {
 		return execx.Result{ExitCode: 1, Stderr: []byte("no tmux command")}
 	}
 	var s *session
-	if args[0] != "list-sessions" {
+	if args[0] != "list-sessions" && args[0] != "list-panes" {
 		if s = m.find(target(args)); s == nil || s.server != key {
 			return execx.Result{ExitCode: 1, Stderr: []byte("can't find session: " + target(args))}
 		}
@@ -181,6 +182,14 @@ func (m *machine) tmuxOn(key string, args []string) execx.Result {
 		for _, s := range m.sessions {
 			if s.server == key {
 				b.WriteString(s.name + " " + strconv.Itoa(s.attached) + " " + s.dir + "\n")
+			}
+		}
+		return execx.Result{Stdout: []byte(b.String())}
+	case "list-panes":
+		var b strings.Builder
+		for i, s := range m.sessions {
+			if s.server == key {
+				b.WriteString(s.name + " " + strconv.Itoa(4000+i) + "\n")
 			}
 		}
 		return execx.Result{Stdout: []byte(b.String())}
