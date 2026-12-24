@@ -27,6 +27,8 @@ Two version numbers move independently — see
 - **The picker refuses a v1 team's Element client, password and coordinator lines**, as it does the
   other v1 actions.
 - An LXC container's agent stays joined inside its container after its v1 team is taken down.
+- A host_vars that is a symbolic link is not edited: `remove` refuses, and the file it points to
+  is edited by hand.
 
 ## 0.1.83 — container 2.84.744
 

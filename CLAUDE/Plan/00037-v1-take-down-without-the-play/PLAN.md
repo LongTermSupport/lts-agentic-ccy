@@ -12,8 +12,8 @@ Stops it coming back: every declaration edit that a later step must follow check
 
 Issue 299. Part 1 is fixed here: a declared agent-bus (v1) team is taken down by declaring it
 absent and then running the installed `agent-bus-install remove`, the route an undeclared team
-already takes. Part 2, ccy no longer reading the fedora-desktop v1 installer files, needs an
-owner's choice and is not built.
+already takes. Part 2, ccy no longer reading the fedora-desktop v1 installer files, is built as
+option A, which the team's coordinator approved (not the owner).
 
 ## Defect class
 

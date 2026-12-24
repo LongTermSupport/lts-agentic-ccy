@@ -127,7 +127,8 @@ func refused(message string) error {
 }
 
 // replace backs the host_vars up beside itself, then replaces it whole with text; it returns
-// the backup's path. read is the file as the edit was made from it.
+// the backup's path. read is the file as the edit was made from it: a file that changed since is
+// refused, which narrows the window for a lost update to the write itself but does not close it.
 func (c *Client) replace(read []byte, text string) (string, error) {
 	info, err := os.Lstat(c.File)
 	if err != nil {
