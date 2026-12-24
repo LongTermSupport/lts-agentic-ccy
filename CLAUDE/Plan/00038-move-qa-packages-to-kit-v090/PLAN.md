@@ -17,13 +17,13 @@ the kit's and does not compile. The copies are not identical to what the kit pub
 difference is read before the import paths change. The kit's `ADOPTION.md` (its Plan 00003) gives
 the steps.
 
-The version to pin is v0.12.0, not the v0.9.0 the folder is named for. It adds
-`Result.CutShort()`; the other rows of the table below stay as small helpers
+The version to pin is v0.13.0, not the v0.9.0 the folder is named for. It holds the
+`Result.CutShort()` that v0.12.0 added; the other rows of the table below stay as small helpers
 here. Its `discovery`, as in v0.11.0, refuses a root below its checkout's top level.
 
 ## Goals
 
-- `qa` requires kit v0.12.0 and imports the four packages from `qakit/`; the four copies are gone.
+- `qa` requires kit v0.13.0 and imports the four packages from `qakit/`; the four copies are gone.
 - Every project rule that names a copy's path still fires, shown by a red fixture at the kit path.
 
 ## Non-Goals
@@ -54,7 +54,7 @@ test here pins the narrower behaviour. The kit's `ReplaceFile` also syncs before
 
 ### Phase 2: move, on one branch
 
-- [x] ✅ **Task 2.1**: require kit v0.12.0.
+- [x] ✅ **Task 2.1**: require kit v0.13.0.
 - [x] ✅ **Task 2.2**: move `proc`. `qa/rules/owners.go` and the `runcutshort` fixtures name the
   kit's path; the rule's test was red on the kit path before the owner row moved.
 - [x] ✅ **Task 2.3**: move `cmdmain` and `cmdmaintest`. `qa/internal/cmdmain` keeps only the

@@ -70,7 +70,8 @@ the rule is first proven against its fixture (.semgrep/lxc-attach-streams.bash).
   --root DIR      the repository root (default: the parent of --scripts, else the current directory)
   --scripts DIR   the scripts directory; the root is its parent
   --trees FILE    the table of trees no gate opens, for a repository that keeps it elsewhere than
-                  qa/trees.tsv (a relative path is the current directory's)
+                  qa/trees.tsv; it must lie inside the root (a relative path is the current
+                  directory's)
   -h, --help      this text
 
 Exit codes: 0 clean, 1 a finding or a rule that failed its fixture, 2 bad usage or the run could
