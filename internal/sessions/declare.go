@@ -26,6 +26,12 @@ const (
 	declaredDeferred = " DEFERRED"
 )
 
+// The two words --restore takes.
+const (
+	declareOn  = "on"
+	declareOff = "off"
+)
+
 // declaredName is a name a ccy or cc session may have: the launcher's prefix (the record's), then
 // the characters get_project_name leaves in a project name, so tmux takes it as it is.
 var declaredName = regexp.MustCompile(`^(ccy|cc)-[A-Za-z0-9_-]+$`)
@@ -42,11 +48,12 @@ var genericFolders = []string{"projects", "repos", "work", "src", "code", "dev",
 type declareRequest struct {
 	name, dir      string
 	fresh, replace bool
+	restore        string // "on", "off", or "" to keep what a record already there says
 	launch         []string
 }
 
-// parseDeclare reads `declare [--name NAME] [--fresh-if-no-conversation] [--replace] DIR
-// [-- CCY-ARGS...]`: every word after the first `--` is the ccy launch's argv, its own `--`
+// parseDeclare reads `declare [--name NAME] [--fresh-if-no-conversation] [--replace]
+// [--restore on|off] DIR [-- CCY-ARGS...]`: every word after the first `--` is the ccy launch's argv, its own `--`
 // included. It returns the request, or the usage mistake.
 func parseDeclare(args []string) (declareRequest, string) {
 	var req declareRequest
@@ -66,6 +73,12 @@ func parseDeclare(args []string) (declareRequest, string) {
 			req.fresh = true
 		case w == "--replace":
 			req.replace = true
+		case w == "--restore":
+			if i+1 >= len(args) || (args[i+1] != declareOn && args[i+1] != declareOff) {
+				return req, "--restore takes on or off."
+			}
+			i++
+			req.restore = args[i]
 		case strings.HasPrefix(w, "-"):
 			return req, fmt.Sprintf("unknown declare option '%s'.", w)
 		case req.dir != "":
@@ -152,7 +165,7 @@ func (a *App) declareSession(ctx context.Context, args []string) term.ExitCode {
 	if plan.note != "" {
 		a.sayf("%s: %s\n", rec.Name, plan.note)
 	}
-	verdict, err := a.declareInto(ctx, store, rec, req.replace)
+	verdict, err := a.declareInto(ctx, store, rec, req)
 	if err != nil {
 		return a.failed(err)
 	}
@@ -180,18 +193,26 @@ func keptFile(reading registry.Reading, name string) string {
 }
 
 // declareInto writes rec unless the same record is there, refusing a different one unless
-// replace. While the session is live it writes nothing, with or without replace, and answers
+// --replace. A record there with restore off keeps it off unless --restore says otherwise, so a
+// session somebody stopped is not started by a later boot. While the session is live it writes nothing, with or without replace, and answers
 // DEFERRED (rc 0), so a play that declares every session on every converge is not failed by a
 // running one; the record is written by a declare after the session stops.
-func (a *App) declareInto(ctx context.Context, store *registry.Store, rec registry.Record, replace bool) (string, error) {
+func (a *App) declareInto(ctx context.Context, store *registry.Store, rec registry.Record, req declareRequest) (string, error) {
 	existing, err := store.Get(rec.Name)
-	switch {
-	case err == nil && sameRecord(existing, rec):
-		return declaredUnchanged, nil
-	case err != nil && !errors.Is(err, registry.ErrNoRecord):
+	if err != nil && !errors.Is(err, registry.ErrNoRecord) {
 		return "", fmt.Errorf("%w; it is left as it is (remove it, or declare with --replace once it can be read)", err)
 	}
 	had := err == nil
+	switch {
+	case req.restore == declareOff:
+		rec.Restore = false
+	case req.restore == "" && had && !existing.Restore:
+		rec.Restore = false
+		a.sayf("%s: its restore stays off in whatever is declared, as its record has it (--restore on turns it on).\n", rec.Name)
+	}
+	if had && sameRecord(existing, rec) {
+		return declaredUnchanged, nil
+	}
 	sessions, err := a.Tmux.List(ctx)
 	if err != nil {
 		return "", fmt.Errorf("the live sessions could not be listed, so %s is not declared: %w", rec.Name, err)
@@ -200,7 +221,7 @@ func (a *App) declareInto(ctx context.Context, store *registry.Store, rec regist
 		a.sayDeferred(rec.Name, had)
 		return declaredDeferred, nil
 	}
-	if had && !replace {
+	if had && !req.replace {
 		return "", fmt.Errorf("%s already has a different record in %s; nothing is declared (declare with --replace to write this one over it)", rec.Name, store.Dir())
 	}
 	if err := store.Write(rec); err != nil {

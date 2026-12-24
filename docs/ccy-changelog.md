@@ -17,8 +17,50 @@ Two version numbers move independently — see
 
 ---
 
-## 0.1.73 — container 2.84.742
+## 0.1.79 — container 2.84.744
 
+- **`ccy-sessions verify-restore` says when session restore is not enabled**, where no restore
+  ran ([issue 265](https://github.com/LongTermSupport/lts-agentic-ccy/issues/265)). It still
+  fails.
+
+## 0.1.78 — container 2.84.744
+
+- **`ccy-sessions restore-off <name>` keeps a session out of later restores** and keeps its
+  record ([issue 234](https://github.com/LongTermSupport/lts-agentic-ccy/issues/234)).
+
+## 0.1.77 — container 2.84.744
+
+- **The relabel check judges an entry's group as well as its owner**
+  ([issue 287](https://github.com/LongTermSupport/lts-agentic-ccy/issues/287)). An entry with
+  one of your container uids and a group your containers do not have is now named, with the
+  fix, before the launch, not refused by podman during it.
+
+## 0.1.76 — container 2.84.744
+
+- **Mounts in `~/.config/claude-yolo/extra-mounts` reach every launch of the host**
+  ([issue 279](https://github.com/LongTermSupport/lts-agentic-ccy/issues/279)). A launch with
+  `HOME` unset or relative now stops, with or without the file.
+- **A record with restore off stays off** when it is declared again or a token move passes it,
+  and `ccy-sessions declare` takes `--restore on|off`
+  ([issue 234](https://github.com/LongTermSupport/lts-agentic-ccy/issues/234)).
+- **A record naming a seat covers it under every team**, so a restore starts no second session
+  for it ([issue 235](https://github.com/LongTermSupport/lts-agentic-ccy/issues/235)).
+
+## 0.1.75 — container 2.84.744
+
+- **The team status line no longer reports a command ended by SIGHUP as timed out**
+  ([issue 277](https://github.com/LongTermSupport/lts-agentic-ccy/issues/277)).
+
+## 0.1.74 — container 2.84.743
+
+- **`ccy-sessions end-stopped` ends every stopped ccy session** and removes its record, when asked
+  and never by itself; `--dry-run` says which first.
+- **`ccy-sessions verify-restore --wait` now waits while the boot's restore is still running**,
+  where it reported that nothing had been restored
+  ([issue 276](https://github.com/LongTermSupport/lts-agentic-ccy/issues/276)).
+- **The release tarball builds the image by itself**: the fzf pin ships beside the Dockerfile as
+  `fzf-pin.yml` ([issue 274](https://github.com/LongTermSupport/lts-agentic-ccy/issues/274)). An
+  installer takes it from the release tree.
 - **Stopping a session's SSH agent filter no longer leaves its socket behind**, or fails with a
   Python error, when the stop arrives while the filter is starting or taking a connection.
 - **A container engine that is busy or stopped no longer reads as "no image"**: the launch stops
@@ -52,6 +94,11 @@ Two version numbers move independently — see
   mistake: with the unit disabled and the status of a restored LXC set still there, it fails with
   `lxc NOT-ENABLED`. Run `play-teamchat.yml` first on a host that retired its LXC members, which
   removes that file.
+
+## 0.1.73 — container 2.84.742
+
+- **ccy takes teamchat v0.1.72**, in the image and in the tools built from this repository. The
+  image rebuilds once.
 
 ## 0.1.72 — container 2.84.741
 

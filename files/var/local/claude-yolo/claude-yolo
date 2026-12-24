@@ -13,7 +13,7 @@
 # the rebuild banner prints it verbatim to the user. Release notes go in
 # docs/ccy-changelog.md; per-change detail is in git.
 #
-CCY_VERSION="0.1.73"  # Container 2.84.742: the SSH agent filter stops cleanly when signalled; see docs/ccy-changelog.md
+CCY_VERSION="0.1.79"  # Container 2.84.744: verify-restore says when restore is off; see docs/ccy-changelog.md
 
 # Secrets are never exported for the whole script: every program it starts (getenforce, curl,
 # timedatectl, tmux, whose server would give them to every pane) would get them. A token the
@@ -110,7 +110,7 @@ ccy_container_limits || exit 1
 # ⚠️  THIS VALUE MUST MATCH the "claude-yolo-version" LABEL in Dockerfile!
 #     If they don't match, users get infinite rebuild loops.
 #     Update BOTH files together: Dockerfile label AND this variable.
-REQUIRED_CONTAINER_VERSION="2.84.742"
+REQUIRED_CONTAINER_VERSION="2.84.744"
 
 set -e
 
@@ -2445,12 +2445,15 @@ DOCKER_MOUNTS=(
     -v "$CONFIG_TEMP:/tmp/claude-config-import:ro${CCY_MOUNT_RELABEL:+,Z}"
 )
 
-# BSH-12: honour CCY_EXTRA_MOUNTS — a space-separated list of `-v src:dst:opts`
-# tokens exported by helper wrappers (e.g. scripts/desktop-symlinks) that want
-# extra read-only debug mounts. Previously this variable was advertised but never
-# read, so the promised mounts silently never appeared. Split on whitespace into
-# the mount array (mount paths therefore must not contain spaces). Unset, it adds nothing.
-read -ra _extra_mounts <<< "${CCY_EXTRA_MOUNTS:-}"
+# CCY_EXTRA_MOUNTS is a space-separated list of `-v src:dst:opts` tokens (so no mount path holds a
+# space). The host's extra-mounts file is put in front of it here, before anything reads it, since
+# a start takes the environment of whichever tmux server it runs in.
+CCY_EXTRA_MOUNTS=$(ccy-teams internal extra-mounts) || {
+    if ccy_launch_unattended; then ccy_unattended_stop extra-mounts "the extra mounts were refused (see above)"; fi
+    exit 1
+}
+export CCY_EXTRA_MOUNTS
+read -ra _extra_mounts <<< "$CCY_EXTRA_MOUNTS"
 DOCKER_MOUNTS+=("${_extra_mounts[@]}")
 
 # Tracked per-project binds from .claude/ccy/mounts, appended to DOCKER_MOUNTS once approved;

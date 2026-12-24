@@ -2,6 +2,7 @@ package sessions
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"regexp"
 	"slices"
@@ -76,25 +77,28 @@ func (a *App) verifySessions(ctx context.Context, wait time.Duration) term.ExitC
 		return term.ExitFailure
 	}
 	store := restore.NewStore(regdir, a.cfg.BootIDFile)
-	m, err := store.Read()
-	if err != nil {
-		a.failErr(err)
-		return term.ExitFailure
-	}
 	boot, err := store.BootID()
 	if err != nil {
 		a.failErr(err)
 		return term.ExitFailure
 	}
+	deadline := a.Now().Add(wait)
+	m, err := a.manifestOfBoot(store, boot, deadline)
+	if err != nil {
+		a.failErr(err)
+		a.sayIfRestoreIsOff()
+		return term.ExitFailure
+	}
 	if m.Boot != boot {
 		a.fail("the last session restore ran in an earlier boot, so it says nothing about this one; nothing restored these sessions since this machine started.")
+		a.sayIfRestoreIsOff()
 		return term.ExitFailure
 	}
 	if len(m.Entries) == 0 {
 		a.sayf("This boot's restore brought up no sessions; nothing to verify.\n")
 		return term.ExitOK
 	}
-	states, err := a.settledStates(ctx, store, wait)
+	states, err := a.settledStates(ctx, store, deadline)
 	if err != nil {
 		return a.failed(err)
 	}
@@ -165,13 +169,38 @@ func (a *App) sayAwaitingSetGoing(store *restore.Store, states []string) error {
 	return nil
 }
 
+// manifestOfBoot reads the manifest until it is boot's or the deadline passes, because the
+// restore writes it only at its end. The write is atomic, so a manifest that does not parse is
+// broken rather than half written. What it returns at the deadline is the last thing read.
+func (a *App) manifestOfBoot(store *restore.Store, boot string, deadline time.Time) (restore.Manifest, error) {
+	for {
+		m, err := store.Read()
+		notYet := errors.Is(err, restore.ErrNoManifest) || (err == nil && m.Boot != boot)
+		if !notYet || !a.Now().Before(deadline) {
+			return m, err
+		}
+		a.Pause(a.cfg.Poll, nil)
+	}
+}
+
+// sayIfRestoreIsOff adds, to a restore that did not run, that none is set to: a host that never
+// enabled it is told apart from one whose restore failed.
+func (a *App) sayIfRestoreIsOff() {
+	enabled, err := a.restoreEnabled()
+	switch {
+	case err != nil:
+		a.failErr(err)
+	case !enabled:
+		a.sayf("session restore is off for this user (ccy-sessions-restore.service is not enabled), so no boot restores a session here.\n")
+	}
+}
+
 // settledStates looks again until the restore has settled: every session OK, or none still
 // STARTING or SETTING-GOING and the same report read twice running, so a prompt seen for one
 // poll while the launcher answers it is not taken for where the session stopped. The manifest
-// is read afresh each time, because set-going writes to it meanwhile. With no time to wait it
+// is read afresh each time, because set-going writes to it meanwhile. Past the deadline it
 // looks once.
-func (a *App) settledStates(ctx context.Context, store *restore.Store, wait time.Duration) ([]string, error) {
-	deadline := a.Now().Add(wait)
+func (a *App) settledStates(ctx context.Context, store *restore.Store, deadline time.Time) ([]string, error) {
 	previous := ""
 	for {
 		m, err := store.Read()

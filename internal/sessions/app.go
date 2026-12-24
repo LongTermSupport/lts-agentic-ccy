@@ -268,6 +268,7 @@ var verbs = []verb{
 	{cmdWindDown, (*App).windDownSessions},
 	{cmdRestartVM, (*App).restartVM},
 	{cmdForget, (*App).forget},
+	{cmdRestoreOff, (*App).restoreOff},
 	{cmdEndStopped, (*App).endStopped},
 	{cmdJobStart, (*App).jobStart},
 	{cmdRetire, (*App).retireConversation},

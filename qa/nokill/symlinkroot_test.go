@@ -7,7 +7,7 @@ import (
 	"testing"
 )
 
-// A root reached through a symlink is resolved once (qa/internal/rootpath): the file system and
+// A root reached through a symlink is resolved once (the kit's qakit/rootpath): the file system and
 // the git listing are asked for the real root, and no checkout path reaches the output.
 func TestARootReachedThroughASymlinkIsResolvedAndNeverLeaksTheCheckoutPath(t *testing.T) {
 	realRoot, err := filepath.EvalSymlinks(t.TempDir())

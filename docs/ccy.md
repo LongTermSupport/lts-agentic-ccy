@@ -444,7 +444,8 @@ record to start fresh (below): `ccy --no-bus`, a plain `cc`, or a session that e
 its first prompt. The restore names it as a failure and keeps its
 record; bring it back with `ccy --resume` in its folder, whose picker lists the
 conversations. Such a record is called stale: no restore can start it, so once nothing in it
-is wanted, `ccy-sessions forget <name>` removes it (refused for a live session).
+is wanted, `ccy-sessions forget <name>` removes it (refused for a live session). To keep a
+record and only stop boots starting it, `ccy-sessions restore-off <name>`.
 A ccy session left in tmux with no container and no launcher running is stopped, and the
 reboot warning lists it at every warning; `ccy-sessions end-stopped` ends every such session
 and its record when asked (`--dry-run` says which first), and never by itself.
@@ -497,8 +498,12 @@ root), it writes the record a `ccy` launch with the same arguments in that folde
 (same name, same replayed arguments) and adds the mark when given `--fresh-if-no-conversation`:
 
 ```
-ccy-sessions declare [--name ccy-NAME] [--fresh-if-no-conversation] [--replace] DIR [-- CCY-ARGS...]
+ccy-sessions declare [--name ccy-NAME] [--fresh-if-no-conversation] [--replace] [--restore on|off] DIR [-- CCY-ARGS...]
 ```
+
+A record with restore off keeps it off when it is declared again, and a line on stderr says so.
+`--restore on` or `off` sets it, with `--replace` when that changes a record already there.
+A `ccy` launch of the session without `--no-restore` turns it on again.
 
 `DIR` is absolute and must exist. The name defaults to the one `ccy` gives a session in that
 folder. Everything after the first `--` is `ccy`'s own command line. Nobody is there to answer
@@ -672,7 +677,8 @@ The host's tmux must be 3.2 or newer: a restore, and a team restart, start each 
 (`tmux -V` shows the version; a current Fedora has it).
 
 Check with `ccy-sessions verify-restore [--wait SECONDS]`. It reads the manifest the boot's
-restore wrote (`~/.local/state/ccy/last-restore`) and prints one line per session: `OK`,
+restore wrote (`~/.local/state/ccy/last-restore`), which it writes at its end, so `--wait` also
+waits for that file, and prints one line per session: `OK`,
 `STARTING`, `SETTING-GOING`, `NOT-SET-GOING <reason>`, `WAITING-AT-PROMPT <prompt>`,
 `DEAD <reason>` or `NOT-STARTED <reason>` (a record the restore could not start:
 `no-conversation`, `directory-gone`, `directory-unreadable` (its directory could not be looked at,
@@ -1064,9 +1070,9 @@ file label permits). An Enforcing host makes them unreadable inside. A Permissiv
 lets them be read, but logs a denial for each access. A forwarded agent
 (`--ssh-agent`) is the same shape and is why that flag disables labelling for its container.
 
-**Entries podman cannot relabel.** Rootless podman may relabel only what you and your
-container uids own. One entry owned by anyone else, typically root after something ran in the
-project under `sudo`, fails the container on start (`lsetxattr … operation not permitted`). CCY
+**Entries podman cannot relabel.** Rootless podman may relabel only what you own, and what has
+both a container uid and a container gid. One entry of anyone else, typically root's after
+something ran in the project under `sudo`, fails the container on start (`lsetxattr … operation not permitted`). CCY
 checks first. It names those entries and prints two commands: one lists them, and one gives
 them to you with `sudo chown`. It then asks whether to run that fix now (`y/N`). Answering no,
 or launching with no terminal to answer on, stops the launch without changing anything. A
@@ -2579,6 +2585,23 @@ ccy
 
 These tokens are passed through unvalidated and split on whitespace. Full details and
 the `scripts/desktop-symlinks` wrapper: [ccy-debug-mounts.md](ccy-debug-mounts.md).
+
+### Every launch on a host: `extra-mounts`
+
+A launch takes the environment of the tmux server it runs in, so a server first started from a
+shell without `CCY_EXTRA_MOUNTS` starts its sessions, restored ones too, without it. Mounts
+that every session of a host must have go in `~/.config/claude-yolo/extra-mounts`, the same
+tokens, one or more mounts to a line, `#` for a comment:
+
+```text
+-v /srv/agent-settings:/opt/agent-settings:ro
+--mount type=bind,src=/srv/reference,dst=/opt/reference,ro
+```
+
+Its mounts come first, then those of `CCY_EXTRA_MOUNTS`. A token ccy cannot judge, or a host
+path that is not there, stops the launch with the file and the path named. No file adds
+nothing. A restart keeps the environment it had, so a mount since removed from the file stays
+until the session is started afresh.
 
 ### Go projects: keep the Go cache in the checkout
 

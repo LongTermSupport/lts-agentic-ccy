@@ -10,7 +10,7 @@ import (
 // fedora-desktop's tasks/claude-yolo-image.yml lays the build context down one file at a time,
 // so a COPY of anything it does not lay down fails every host's image build, after the new
 // launcher that needs the image is already installed. Add a source here only once that play
-// lays it down.
+// lays it down. Every source it lays down is a file of this tree's launcher directory.
 var laidDownByTheInstall = []string{
 	"agent-browser-mode-required", "agent-browser-session-guard", "ccy-startup-info.txt",
 	"docs/CCY-GUIDE.txt", "docs/CUSTOM-DOCKERFILES.txt", "entrypoint.sh", "fzf-pin.yml",

@@ -7,7 +7,7 @@ import (
 	"testing"
 )
 
-// A root reached through a symlink (or spelt relative) is resolved once (qa/internal/rootpath),
+// A root reached through a symlink (or spelt relative) is resolved once (the kit's qakit/rootpath),
 // so the absolute paths printed are under the real root, the one a gate strips from what an
 // engine prints.
 func TestARootReachedThroughASymlinkPrintsPathsUnderTheRealRoot(t *testing.T) {

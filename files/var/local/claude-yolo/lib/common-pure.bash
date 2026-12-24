@@ -210,43 +210,6 @@ selinux_enforcing_verdict() {
     return 0
 }
 
-# Print, one per line, the find(1) predicates that select an entry whose owner is outside
-# every range of a user-namespace uid map: the entries rootless podman cannot relabel.
-#
-# Rootless podman relabels a `:z` bind inside its user namespace, where it holds
-# CAP_FOWNER only over the uids the namespace maps: yours and your subordinate range. Any
-# other owner (root, typically) makes the relabel fail with EPERM and the container never
-# starts. PURE: the map arrives as text, `/proc/self/uid_map` as read inside
-# `podman unshare`, so every shape is testable (scripts/test-ccy-relabel-preflight.bash).
-#
-# Args:   the uid map, one "<inside> <outside> <count>" line per range
-# Prints: `! ( <range> -o <range> … )`, a range being `-uid N` or `( -uid +LO -uid -HI )`
-# Returns 1, printing nothing, when the map has no range or a line that is not three
-# numbers: an unreadable map must never read as "everyone is foreign".
-relabel_foreign_owner_args() {
-    local line outside count ranges=0
-    local -a preds=('!' '(')
-    while IFS= read -r line; do
-        [ -n "${line//[[:space:]]/}" ] || continue
-        read -r _ outside count _ <<<"$line"
-        if ! [[ "$line" =~ ^[[:space:]]*[0-9]+[[:space:]]+[0-9]+[[:space:]]+[0-9]+[[:space:]]*$ ]]; then
-            return 1
-        fi
-        [ "$ranges" -eq 0 ] || preds+=('-o')
-        if [ "$count" -eq 1 ]; then
-            preds+=('-uid' "$outside")
-        elif [ "$outside" -eq 0 ]; then
-            preds+=('-uid' "-$count")
-        else
-            preds+=('(' '-uid' "+$((outside - 1))" '-uid' "-$((outside + count))" ')')
-        fi
-        ranges=$((ranges + 1))
-    done <<<"$1"
-    [ "$ranges" -gt 0 ] || return 1
-    preds+=(')')
-    printf '%s\n' "${preds[@]}"
-}
-
 # Emit the `--device` flags that hand the container the host's GPU render nodes, or nothing.
 #
 # The DRM directory (/dev/dri) exists only where a kernel graphics driver is loaded: every

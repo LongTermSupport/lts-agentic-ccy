@@ -122,10 +122,18 @@ func (r *restoreRun) checkoutSeats(ctx context.Context, reading registry.Reading
 func (r *restoreRun) seat(ctx context.Context, reading registry.Reading, dir, team, kind string, s seatchoice.Seat) error {
 	ref := s.Name + "@" + team
 	ran, err := conversation.SeatRan(dir, membership.Seat{Team: team, Seat: s.Name}, conversation.Here(r.app.Getenv))
-	if err != nil || !ran.Recorded || s.Held() || recordCovers(reading, dir, ref) {
+	if err != nil || !ran.Recorded || s.Held() {
 		return err
 	}
 	words := seatchoice.InWords(s, team)
+	if by, under := recordCovers(reading, dir, membership.Seat{Team: team, Seat: s.Name}); by != "" {
+		// A record naming this very seat needs no word; one naming it under another team only
+		// does, or the person sees this team's seat left out with no reason.
+		if under != ref {
+			r.notStartedSeat(words, dir, "the record "+by+" already starts this seat, under "+under)
+		}
+		return nil
+	}
 	if kind == seatchoice.KindHost && s.Role == "" {
 		words = "a host seat of " + team
 	}
@@ -247,8 +255,10 @@ func (r *restoreRun) unlistedPools(store paths.Store, seen map[string]bool) erro
 	return nil
 }
 
-// recordCovers is whether a session record of dir names ref in its --teams.
-func recordCovers(reading registry.Reading, dir, ref string) bool {
+// recordCovers finds the session record of dir that names the seat in its --teams under any team
+// (a seat is one conversation in its checkout): the record's name and the seat as it names it, the
+// one asked for when some record does, or "" for both when none does.
+func recordCovers(reading registry.Reading, dir string, seat membership.Seat) (by, under string) {
 	for _, rec := range reading.Records {
 		if rec.Dir != dir {
 			continue
@@ -257,11 +267,17 @@ func recordCovers(reading registry.Reading, dir, ref string) bool {
 		if err != nil {
 			continue
 		}
-		if slices.ContainsFunc(seats, func(s membership.Seat) bool { return s.Seat+"@"+s.Team == ref }) {
-			return true
+		for _, s := range seats {
+			if s.Seat != seat.Seat {
+				continue
+			}
+			if s.Team == seat.Team {
+				return rec.Name, s.Seat + "@" + s.Team
+			}
+			by, under = rec.Name, s.Seat+"@"+s.Team
 		}
 	}
-	return false
+	return by, under
 }
 
 // recordedSessions is the seat store's test of a holding's session against the registry read

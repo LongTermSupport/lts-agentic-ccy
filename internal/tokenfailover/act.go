@@ -133,10 +133,27 @@ func (r *runner) notRunning(v *view) outcome {
 		return outcome{state: stateNotRun, detail: "no tmux session, so nothing to move"}.said(note)
 	}
 
+	// A record marked restore off was written after the copy, by somebody stopping the session:
+	// the copy would have a boot start it again, so the record stays and the copy goes.
+	keep := v.haveRec && !v.rec.Restore
+
 	if !r.cfg.DryRun {
-		if err := errors.Join(r.putBack(v.l.name, v.copyRaw), r.st.dropMoved(v.l.name)); err != nil {
+		var err error
+		if !keep {
+			err = r.putBack(v.l.name, v.copyRaw)
+		}
+
+		if err == nil {
+			err = r.st.dropMoved(v.l.name)
+		}
+
+		if err != nil {
 			return failure("%v", err)
 		}
+	}
+
+	if keep {
+		return failure("a move began and the session is not running; its record, marked restore off since, is kept").said(note)
 	}
 
 	return failure("a move began and the session is not running; its record is put back").said(note)
@@ -589,7 +606,7 @@ func (m *mover) abort() outcome {
 	name := m.v.l.name
 
 	if !m.ended {
-		if err := errors.Join(m.r.store.Write(m.v.rec), m.r.st.dropMoved(name)); err != nil {
+		if err := errors.Join(m.r.writeKeepingOff(m.v.rec), m.r.st.dropMoved(name)); err != nil {
 			return failure("interrupted while %s, and its record could not be restored: %v", m.phase, err)
 		}
 
@@ -605,6 +622,26 @@ func (m *mover) abort() outcome {
 	}
 
 	return failure("interrupted while %s; its record is put back and the restore is asked to start", m.phase)
+}
+
+// writeKeepingOff writes a record read earlier in the run, without turning restore back on when
+// the record has been marked off since.
+func (r *runner) writeKeepingOff(rec registry.Record) error {
+	current, err := r.store.Get(rec.Name)
+
+	switch {
+	case errors.Is(err, registry.ErrNoRecord):
+	case err != nil:
+		return fmt.Errorf("read the record of %s again: %w", rec.Name, err)
+	case !current.Restore:
+		rec.Restore = false
+	}
+
+	if err := r.store.Write(rec); err != nil {
+		return fmt.Errorf("write the record of %s: %w", rec.Name, err)
+	}
+
+	return nil
 }
 
 // ensureRecord puts the kept copy back when the trampoline deleted the record.
@@ -626,6 +663,19 @@ func (m *mover) prepare() (outcome, bool) {
 	m.phase = "rewriting its record"
 	rec := m.v.rec
 	rec.Args = withToken(rec.Args, m.next)
+
+	// A move ends the session and writes its record again, so one somebody has marked restore off
+	// since the run read it is left alone.
+	current, err := m.r.store.Get(m.v.l.name)
+	if err != nil {
+		return failure("%v", err), true
+	}
+
+	// refusal turned away a record that said off when the run read it, so off here is newer. rec is
+	// no witness: compactFirst reads the record again after its wait, and may hold the change.
+	if !current.Restore {
+		return failure("its record was marked restore off since it was read; nothing is moved"), true
+	}
 
 	if err := m.r.store.Write(rec); err != nil {
 		return failure("%v", err), true

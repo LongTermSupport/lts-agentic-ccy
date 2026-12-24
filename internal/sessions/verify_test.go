@@ -76,6 +76,49 @@ func TestVerifyRestoreRefusesWhenNoRestoreWasRecordedOrItIsFromAnEarlierBoot(t *
 	contains(t, "no boot id", h.stderr(), "this boot's id could not be read")
 }
 
+// Where session restore is not enabled, a restore that never ran is that, and is said as that; the
+// verdict stays a failure (issue 265).
+func TestVerifyRestoreSaysWhenSessionRestoreIsNotEnabled(t *testing.T) {
+	const off = "session restore is off for this user"
+	h := verifyHost(t)
+	if err := os.RemoveAll(filepath.Join(h.env["HOME"], ".config", "systemd", "user", "default.target.wants")); err != nil {
+		t.Fatal(err)
+	}
+	if _, code := verifyReport(h); code != term.ExitFailure {
+		t.Fatalf("exit %d", code)
+	}
+	contains(t, "none, off", h.stderr(), off)
+
+	h = verifyHost(t)
+	if err := os.WriteFile(h.env["CCY_BOOT_ID_FILE"], []byte("earlier-boot\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	writeEntries(t, h, kept("ccy-z", "ccy", "/srv/z"))
+	if err := os.WriteFile(h.env["CCY_BOOT_ID_FILE"], []byte("this-boot\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if _, code := verifyReport(h); code != term.ExitFailure {
+		t.Fatalf("exit %d", code)
+	}
+	contains(t, "earlier", h.stderr(), "ran in an earlier boot")
+	contains(t, "earlier, off", h.stderr(), off)
+
+	h = verifyHost(t)
+	wants := filepath.Join(h.env["HOME"], ".config", "systemd", "user", "default.target.wants")
+	if err := os.MkdirAll(wants, 0o750); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(wants, "ccy-sessions-restore.service"), nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if _, code := verifyReport(h); code != term.ExitFailure {
+		t.Fatalf("exit %d", code)
+	}
+	if strings.Contains(h.stderr(), off) {
+		t.Fatalf("enabled, but said off: %s", h.stderr())
+	}
+}
+
 func TestVerifyRestoreWithNothingRestoredPassesQuietly(t *testing.T) {
 	h := verifyHost(t)
 	writeEntries(t, h)
@@ -344,6 +387,65 @@ func TestVerifyRestoreWaitPollsUntilTheRestoreHasSettled(t *testing.T) {
 	if code != term.ExitBusy || report != "ccy-a SETTING-GOING" || len(h.pauses) != 3 || h.pauses[0] != time.Second {
 		t.Fatalf("%d %q %v", code, report, h.pauses)
 	}
+}
+
+// The restore writes its manifest once, at its end, so a check run while it is still starting
+// sessions finds none, or an earlier boot's, and has to wait for this boot's (issue 276).
+func TestVerifyRestoreWaitWaitsForThisBootsManifest(t *testing.T) {
+	for name, earlier := range map[string]bool{"no manifest yet": false, "an earlier boot's": true} {
+		t.Run(name, func(t *testing.T) {
+			h := verifyHost(t)
+			h.env["CCY_SESSIONS_POLL_SECONDS"] = "1"
+			if earlier {
+				if err := os.WriteFile(h.env["CCY_BOOT_ID_FILE"], []byte("earlier-boot\n"), 0o600); err != nil {
+					t.Fatal(err)
+				}
+				writeEntries(t, h, kept("ccy-z", "ccy", "/srv/z"))
+				if err := os.WriteFile(h.env["CCY_BOOT_ID_FILE"], []byte("this-boot\n"), 0o600); err != nil {
+					t.Fatal(err)
+				}
+			}
+			h.sessions("ccy-a 0 /srv/a")
+			showScreen(h, "ccy-a", screentest.Ready)
+			h.app.Pause = func(d time.Duration, _ <-chan os.Signal) bool {
+				h.pauses = append(h.pauses, d)
+				h.clock = h.clock.Add(d)
+				writeEntries(t, h, kept("ccy-a", "ccy", "/srv/a"))
+				return false
+			}
+			report, code := verifyReport(h, "--wait", "30")
+			if code != 0 || report != "ccy-a OK" {
+				t.Fatalf("%d %q %s", code, report, h.stderr())
+			}
+		})
+	}
+}
+
+func TestVerifyRestoreWaitThatEndsWithNoManifestStillFails(t *testing.T) {
+	h := verifyHost(t)
+	h.env["CCY_SESSIONS_POLL_SECONDS"] = "1"
+	_, code := verifyReport(h, "--wait", "3")
+	if code != term.ExitFailure || len(h.pauses) != 3 {
+		t.Fatalf("%d %v", code, h.pauses)
+	}
+	contains(t, "none", h.stderr(), "no session restore has been recorded")
+}
+
+func TestVerifyRestoreWaitThatEndsOnAnEarlierBootsManifestStillFails(t *testing.T) {
+	h := verifyHost(t)
+	h.env["CCY_SESSIONS_POLL_SECONDS"] = "1"
+	if err := os.WriteFile(h.env["CCY_BOOT_ID_FILE"], []byte("earlier-boot\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	writeEntries(t, h, kept("ccy-z", "ccy", "/srv/z"))
+	if err := os.WriteFile(h.env["CCY_BOOT_ID_FILE"], []byte("this-boot\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	_, code := verifyReport(h, "--wait", "3")
+	if code != term.ExitFailure || len(h.pauses) != 3 {
+		t.Fatalf("%d %v", code, h.pauses)
+	}
+	contains(t, "earlier", h.stderr(), "ran in an earlier boot")
 }
 
 func TestVerifyRestoreWaitSeesWhatSetGoingWritesMeanwhile(t *testing.T) {
