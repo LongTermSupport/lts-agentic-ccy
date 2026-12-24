@@ -199,6 +199,50 @@ func TestADifferentRecordUnderTheNameIsReplacedOnlyWhenAskedAndNeverWhileLive(t 
 	}
 }
 
+// A record with restore off stays off when it is declared again, so no boot starts a session
+// somebody stopped; only --restore on turns it back on (issue 234).
+func TestARedeclaredRecordKeepsItsRestoreSettingUnlessToldOtherwise(t *testing.T) {
+	h := newHarness(t)
+	dir := declareHost(h)
+	plain := declare("--fresh-if-no-conversation", dir, "--")
+	exitCodeIs(t, h.run(plain...), 0, h)
+	on := recordBytes(t, h)
+
+	h.out.Reset()
+	exitCodeIs(t, h.run(declare("--replace", "--restore", "off", "--fresh-if-no-conversation", dir, "--")...), 0, h)
+	off := recordBytes(t, h)
+	if h.stdout() != "ccy-proj REPLACED\n" || off == on {
+		t.Fatalf("--restore off: stdout %q", h.stdout())
+	}
+
+	h.out.Reset()
+	exitCodeIs(t, h.run(plain...), 0, h)
+	if h.stdout() != "ccy-proj UNCHANGED\n" || recordBytes(t, h) != off {
+		t.Fatalf("declared again: stdout %q", h.stdout())
+	}
+	contains(t, "what it kept", h.stderr(), "restore stays off", "--restore on")
+
+	h.out.Reset()
+	exitCodeIs(t, h.run("declare", "--replace", "--fresh-if-no-conversation", dir, "--", "--no-ssh"), 0, h)
+	if h.stdout() != "ccy-proj REPLACED\n" || recordBytes(t, h) == on {
+		t.Fatalf("replaced with other arguments: stdout %q", h.stdout())
+	}
+
+	h.out.Reset()
+	exitCodeIs(t, h.run(declare("--replace", "--restore", "on", "--fresh-if-no-conversation", dir, "--")...), 0, h)
+	if recordBytes(t, h) != on {
+		t.Fatalf("--restore on: stdout %q", h.stdout())
+	}
+}
+
+func TestDeclareRefusesARestoreSettingThatIsNeitherOnNorOff(t *testing.T) {
+	h := newHarness(t)
+	dir := declareHost(h)
+
+	exitCodeIs(t, h.run(declare("--restore", "maybe", dir, "--")...), 64, h)
+	contains(t, "refusal", h.stderr(), "--restore takes on or off")
+}
+
 // R63: a converge that declares a session while it runs under a record that is not the declared
 // one (its launch's, or an older declaration) is deferred, rc 0, writing nothing, with or
 // without --replace; the record is written by a declare run after the session stops.
