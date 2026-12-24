@@ -15,6 +15,11 @@ or build was run on the host (the edit hooks ran `go vet` on their own).
 - Apply of a built team with no play is refused (`TestApplyOfABuiltTeamWithNoPlayIsRefused`).
   This one could not be red: part 1's play-file check already holds it.
 
+Red seen in CI run 51587160285 (the fix reverted in `5bca6b4ee`, restored in `038c25a8d`): the
+tests of the comment, the changed file, the symlink, the unchanged declaration (two) and the
+missing host_vars (three) failed, and nothing else. The first red commits never ran their tests,
+stopped by a `gosec` finding fixed in `5118a6b8e`. CI is green on `f5c69517a`.
+
 ## Removed tests
 
 | Removed                                                      | Behaviour now held by                                                 |
