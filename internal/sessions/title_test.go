@@ -8,7 +8,7 @@ import (
 )
 
 // attached runs the picker to an attach of ccy-a and is the window titles it set on the way.
-func attached(t *testing.T, teams Memberships, facts fakeFacts) (*harness, []string) {
+func attached(t *testing.T, teams Memberships, facts fakeFacts) []string {
 	t.Helper()
 	h := newHarness(t)
 	s := newServer(h)
@@ -27,13 +27,13 @@ func attached(t *testing.T, teams Memberships, facts fakeFacts) (*harness, []str
 	if len(s.attached) != 1 {
 		t.Fatalf("attached %v, ran %v", s.attached, h.ran())
 	}
-	return h, titles
+	return titles
 }
 
 // The window of a seat with a nickname is titled with it before the terminal attaches; two
 // teams' names are listed once each.
 func TestAttachingTitlesTheWindowWithTheSeatsNicknames(t *testing.T) {
-	_, titles := attached(t,
+	titles := attached(t,
 		seats([]TeamRole{{Team: "team-x", Handle: seatA}, {Team: "team-y", Handle: seatA}, {Team: "team-z", Handle: seatA}}, nil),
 		fakeFacts{facts: map[string]SeatFact{
 			"team-x " + seatA: {Nickname: "Scribe"},
@@ -47,7 +47,7 @@ func TestAttachingTitlesTheWindowWithTheSeatsNicknames(t *testing.T) {
 
 // With no nickname, or one that could steer a terminal, the window is left as tmux names it.
 func TestAttachingASeatWithNoUsableNicknameSetsNoTitle(t *testing.T) {
-	_, titles := attached(t, seats([]TeamRole{{Team: "team-x", Handle: seatA}, {Team: "team-y", Handle: seatA}}, nil),
+	titles := attached(t, seats([]TeamRole{{Team: "team-x", Handle: seatA}, {Team: "team-y", Handle: seatA}}, nil),
 		fakeFacts{facts: map[string]SeatFact{"team-y " + seatA: {Nickname: "bad\x1b[31m"}}})
 	if len(titles) != 0 {
 		t.Fatalf("titles %q", titles)

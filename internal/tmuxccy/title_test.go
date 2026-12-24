@@ -14,12 +14,12 @@ import (
 func TestARealServerTakesASessionsTitle(t *testing.T) {
 	tm := realServer(t)
 	ctx := context.Background()
-	startSession(t, tm, "alpha", t.TempDir())
+	startSession(t, tm, "titled", t.TempDir())
 
-	if err := tm.SetTitle(ctx, "alpha", "Night Scribe_2, -x"); err != nil {
+	if err := tm.SetTitle(ctx, "titled", "Night Scribe_2, -x"); err != nil {
 		t.Fatal(err)
 	}
-	out, err := tm.Run(ctx, "display-message", "-p", "-t", "=alpha:", "#{window_name}|#{set-titles}|#{set-titles-string}|#{automatic-rename}")
+	out, err := tm.Run(ctx, "display-message", "-p", "-t", "=titled:", "#{window_name}|#{set-titles}|#{set-titles-string}|#{automatic-rename}")
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -12,7 +12,7 @@ import (
 
 // paneCommands take a pane target: "=name:" for the session's current pane. The bare "=name"
 // is refused by real tmux for these ("can't find pane", fedora-desktop#69).
-var paneCommands = []string{"capture-pane", "send-keys", "pipe-pane", "select-pane", "paste-buffer", "display-message"}
+var paneCommands = []string{"capture-pane", "send-keys", "pipe-pane", "select-pane", "paste-buffer", "display-message", "rename-window", "set-option"}
 
 // sessionCommands take a session target: "=name" (exact match), without the colon.
 var sessionCommands = []string{"kill-session", "has-session", "attach-session", "list-clients", "rename-session", "switch-client"}
