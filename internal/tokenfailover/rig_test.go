@@ -47,6 +47,7 @@ type rig struct {
 	usageCode  int
 	onRestore  func()
 	onKill     func(name string)
+	onCapture  func()
 	onDeclare  func(args []string)
 	lists      string // when set, the lists file's text instead of the seats'
 	skipLists  bool   // no lists file at all
@@ -247,6 +248,10 @@ func (r *rig) script() {
 	})
 	r.fake.OnFunc([]string{"tmux", "-L", "ccy", "capture-pane"}, func(c execx.Cmd) (execx.Result, error) {
 		name := strings.TrimSuffix(strings.TrimPrefix(c.Args[len(c.Args)-1], "="), ":")
+
+		if r.onCapture != nil {
+			r.onCapture()
+		}
 
 		return execx.Result{Stdout: []byte(r.panes[name])}, nil
 	})

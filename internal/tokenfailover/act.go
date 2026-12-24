@@ -606,7 +606,7 @@ func (m *mover) abort() outcome {
 	name := m.v.l.name
 
 	if !m.ended {
-		if err := errors.Join(m.r.store.Write(m.v.rec), m.r.st.dropMoved(name)); err != nil {
+		if err := errors.Join(m.r.writeKeepingOff(m.v.rec), m.r.st.dropMoved(name)); err != nil {
 			return failure("interrupted while %s, and its record could not be restored: %v", m.phase, err)
 		}
 
@@ -622,6 +622,26 @@ func (m *mover) abort() outcome {
 	}
 
 	return failure("interrupted while %s; its record is put back and the restore is asked to start", m.phase)
+}
+
+// writeKeepingOff writes a record read earlier in the run, without turning restore back on when
+// the record has been marked off since.
+func (r *runner) writeKeepingOff(rec registry.Record) error {
+	current, err := r.store.Get(rec.Name)
+
+	switch {
+	case errors.Is(err, registry.ErrNoRecord):
+	case err != nil:
+		return fmt.Errorf("read the record of %s again: %w", rec.Name, err)
+	case !current.Restore:
+		rec.Restore = false
+	}
+
+	if err := r.store.Write(rec); err != nil {
+		return fmt.Errorf("write the record of %s: %w", rec.Name, err)
+	}
+
+	return nil
 }
 
 // ensureRecord puts the kept copy back when the trampoline deleted the record.
@@ -643,6 +663,17 @@ func (m *mover) prepare() (outcome, bool) {
 	m.phase = "rewriting its record"
 	rec := m.v.rec
 	rec.Args = withToken(rec.Args, m.next)
+
+	// A move ends the session and writes its record again, so one somebody has marked restore off
+	// since the run read it is left alone.
+	current, err := m.r.store.Get(m.v.l.name)
+	if err != nil {
+		return failure("%v", err), true
+	}
+
+	if !current.Restore {
+		return failure("its record was marked restore off since it was read; nothing is moved"), true
+	}
 
 	if err := m.r.store.Write(rec); err != nil {
 		return failure("%v", err), true
