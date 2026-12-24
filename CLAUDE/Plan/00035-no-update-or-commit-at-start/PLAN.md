@@ -78,7 +78,10 @@ the release that removes the start update.
 - [ ] 🔄 **Task 2.1**: the configuration file, validation, build argument and labels, tests first.
   Done: `~/.config/claude-yolo/claude-code-version`, its validation and `latest` resolution
   (`internal/claudeversion`), printed by `container-images claude-version`; the image build passes
-  it as `CLAUDE_CODE_VERSION`. Next: the version and install-time labels.
+  it as `CLAUDE_CODE_VERSION`. ⛔ The gate's `command-class` refuses the install line (a shell
+  variable in a global npm install). Reading a variable after the `@` of a literal package name is
+  a loosening of that check, so it waits on the owner's yes. Then: the version bump, and the
+  version and install-time labels.
 - [ ] ⬜ **Task 2.2**: the managed command, including project images; `--rebuild=claude` uses the
   build; documentation.
 
