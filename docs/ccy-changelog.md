@@ -17,6 +17,12 @@ Two version numbers move independently — see
 
 ---
 
+## 0.1.82 — container 2.84.744
+
+- **Host `cc` refuses a team seat on a host teamchat that is too old**, naming the fix, and
+  `ccy-sessions restore --check` reports it
+  ([issue 264](https://github.com/LongTermSupport/lts-agentic-ccy/issues/264)).
+
 ## 0.1.81 — container 2.84.744
 
 - **A close that has to kill a session waits for its pane's process to end** before it writes the
