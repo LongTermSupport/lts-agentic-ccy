@@ -71,7 +71,7 @@ the rule is first proven against its fixture (.semgrep/lxc-attach-streams.bash).
   --scripts DIR   the scripts directory; the root is its parent
   --trees FILE    the table of trees no gate opens, for a repository that keeps it elsewhere than
                   qa/trees.tsv; it must lie inside the root (a relative path is the current
-                  directory's)
+                  directory's). A table that is itself a symlink is followed wherever it points
   -h, --help      this text
 
 Exit codes: 0 clean, 1 a finding or a rule that failed its fixture, 2 bad usage or the run could

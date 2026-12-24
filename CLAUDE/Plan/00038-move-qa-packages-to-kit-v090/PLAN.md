@@ -1,6 +1,6 @@
 # Plan 00038: move qa packages to kit v090
 
-**Status**: Not Started
+**Status**: In Progress
 **Created**: 2026-12-24
 **Owner**: dev
 **Priority**: Medium
@@ -65,7 +65,10 @@ test here pins the narrower behaviour. The kit's `ReplaceFile` also syncs before
 
 Two things are narrower than before. `qa-lxc-attach-streams --trees` refuses a table outside its
 root, because the kit's discovery reads the table from the root's own tree. The kit's
-`cmdmaintest.Child` does not fail a child that was cut short.
+`cmdmaintest.Child` does not fail a child that was cut short. The next release note says that a
+table outside the root is refused.
+
+`qa/internal/leftprocess` goes if the kit takes `LeaveAProcess`.
 
 ## Success Criteria
 

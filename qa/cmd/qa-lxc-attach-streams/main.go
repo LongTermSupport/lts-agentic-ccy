@@ -52,7 +52,8 @@ func newEnv(stdout, stderr io.Writer, cwd string) lxcattach.Env {
 }
 
 // underRoot is the absolute path file as the slash path the discovery takes, relative to root
-// (which is free of symlinks). A file outside the root is refused.
+// (which lxcattach.Main has already made free of symlinks, through Env.Resolve). A file outside
+// the root is refused.
 func underRoot(root, file string) (string, error) {
 	dir, err := filepath.EvalSymlinks(filepath.Dir(file))
 	if err != nil {

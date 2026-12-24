@@ -48,7 +48,7 @@ folder (e.g. `00001-feature-name/`) with a `PLAN.md` file.
 
 - [00037: v1 take down without the play](00037-v1-take-down-without-the-play/PLAN.md) - In Progress: a declared agent-bus team is taken down by the installed installer, with nothing edited when the means is missing (issue 299)
 
-- [00038: move qa packages to kit v090](00038-move-qa-packages-to-kit-v090/PLAN.md) - Not Started: the `qa` module's four copies of the kit's QA plumbing are replaced by `qakit/` at v0.9.0, in one branch
+- [00038: move qa packages to kit v090](00038-move-qa-packages-to-kit-v090/PLAN.md) - In Progress: the `qa` module's four copies of the kit's QA plumbing are replaced by `qakit/` at v0.13.0, in one branch
 
 ## Completed Plans
 
