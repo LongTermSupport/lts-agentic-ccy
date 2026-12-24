@@ -22,6 +22,12 @@
 // A Dockerfile `for` loop over literal words is expanded. A dest whose name the gate cannot
 // resolve (a loop over a variable) is matched by its text, so its row names the template. Off PATH
 // nothing is held.
+//
+// A global npm install lists its packages literally: a word holding a shell variable is refused,
+// except a whole double-quoted "name@${VAR}" or "name@$VAR" (scoped or not) whose name is literal.
+// The gate does not check the variable's value, so the version could be a URL, an npm: alias or a
+// git source. The build argument is to be pinned where it is set (an ARG default or a pinned
+// step), so a reader of the Dockerfile still sees the version.
 package commandclass
 
 import (

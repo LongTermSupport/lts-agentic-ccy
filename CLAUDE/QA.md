@@ -50,6 +50,12 @@ the row of a command the Dockerfile no longer installs, or rename a MACHINE comm
 `_<family>-<name>` with its callers. An exemption is the owner's decision, with its reason in the
 row. The stage does not read `pip` or `pipx` installs.
 
+A global npm install lists its packages literally: a word holding a shell variable is refused,
+except a whole double-quoted `"name@${VAR}"` or `"name@$VAR"` (scoped or not) whose name is
+literal. The stage does not check the variable's value, so the version could be a URL, an `npm:`
+alias or a git source. Pin the build argument where it is set (an `ARG` default or a pinned step),
+so a reader of the Dockerfile still sees the version.
+
 ## qa-trees-drift
 
 `qa/trees.tsv` is the one table of the trees no QA gate opens (daemon-deployed files, `.git`,
