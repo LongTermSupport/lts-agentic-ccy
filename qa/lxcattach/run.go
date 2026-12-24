@@ -26,9 +26,9 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/LongTermSupport/lts-agentic-ccy/qa/internal/emit"
-	"github.com/LongTermSupport/lts-agentic-ccy/qa/internal/rootargs"
-	"github.com/LongTermSupport/lts-agentic-ccy/qa/internal/rootpath"
+	"github.com/LongTermSupport/lts-agentic-go-kit/qakit/emit"
+	"github.com/LongTermSupport/lts-agentic-go-kit/qakit/rootargs"
+	"github.com/LongTermSupport/lts-agentic-go-kit/qakit/rootpath"
 )
 
 // ExitCode is the status qa-lxc-attach-streams exits with.

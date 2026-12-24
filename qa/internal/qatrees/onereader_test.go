@@ -18,16 +18,17 @@ import (
 // oldTable is where the monorepo kept the table; built so this file does not name it itself.
 var oldTable = "scripts/qa-" + "trees.tsv"
 
-// one-trees-reader (issue #217): the trees table has one parser, this package's. A second
-// parser drifts from it, and a reader of the old path reads a file this repository lacks.
+// one-trees-reader (issue #217): the trees table has one parser, the kit's, and this repository
+// carries none of its own. A second parser drifts from it, and a reader of the old path reads a
+// file this repository lacks.
 func TestTheTreesTableHasOneParserAndNoReaderOfTheOldPath(t *testing.T) {
 	qa := filepath.Join(reporoot.Dir(t), "qa")
 	parsers, err := rowParsers(qa)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if want := []string{"internal/qatrees/qatrees.go"}; !slices.Equal(parsers, want) {
-		t.Errorf("one-trees-reader: the non-test files that parse rows of the trees table are %q, want only %q: read it through qatrees.Load", parsers, want)
+	if len(parsers) > 0 {
+		t.Errorf("one-trees-reader: the non-test files that parse rows of the trees table are %q, want none: read it through qatrees.Load", parsers)
 	}
 	naming, err := namingOldPath(qa)
 	if err != nil {

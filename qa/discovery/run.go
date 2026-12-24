@@ -18,7 +18,7 @@ import (
 
 	"github.com/LongTermSupport/lts-agentic-ccy/qa/internal/proc"
 	"github.com/LongTermSupport/lts-agentic-ccy/qa/internal/qatrees"
-	"github.com/LongTermSupport/lts-agentic-ccy/qa/internal/rootpath"
+	"github.com/LongTermSupport/lts-agentic-go-kit/qakit/rootpath"
 )
 
 // ExitCode is the status qa-discovery exits with.
