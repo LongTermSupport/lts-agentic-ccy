@@ -17,6 +17,12 @@ Two version numbers move independently — see
 
 ---
 
+## 0.1.83 — container 2.84.744
+
+- **The files a project may track under `.claude/ccy` are listed once**, in the Go front; the
+  launcher asks it
+  ([issue 178](https://github.com/LongTermSupport/lts-agentic-ccy/issues/178)).
+
 ## 0.1.82 — container 2.84.744
 
 - **Host `cc` refuses a team seat on a host teamchat that is too old**, naming the fix, and
