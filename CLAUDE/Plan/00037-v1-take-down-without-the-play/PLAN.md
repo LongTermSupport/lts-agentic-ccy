@@ -104,20 +104,21 @@ Stops it coming back: a test that runs the board and `ccy-teams remove` on a che
 
 ### Phase 1: take down without the play
 
-- [ ] 🔄 **Task 1.1**: Tests that fail on the defect (written; not yet run)
-- [ ] 🔄 **Task 1.2**: The fix (written; not yet built or tested)
-- [ ] ⬜ **Task 1.3**: Red on the old code, green on the new, the Go gate
+- [x] ✅ **Task 1.1**: Tests of the defect
+- [x] ✅ **Task 1.2**: The fix
+- [x] ✅ **Task 1.3**: The Go gate in CI (part 1's own stale tests fixed with part 2)
 
 ### Phase 2: stop reading the v1 installer files
 
 - [x] ✅ **Task 2.1**: A approved
-- [ ] ⬜ **Task 2.2**: The red test, then the design of A, the version and the changelog
+- [x] ✅ **Task 2.2**: The red test, then the design of A, the version and the changelog
 
 ## Success Criteria
 
-- [ ] Targeted tests and the Go gate pass
-- [ ] `ccy-teams remove` of a declared team runs no `play-agent-bus.yml`
+- [x] Targeted tests and the Go gate pass
+- [x] `ccy-teams remove` of a declared team runs no `play-agent-bus.yml`
 
 ## Delivery & Milestones
 
 - Part 1 on `ci/teams-remove-v1`
+- Parts 1 and 2 on `ci/teams-v1-takedown-only`, CI green; not yet merged to `main`
