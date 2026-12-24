@@ -19,7 +19,8 @@ a gate judges files that are not the root's (issue 308).
 Flagged, in files of the QA module that are not tests: a slice literal whose first element is
 "git", written out or as a constant.
 
-Not caught: a program name held in a variable.
+Not caught: a program name held in a variable, and git run by a test file, so a suite that lists
+this checkout's files through a bare git is not seen.
 
 How to fix: tree, err := gittree.Open(ctx, runner, filepath.EvalSymlinks, root), then
 tree.Cmd(args...) (the kit's qakit/gittree).`,
