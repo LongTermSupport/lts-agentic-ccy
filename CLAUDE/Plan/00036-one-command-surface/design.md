@@ -47,9 +47,10 @@ recorded, one or a team's. `ccy-teams` defines teams and seats and runs the home
   supervisor restarts it in a fresh container at its next idle moment. A turn in progress is
   waited for; anything still running in the container then ends with it. A running `cc` session has
   no supervisor, so it is named and left: `/exit` it and run the verb again.
-- `stop` closes the session and turns its record's restore off, so it does not come back at the next
-  boot; `restart` turns it on again. Removing the record stays the picker's End, `forget` and
-  `end-stopped`, which keep their names.
+- `stop` closes the session and then does what `restore-off` does today, so it does not come back at
+  the next boot; `restart` turns restore on again. `restore-off` stays, for a session that is to keep
+  running: it is not a second spelling of `stop`. Removing the record stays the picker's End,
+  `forget` and `end-stopped`, which keep their names.
 - `check` needs no new verb: `restore --check` stays.
 
 Migration: `restore NAME` keeps working as it does, for the boot units and the plays; `restart` is
