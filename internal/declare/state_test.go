@@ -2,11 +2,15 @@ package declare
 
 import (
 	"bytes"
+	"errors"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
+
+	"github.com/LongTermSupport/lts-agentic-go-kit/testkit/fifotest"
 )
 
 const stateVars = "agent_bus_teams:\n" +
@@ -63,6 +67,21 @@ func TestOverviewWorksOutEachTeamsStateFromTheDeclarationAndTheStamps(t *testing
 	}
 }
 
+// A stamp is found by its name alone: one that is a FIFO is never opened, so it cannot block
+// (issue 195).
+func TestOverviewNeverOpensAStamp(t *testing.T) {
+	c, notes := stateClient(t, "agent_bus_teams:\n  - team: bare\n")
+	dir := t.TempDir()
+	opened := fifotest.Plant(t, filepath.Join(dir, "bare.json"))
+	teams, states, err := c.Overview(t.Context(), dir, nil)
+	if err != nil || len(teams) != 1 || !slices.Equal(states, []Status{{Team: "bare", State: ApplyBuilt}}) || notes.Len() != 0 {
+		t.Fatalf("teams %+v, states %+v, err %v", teams, states, err)
+	}
+	if opened() {
+		t.Error("the stamp was opened")
+	}
+}
+
 func TestOverviewWithNoStampDirectoryIsNothingStamped(t *testing.T) {
 	c, notes := stateClient(t, "agent_bus_teams:\n  - team: bare\n")
 	teams, states, err := c.Overview(t.Context(), filepath.Join(t.TempDir(), "none"), nil)
@@ -110,6 +129,70 @@ func TestRemoveEditsTheHostVarsKeepingABackupAndTheMode(t *testing.T) {
 			t.Errorf("%s: err %v, info %v", path, err, info)
 		}
 	}
+}
+
+// wroteNothing fails when the host_vars is not text or a backup of it was left.
+func wroteNothing(t *testing.T, file, text string) {
+	t.Helper()
+	after, err := os.ReadFile(filepath.Clean(file))
+	if err != nil || string(after) != text {
+		t.Errorf("err %v, file %q", err, after)
+	}
+	backups, err := filepath.Glob(file + ".backup.*")
+	if err != nil || len(backups) != 0 {
+		t.Errorf("err %v, backups %q", err, backups)
+	}
+}
+
+func TestRemoveRefusesAHostVarsThatChangedWhileItWasEdited(t *testing.T) {
+	const before = "agent_bus_teams:\n  - team: alpha\n"
+	c, notes := stateClient(t, before)
+	reads := 0
+	c.ReadFile = func(path string) ([]byte, error) {
+		reads++
+		text, err := os.ReadFile(filepath.Clean(path))
+		if reads > 1 {
+			text = append(text, "added_meanwhile: true\n"...)
+		}
+		return text, err
+	}
+	change, err := c.Remove(t.Context(), "alpha", false)
+	if !errors.Is(err, ErrRefused) || change.Changed || notes.Len() != 0 || !strings.Contains(err.Error(), "changed while") {
+		t.Fatalf("change %+v, err %v", change, err)
+	}
+	wroteNothing(t, c.File, before)
+}
+
+func TestRemoveOfATeamAlreadyDeclaredSoWritesNothing(t *testing.T) {
+	const before = "agent_bus_teams:\n  - team: alpha\n    state: 'absent' # taken down\n    purge: false\n"
+	c, notes := stateClient(t, before)
+	edited := 0
+	c.Edited = func() { edited++ }
+	change, err := c.Remove(t.Context(), "alpha", false)
+	want := "team alpha absent, its data kept (purge: false), in " + c.File
+	if err != nil || change.Changed || change.Text != want || edited != 0 || notes.Len() != 0 {
+		t.Fatalf("change %+v, err %v, edited %d, notes %q", change, err, edited, notes.String())
+	}
+	wroteNothing(t, c.File, before)
+}
+
+func TestRemoveRefusesAHostVarsThatIsASymbolicLink(t *testing.T) {
+	const before = "agent_bus_teams:\n  - team: alpha\n"
+	c, notes := stateClient(t, before)
+	target := c.File
+	c.File = filepath.Join(t.TempDir(), "localhost.yml")
+	if err := os.Symlink(target, c.File); err != nil {
+		t.Fatal(err)
+	}
+	change, err := c.Remove(t.Context(), "alpha", false)
+	if !errors.Is(err, ErrRefused) || change.Changed || notes.Len() != 0 || !strings.Contains(err.Error(), "symbolic link") {
+		t.Fatalf("change %+v, err %v", change, err)
+	}
+	info, err := os.Lstat(c.File)
+	if err != nil || info.Mode()&fs.ModeSymlink == 0 {
+		t.Errorf("err %v, info %v", err, info)
+	}
+	wroteNothing(t, c.File, before)
 }
 
 func TestARefusedRemoveWritesNothing(t *testing.T) {

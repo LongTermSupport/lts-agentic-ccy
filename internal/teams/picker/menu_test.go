@@ -245,8 +245,8 @@ func TestEscInTheMenuGoesBackToTheListAndNothingIsAsked(t *testing.T) {
 	}
 }
 
-// The v1 menu line is refused; the flow behind it is dormant and held here until v1's code is
-// deleted.
+// Holds code no route reaches (the v1 menu line is refused), to be deleted with v1
+// (fedora-desktop Plan 00282 Phase 3).
 func TestOpeningElementStartsItApart(t *testing.T) {
 	h := newRig(t)
 	teamtest.MustWrite(t, h.o.ElementLauncher("alpha"), "[Desktop Entry]\n")
@@ -264,7 +264,8 @@ func TestOpeningElementStartsItApart(t *testing.T) {
 	}
 }
 
-// Dormant as above: the v1 menu line is refused.
+// Holds code no route reaches (the v1 menu line is refused), to be deleted with v1
+// (fedora-desktop Plan 00282 Phase 3).
 func TestANewPasswordAsksFirstAndDefaultsToNo(t *testing.T) {
 	h := newRig(t)
 	h.Script.Fzf = []string{"|EXIT"}
@@ -546,6 +547,8 @@ func TestASeatsMenuOnATeamWithACoordinatorOffersTheTakeoverAfterTheOrdinaryChoic
 	}
 }
 
+// Holds code no route reaches (the v1 menu line is refused), to be deleted with v1
+// (fedora-desktop Plan 00282 Phase 3).
 func TestChoosingMakeCoordinatorChangesTheRoleThroughSudo(t *testing.T) {
 	h := newRig(t)
 	h.On("sudo -n -v", "", 0)
@@ -580,6 +583,8 @@ func TestEnterOnAnLxcMemberOffersItsRoleFirstAndParkingLast(t *testing.T) {
 	}
 }
 
+// Holds code no route reaches (the v1 menu line is refused), to be deleted with v1
+// (fedora-desktop Plan 00282 Phase 3).
 func TestChoosingTheRoleOfAnLxcMemberChangesItThroughTheSharedPath(t *testing.T) {
 	h := newRig(t)
 	h.On("sudo -n -v", "", 0)

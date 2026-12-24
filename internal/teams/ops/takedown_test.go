@@ -39,6 +39,22 @@ func removeRig(t *testing.T) *opsRig {
 	return r
 }
 
+// A team declared absent already, still built, is taken down with no edit of the host_vars.
+func TestRemoveOfATeamDeclaredAbsentAlreadySaysUnchanged(t *testing.T) {
+	r := removeRig(t)
+	r.onExit("gum confirm", 1, "")
+	teamtest.MustWrite(t, r.hostVars, "agent_bus_teams:\n  - team: alpha\n    state: absent\n    purge: false\n")
+	if code := r.ops.Remove(context.Background(), []string{"alpha"}); code != 0 {
+		t.Fatalf("code %d: %s", code, r.said())
+	}
+	if want := "UNCHANGED\tteam alpha absent, its data kept (purge: false), in " + r.hostVars + "\n"; r.out.String() != want {
+		t.Errorf("stdout %q, want %q", r.out.String(), want)
+	}
+	if !r.called(opsInstaller + "remove --team alpha") {
+		t.Errorf("calls %q", r.lines())
+	}
+}
+
 // declaredAbsent is whether the host_vars declare a team absent.
 func (r *opsRig) declaredAbsent() bool {
 	text, err := os.ReadFile(r.hostVars)
@@ -182,17 +198,6 @@ func TestRemoveRefusesWhatIsNotBuilt(t *testing.T) {
 		if len(r.fake.Calls()) != 0 {
 			t.Errorf("%+v: ran %q", s, r.lines())
 		}
-	}
-}
-
-func TestRemoveRefusesAnUnreadableEntry(t *testing.T) {
-	r := newOpsRig(t)
-	r.statuses = []map[string]declare.Status{{"alpha": st("unreadable", "bad port")}}
-	if code := r.ops.Remove(context.Background(), []string{"alpha"}); code != 64 {
-		t.Errorf("code %d", code)
-	}
-	if !strings.Contains(r.said(), "team alpha's entry cannot be read: bad port.") {
-		t.Errorf("said %q", r.said())
 	}
 }
 

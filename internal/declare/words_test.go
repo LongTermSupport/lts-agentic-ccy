@@ -13,7 +13,6 @@ func TestStatusWord(t *testing.T) {
 		{State: ApplyRemoved}:                             WordRemoved,
 		{State: ApplyDecide, Detail: "absent"}:            "decide: absent",
 		{State: ApplyDecide, Detail: "undeclared"}:        "decide: undeclared",
-		{State: ApplyUnreadable, Detail: "bad entry"}:     WordUnreadable,
 		{State: ApplyAbsent}:                              WordUnknown,
 		{State: "something new"}:                          WordUnknown,
 	}

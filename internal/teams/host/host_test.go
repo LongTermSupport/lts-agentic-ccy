@@ -144,12 +144,27 @@ func TestNeedCheckout(t *testing.T) {
 	if err := h.NeedCheckout(); err != nil {
 		t.Fatal(err)
 	}
-	h.HostVars = filepath.Join(t.TempDir(), "gone", "localhost.yml")
-	if err := h.NeedCheckout(); err == nil {
-		t.Fatal("a checkout with no host_vars is refused")
+	h.RootDir = filepath.Join(t.TempDir(), "gone")
+	h.HostVars = filepath.Join(h.RootDir, "localhost.yml")
+	if err := h.NeedCheckout(); !errors.Is(err, ErrCheckoutGone) {
+		t.Fatalf("err = %v, want the checkout having gone", err)
 	}
 	if !strings.Contains(said(h).String(), "has gone; re-run playbooks/imports/play-claude-yolo.yml") {
 		t.Fatalf("stderr %q", said(h).String())
+	}
+}
+
+// A checkout that is there with no host_vars in it has not gone: the refusal names the file.
+func TestNeedCheckoutNamesAMissingHostVars(t *testing.T) {
+	h := newHost(t)
+	h.HostVars = filepath.Join(h.RootDir, "no-such-dir", "localhost.yml")
+	err := h.NeedCheckout()
+	if err == nil || errors.Is(err, ErrCheckoutGone) {
+		t.Fatalf("err = %v, want a refusal that is not the checkout having gone", err)
+	}
+	got := said(h).String()
+	if !strings.Contains(got, h.HostVars+" does not exist (copy localhost.yml.dist to make it)") || strings.Contains(got, "has gone") {
+		t.Fatalf("stderr %q", got)
 	}
 }
 

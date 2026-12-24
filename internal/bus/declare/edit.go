@@ -29,36 +29,53 @@ func MarkAbsent(text, team string, purge bool) (string, error) {
 		want = "true"
 	}
 	for _, kv := range [][2]string{{"state", stateAbsent}, {"purge", want}} {
-		key, line := kv[0], kv[0]+": "+kv[1]+"\n"
+		key := kv[0]
 		k, set := find(declaredTeam.raw, key)
 		if !set {
-			added = append(added, pad+line)
+			added = append(added, pad+key+": "+kv[1]+"\n")
 			continue
 		}
 		if len(k.nested) > 0 {
 			return "", refusedf("team %s's %s has nested lines; set it by hand", team, key)
 		}
-		// What stands before the key, a list dash included, stays.
-		before, _, found := strings.Cut(bare(lines[k.index]), key)
+		// A value that already says so is left as it is written.
+		if value, plain := plainScalar(k.rest); plain && value == kv[1] {
+			continue
+		}
+		// What stands before the key, a list dash included, stays, and so does its comment.
+		before, after, found := strings.Cut(bare(lines[k.index]), key)
 		if !found {
 			return "", refusedf("team %s's %s is not on its line; set it by hand", team, key)
 		}
-		lines[k.index] = before + line
+		lines[k.index] = before + key + ": " + kv[1] + trailingComment(after) + "\n"
 	}
-	if !strings.HasSuffix(lines[teamKey.index], "\n") {
-		lines[teamKey.index] += "\n"
+	if len(added) > 0 {
+		if !strings.HasSuffix(lines[teamKey.index], "\n") {
+			lines[teamKey.index] += "\n"
+		}
+		// Each missing key goes directly under the team line, so the last one added comes first.
+		slices.Reverse(added)
+		lines = slices.Insert(lines, teamKey.index+1, added...)
 	}
-	// Each missing key goes directly under the team line, so the last one added comes first.
-	slices.Reverse(added)
-	edited := strings.Join(slices.Insert(lines, teamKey.index+1, added...), "")
+	edited := strings.Join(lines, "")
 	after, err := find1(edited, team)
 	if err != nil {
 		return "", err
 	}
-	if got, ok := find(after.raw, "purge"); after.state != stateAbsent || !ok || pycompat.Strip(got.rest) != want {
+	got, ok := find(after.raw, "purge")
+	if value, plain := plainScalar(got.rest); after.state != stateAbsent || !ok || !plain || value != want {
 		return "", refusedf("the edited file does not read back with the team absent; nothing was written")
 	}
 	return edited, nil
+}
+
+// trailingComment is the comment that ends a line's value, with the space before it, or "".
+func trailingComment(rest string) string {
+	kept := cutComment(rest)
+	if len(kept) == len(rest) {
+		return ""
+	}
+	return rest[len(strings.TrimRightFunc(kept, pycompat.IsSpace)):]
 }
 
 // find1 is the team's entry in the declared teams of text.

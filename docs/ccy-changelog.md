@@ -26,6 +26,7 @@ Two version numbers move independently — see
   ([issue 299](https://github.com/LongTermSupport/lts-agentic-ccy/issues/299)).
 - **The picker refuses a v1 team's Element client, password and coordinator lines**, as it does the
   other v1 actions.
+- An LXC container's agent stays joined inside its container after its v1 team is taken down.
 
 ## 0.1.83 — container 2.84.744
 

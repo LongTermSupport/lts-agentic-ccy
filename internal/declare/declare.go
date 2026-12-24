@@ -79,6 +79,8 @@ type Client struct {
 	// Edited, when set, is told after every edit of the host_vars, whether it passed or not:
 	// what a caller kept of the declaration is read again.
 	Edited func()
+	// ReadFile reads the host_vars for an edit; nil is os.ReadFile.
+	ReadFile func(path string) ([]byte, error)
 }
 
 // NewClient is a Client whose stderr notes go to the process's stderr.
@@ -140,18 +142,17 @@ type Status struct {
 // ApplyState is a team's state. A word this build does not know is reported as unknown.
 type ApplyState string
 
-// The states of a team. Overview gives built, unbuilt, removed and decide; current, outdated
-// and unreadable are read by the flows that apply a team, which no route reaches.
+// The states of a team. Overview gives built, unbuilt, removed and decide; current and
+// outdated are read by the flows that apply a team, which no route reaches.
 const (
 	// ApplyAbsent is a team that is neither declared nor stamped (the zero Status).
-	ApplyAbsent     ApplyState = ""
-	ApplyBuilt      ApplyState = "built"
-	ApplyCurrent    ApplyState = "current"
-	ApplyOutdated   ApplyState = "outdated"
-	ApplyUnbuilt    ApplyState = "unbuilt"
-	ApplyRemoved    ApplyState = "removed"
-	ApplyDecide     ApplyState = "decide"
-	ApplyUnreadable ApplyState = "unreadable"
+	ApplyAbsent   ApplyState = ""
+	ApplyBuilt    ApplyState = "built"
+	ApplyCurrent  ApplyState = "current"
+	ApplyOutdated ApplyState = "outdated"
+	ApplyUnbuilt  ApplyState = "unbuilt"
+	ApplyRemoved  ApplyState = "removed"
+	ApplyDecide   ApplyState = "decide"
 )
 
 // Change is the CHANGED or UNCHANGED line of a command that edits the host_vars.

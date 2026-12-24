@@ -107,7 +107,7 @@ func TestShutdownAndWindDownStayForAV1Team(t *testing.T) {
 }
 
 // The one v1 verb left: remove still reaches the v1 take-down for a v1 team (its own refusal of
-// a gone checkout shows it ran), as does backup, which remove offers first.
+// a missing host_vars shows it ran), as does backup, which remove offers first.
 func TestRemoveAndBackupStillTakeAV1TeamDown(t *testing.T) {
 	for _, sub := range []string{"remove", "backup"} {
 		h := newHarness(t)
@@ -120,7 +120,7 @@ func TestRemoveAndBackupStillTakeAV1TeamDown(t *testing.T) {
 	if err := os.Remove(h.Host.HostVars); err != nil {
 		t.Fatal(err)
 	}
-	if code := h.app.Run([]string{"remove", "alpha"}); code != term.ExitFailure || !strings.Contains(h.ErrOut.String(), "has gone") ||
+	if code := h.app.Run([]string{"remove", "alpha"}); code != term.ExitFailure || !strings.Contains(h.ErrOut.String(), "localhost.yml does not exist") ||
 		strings.Contains(h.ErrOut.String(), "deactivated") {
 		t.Fatalf("exit %d: %s", code, h.ErrOut.String())
 	}

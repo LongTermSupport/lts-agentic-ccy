@@ -88,8 +88,6 @@ func (o *Ops) Remove(ctx context.Context, args []string) term.ExitCode {
 	switch s.State {
 	case declare.ApplyAbsent, declare.ApplyRemoved, declare.ApplyUnbuilt:
 		return o.usageError("team " + team + " is not built here; there is nothing to take down.")
-	case declare.ApplyUnreadable:
-		return o.usageError("team " + team + "'s entry cannot be read: " + s.Detail + ".")
 	case declare.ApplyBuilt, declare.ApplyCurrent, declare.ApplyOutdated, declare.ApplyDecide:
 		// Built here: it can be taken down.
 	}
@@ -329,7 +327,11 @@ func (o *Ops) takeDownHeld(ctx context.Context, team string, purge bool) (term.E
 	if err != nil {
 		return o.childExit(err), false
 	}
-	if _, err := fmt.Fprintf(o.Stdout, "CHANGED\t%s\n", change.Text); err != nil {
+	said := "UNCHANGED"
+	if change.Changed {
+		said = "CHANGED"
+	}
+	if _, err := fmt.Fprintf(o.Stdout, "%s\t%s\n", said, change.Text); err != nil {
 		o.Term.PrintError(err.Error())
 		return term.ExitFailure, false
 	}

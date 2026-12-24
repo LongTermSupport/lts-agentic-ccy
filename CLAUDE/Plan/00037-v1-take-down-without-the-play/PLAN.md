@@ -72,7 +72,7 @@ So ccy can stop reading those files only by giving up the "applied as declared" 
 Until then fedora-desktop must keep the files (its Plan 00282, Task 4.2): without them
 `declare.py status` fails, and `ccy-teams remove` stops there having changed nothing.
 
-**A is approved.**
+**A is approved** by the team's coordinator (not the owner).
 
 Root problem: ccy still runs fedora-desktop's v1 helpers from the checkout for a system that only needs taking down and backing up.
 Stops it coming back: a test that runs the board and `ccy-teams remove` on a checkout with no `helpers/` and no installer sources, and fails on any `helpers.agent_bus` process.
@@ -110,7 +110,7 @@ Stops it coming back: a test that runs the board and `ccy-teams remove` on a che
 
 ### Phase 2: stop reading the v1 installer files
 
-- [x] ✅ **Task 2.1**: A approved
+- [x] ✅ **Task 2.1**: A approved by the team's coordinator (not the owner)
 - [x] ✅ **Task 2.2**: The red test, then the design of A, the version and the changelog
 
 ## Success Criteria
