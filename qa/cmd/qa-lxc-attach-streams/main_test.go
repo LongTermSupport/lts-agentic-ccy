@@ -7,10 +7,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/LongTermSupport/lts-agentic-ccy/qa/internal/proc"
 	"github.com/LongTermSupport/lts-agentic-ccy/qa/internal/qatrees"
 	"github.com/LongTermSupport/lts-agentic-ccy/qa/internal/reporoot"
 	"github.com/LongTermSupport/lts-agentic-ccy/qa/lxcattach"
+	"github.com/LongTermSupport/lts-agentic-go-kit/qakit/proc"
 )
 
 func TestRunDispatchesThroughTheCommand(t *testing.T) {
@@ -87,7 +87,8 @@ func TestADiscoveryThatFailsCannotRun(t *testing.T) {
 }
 
 // A repository that keeps its table of excluded trees in another file than qa/trees.tsv is judged
-// by that file: --trees, relative to the directory the command runs in, reaches the discovery.
+// by that file: --trees, relative to the directory the command runs in, reaches the discovery. A
+// table outside the root is refused: the discovery reads the table from the root's own tree.
 func TestATreesFileOutsideTheDefaultPlaceIsRead(t *testing.T) {
 	repo := reporoot.Dir(t)
 	fixture, err := os.ReadFile(filepath.Join(repo, lxcattach.FixturePath))
@@ -104,9 +105,9 @@ func TestATreesFileOutsideTheDefaultPlaceIsRead(t *testing.T) {
 	})
 	var stdout, stderr bytes.Buffer
 	args := []string{"--root", root, "--trees", "config/excluded.tsv"}
-	// The command runs in another directory than the root: the relative table path is that
-	// directory's, so it is a file placed there and the root holds none.
-	cwd := t.TempDir()
+	// The command runs in a directory below the root: the relative table path is that
+	// directory's, so it is a file placed there and the root's qa/trees.tsv does not exist.
+	cwd := filepath.Join(root, "sub")
 	if err = os.MkdirAll(filepath.Join(cwd, "config"), 0o750); err != nil {
 		t.Fatal(err)
 	}
@@ -121,5 +122,14 @@ func TestATreesFileOutsideTheDefaultPlaceIsRead(t *testing.T) {
 	stderr.Reset()
 	if code = lxcattach.Main([]string{"--root", root}, newEnv(&stdout, &stderr, root)); code != lxcattach.ExitCannotRun {
 		t.Fatalf("with no table anywhere the run did not refuse: exit %d\n%s", code, stderr.String())
+	}
+	outside := filepath.Join(t.TempDir(), "excluded.tsv")
+	if err = os.WriteFile(outside, table, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	stderr.Reset()
+	code = lxcattach.Main([]string{"--root", root, "--trees", outside}, newEnv(&stdout, &stderr, root))
+	if code != lxcattach.ExitCannotRun || !strings.Contains(stderr.String(), "is outside the root") {
+		t.Fatalf("a table outside the root was not refused: exit %d\n%s", code, stderr.String())
 	}
 }

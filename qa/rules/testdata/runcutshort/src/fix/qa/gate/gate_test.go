@@ -3,7 +3,7 @@ package gate
 import (
 	"testing"
 
-	"fix/qa/internal/proc"
+	"github.com/LongTermSupport/lts-agentic-go-kit/qakit/proc"
 )
 
 // A test reads the code of the run it is judging.

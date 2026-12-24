@@ -10,7 +10,7 @@ import (
 	"testing"
 
 	"github.com/LongTermSupport/lts-agentic-ccy/qa/buildercontext"
-	"github.com/LongTermSupport/lts-agentic-ccy/qa/internal/proc"
+	"github.com/LongTermSupport/lts-agentic-go-kit/qakit/proc"
 )
 
 // Issue 161: the image's builder stage archives a list of paths from the pinned commit and builds

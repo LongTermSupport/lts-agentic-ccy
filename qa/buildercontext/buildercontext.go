@@ -16,7 +16,7 @@ import (
 	"strings"
 
 	"github.com/LongTermSupport/lts-agentic-ccy/qa/imagebump"
-	"github.com/LongTermSupport/lts-agentic-ccy/qa/internal/proc"
+	"github.com/LongTermSupport/lts-agentic-go-kit/qakit/proc"
 )
 
 // DockerfilePath is the Dockerfile whose builder stage is checked.

@@ -54,19 +54,22 @@ test here pins the narrower behaviour. The kit's `ReplaceFile` also syncs before
 
 ### Phase 2: move, on one branch
 
-- [ ] ⬜ **Task 2.1**: require kit v0.12.0.
-- [ ] ⬜ **Task 2.2**: move `proc`, after reading every reader of what a run leaves over. Point
-  `qa/rules/owners.go`, which names `qa/internal/proc`, and the `runcutshort` fixtures at the kit's
-  path, red first: a rule that still names the old path passes everything without a word.
-- [ ] ⬜ **Task 2.3**: move `cmdmain` and `cmdmaintest` together.
-- [ ] ⬜ **Task 2.4**: move `discovery`, keeping the tests that read this checkout. Look for a
-  gate here that gives `discovery` a root below its checkout's top level (a `testdata` tree inside
-  the repository), which the kit refuses, and record what is found.
-- [ ] ⬜ **Task 2.5**: delete the four directories.
+- [x] ✅ **Task 2.1**: require kit v0.12.0.
+- [x] ✅ **Task 2.2**: move `proc`. `qa/rules/owners.go` and the `runcutshort` fixtures name the
+  kit's path; the rule's test was red on the kit path before the owner row moved.
+- [x] ✅ **Task 2.3**: move `cmdmain` and `cmdmaintest`. `qa/internal/cmdmain` keeps only the
+  version answer, at the path the release links into; `LeaveAProcess` is `qa/internal/leftprocess`.
+- [x] ✅ **Task 2.4**: move `discovery`. `qa/discovery` keeps only the tests over real work trees.
+  No gate here gives it a root below a checkout's top level.
+- [x] ✅ **Task 2.5**: delete the copies, and `qa/internal/testchild`, which only `proc` used.
+
+Two things are narrower than before. `qa-lxc-attach-streams --trees` refuses a table outside its
+root, because the kit's discovery reads the table from the root's own tree. The kit's
+`cmdmaintest.Child` does not fail a child that was cut short.
 
 ## Success Criteria
 
-- [ ] No file under `qa/` imports or defines any of the four old packages.
+- [x] No file under `qa/` imports the copies; what stays local is what the kit lacks.
 - [ ] The Go gate and CI pass on the branch.
 
 ## Delivery & Milestones

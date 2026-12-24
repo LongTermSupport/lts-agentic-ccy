@@ -1,6 +1,6 @@
 package gate
 
-import "fix/qa/internal/proc"
+import "github.com/LongTermSupport/lts-agentic-go-kit/qakit/proc"
 
 func neither(res proc.Result) bool {
 	return res.Code == 0 // want `proc.Result.Code read.*CutShort`

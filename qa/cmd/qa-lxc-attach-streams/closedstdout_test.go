@@ -4,8 +4,8 @@ import (
 	"os"
 	"testing"
 
-	"github.com/LongTermSupport/lts-agentic-ccy/qa/internal/cmdmaintest"
 	"github.com/LongTermSupport/lts-agentic-ccy/qa/lxcattach"
+	"github.com/LongTermSupport/lts-agentic-go-kit/qakit/cmdmaintest"
 )
 
 func TestMain(m *testing.M) { os.Exit(cmdmaintest.Main(m)) }

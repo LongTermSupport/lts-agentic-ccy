@@ -11,7 +11,7 @@
 // plan defines in one file is a wrapper in the file that sources it. A redirection made earlier
 // by a bare `exec` is not followed.
 //
-// Scope: every tracked shell script (the tracked-shell list of qa/discovery), less
+// Scope: every tracked shell script (the tracked-shell list of the kit's qakit/discovery), less
 // CLAUDE/Plan/Completed/, which is frozen history. The rule is proven against its annotated
 // fixture (FixturePath) on every run. Exit 0 clean, 1 a finding or a rule that failed its
 // fixture, 2 the run could not complete. CLAUDE/QA.md documents the rule under its identifier.

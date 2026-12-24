@@ -1,3 +1,6 @@
+// Package cmdmain is the QA commands' answer to --version. The rest of what their main packages
+// share is the kit's qakit/cmdmain; this stays here because the release build links the tag into
+// it by this package's path.
 package cmdmain
 
 import (
