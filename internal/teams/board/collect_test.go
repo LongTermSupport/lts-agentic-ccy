@@ -98,8 +98,8 @@ func TestCollectTeamsReportsWhatItCouldNotRead(t *testing.T) {
 
 	h = newRig(t)
 	h.Host.HostVars = filepath.Join(t.TempDir(), "gone", "localhost.yml")
-	if err := h.c.collectTeams(t.Context(), NewSnapshot()); err == nil || !strings.Contains(h.ErrOut.String(), "has gone") {
-		t.Fatalf("a missing checkout is refused: %v %q", err, h.ErrOut.String())
+	if err := h.c.collectTeams(t.Context(), NewSnapshot()); err == nil || !strings.Contains(h.ErrOut.String(), "localhost.yml does not exist") {
+		t.Fatalf("a missing host_vars is refused: %v %q", err, h.ErrOut.String())
 	}
 }
 

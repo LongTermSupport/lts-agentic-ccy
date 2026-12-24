@@ -9,6 +9,8 @@ import (
 	"slices"
 	"strings"
 	"testing"
+
+	"github.com/LongTermSupport/lts-agentic-go-kit/testkit/fifotest"
 )
 
 const stateVars = "agent_bus_teams:\n" +
@@ -62,6 +64,21 @@ func TestOverviewWorksOutEachTeamsStateFromTheDeclarationAndTheStamps(t *testing
 	}
 	if got := states[0].Word(); got != WordBuilt {
 		t.Errorf("word %q", got)
+	}
+}
+
+// A stamp is found by its name alone: one that is a FIFO is never opened, so it cannot block
+// (issue 195).
+func TestOverviewNeverOpensAStamp(t *testing.T) {
+	c, notes := stateClient(t, "agent_bus_teams:\n  - team: bare\n")
+	dir := t.TempDir()
+	opened := fifotest.Plant(t, filepath.Join(dir, "bare.json"))
+	teams, states, err := c.Overview(t.Context(), dir, nil)
+	if err != nil || len(teams) != 1 || !slices.Equal(states, []Status{{Team: "bare", State: ApplyBuilt}}) || notes.Len() != 0 {
+		t.Fatalf("teams %+v, states %+v, err %v", teams, states, err)
+	}
+	if opened() {
+		t.Error("the stamp was opened")
 	}
 }
 
