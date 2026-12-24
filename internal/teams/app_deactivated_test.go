@@ -2,7 +2,6 @@ package teams
 
 import (
 	"os"
-	"path/filepath"
 	"strings"
 	"testing"
 
@@ -116,7 +115,7 @@ func TestRemoveAndBackupStillTakeAV1TeamDown(t *testing.T) {
 		}
 	}
 	h := newHarness(t)
-	if err := os.Remove(filepath.Join(h.Root, "helpers", "agent_bus", "declare.py")); err != nil {
+	if err := os.Remove(h.Host.HostVars); err != nil {
 		t.Fatal(err)
 	}
 	if code := h.app.Run([]string{"remove", "alpha"}); code != term.ExitFailure || !strings.Contains(h.ErrOut.String(), "has gone") ||

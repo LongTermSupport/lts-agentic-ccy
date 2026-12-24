@@ -122,7 +122,7 @@ func TestDispatchListIsTheBoard(t *testing.T) {
 	if code := h.app.Run([]string{"--list"}); code != term.ExitOK {
 		t.Fatalf("exit %d: %s", code, h.ErrOut.String())
 	}
-	if !strings.HasPrefix(h.Out.String(), "TEAM ") || !strings.Contains(h.Out.String(), "up to date") {
+	if !strings.HasPrefix(h.Out.String(), "TEAM ") || !strings.Contains(h.Out.String(), "built") {
 		t.Fatalf("stdout %q", h.Out.String())
 	}
 }
@@ -132,7 +132,7 @@ func TestDispatchGraphIsTheBoardAsAFlowchart(t *testing.T) {
 	if code := h.app.Run([]string{"--graph"}); code != term.ExitOK {
 		t.Fatalf("exit %d: %s", code, h.ErrOut.String())
 	}
-	if !strings.HasPrefix(h.Out.String(), "flowchart TB\n") || !strings.Contains(h.Out.String(), "applied: up to date") {
+	if !strings.HasPrefix(h.Out.String(), "flowchart TB\n") || !strings.Contains(h.Out.String(), "applied: built") {
 		t.Fatalf("stdout %q", h.Out.String())
 	}
 }

@@ -90,7 +90,7 @@ func (o *Ops) Remove(ctx context.Context, args []string) term.ExitCode {
 		return o.usageError("team " + team + " is not built here; there is nothing to take down.")
 	case declare.ApplyUnreadable:
 		return o.usageError("team " + team + "'s entry cannot be read: " + s.Detail + ".")
-	case declare.ApplyCurrent, declare.ApplyOutdated, declare.ApplyDecide:
+	case declare.ApplyBuilt, declare.ApplyCurrent, declare.ApplyOutdated, declare.ApplyDecide:
 		// Built here: it can be taken down.
 	}
 	// Before a session comes off the team or anything is edited.
@@ -300,8 +300,8 @@ func (o *Ops) removeTeam(ctx context.Context, team string, purge bool) error {
 
 // takeDownDeclared declares the team absent (purge marks its data for deletion), then has the
 // installer stop it, both in one hold of the play lock, so a wait for it that does not end in
-// the lock leaves the team declared as it was. sudo is got before either. declare.py's own exit
-// status is the status when it refuses.
+// the lock leaves the team declared as it was. sudo is got before either. A refused edit's exit
+// status is the status.
 func (o *Ops) takeDownDeclared(ctx context.Context, team string, purge bool) (term.ExitCode, bool) {
 	if o.Sudo.Ready(ctx, whyTakeDown) != nil {
 		return term.ExitFailure, false
@@ -329,11 +329,7 @@ func (o *Ops) takeDownHeld(ctx context.Context, team string, purge bool) (term.E
 	if err != nil {
 		return o.childExit(err), false
 	}
-	marker := "UNCHANGED"
-	if change.Changed {
-		marker = "CHANGED"
-	}
-	if _, err := fmt.Fprintf(o.Stdout, "%s\t%s\n", marker, change.Text); err != nil {
+	if _, err := fmt.Fprintf(o.Stdout, "CHANGED\t%s\n", change.Text); err != nil {
 		o.Term.PrintError(err.Error())
 		return term.ExitFailure, false
 	}

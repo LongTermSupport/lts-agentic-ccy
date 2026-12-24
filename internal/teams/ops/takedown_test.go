@@ -4,12 +4,14 @@ import (
 	"context"
 	"errors"
 	"io"
+	"os"
 	"slices"
 	"strings"
 	"testing"
 
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/agentbus"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/declare"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/teams/teamtest"
 	"github.com/LongTermSupport/lts-agentic-go-kit/execx"
 	"github.com/LongTermSupport/lts-agentic-go-kit/term"
 )
@@ -27,18 +29,24 @@ func removeRig(t *testing.T) *opsRig {
 	r.on("gum confirm", execx.Result{})
 	r.on("gum choose", execx.Result{Stdout: []byte("Take it down, keep its data\n")})
 	r.on(opsInstaller+"backup-now --team alpha", execx.Result{})
-	r.on(opsDeclare+"remove --file "+r.hostVars+" --team alpha", execx.Result{Stdout: []byte("CHANGED\tteam alpha declared absent\n")})
+	teamtest.MustWrite(t, r.hostVars, "agent_bus_teams:\n  - team: alpha\n")
 	r.on(opsInstaller+"remove --team alpha", execx.Result{})
 	r.statuses = []map[string]declare.Status{
-		{"alpha": st("current", "")},
+		{"alpha": st("built", "")},
 		{"alpha": st("removed", "")},
 	}
 	delete(r.files, opsPlay) // taking a team down runs no apply play, so it works with none on disk
 	return r
 }
 
-// declaredAbsent is whether the host_vars edit that declares a team absent was run.
-func (r *opsRig) declaredAbsent() bool { return r.called(opsDeclare + "remove") }
+// declaredAbsent is whether the host_vars declare a team absent.
+func (r *opsRig) declaredAbsent() bool {
+	text, err := os.ReadFile(r.hostVars)
+	if err != nil {
+		panic(err)
+	}
+	return strings.Contains(string(text), "state: absent")
+}
 
 // Nothing is changed when what takes a team down is missing (issue 299): the installer is looked
 // for before a session comes off the team and before the declaration is edited.
@@ -202,7 +210,6 @@ func TestRemoveDeclaredKeepsDataAfterBackup(t *testing.T) {
 		// The cursor starts on leaving it running: no destructive answer is pre-selected (Plan 00203 Task 3.8).
 		"gum choose --header What happens to alpha? --selected Leave it running Leave it running Take it down, keep its data Take it down and delete its data",
 		"sudo -n -v",
-		opsDeclare + "remove --file " + r.hostVars + " --team alpha",
 		opsInstaller + "remove --team alpha",
 	}
 	got := r.lines()
@@ -221,7 +228,7 @@ func TestRemoveDeclaredKeepsDataAfterBackup(t *testing.T) {
 	if got := r.headings(); !slices.Equal(got, wantHeadings) {
 		t.Errorf("headings:\n got %q\nwant %q", got, wantHeadings)
 	}
-	if r.out.String() != "CHANGED\tteam alpha declared absent\n" {
+	if r.out.String() != "CHANGED\tteam alpha absent, its data kept (purge: false), in "+r.hostVars+"\n" || !r.declaredAbsent() {
 		t.Errorf("stdout %q", r.out.String())
 	}
 	if !strings.Contains(r.said(), "Team alpha is down; its data is kept in /var/lib/agent-bus/alpha.") {
@@ -269,7 +276,7 @@ func TestRemoveDeclinedWhileSessionsAreInTheTeamIsNoFailure(t *testing.T) {
 		t.Fatalf("said %q", r.said())
 	}
 	for _, line := range r.lines() {
-		if strings.HasPrefix(line, opsDeclare) || strings.HasPrefix(line, opsInstaller) {
+		if r.declaredAbsent() || strings.HasPrefix(line, opsInstaller) {
 			t.Fatalf("taken down with a session in it: %q", line)
 		}
 	}
@@ -286,7 +293,7 @@ func TestRemoveStopsWhileASessionIsStillInTheTeam(t *testing.T) {
 		t.Fatalf("said %q", r.said())
 	}
 	for _, line := range r.lines() {
-		if strings.HasPrefix(line, opsDeclare) || strings.HasPrefix(line, opsInstaller) {
+		if r.declaredAbsent() || strings.HasPrefix(line, opsInstaller) {
 			t.Fatalf("taken down with a session in it: %q", line)
 		}
 	}
@@ -312,7 +319,7 @@ func TestRemoveSaysWhyWhenTheSessionsCannotBeReadAgain(t *testing.T) {
 		t.Fatalf("said %q", r.said())
 	}
 	for _, line := range r.lines() {
-		if strings.HasPrefix(line, opsDeclare) || strings.HasPrefix(line, opsInstaller) {
+		if r.declaredAbsent() || strings.HasPrefix(line, opsInstaller) {
 			t.Fatalf("taken down with its sessions unread: %q", line)
 		}
 	}
@@ -522,7 +529,7 @@ func TestRemoveChooseCancelledAndLeave(t *testing.T) {
 	if !strings.Contains(r.said(), "Nothing was changed.") {
 		t.Errorf("said %q", r.said())
 	}
-	if r.called(opsDeclare+"remove") || r.called(opsInstaller+"remove") {
+	if r.declaredAbsent() || r.called(opsInstaller+"remove") {
 		t.Errorf("changed something: %q", r.lines())
 	}
 }
@@ -532,7 +539,6 @@ func deleteRig(t *testing.T, typed string) *opsRig {
 	r := removeRig(t)
 	r.on("gum choose", execx.Result{Stdout: []byte("Take it down and delete its data\n")})
 	r.on("gum input", execx.Result{Stdout: []byte(typed + "\n")})
-	r.on(opsDeclare+"remove --file "+r.hostVars+" --team alpha --purge", execx.Result{Stdout: []byte("CHANGED\tteam alpha declared absent, purge: true\n")})
 	return r
 }
 
@@ -544,7 +550,7 @@ func TestRemoveDeleteNeedsTheTypedName(t *testing.T) {
 	if !strings.Contains(r.said(), "That is not the team's name; nothing was changed.") {
 		t.Errorf("said %q", r.said())
 	}
-	if r.called(opsDeclare + "remove") {
+	if r.declaredAbsent() {
 		t.Error("removed despite the wrong name")
 	}
 	if !r.called("gum input --header Type alpha to delete its data for good --placeholder the team's name --value  --width 0") {
@@ -557,7 +563,7 @@ func TestRemoveDeletePurges(t *testing.T) {
 	if code := r.ops.Remove(context.Background(), []string{"alpha"}); code != 0 {
 		t.Fatalf("code %d: %s", code, r.said())
 	}
-	if !r.called(opsDeclare+"remove --file "+r.hostVars+" --team alpha --purge") || !r.called(opsInstaller+"remove --team alpha --purge") {
+	if !r.declaredAbsent() || !r.called(opsInstaller+"remove --team alpha --purge") {
 		t.Errorf("calls %q", r.lines())
 	}
 	if !strings.Contains(r.said(), "Team alpha is down and its data deleted.") {
@@ -637,11 +643,11 @@ func TestRemoveUndeclaredFailureAndNoSudo(t *testing.T) {
 func TestRemoveDeclareFailureKeepsItsExitCode(t *testing.T) {
 	r := removeRig(t)
 	r.onExit("gum confirm", 1, "")
-	r.onExit(opsDeclare+"remove", 78, "declare: refused: the file has a tab")
+	teamtest.MustWrite(t, r.hostVars, "agent_bus_teams: []\n")
 	if code := r.ops.Remove(context.Background(), []string{"alpha"}); code != 78 {
 		t.Errorf("code %d", code)
 	}
-	if !strings.Contains(r.said(), "declare: refused: the file has a tab") {
+	if !strings.Contains(r.said(), "declare: agent_bus_teams on line 1 is written inline") {
 		t.Errorf("declare's words lost: %q", r.said())
 	}
 	if r.called(opsInstaller + "remove") {
@@ -669,7 +675,7 @@ func TestRemoveStillThereAfterThePlay(t *testing.T) {
 	if code := r.ops.Remove(context.Background(), []string{"alpha"}); code != 1 {
 		t.Errorf("code %d", code)
 	}
-	if !strings.Contains(r.said(), "ERROR: alpha is still out of date: config after the play.") {
+	if !strings.Contains(r.said(), "ERROR: alpha is still out of date: config after the take-down.") {
 		t.Errorf("said %q", r.said())
 	}
 }
@@ -1097,18 +1103,6 @@ func TestRemoveChangeLineWriteFailure(t *testing.T) {
 	}
 	if !strings.Contains(r.said(), "disk full") {
 		t.Errorf("said %q", r.said())
-	}
-}
-
-func TestRemoveUnchangedDeclareLineIsPassedOn(t *testing.T) {
-	r := removeRig(t)
-	r.onExit("gum confirm", 1, "")
-	r.on(opsDeclare+"remove --file "+r.hostVars+" --team alpha", execx.Result{Stdout: []byte("UNCHANGED\talready absent\n")})
-	if code := r.ops.Remove(context.Background(), []string{"alpha"}); code != 0 {
-		t.Fatalf("code %d", code)
-	}
-	if r.out.String() != "UNCHANGED\talready absent\n" {
-		t.Errorf("stdout %q", r.out.String())
 	}
 }
 

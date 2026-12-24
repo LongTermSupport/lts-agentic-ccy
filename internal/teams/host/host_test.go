@@ -18,7 +18,7 @@ func newHost(t *testing.T) *Host {
 	t.Helper()
 	root := t.TempDir()
 	lib := filepath.Join(root, "lib")
-	for _, path := range []string{filepath.Join(lib, "tmux-session.bash"), filepath.Join(root, "helpers", "agent_bus", "declare.py")} {
+	for _, path := range []string{filepath.Join(lib, "tmux-session.bash"), config.Load(root, func(string) string { return "" }).HostVars} {
 		if err := os.MkdirAll(filepath.Dir(path), 0o750); err != nil {
 			t.Fatal(err)
 		}
@@ -144,9 +144,9 @@ func TestNeedCheckout(t *testing.T) {
 	if err := h.NeedCheckout(); err != nil {
 		t.Fatal(err)
 	}
-	h.RootDir = filepath.Join(t.TempDir(), "gone")
+	h.HostVars = filepath.Join(t.TempDir(), "gone", "localhost.yml")
 	if err := h.NeedCheckout(); err == nil {
-		t.Fatal("a checkout with no declare.py is refused")
+		t.Fatal("a checkout with no host_vars is refused")
 	}
 	if !strings.Contains(said(h).String(), "has gone; re-run playbooks/imports/play-claude-yolo.yml") {
 		t.Fatalf("stderr %q", said(h).String())
@@ -161,7 +161,7 @@ func TestNeedCheckoutSaysACheckoutItCannotLookAt(t *testing.T) {
 	if err := os.Symlink("loop", loop); err != nil {
 		t.Fatal(err)
 	}
-	h.RootDir = filepath.Join(loop, "checkout")
+	h.HostVars = filepath.Join(loop, "checkout", "localhost.yml")
 	err := h.NeedCheckout()
 	if err == nil || errors.Is(err, ErrCheckoutGone) {
 		t.Fatalf("err = %v, want a refusal that is not the checkout having gone", err)

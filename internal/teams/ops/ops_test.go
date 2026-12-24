@@ -225,6 +225,10 @@ func (r *opsRig) declareElement(t *testing.T, teams ...string) {
 	for _, team := range teams {
 		text.WriteString("  - team: " + team + "\n    base_url: http://192.0.2.10:6167\n")
 	}
+	text.WriteString("agent_bus_teams:\n")
+	for _, team := range teams {
+		text.WriteString("  - team: " + team + "\n")
+	}
 	teamtest.MustWrite(t, r.hostVars, text.String())
 }
 

@@ -132,7 +132,7 @@ func TestPickerShowsWholeHandlesAndMovesColumnsToTheHeaderWhenNarrow(t *testing.
 	h.Script.Fzf = []string{"|ABORT"}
 	h.run()
 	rows := strings.Join(h.Script.Rows[0], "\n")
-	for _, want := range []string{"alpha  proj.1+local.podman ", "alpha  proj.dev+local.podman ", "up to date"} {
+	for _, want := range []string{"alpha  proj.1+local.podman ", "alpha  proj.dev+local.podman ", "built"} {
 		if !strings.Contains(rows, want) {
 			t.Fatalf("rows %q lack %q", rows, want)
 		}
@@ -150,14 +150,14 @@ func TestPickerShowsWholeHandlesAndMovesColumnsToTheHeaderWhenNarrow(t *testing.
 		t.Fatalf("the narrow heading is TEAM MEMBER KIND STATE: %q", heading)
 	}
 	for _, row := range h.Script.Rows[0][:8] {
-		if strings.Contains(row, "up to date") {
+		if strings.Contains(row, "built") {
 			t.Fatalf("a narrow row keeps the moved columns: %q", row)
 		}
 	}
 	if !strings.Contains(strings.Join(h.Script.Rows[0], "\n"), "alpha  proj.1+local.podman ") {
 		t.Fatalf("the handle stays whole: %q", h.Script.Rows[0])
 	}
-	if !strings.Contains(strings.Join(h.Script.FzfArgs[0], "\n"), "This row: ABOUT (no description)   APPLIED up to date   SESSION -") {
+	if !strings.Contains(strings.Join(h.Script.FzfArgs[0], "\n"), "This row: ABOUT (no description)   APPLIED built   SESSION -") {
 		t.Fatalf("the team row's header carries its moved columns: %q", h.Script.FzfArgs[0])
 	}
 }
@@ -364,10 +364,10 @@ func TestPickerEnterOnAnyRowOpensItsMenuAndTheBackRowReturnsToTheList(t *testing
 }
 
 // Plan 00282, the v1 deactivation: the start-up asks nothing about agent-bus (v1) teams that are
-// out of date, and builds none.
+// not built, and builds none.
 func TestPickerStartupAsksNoV1Update(t *testing.T) {
 	h := newRig(t)
-	h.outdatedUntilApplied("config")
+	h.unbuiltUntilApplied(t)
 	h.Script.Fzf = []string{"|ABORT"}
 	if code := h.run(); code != term.ExitOK {
 		t.Fatalf("exit %d: %s", code, h.ErrOut.String())
@@ -399,7 +399,7 @@ func TestPickerStartupAsksNothingAboutAnOldPathLimit(t *testing.T) {
 
 func TestPickerUpdateEveryTeamIsRefusedForV1(t *testing.T) {
 	h := newRig(t)
-	h.outdatedUntilApplied("unstamped")
+	h.unbuiltUntilApplied(t)
 	h.Script.Fzf = []string{"|port 6167", "|Update every team", "|ABORT"}
 	if code := h.run(); code != term.ExitOK {
 		t.Fatalf("exit %d", code)
@@ -412,7 +412,7 @@ func TestPickerUpdateEveryTeamIsRefusedForV1(t *testing.T) {
 
 func TestPickerNamesTheVerbWhenAFlowFailsAndStopsWhenItIsCancelled(t *testing.T) {
 	h := newRig(t)
-	h.outdatedUntilApplied("unstamped")
+	h.unbuiltUntilApplied(t)
 	h.OnErr(h.Host.Play, "boom", 1)
 	if _, err := h.run1(t).updateAll(context.Background()); err != nil {
 		t.Fatal(err)

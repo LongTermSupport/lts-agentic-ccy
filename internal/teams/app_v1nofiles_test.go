@@ -33,7 +33,7 @@ func TestAV1TeamIsListedAndTakenDownWithNoV1FilesInTheCheckout(t *testing.T) {
 	})
 
 	app := Wire(w.Host)
-	app.Ops.FileExists = func(string) (bool, error) { return true, nil }
+	app.Ops.FileExists = teamtest.InstallerThere(app.Ops.FileExists)
 	app.Ops.SessionsIn, app.Ops.StoppedIn, app.Ops.TakeStoppedOff, app.Ops.ForgetTeam = nil, nil, nil, nil
 
 	if code := app.Run([]string{"--list"}); code != term.ExitOK || !strings.Contains(w.Out.String(), "alpha") {

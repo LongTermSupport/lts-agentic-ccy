@@ -56,7 +56,7 @@ func (h rig) headerLines() []string {
 // here until v1's code is deleted.
 func TestUpdateAllIsApplyAll(t *testing.T) {
 	h := newRig(t)
-	h.outdatedUntilApplied("unstamped")
+	h.unbuiltUntilApplied(t)
 	r := h.run1(t)
 	if _, err := r.updateAll(context.Background()); err != nil {
 		t.Fatal(err)

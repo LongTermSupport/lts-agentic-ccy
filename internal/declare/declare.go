@@ -1,12 +1,9 @@
-// Package declare is ccy-teams' one door to the host_vars file. The reads (Declared, Limited,
-// Undescribed, ElementTeams, TeamsFor, Choices, GithubRemote, Address, Settings, NextSteps and
-// LxcMembers) answer in-process through internal/bus/declare, the read side of
-// helpers/agent_bus/declare.py (Plan 00209 SPEC-view.md V1-V23). Everything else calls
-// declare.py, which owns the host_vars editing, the team-file validation, the LXC checks and
-// the applied-state digests, and the marker lines it prints on stdout are parsed here: the
-// edits, check, check-address, suggest-team, the lxc-* subcommands other than lxc-members, and
-// status. Overview is Declared in-process beside one status run, whose answer is kept and given
-// again while every input it is computed from is unchanged (verdict.go, SPEC-view.md V40).
+// Package declare is ccy-teams' one door to the host_vars file. The reads (Declared, Overview,
+// Limited, Undescribed, ElementTeams, TeamsFor, Choices, GithubRemote, Address, Settings,
+// NextSteps and LxcMembers) and the take-down edit (Remove) answer in-process through
+// internal/bus/declare (Plan 00209 SPEC-view.md V1-V23). The other edits and checks call
+// helpers/agent_bus/declare.py in the checkout, and the marker lines it prints on stdout are
+// parsed here; no route a person can take reaches them.
 //
 // Either way a refusal is an *Error with declare.py's exit code (64 usage, 78 refused, 130
 // Ctrl-C, 1 for the reader's crash class) and its "declare: <message>" line, so a caller cannot
@@ -24,7 +21,6 @@ import (
 	"strings"
 
 	busdeclare "github.com/LongTermSupport/lts-agentic-ccy/internal/bus/declare"
-	"github.com/LongTermSupport/lts-agentic-ccy/internal/marker"
 	"github.com/LongTermSupport/lts-agentic-go-kit/execx"
 )
 
@@ -80,16 +76,9 @@ type Client struct {
 	Root   string
 	File   string
 	Err    io.Writer
-	// Bridge is the LXC bridge's IPv4 addresses, one input of the APPLIED verdict; nil reads
-	// lxcBridge in-process. Its error is part of the verdict's key, never a refusal: the
-	// status run judges the bridge itself.
-	Bridge func() ([]string, error)
-	// Edited, when set, is told after every editing run of declare.py, whether it passed or not:
+	// Edited, when set, is told after every edit of the host_vars, whether it passed or not:
 	// what a caller kept of the declaration is read again.
 	Edited func()
-
-	// verdict is the last status answer and the key of the inputs it was computed from (V40).
-	verdict verdict
 }
 
 // NewClient is a Client whose stderr notes go to the process's stderr.
@@ -141,21 +130,22 @@ const (
 	LightningName      = busdeclare.LightningName
 )
 
-// Status is a STATUS line: whether a team is applied as declared.
+// Status is a team's state on this machine.
 type Status struct {
 	Team   string
 	State  ApplyState
-	Detail string // empty when declare printed "-"
+	Detail string // why a decision is needed, or an entry cannot be read
 }
 
-// ApplyState is a team's applied state, the word declare.py status prints for it. A word this
-// build does not know is kept as it came, so it can be reported as unknown, not lost.
+// ApplyState is a team's state. A word this build does not know is reported as unknown.
 type ApplyState string
 
-// The applied states declare.py status reports.
+// The states of a team. Overview gives built, unbuilt, removed and decide; current, outdated
+// and unreadable are read by the flows that apply a team, which no route reaches.
 const (
-	// ApplyAbsent is a team declare did not report on (the zero Status).
+	// ApplyAbsent is a team that is neither declared nor stamped (the zero Status).
 	ApplyAbsent     ApplyState = ""
+	ApplyBuilt      ApplyState = "built"
 	ApplyCurrent    ApplyState = "current"
 	ApplyOutdated   ApplyState = "outdated"
 	ApplyUnbuilt    ApplyState = "unbuilt"
@@ -213,41 +203,6 @@ func plain(out string) string { return strings.TrimRight(out, "\r\n") }
 // Declared is the teams of the host_vars, in file order.
 func (c *Client) Declared(context.Context) ([]Team, error) {
 	return read(c, busdeclare.HostVars.Declared)
-}
-
-// Overview is Declared, read in-process, and Status, the one run of declare.py the list
-// needs: it redraws on every key. A file the reader refuses starts no process.
-func (c *Client) Overview(ctx context.Context, source, appliedDir string, installed []string) ([]Team, []Status, error) {
-	teams, err := c.Declared(ctx)
-	if err != nil {
-		return nil, nil, err
-	}
-	states, err := c.Status(ctx, source, appliedDir, installed)
-	if err != nil {
-		return nil, nil, err
-	}
-	return teams, states, nil
-}
-
-func statusArgs(source, appliedDir string, installed []string) []string {
-	args := make([]string, 0, 4+2*len(installed))
-	args = append(args, "--source", source, "--applied", appliedDir)
-	for _, team := range slices.Sorted(slices.Values(installed)) {
-		args = append(args, "--installed", team)
-	}
-	return args
-}
-
-func parseStatuses(out string) ([]Status, error) {
-	rows, err := marker.Fields(out, "STATUS", 4)
-	if err != nil {
-		return nil, fmt.Errorf("declare status: %w", err)
-	}
-	states := make([]Status, 0, len(rows))
-	for _, f := range rows {
-		states = append(states, Status{Team: f[1], State: ApplyState(f[2]), Detail: marker.DashEmpty(f[3])})
-	}
-	return states, nil
 }
 
 // Limited is the present teams that still limit the paths their agents may name.
@@ -402,15 +357,6 @@ func (c *Client) Set(ctx context.Context, team string, values []Value) (Change, 
 func (c *Client) CheckSet(ctx context.Context, team string, values []Value) error {
 	_, err := c.runFile(ctx, "set", append(setArgs(team, values), "--check")...)
 	return err
-}
-
-// Remove declares the team absent; purge also marks its data for deletion.
-func (c *Client) Remove(ctx context.Context, team string, purge bool) (Change, error) {
-	args := []string{flagTeam, team}
-	if purge {
-		args = append(args, "--purge")
-	}
-	return c.edit(ctx, "remove", args...)
 }
 
 // systemPython runs the helper: the interpreter agent-bus itself runs on, named by path because a

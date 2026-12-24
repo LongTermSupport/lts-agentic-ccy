@@ -172,7 +172,7 @@ func (o *Ops) Apply(ctx context.Context, args []string) term.ExitCode {
 		team := args[0]
 		s := status[team]
 		switch s.State {
-		case declare.ApplyOutdated, declare.ApplyUnbuilt, declare.ApplyCurrent:
+		case declare.ApplyOutdated, declare.ApplyUnbuilt, declare.ApplyBuilt, declare.ApplyCurrent:
 			targets = []string{team}
 		case declare.ApplyDecide, declare.ApplyRemoved:
 			return o.usageError("team " + team + " is not declared present; ccy-teams remove " + team + " takes a team down.")
@@ -373,7 +373,7 @@ func (o *Ops) allTargets(status map[string]declare.Status) ([]string, term.ExitC
 			waiting = append(waiting, team+" ("+s.Word()+")")
 		case declare.ApplyUnreadable:
 			broken = append(broken, team+": "+s.Detail)
-		case declare.ApplyCurrent, declare.ApplyRemoved, declare.ApplyAbsent:
+		case declare.ApplyBuilt, declare.ApplyCurrent, declare.ApplyRemoved, declare.ApplyAbsent:
 			// Nothing to apply, and nothing to decide.
 		}
 	}

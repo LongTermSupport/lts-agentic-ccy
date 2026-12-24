@@ -112,35 +112,15 @@ func TestAFileThatIsNotUTF8IsTheCrashClass(t *testing.T) {
 	refusal(t, err, ErrFailed, 1, "declare: "+c.File+" is not UTF-8 text")
 }
 
-func TestOverviewIsTheDeclaredTeamsAndTheStatesOfOneStatusRun(t *testing.T) {
+func TestOverviewRefusesAFileV1Refuses(t *testing.T) {
 	f := &execx.Fake{}
-	c := fileClient(t, f, "agent_bus_address: 192.0.2.10\nagent_bus_teams:\n  - team: alpha\n    port: 6167\n")
-	script(f, "status", "STATUS\talpha\tcurrent\t-\nSTATUS\tzeta\tdecide\tundeclared\n")
-	teams, states, err := c.Overview(context.Background(), "/src", "/applied", []string{"beta", "alpha"})
-	if err != nil {
-		t.Fatal(err)
-	}
-	wantTeams := []Team{{Name: "alpha", Port: 6167, Present: true, ServerName: "alpha.agent-bus.internal", URL: "http://192.0.2.10:6167"}}
-	wantStates := []Status{{Team: "alpha", State: "current"}, {Team: "zeta", State: "decide", Detail: "undeclared"}}
-	if !reflect.DeepEqual(teams, wantTeams) || !reflect.DeepEqual(states, wantStates) {
+	c := fileClient(t, f, "agent_bus_teams:\n  - team: alpha\n    port: port\n")
+	teams, states, err := c.Overview(context.Background(), "/a", nil)
+	refusal(t, err, ErrRefused, 78, "declare: line 3: the port is not a number")
+	if teams != nil || states != nil {
 		t.Fatalf("got %+v %+v", teams, states)
 	}
-	line := prefix + " status --file " + c.File + " --source /src --applied /applied --installed alpha --installed beta"
-	if got := lastLine(t, f); got != line || len(f.Calls()) != 1 {
-		t.Fatalf("ran %q in %d calls", got, len(f.Calls()))
-	}
-}
-
-func TestOverviewRefusesAMalformedStatusLineOrAFileV1Refuses(t *testing.T) {
-	f := &execx.Fake{}
-	script(f, "status", "STATUS\talpha\tcurrent\n")
-	if _, _, err := fileClient(t, f, "agent_bus_teams:\n  - team: alpha\n").Overview(context.Background(), "/s", "/a", nil); err == nil {
-		t.Fatal("accepted a short STATUS line")
-	}
-	g := &execx.Fake{}
-	_, _, err := fileClient(t, g, "agent_bus_teams:\n  - team: alpha\n    port: port\n").Overview(context.Background(), "/s", "/a", nil)
-	refusal(t, err, ErrRefused, 78, "declare: line 3: the port is not a number")
-	noProcess(t, g)
+	noProcess(t, f)
 }
 
 func TestLimitedKeepsTheScopeWordsField(t *testing.T) {
@@ -291,7 +271,7 @@ func TestSuggestTeamStaysAPythonRun(t *testing.T) {
 
 // A command that could not be started is the runner's error, not a declare Error.
 func TestACommandThatCannotRunIsNotAnError(t *testing.T) {
-	_, err := newClient(&execx.Fake{}).Status(context.Background(), "/s", "/a", nil)
+	err := newClient(&execx.Fake{}).CheckAddress(context.Background(), "192.0.2.10")
 	if !errors.Is(err, execx.ErrUnexpected) {
 		t.Fatalf("got %v", err)
 	}

@@ -12,7 +12,6 @@ import (
 	"os"
 	"os/exec"
 	"os/user"
-	"path/filepath"
 	"strconv"
 
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/ccygit"
@@ -201,19 +200,18 @@ func (h *Host) CcyInstalled() bool {
 	return msg == ""
 }
 
-// NeedCheckout refuses when the checkout ccy-teams was built from has moved or gone, and when
-// it cannot be looked at, which is not the same.
+// NeedCheckout refuses when the host_vars file is not there, which is the checkout ccy-teams
+// was built from having moved or gone, and when it cannot be looked at, which is not the same.
 func (h *Host) NeedCheckout() error {
-	declarePy := filepath.Join(h.RootDir, "helpers", "agent_bus", "declare.py")
-	_, err := os.Stat(declarePy)
+	_, err := os.Stat(h.HostVars)
 	if err == nil {
 		return nil
 	}
 	if !fsx.Absent(err) {
-		h.Print(h.Stderr, "ERROR: "+declarePy+" could not be looked at: "+err.Error()+"\n")
+		h.Print(h.Stderr, "ERROR: "+h.HostVars+" could not be looked at: "+err.Error()+"\n")
 		return fmt.Errorf("looking at the fedora-desktop checkout: %w", err)
 	}
-	h.Print(h.Stderr, "ERROR: the fedora-desktop checkout ccy-teams was deployed from ("+h.RootDir+
+	h.Print(h.Stderr, "ERROR: "+h.HostVars+" is not there: the fedora-desktop checkout ccy-teams was deployed from ("+h.RootDir+
 		") has gone; re-run playbooks/imports/play-claude-yolo.yml from where it is now.\n")
 	return ErrCheckoutGone
 }

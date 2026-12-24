@@ -440,7 +440,7 @@ func TestRemoveDeclaresNothingAbsentWithoutTheLock(t *testing.T) {
 	if ok || code != term.ExitFailure {
 		t.Fatalf("the take-down went ahead without the lock: exit %d, ok %v", code, ok)
 	}
-	if r.called(opsDeclare + "remove") {
+	if r.declaredAbsent() {
 		t.Error("the team was declared absent though its play could not run")
 	}
 	if !strings.Contains(r.said(), "Nothing was changed: beta is still declared present and running.") {

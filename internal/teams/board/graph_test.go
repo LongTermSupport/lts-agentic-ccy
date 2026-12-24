@@ -190,7 +190,6 @@ func TestGraphNeedingSudoDrawsTheRestAndFails(t *testing.T) {
 func TestGraphWithNoTeamsPrintsNothing(t *testing.T) {
 	h := newRig(t)
 	h.WriteHostVars(t, "")
-	h.OnDeclare("status", "")
 	h.On("systemctl list-units", "", 0)
 	h.On("tmux -L ccy list-sessions", "", 0)
 	h.OnNotARepository()
