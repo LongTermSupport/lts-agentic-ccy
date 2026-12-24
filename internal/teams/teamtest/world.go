@@ -77,6 +77,10 @@ func New(t *testing.T) *World {
 	lib := filepath.Join(root, "lib")
 	MustWrite(t, filepath.Join(lib, "tmux-session.bash"), "")
 	MustWrite(t, filepath.Join(root, "helpers", "agent_bus", "declare.py"), "")
+	// The checkout's plays: a flow looks for the one it is about to run before it edits anything.
+	for _, play := range []string{"play-agent-bus.yml", "optional/common/play-agent-bus-element.yml"} {
+		MustWrite(t, filepath.Join(root, "playbooks", "imports", play), "")
+	}
 	w := &World{
 		Out: &bytes.Buffer{}, ErrOut: &bytes.Buffer{}, Fake: &execx.Fake{}, Root: root,
 	}

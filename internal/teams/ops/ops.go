@@ -311,16 +311,33 @@ func (o *Ops) runPlay(ctx context.Context, teams []string) error {
 // errPlayOutsideCheckout is a play path that is not the checkout's own.
 var errPlayOutsideCheckout = errors.New("refusing to run a play from outside the checkout")
 
-// checkPlay accepts a play only if it is an absolute path inside the checkout, once cleaned
-// (so ".." cannot climb out), unless the environment is trusted for tests.
+// errPlayMissing is a play the checkout does not hold.
+var errPlayMissing = errors.New("the play is not there")
+
+// CheckApplyPlay is whether the apply play can be run; a flow asks before it edits anything the
+// play is then needed for.
+func (o *Ops) CheckApplyPlay() error { return o.checkPlay(o.Cfg.Play) }
+
+// CheckElementPlay is CheckApplyPlay for the Element play.
+func (o *Ops) CheckElementPlay() error { return o.checkPlay(o.Cfg.ElementPlay) }
+
+// checkPlay accepts a play only if it is there, at an absolute path inside the checkout once
+// cleaned (so ".." cannot climb out); the path is not judged when the environment is trusted for
+// tests.
 func (o *Ops) checkPlay(play string) error {
-	if trustPlays {
-		return nil
+	if !trustPlays {
+		rel, err := filepath.Rel(o.Cfg.RootDir, filepath.Clean(play))
+		if !filepath.IsAbs(play) || err != nil || rel == "." || rel == ".." || strings.HasPrefix(rel, "../") {
+			return fmt.Errorf("%w: %q is not under %s",
+				errPlayOutsideCheckout, play, o.Cfg.RootDir)
+		}
 	}
-	rel, err := filepath.Rel(o.Cfg.RootDir, filepath.Clean(play))
-	if !filepath.IsAbs(play) || err != nil || rel == "." || rel == ".." || strings.HasPrefix(rel, "../") {
-		return fmt.Errorf("%w: %q is not under %s",
-			errPlayOutsideCheckout, play, o.Cfg.RootDir)
+	there, err := o.FileExists(play)
+	if err != nil {
+		return err
+	}
+	if !there {
+		return fmt.Errorf("%w: %s", errPlayMissing, play)
 	}
 	return nil
 }
@@ -482,6 +499,9 @@ func (o *Ops) applyHeld(ctx context.Context, teams []string) error {
 			o.Term.PrintError("play-agent-bus.yml did not run: it was refused the play lock (exit 75, above), which another play run took. " +
 				"Once that run has finished, ccy-teams apply " + strings.Join(teams, " ") + " applies it.")
 		} else {
+			if _, ran := errors.AsType[*execx.ExitError](err); !ran {
+				o.Term.PrintError(err.Error()) // it never ran, so nothing above says why
+			}
 			o.Term.PrintError(fmt.Sprintf("play-agent-bus.yml failed (exit %d, above).", code))
 		}
 		return errOpFailed

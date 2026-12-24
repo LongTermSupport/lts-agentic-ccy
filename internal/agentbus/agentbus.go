@@ -15,14 +15,16 @@ import (
 	"github.com/LongTermSupport/lts-agentic-go-kit/sudo"
 )
 
-// Root commands name their program by an absolute path (wrapperPath, installerPath): sudo's
+// Root commands name their program by an absolute path (wrapperPath, InstallerPath): sudo's
 // secure_path may not contain /usr/local, and the sudoers rule matches the exact argv.
 const (
 	wrapperName   = "agent-bus"
 	installerName = "agent-bus-install"
 
-	wrapperPath   = "/usr/local/bin/agent-bus"
-	installerPath = "/usr/local/sbin/agent-bus-install"
+	wrapperPath = "/usr/local/bin/agent-bus"
+	// InstallerPath is the installed installer, which a caller looks for before it edits
+	// anything the installer is then needed for.
+	InstallerPath = "/usr/local/sbin/agent-bus-install"
 )
 
 // Exit kinds of the wrapper (0 aside) and the installer. A CommandError matches the kind of its
@@ -265,7 +267,7 @@ func (c *Client) HumanPassword(ctx context.Context, team, name string) (string, 
 
 // Backups is "agent-bus-install backups --team <team>" as root.
 func (c *Client) Backups(ctx context.Context, team string) ([]Backup, error) {
-	out, err := c.rootRun(ctx, installerName, installerPath, "backups", "--team", team)
+	out, err := c.rootRun(ctx, installerName, InstallerPath, "backups", "--team", team)
 	if err != nil {
 		return nil, err
 	}
@@ -278,18 +280,18 @@ func (c *Client) Backups(ctx context.Context, team string) ([]Backup, error) {
 
 // BackupNow is "agent-bus-install backup-now --team <team>" as root; its output streams to Root.Stdout.
 func (c *Client) BackupNow(ctx context.Context, team string) error {
-	return c.rootShow(ctx, installerName, installerPath, "backup-now", "--team", team)
+	return c.rootShow(ctx, installerName, InstallerPath, "backup-now", "--team", team)
 }
 
 // Restore is "agent-bus-install restore --team <team> --backup <id>" as root.
 func (c *Client) Restore(ctx context.Context, team, backup string) error {
-	return c.rootShow(ctx, installerName, installerPath, "restore", "--team", team, "--backup", backup)
+	return c.rootShow(ctx, installerName, InstallerPath, "restore", "--team", team, "--backup", backup)
 }
 
 // RemoveTeam is "agent-bus-install remove --team <team> [--purge]" as root: purge also
 // deletes the team's data.
 func (c *Client) RemoveTeam(ctx context.Context, team string, purge bool) error {
-	argv := []string{installerPath, "remove", "--team", team}
+	argv := []string{InstallerPath, "remove", "--team", team}
 	if purge {
 		argv = append(argv, "--purge")
 	}

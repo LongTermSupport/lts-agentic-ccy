@@ -8,6 +8,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/agentbus"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/declare"
 	"github.com/LongTermSupport/lts-agentic-go-kit/execx"
 	"github.com/LongTermSupport/lts-agentic-go-kit/term"
@@ -27,12 +28,69 @@ func removeRig(t *testing.T) *opsRig {
 	r.on("gum choose", execx.Result{Stdout: []byte("Take it down, keep its data\n")})
 	r.on(opsInstaller+"backup-now --team alpha", execx.Result{})
 	r.on(opsDeclare+"remove --file "+r.hostVars+" --team alpha", execx.Result{Stdout: []byte("CHANGED\tteam alpha declared absent\n")})
-	r.on(opsPlay, execx.Result{})
+	r.on(opsInstaller+"remove --team alpha", execx.Result{})
 	r.statuses = []map[string]declare.Status{
 		{"alpha": st("current", "")},
 		{"alpha": st("removed", "")},
 	}
+	delete(r.files, opsPlay) // taking a team down runs no apply play, so it works with none on disk
 	return r
+}
+
+// declaredAbsent is whether the host_vars edit that declares a team absent was run.
+func (r *opsRig) declaredAbsent() bool { return r.called(opsDeclare + "remove") }
+
+// Nothing is changed when what takes a team down is missing (issue 299): the installer is looked
+// for before a session comes off the team and before the declaration is edited.
+func TestRemoveWithoutTheInstallerChangesNothing(t *testing.T) {
+	r := removeRig(t)
+	delete(r.files, agentbus.InstallerPath)
+	r.ops.SessionsIn = func(context.Context, string) ([]string, error) { return []string{"ccy-a"}, nil }
+	r.ops.TakeOut = func(context.Context, string, string) bool {
+		t.Error("a session was taken off the team")
+		return true
+	}
+	if code := r.ops.Remove(context.Background(), []string{"alpha"}); code != 1 {
+		t.Errorf("code %d", code)
+	}
+	if r.declaredAbsent() || r.called("gum confirm") {
+		t.Errorf("calls %q", r.lines())
+	}
+	if !strings.Contains(r.said(), agentbus.InstallerPath+" is not there") || !strings.Contains(r.said(), "Nothing was changed") {
+		t.Errorf("said %q", r.said())
+	}
+}
+
+// A team opened in a client has its launcher removed by the Element play, so that play is looked
+// for before the declaration is edited too.
+func TestRemoveOfAWatchedTeamWithoutTheElementPlayChangesNothing(t *testing.T) {
+	r := removeRig(t)
+	r.declareElement(t, "alpha")
+	delete(r.files, opsElementPlay)
+	if code := r.ops.Remove(context.Background(), []string{"alpha"}); code != 1 {
+		t.Errorf("code %d", code)
+	}
+	if r.declaredAbsent() || r.called("gum confirm") {
+		t.Errorf("calls %q", r.lines())
+	}
+	if !strings.Contains(r.said(), opsElementPlay) || !strings.Contains(r.said(), "Nothing was changed") {
+		t.Errorf("said %q", r.said())
+	}
+}
+
+// The installer runs as root, so sudo is got before the declaration is edited.
+func TestRemoveDeclaredWithoutSudoEditsNothing(t *testing.T) {
+	r := removeRig(t)
+	r.onExit("gum confirm", 1, "")
+	r.onExit("sudo -n -v", 1, "sudo: a password is required")
+	r.onExit("sudo -n true", 1, "sudo: a password is required")
+	r.onExit("sudo -v", 1, "")
+	if code := r.ops.Remove(context.Background(), []string{"alpha"}); code != 1 {
+		t.Errorf("code %d", code)
+	}
+	if r.declaredAbsent() {
+		t.Errorf("calls %q", r.lines())
+	}
 }
 
 func TestRemoveUsage(t *testing.T) {
@@ -143,8 +201,9 @@ func TestRemoveDeclaredKeepsDataAfterBackup(t *testing.T) {
 		opsInstaller + "backup-now --team alpha",
 		// The cursor starts on leaving it running: no destructive answer is pre-selected (Plan 00203 Task 3.8).
 		"gum choose --header What happens to alpha? --selected Leave it running Leave it running Take it down, keep its data Take it down and delete its data",
+		"sudo -n -v",
 		opsDeclare + "remove --file " + r.hostVars + " --team alpha",
-		opsPlay + r.hostVarsArg() + ` -e {"agent_bus_only_teams": ["alpha"]}`,
+		opsInstaller + "remove --team alpha",
 	}
 	got := r.lines()
 	if len(got) != len(want) {
@@ -284,7 +343,7 @@ func TestRemoveExplainWidthFollowsTheTerminal(t *testing.T) {
 }
 
 // Plan 00177 Task 11.4: a team watched in Element loses its launcher and profile with it: the
-// Element play runs after the team's play, and the launcher must then be gone.
+// Element play runs after the installer, and the launcher must then be gone.
 func TestRemoveOfAWatchedTeamRunsTheElementPlayToRemoveItsLauncher(t *testing.T) {
 	r := removeRig(t)
 	r.declareElement(t, "alpha")
@@ -298,7 +357,7 @@ func TestRemoveOfAWatchedTeamRunsTheElementPlayToRemoveItsLauncher(t *testing.T)
 		t.Fatalf("code %d: %s", code, r.said())
 	}
 	got := r.lines()
-	if len(got) < 2 || got[len(got)-2] != opsPlay+r.hostVarsArg()+` -e {"agent_bus_only_teams": ["alpha"]}` ||
+	if len(got) < 2 || got[len(got)-2] != opsInstaller+"remove --team alpha" ||
 		got[len(got)-1] != opsElementPlay+r.hostVarsArg() {
 		t.Fatalf("calls %q", got)
 	}
@@ -380,14 +439,14 @@ func TestEveryScreenOfRestoreDiscardsKeysTypedBeforeIt(t *testing.T) {
 	}
 }
 
-func TestRemoveWithoutBackupSkipsSudoAndInstaller(t *testing.T) {
+func TestRemoveWithoutBackupTakesNoBackup(t *testing.T) {
 	r := removeRig(t)
 	r.onExit("gum confirm", 1, "")
 	if code := r.ops.Remove(context.Background(), []string{"alpha"}); code != 0 {
 		t.Fatalf("code %d: %s", code, r.said())
 	}
-	if r.called("sudo") {
-		t.Errorf("sudo used: %q", r.lines())
+	if r.called(opsInstaller + "backup-now") {
+		t.Errorf("backed up: %q", r.lines())
 	}
 }
 
@@ -400,7 +459,7 @@ func TestRemoveBackupFailureStopsBeforeTakingDown(t *testing.T) {
 	if !strings.Contains(r.said(), "ERROR: the backup failed (above), so alpha was not taken down.") {
 		t.Errorf("said %q", r.said())
 	}
-	if r.called("gum choose") || r.called(opsPlay) {
+	if r.called("gum choose") || r.called(opsInstaller+"remove") {
 		t.Errorf("went on: %q", r.lines())
 	}
 }
@@ -463,7 +522,7 @@ func TestRemoveChooseCancelledAndLeave(t *testing.T) {
 	if !strings.Contains(r.said(), "Nothing was changed.") {
 		t.Errorf("said %q", r.said())
 	}
-	if r.called(opsDeclare+"remove") || r.called(opsPlay) {
+	if r.called(opsDeclare+"remove") || r.called(opsInstaller+"remove") {
 		t.Errorf("changed something: %q", r.lines())
 	}
 }
@@ -498,7 +557,7 @@ func TestRemoveDeletePurges(t *testing.T) {
 	if code := r.ops.Remove(context.Background(), []string{"alpha"}); code != 0 {
 		t.Fatalf("code %d: %s", code, r.said())
 	}
-	if !r.called(opsDeclare + "remove --file " + r.hostVars + " --team alpha --purge") {
+	if !r.called(opsDeclare+"remove --file "+r.hostVars+" --team alpha --purge") || !r.called(opsInstaller+"remove --team alpha --purge") {
 		t.Errorf("calls %q", r.lines())
 	}
 	if !strings.Contains(r.said(), "Team alpha is down and its data deleted.") {
@@ -585,19 +644,19 @@ func TestRemoveDeclareFailureKeepsItsExitCode(t *testing.T) {
 	if !strings.Contains(r.said(), "declare: refused: the file has a tab") {
 		t.Errorf("declare's words lost: %q", r.said())
 	}
-	if r.called(opsPlay) {
-		t.Error("ran the play after the declare failed")
+	if r.called(opsInstaller + "remove") {
+		t.Error("ran the installer after the declare failed")
 	}
 }
 
-func TestRemovePlayFailure(t *testing.T) {
+func TestRemoveInstallerFailure(t *testing.T) {
 	r := removeRig(t)
 	r.onExit("gum confirm", 1, "")
-	r.onExit(opsPlay, 2, "")
+	r.onExit(opsInstaller+"remove", 2, "")
 	if code := r.ops.Remove(context.Background(), []string{"alpha"}); code != 1 {
 		t.Errorf("code %d", code)
 	}
-	want := "ERROR: alpha is declared absent in ~/hv/localhost.yml but is still running; once the cause above is fixed, ccy-teams remove alpha runs the play again."
+	want := "ERROR: alpha is declared absent in ~/hv/localhost.yml but is still running; once the cause above is fixed, ccy-teams remove alpha takes it down."
 	if !strings.Contains(r.said(), want) {
 		t.Errorf("said %q", r.said())
 	}

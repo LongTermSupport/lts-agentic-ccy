@@ -434,6 +434,7 @@ func TestOnANarrowTerminalTheWaitScreenWrapsTheHolderAndCutsNothing(t *testing.T
 func TestRemoveDeclaresNothingAbsentWithoutTheLock(t *testing.T) {
 	r := newOpsRig(t)
 	r.tty = false
+	r.sudoOK()
 	r.holdElsewhere(t, basicNote)
 	code, ok := r.ops.takeDownDeclared(t.Context(), "beta", false)
 	if ok || code != term.ExitFailure {

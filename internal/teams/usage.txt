@@ -8,15 +8,16 @@ with `ccy-teams create` (--teamchat is accepted and changes nothing). Everything
 start or join a v1 team is refused, exit 78: apply and lxc-add of a v1 team, restore, cc --bus,
 a launch on a v1 team, session add and move on a v1 session, and the list's start, LXC,
 settings, update and restart lines on a v1 team. `ccy-teams remove <team>` (and backup) still take a
-running v1 team down. What follows describes v1 as it was built.
+running v1 team down: remove declares it absent and runs the installed agent-bus-install, and
+changes nothing when that is missing. An LXC container's agent stays joined inside its
+container. What follows describes v1 as it was built.
 
 A team is declared in the untracked host_vars localhost.yml (agent_bus_teams) and made by
 play-agent-bus.yml. A ccy session joins one with `ccy --teams <team>`, an LXC
 container's agent through agent_bus_lxc_members (ccy-teams lxc-add writes the entry). ccy-teams holds no team logic of its own:
 it acts through agent-bus, agent-bus-install, ccy and the session registry. It edits the
-v1 host_vars only to declare a team absent (remove), and every such
-change is applied at once: it runs play-agent-bus.yml for that team alone (its own
-shebang, through run.bash's single-play mode), so no team is left declared but not built.
+v1 host_vars only to declare a team absent (remove), after which
+agent-bus-install takes the team down.
 An LXC container's agent is added the same way (lxc-add), with no hand edit of the host_vars.
 
 Each team is a row (its homeserver up, down or not installed yet, its port, and APPLIED:

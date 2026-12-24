@@ -62,7 +62,8 @@ func newOpsRig(t *testing.T) *opsRig {
 	t.Helper()
 	r := &opsRig{
 		fake: &execx.Fake{}, err: &bytes.Buffer{}, out: &bytes.Buffer{}, tty: true,
-		files: map[string]bool{}, tools: map[string]bool{"gum": true, "fzf": true},
+		files: map[string]bool{opsPlay: true, opsElementPlay: true, agentbus.InstallerPath: true},
+		tools: map[string]bool{"gum": true, "fzf": true},
 	}
 	r.fake.On([]string{"tput", "cols"}, execx.Result{ExitCode: 1}) // no terminal: the common width
 	r.statuses = []map[string]declare.Status{{}}
@@ -118,8 +119,13 @@ func newOpsRig(t *testing.T) *opsRig {
 			}
 			return "", &exec.Error{Name: name, Err: exec.ErrNotFound}
 		},
-		FileExists: func(p string) (bool, error) { return r.files[p], r.filesErr },
-		Width:      func(context.Context) int { return 80 },
+		FileExists: func(p string) (bool, error) {
+			if strings.HasSuffix(p, ".desktop") { // filesErr is a launcher that cannot be looked at
+				return r.files[p], r.filesErr
+			}
+			return r.files[p], nil
+		},
+		Width: func(context.Context) int { return 80 },
 		PlayLock: &playlock.Waiter{
 			RuntimeDir: r.runDir, UID: os.Getuid(), GID: os.Getgid(), PID: 4321,
 			Now: func() time.Time { return r.now },
@@ -182,6 +188,22 @@ func TestPlaysReadTheHostVarsCcyTeamsWrites(t *testing.T) {
 	want := []string{opsPlay + ` -e {"agent_bus_only_teams": ["beta"]}`, opsElementPlay}
 	if got := d.lines(); !slices.Equal(got, want) {
 		t.Fatalf("calls:\n%q\nwant\n%q", got, want)
+	}
+}
+
+// A play that is not on disk is not run, and says which one.
+func TestAPlayThatIsNotThereIsNotRun(t *testing.T) {
+	r := newOpsRig(t)
+	r.on(opsPlay, execx.Result{})
+	delete(r.files, opsPlay)
+	err := r.ops.Locked(context.Background(), "apply beta", func(ctx context.Context) error {
+		return r.ops.runPlay(ctx, []string{"beta"})
+	})
+	if err == nil || !strings.Contains(err.Error(), opsPlay) {
+		t.Fatalf("got %v", err)
+	}
+	if r.called(opsPlay) {
+		t.Errorf("ran %q", r.lines())
 	}
 }
 
