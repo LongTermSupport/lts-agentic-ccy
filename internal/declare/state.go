@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io/fs"
 	"os"
+	"path/filepath"
 	"slices"
 	"strings"
 	"time"
@@ -117,7 +118,7 @@ func (c *Client) readFile(path string) ([]byte, error) {
 	if c.ReadFile != nil {
 		return c.ReadFile(path)
 	}
-	return os.ReadFile(path)
+	return os.ReadFile(filepath.Clean(path))
 }
 
 // refused is a refusal of an edit, as the reader words its own.

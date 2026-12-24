@@ -134,7 +134,7 @@ func TestRemoveEditsTheHostVarsKeepingABackupAndTheMode(t *testing.T) {
 // wroteNothing fails when the host_vars is not text or a backup of it was left.
 func wroteNothing(t *testing.T, file, text string) {
 	t.Helper()
-	after, err := os.ReadFile(file)
+	after, err := os.ReadFile(filepath.Clean(file))
 	if err != nil || string(after) != text {
 		t.Errorf("err %v, file %q", err, after)
 	}
@@ -150,7 +150,7 @@ func TestRemoveRefusesAHostVarsThatChangedWhileItWasEdited(t *testing.T) {
 	reads := 0
 	c.ReadFile = func(path string) ([]byte, error) {
 		reads++
-		text, err := os.ReadFile(path)
+		text, err := os.ReadFile(filepath.Clean(path))
 		if reads > 1 {
 			text = append(text, "added_meanwhile: true\n"...)
 		}
