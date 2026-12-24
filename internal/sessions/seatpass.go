@@ -122,7 +122,7 @@ func (r *restoreRun) checkoutSeats(ctx context.Context, reading registry.Reading
 func (r *restoreRun) seat(ctx context.Context, reading registry.Reading, dir, team, kind string, s seatchoice.Seat) error {
 	ref := s.Name + "@" + team
 	ran, err := conversation.SeatRan(dir, membership.Seat{Team: team, Seat: s.Name}, conversation.Here(r.app.Getenv))
-	if err != nil || !ran.Recorded || s.Held() || recordCovers(reading, dir, ref) {
+	if err != nil || !ran.Recorded || s.Held() || recordCovers(reading, dir, s.Name) {
 		return err
 	}
 	words := seatchoice.InWords(s, team)
@@ -247,8 +247,9 @@ func (r *restoreRun) unlistedPools(store paths.Store, seen map[string]bool) erro
 	return nil
 }
 
-// recordCovers is whether a session record of dir names ref in its --teams.
-func recordCovers(reading registry.Reading, dir, ref string) bool {
+// recordCovers is whether a session record of dir names the seat in its --teams, under any team:
+// a seat is one conversation in its checkout.
+func recordCovers(reading registry.Reading, dir, seat string) bool {
 	for _, rec := range reading.Records {
 		if rec.Dir != dir {
 			continue
@@ -257,7 +258,7 @@ func recordCovers(reading registry.Reading, dir, ref string) bool {
 		if err != nil {
 			continue
 		}
-		if slices.ContainsFunc(seats, func(s membership.Seat) bool { return s.Seat+"@"+s.Team == ref }) {
+		if slices.ContainsFunc(seats, func(s membership.Seat) bool { return s.Seat == seat }) {
 			return true
 		}
 	}
