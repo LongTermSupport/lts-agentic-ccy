@@ -79,7 +79,7 @@ func stampedTeams(dir string) ([]string, error) {
 // Remove declares the team absent; purge also marks its data for deletion. The file as it was
 // is kept beside it, and both keep its mode.
 func (c *Client) Remove(_ context.Context, team string, purge bool) (Change, error) {
-	text, err := busdeclare.Read(c.File, os.ReadFile)
+	text, err := busdeclare.Read(c.File, c.readFile)
 	if err != nil {
 		return Change{}, fromReader(err)
 	}
@@ -104,14 +104,22 @@ func (c *Client) Remove(_ context.Context, team string, purge bool) (Change, err
 	return Change{Changed: true, Text: "team " + team + " " + what + ", in " + c.File}, nil
 }
 
-// replace backs the host_vars up beside itself, then replaces it whole with text; it returns
+// readFile is ReadFile, or os.ReadFile when that is not set.
+func (c *Client) readFile(path string) ([]byte, error) {
+	if c.ReadFile != nil {
+		return c.ReadFile(path)
+	}
+	return os.ReadFile(path)
+}
+
+// replace backs the host_vars up beside itself,then replaces it whole with text; it returns
 // the backup's path.
 func (c *Client) replace(text string) (string, error) {
 	info, err := os.Stat(c.File)
 	if err != nil {
 		return "", fmt.Errorf("looking at %s: %w", c.File, err)
 	}
-	original, err := os.ReadFile(c.File)
+	original, err := c.readFile(c.File)
 	if err != nil {
 		return "", fmt.Errorf("reading %s: %w", c.File, err)
 	}

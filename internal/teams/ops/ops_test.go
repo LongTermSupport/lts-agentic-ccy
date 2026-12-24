@@ -207,6 +207,28 @@ func TestAPlayThatIsNotThereIsNotRun(t *testing.T) {
 	}
 }
 
+// An apply of a built team on a checkout with no play is refused and changes nothing.
+func TestApplyOfABuiltTeamWithNoPlayIsRefused(t *testing.T) {
+	r := newOpsRig(t)
+	r.on(opsPlay, execx.Result{})
+	delete(r.files, opsPlay)
+	r.statuses = []map[string]declare.Status{{"alpha": st("built", "")}}
+	teamtest.MustWrite(t, r.hostVars, "agent_bus_teams:\n  - team: alpha\n")
+	if code := r.ops.Apply(context.Background(), []string{"alpha"}); code != 1 {
+		t.Errorf("code %d: %s", code, r.said())
+	}
+	if r.called(opsPlay) || r.called("sudo") {
+		t.Errorf("ran %q", r.lines())
+	}
+	text, err := os.ReadFile(r.hostVars)
+	if err != nil || string(text) != "agent_bus_teams:\n  - team: alpha\n" {
+		t.Errorf("err %v, host_vars %q", err, text)
+	}
+	if !strings.Contains(r.said(), opsPlay) {
+		t.Errorf("said %q", r.said())
+	}
+}
+
 // on scripts every command that starts with the space-separated prefix.
 func (r *opsRig) on(prefix string, res execx.Result) {
 	r.fake.On(strings.Fields(prefix), res)

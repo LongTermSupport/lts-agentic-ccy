@@ -79,6 +79,8 @@ type Client struct {
 	// Edited, when set, is told after every edit of the host_vars, whether it passed or not:
 	// what a caller kept of the declaration is read again.
 	Edited func()
+	// ReadFile reads the host_vars for an edit; nil is os.ReadFile.
+	ReadFile func(path string) ([]byte, error)
 }
 
 // NewClient is a Client whose stderr notes go to the process's stderr.

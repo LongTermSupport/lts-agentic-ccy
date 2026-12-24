@@ -27,6 +27,12 @@ func TestMarkAbsentSetsStateAndPurgeAndKeepsEveryOtherLine(t *testing.T) {
 			want: "agent_bus_teams:\n  - state: absent\n    team: alpha\n    purge: false\n",
 		},
 		{
+			name:  "a replaced line keeps its comment and the space before it",
+			in:    "agent_bus_teams:\n  - team: alpha\n    state: present   # up since May\n    purge: false\t#keep\n",
+			want:  "agent_bus_teams:\n  - team: alpha\n    state: absent   # up since May\n    purge: true\t#keep\n",
+			purge: true,
+		},
+		{
 			name: "a team line with no newline",
 			in:   "agent_bus_teams:\n  - team: alpha",
 			want: "agent_bus_teams:\n  - team: alpha\n    purge: false\n    state: absent\n",
