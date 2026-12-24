@@ -17,8 +17,8 @@ the kit's and does not compile. The copies are not identical to what the kit pub
 difference is read before the import paths change. The kit's `ADOPTION.md` (its Plan 00003) gives
 the steps.
 
-The version to pin is v0.12.0, not the v0.9.0 the folder is named for, and the move waits for
-that tag. It adds `Result.CutShort()`; the other rows of the table below stay as small helpers
+The version to pin is v0.12.0, not the v0.9.0 the folder is named for. It adds
+`Result.CutShort()`; the other rows of the table below stay as small helpers
 here. Its `discovery`, as in v0.11.0, refuses a root below its checkout's top level.
 
 ## Goals
