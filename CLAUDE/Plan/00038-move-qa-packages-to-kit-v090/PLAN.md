@@ -55,7 +55,9 @@ test here pins the narrower behaviour. The kit's `ReplaceFile` also syncs before
   `qa/rules/owners.go`, which names `qa/internal/proc`, and the `runcutshort` fixtures at the kit's
   path, red first: a rule that still names the old path passes everything without a word.
 - [ ] ⬜ **Task 2.3**: move `cmdmain` and `cmdmaintest` together.
-- [ ] ⬜ **Task 2.4**: move `discovery`, keeping the tests that read this checkout.
+- [ ] ⬜ **Task 2.4**: move `discovery`, keeping the tests that read this checkout. A kit release
+  after v0.9.0 makes `discovery` refuse a root below its checkout's top level: look for a gate
+  here that uses such a root (a `testdata` tree inside the repository) and record what is found.
 - [ ] ⬜ **Task 2.5**: delete the four directories.
 
 ## Success Criteria
