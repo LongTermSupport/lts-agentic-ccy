@@ -98,12 +98,21 @@ func DiscoverNpm(fsys fs.FS) ([]NpmInstall, error) {
 // take the next word as its value (--prefix /x), which would otherwise be counted as a package.
 var npmValuelessFlags = []string{"-g", "--global", "--no-fund", "--no-audit", "--ignore-scripts", "--force"}
 
+// variableVersion is the one word holding a shell variable that is read, as written: a
+// literally named package whose whole version is one variable, in double quotes so that the
+// variable's value cannot split into further words.
+var variableVersion = regexp.MustCompile(`^"(@[a-z0-9][a-z0-9._-]*/)?[a-z0-9][a-z0-9._-]*@\$([A-Za-z_][A-Za-z0-9_]*|\{[A-Za-z_][A-Za-z0-9_]*\})"$`)
+
 // npmGlobalPackages is the packages of each global npm install in one joined instruction. A
-// flag the gate cannot tell takes no value, and a word holding a shell variable (whose packages
-// are not in the text), are refused rather than read.
+// flag the gate cannot tell takes no value, and a word holding a shell variable other than a
+// variableVersion (its packages are not in the text), are refused rather than read.
 func npmGlobalPackages(instruction string) ([]string, error) {
 	var out []string
-	for _, cmd := range shellCommands(instruction) {
+	for _, words := range shellCommands(instruction) {
+		cmd := make([]string, len(words))
+		for i, w := range words {
+			cmd[i] = unquote(w)
+		}
 		if len(cmd) < 3 || cmd[0] != "npm" || !slices.Contains([]string{"install", "i", "add"}, cmd[1]) {
 			continue
 		}
@@ -111,10 +120,10 @@ func npmGlobalPackages(instruction string) ([]string, error) {
 		if !slices.Contains(args, "-g") && !slices.Contains(args, "--global") {
 			continue
 		}
-		for _, a := range args {
+		for i, a := range args {
 			switch {
-			case strings.Contains(a, "$"):
-				return nil, fmt.Errorf("a global npm install names %q, a shell variable whose packages the gate cannot read; list the packages literally", a)
+			case strings.Contains(a, "$") && !variableVersion.MatchString(words[i+2]):
+				return nil, fmt.Errorf("a global npm install names %q, a shell variable whose packages the gate cannot read; list the packages literally (only a whole version may be a variable, as \"name@${VERSION}\")", a)
 			case slices.Contains(npmValuelessFlags, a), strings.HasPrefix(a, "--") && strings.Contains(a, "="):
 			case strings.HasPrefix(a, "-"):
 				return nil, fmt.Errorf("a global npm install passes %q, a flag the gate does not know takes no value; write its value as --name=value in one word", a)
@@ -127,7 +136,7 @@ func npmGlobalPackages(instruction string) ([]string, error) {
 }
 
 // shellCommands splits one joined instruction at the shell's command separators into the
-// words of each command, quotes stripped.
+// words of each command, each as written, quotes kept.
 func shellCommands(instruction string) [][]string {
 	var out [][]string
 	var cur []string
@@ -139,8 +148,8 @@ func shellCommands(instruction string) [][]string {
 	}
 	for _, w := range strings.Fields(instruction) {
 		ends := strings.HasSuffix(w, ";")
-		w = strings.Trim(strings.TrimSuffix(w, ";"), `"'`)
-		switch w {
+		w = strings.TrimSuffix(w, ";")
+		switch unquote(w) {
 		case "&&", "||", "|", "RUN", "":
 			flush()
 			continue
@@ -152,6 +161,11 @@ func shellCommands(instruction string) [][]string {
 	}
 	flush()
 	return out
+}
+
+// unquote is a word without the quotes around it.
+func unquote(word string) string {
+	return strings.Trim(word, `"'`)
 }
 
 // npmPackage is a package argument without its @version: name@1 is name, @scope/name@^2 is
