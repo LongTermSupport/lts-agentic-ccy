@@ -50,15 +50,18 @@ const (
 const (
 	launcherDir = "files/var/local/claude-yolo"
 	launcher    = launcherDir + "/claude-yolo"
+	dockerfile  = launcherDir + "/Dockerfile"
 )
 
 var (
 	// calledByUnderscore is a command only programs call, under its installed name.
 	calledByUnderscore = regexp.MustCompile(`\b_ccy-[a-z]+(-[a-z]+)*`)
 
-	containerLine = regexp.MustCompile(`(?m)^REQUIRED_CONTAINER_VERSION="([^"]+)"`)
-	teamchatLine  = regexp.MustCompile(`(?m)^\s*(?:require\s+)?github\.com/LongTermSupport/lts-agentic-teamchat (v\S+)`)
-	goLine        = regexp.MustCompile(`(?m)^go (\S+)`)
+	containerLine   = regexp.MustCompile(`(?m)^REQUIRED_CONTAINER_VERSION="([^"]+)"`)
+	teamchatLine    = regexp.MustCompile(`(?m)^\s*(?:require\s+)?github\.com/LongTermSupport/lts-agentic-teamchat (v\S+)`)
+	labelLine       = regexp.MustCompile(`(?m)^LABEL claude-yolo-version="([^"]+)"`)
+	argTeamchatLine = regexp.MustCompile(`(?m)^ARG TEAMCHAT_VERSION="([^"]+)"`)
+	argGoLine       = regexp.MustCompile(`(?m)^ARG GO_VERSION="([^"]+)"`)
 )
 
 // installs is how each released command is installed; the asset is filled in by Build, and a
@@ -100,14 +103,17 @@ var installs = map[string]Command{
 func Build(root, tag, commit string) (Manifest, error) {
 	m := Manifest{Schema: 1, Version: strings.TrimPrefix(tag, "v"), Commit: commit}
 	checkout := os.DirFS(root)
+	var label, argTeamchat string
 	for _, f := range []struct {
 		file string
 		line *regexp.Regexp
 		into *string
 	}{
 		{launcher, containerLine, &m.Container},
+		{dockerfile, labelLine, &label},
 		{"go.mod", teamchatLine, &m.Teamchat},
-		{"go.mod", goLine, &m.Go},
+		{dockerfile, argTeamchatLine, &argTeamchat},
+		{dockerfile, argGoLine, &m.Go},
 	} {
 		text, err := fs.ReadFile(checkout, f.file)
 		if err != nil {
@@ -118,6 +124,13 @@ func Build(root, tag, commit string) (Manifest, error) {
 			return Manifest{}, fmt.Errorf("%s has no line matching %s", f.file, f.line)
 		}
 		*f.into = found[1]
+	}
+	// An installer checks the image against the manifest, so each version must be stated once.
+	if label != m.Container {
+		return Manifest{}, fmt.Errorf("the launcher requires container %s, but claude-yolo-version in %s is %s", m.Container, dockerfile, label)
+	}
+	if argTeamchat != m.Teamchat {
+		return Manifest{}, fmt.Errorf("go.mod requires teamchat %s, but TEAMCHAT_VERSION in %s is %s", m.Teamchat, dockerfile, argTeamchat)
 	}
 	libs, err := fs.ReadDir(checkout, path.Join(launcherDir, "lib"))
 	if err != nil {

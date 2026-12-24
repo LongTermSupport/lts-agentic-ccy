@@ -21,4 +21,7 @@ func TestRunPrintsTheManifest(t *testing.T) {
 	if err := run(nil, &out); err == nil {
 		t.Fatal("no arguments were accepted")
 	}
+	if err := run([]string{t.TempDir(), "v1.2.3", "abc"}, &out); err == nil {
+		t.Fatal("an empty checkout gave a manifest")
+	}
 }

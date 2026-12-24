@@ -86,7 +86,16 @@ func TestManifestFields(t *testing.T) {
 			t.Errorf("%s = %q", name, v)
 		}
 	}
-	if !slices.Contains(m.Libs, "files/var/local/claude-yolo/lib/common.bash") {
+	// The Go the image is built with, not the go line of go.mod: an installer checks its pin
+	// against the Dockerfile's.
+	dockerfile, err := os.ReadFile(filepath.Join(modroot.Dir(t), "files/var/local/claude-yolo/Dockerfile"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(dockerfile), "ARG GO_VERSION=\""+m.Go+"\"") {
+		t.Errorf("go = %q is not the image's", m.Go)
+	}
+	if !slices.Contains(m.Libs,"files/var/local/claude-yolo/lib/common.bash") {
 		t.Errorf("libs %v", m.Libs)
 	}
 }
