@@ -64,8 +64,17 @@ var inRepoHandOver = []string{"CCY_RESTART_RELAUNCH", "CCY_MAX_AGE", "CCY_RELAUN
 // Dockerfile's tracked-or-ignored warning and project image build.
 var inRepoPresent = []string{ccyDir + "/sessions", allowedRel, ccyDir + "/Dockerfile"}
 
-// safeTracked are the files check_ccy_gitignore_safety lets be tracked under .claude/ccy.
+// safeTracked are the names a project may track under .claude/ccy, besides the vendored
+// supervisor under any extension: none holds session data or a secret. ccy.env is the tracked
+// per-project config and ccy.env.local.dist its commented template; mounts declares extra host
+// binds, validated before launch.
 var safeTracked = []string{".gitignore", "Dockerfile", "allowed-hostnames", "ccy.env", "ccy.env.local.dist", "mounts", "CLAUDE.md", "README.md"}
+
+// mayBeTracked judges a path as git lists it: one git quotes keeps its quote and is refused.
+func mayBeTracked(file string) bool {
+	base := path.Base(file)
+	return slices.Contains(safeTracked, base) || strings.HasPrefix(base, "claude-supervise")
+}
 
 // inRepo is what the prelude read of the checkout: each text nil when the file is absent.
 type inRepo struct {
@@ -172,8 +181,7 @@ func (f Front) trackedSafely(ctx context.Context) string {
 		if gitQuotes(file) {
 			return "a tracked path under " + ccyDir + " that git quotes, which the bash reads with the quotes on"
 		}
-		base := path.Base(file)
-		if !slices.Contains(safeTracked, base) && !strings.HasPrefix(base, "claude-supervise") {
+		if !mayBeTracked(file) {
 			return "a file that must not be tracked is tracked under " + ccyDir
 		}
 	}

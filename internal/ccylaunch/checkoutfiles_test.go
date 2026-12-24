@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"testing/iotest"
 
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/rootfs"
 	"github.com/LongTermSupport/lts-agentic-go-kit/term"
@@ -161,6 +162,22 @@ func TestCheckoutFilesWrites(t *testing.T) {
 		t.Fatalf("stderr %q, dist %q", r.stderr, r.read(t, distRel))
 	}
 	filesRun(t, checkoutFilesFlag, "CHECKOUT", "other").answered(t, term.ExitUsage)
+}
+
+// The bash library asks which of git's tracked files under .claude/ccy may not be tracked, so
+// the list is stated once (issue 178): a path a line on stdin, the refused ones on stdout.
+func TestCheckoutFilesNamesTheTrackedFilesAProjectMayNotTrack(t *testing.T) {
+	r := filesRun(t, checkoutFilesFlag, "CHECKOUT", "tracked")
+	r.front.Stdin = strings.NewReader(".claude/ccy/.gitignore\n.claude/ccy/history.jsonl\n.claude/ccy/claude-supervise.py\n" +
+		".claude/ccy/docs/README.md\n\"caf\\303\\251/README.md\"\n.claude/ccy/ccy.env.local\n\n")
+	r.answered(t, term.ExitOK)
+	want := ".claude/ccy/history.jsonl\n\"caf\\303\\251/README.md\"\n.claude/ccy/ccy.env.local\n"
+	if r.stdout.String() != want {
+		t.Fatalf("stdout %q, want %q", r.stdout, want)
+	}
+	r = filesRun(t, checkoutFilesFlag, "CHECKOUT", "tracked")
+	r.front.Stdin = iotest.ErrReader(errors.New("pipe broke"))
+	r.answered(t, term.ExitFailure)
 }
 
 // F25: a link at the .gitignore, the dist or ccy.env.local, or a .claude/ccy linked out of the

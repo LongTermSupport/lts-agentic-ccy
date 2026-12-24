@@ -506,33 +506,9 @@ check_ccy_gitignore_safety() {
         return $?
     fi
 
-    # Filter out safe files: .gitignore and Dockerfile
-    local dangerous_files=""
-    while IFS= read -r file; do
-        local basename
-        basename=$(basename "$file")
-        case "$basename" in
-            .gitignore|Dockerfile|allowed-hostnames|ccy.env|ccy.env.local.dist|mounts|claude-supervise*|CLAUDE.md|README.md)
-                # Safe to track. ccy.env is the tracked per-project ccy config
-                # (e.g. CCY_CLAUDE_WRAPPER) sourced in-container by entrypoint.sh;
-                # ccy.env.local.dist is the commented template for the untracked
-                # ccy.env.local (never secrets, never sourced);
-                # mounts declares extra host binds, read on the host and validated
-                # by load_project_mounts before launch; claude-supervise* is the
-                # vendored PTY supervisor that ccy.env's CCY_CLAUDE_WRAPPER points
-                # at (any extension or none, so it is not locked to Python).
-                # CLAUDE.md/README.md are project documentation. None of these
-                # hold session/secret data.
-                ;;
-            *)
-                # Dangerous!
-                dangerous_files="$dangerous_files$file"$'\n'
-                ;;
-        esac
-    done <<< "$tracked_files"
-
-    # Remove trailing newline
-    dangerous_files=$(echo "$dangerous_files" | sed '/^$/d')
+    # Which of them may not be tracked is the Go front's list, the one it judges by itself.
+    local dangerous_files
+    dangerous_files=$("$SCRIPT_DIR/claude-yolo" --checkout-files "$PWD" tracked <<< "$tracked_files") || return 1
 
     if [ -z "$dangerous_files" ]; then
         # Only safe files tracked - still check if Dockerfile should be tracked
