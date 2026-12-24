@@ -212,6 +212,34 @@ func TestRestoreStartsAMultiTeamSeatOnce(t *testing.T) {
 	contains(t, "restore", h.stderr(), "it is already started under 1@alpha")
 }
 
+// A record that names the seat under one team covers it under every team, so the pass starts no
+// second session for the other team's seat (issue 235).
+func TestARecordUnderOneTeamCoversTheSeatUnderEveryTeam(t *testing.T) {
+	h := newHarness(t)
+	restoreHost(h)
+	w := newSeatWorld(t, h)
+	w.seatOf(t, "alpha", "repo.1+site.podman")
+	w.seatOf(t, "beta", "repo.1+site.podman")
+	w.ran(t, "1@alpha", seatConvA, "Plan the release")
+	w.ran(t, "1@beta", seatConvA, "Plan the release")
+	record(t, h, registry.Record{Name: "ccy-kept", Dir: w.checkout, Launcher: "/launch/ccy", Prefix: "ccy", Restore: true,
+		Args: []string{"--teams", "1@alpha"}})
+
+	exitCodeIs(t, h.run("restore"), 0, h)
+
+	regdir, err := registry.Dir(h.app.Getenv)
+	if err != nil {
+		t.Fatal(err)
+	}
+	reading, err := registry.New(regdir).ReadAll()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if n := h.count("systemd-run"); n != 1 || len(reading.Records) != 1 {
+		t.Fatalf("started %d sessions and hold %d records for one seat: %+v", n, len(reading.Records), reading.Records)
+	}
+}
+
 // A restore of named sessions is about those records alone: no seat is started.
 func TestRestoreOfNamedSessionsStartsNoSeat(t *testing.T) {
 	h := newHarness(t)
