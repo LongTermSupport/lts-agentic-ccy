@@ -17,6 +17,17 @@ Two version numbers move independently — see
 
 ---
 
+## 0.1.76 — container 2.84.744
+
+- **Mounts in `~/.config/claude-yolo/extra-mounts` reach every launch of the host**
+  ([issue 279](https://github.com/LongTermSupport/lts-agentic-ccy/issues/279)). A launch with
+  `HOME` unset or relative now stops, with or without the file.
+- **A record with restore off stays off** when it is declared again or a token move passes it,
+  and `ccy-sessions declare` takes `--restore on|off`
+  ([issue 234](https://github.com/LongTermSupport/lts-agentic-ccy/issues/234)).
+- **A record naming a seat covers it under every team**, so a restore starts no second session
+  for it ([issue 235](https://github.com/LongTermSupport/lts-agentic-ccy/issues/235)).
+
 ## 0.1.75 — container 2.84.744
 
 - **The team status line no longer reports a command ended by SIGHUP as timed out**
