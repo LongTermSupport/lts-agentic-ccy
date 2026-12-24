@@ -95,7 +95,7 @@ func TestManifestFields(t *testing.T) {
 	if !strings.Contains(string(dockerfile), "ARG GO_VERSION=\""+m.Go+"\"") {
 		t.Errorf("go = %q is not the image's", m.Go)
 	}
-	if !slices.Contains(m.Libs,"files/var/local/claude-yolo/lib/common.bash") {
+	if !slices.Contains(m.Libs, "files/var/local/claude-yolo/lib/common.bash") {
 		t.Errorf("libs %v", m.Libs)
 	}
 }
