@@ -220,13 +220,21 @@ func TestARedeclaredRecordKeepsItsRestoreSettingUnlessToldOtherwise(t *testing.T
 	if h.stdout() != "ccy-proj UNCHANGED\n" || recordBytes(t, h) != off {
 		t.Fatalf("declared again: stdout %q", h.stdout())
 	}
-	contains(t, "what it kept", h.stderr(), "restore stays off", "--restore on")
+	contains(t, "what it kept", h.stderr(), "restore stays off in whatever is declared", "--restore on")
 
 	h.out.Reset()
 	exitCodeIs(t, h.run("declare", "--replace", "--fresh-if-no-conversation", dir, "--", "--no-ssh"), 0, h)
-	if h.stdout() != "ccy-proj REPLACED\n" || recordBytes(t, h) == on {
-		t.Fatalf("replaced with other arguments: stdout %q", h.stdout())
+	replaced := recordBytes(t, h)
+	if h.stdout() != "ccy-proj REPLACED\n" || !strings.Contains(replaced, "restore=no\n") {
+		t.Fatalf("replaced with other arguments: stdout %q, record %q", h.stdout(), replaced)
 	}
+
+	h.out.Reset()
+	exitCodeIs(t, h.run(declare("--restore", "on", "--fresh-if-no-conversation", dir, "--")...), 1, h)
+	if recordBytes(t, h) != replaced {
+		t.Fatal("a refused --restore on changed the record")
+	}
+	exitCodeIs(t, h.run("declare", dir, "--restore"), 64, h)
 
 	h.out.Reset()
 	exitCodeIs(t, h.run(declare("--replace", "--restore", "on", "--fresh-if-no-conversation", dir, "--")...), 0, h)

@@ -208,7 +208,7 @@ func (a *App) declareInto(ctx context.Context, store *registry.Store, rec regist
 		rec.Restore = false
 	case req.restore == "" && had && !existing.Restore:
 		rec.Restore = false
-		a.sayf("%s: its restore stays off, as its record has it (--restore on turns it on).\n", rec.Name)
+		a.sayf("%s: its restore stays off in whatever is declared, as its record has it (--restore on turns it on).\n", rec.Name)
 	}
 	if had && sameRecord(existing, rec) {
 		return declaredUnchanged, nil
