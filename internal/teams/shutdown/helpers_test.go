@@ -186,13 +186,7 @@ func (m *machine) tmuxOn(key string, args []string) execx.Result {
 		}
 		return execx.Result{Stdout: []byte(b.String())}
 	case "list-panes":
-		var b strings.Builder
-		for i, s := range m.sessions {
-			if s.server == key {
-				b.WriteString(s.name + " " + strconv.Itoa(4000+i) + "\n")
-			}
-		}
-		return execx.Result{Stdout: []byte(b.String())}
+		return m.panesOn(key)
 	case "capture-pane":
 		pane := s.pane
 		if s.pane == paneBusy && s.busyLooks > 0 {
@@ -207,6 +201,16 @@ func (m *machine) tmuxOn(key string, args []string) execx.Result {
 		m.end(s)
 	}
 	return execx.Result{}
+}
+
+func (m *machine) panesOn(key string) execx.Result {
+	var b strings.Builder
+	for i, s := range m.sessions {
+		if s.server == key {
+			b.WriteString(s.name + " " + strconv.Itoa(4000+i) + "\n")
+		}
+	}
+	return execx.Result{Stdout: []byte(b.String())}
 }
 
 // press is one send-keys: the last two arguments are "-l <text>" or "<target> <key>".

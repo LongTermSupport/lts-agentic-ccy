@@ -29,8 +29,9 @@ func TestARecordRemovedByTheExitingPaneAfterTheKillIsStillKept(t *testing.T) {
 		return false, nil
 	}
 	r := one(t, w.close(Target{Name: "ccy-proj", NoCompact: true}))
-	if r.Outcome != Stopped || !strings.HasSuffix(r.Note, "record kept") || !w.kept("ccy-proj") || looks < 3 {
-		t.Fatalf("result %+v, kept %v, looks %d", r, w.kept("ccy-proj"), looks)
+	_, kept := w.recorded("ccy-proj")
+	if r.Outcome != Stopped || !strings.HasSuffix(r.Note, "record kept") || !kept || looks < 3 {
+		t.Fatalf("result %+v, kept %v, looks %d", r, kept, looks)
 	}
 }
 
@@ -50,7 +51,7 @@ func TestACloseSaysWhenTheRecordMayYetBeRemoved(t *testing.T) {
 			w.find("ccy-proj").ignoreExit = true
 			w.c.Alive = func(int) (bool, error) { return c.alive, c.err }
 			r := one(t, w.close(Target{Name: "ccy-proj", NoCompact: true}))
-			if r.Outcome != Failed || !strings.Contains(r.Note, c.want) || !w.kept("ccy-proj") {
+			if _, kept := w.recorded("ccy-proj"); r.Outcome != Failed || !strings.Contains(r.Note, c.want) || !kept {
 				t.Fatalf("result %+v", r)
 			}
 		})
