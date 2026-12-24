@@ -62,6 +62,7 @@ func (a *App) internalRoutes() []route {
 		}},
 		{"claim-container-name", func(ctx context.Context, rest []string) term.ExitCode { return a.ContainerName.Run(ctx, rest) }},
 		{"project-mounts", func(ctx context.Context, rest []string) term.ExitCode { return a.Pin.ProjectMounts(ctx, rest) }},
+		{"extra-mounts", func(ctx context.Context, rest []string) term.ExitCode { return a.Pin.ExtraMounts(ctx, rest) }},
 		{verbCheckoutPin, a.checkoutPin},
 		{"session-name", func(ctx context.Context, rest []string) term.ExitCode {
 			return sessionname.Command{

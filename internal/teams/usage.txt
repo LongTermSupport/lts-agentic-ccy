@@ -481,6 +481,10 @@ Usage:
                                    valid, every source there, and its content admitted at
                                    CCY_PIN_LEVEL (approve mounts), else exit 1 naming the
                                    file and the verb. CCY_NO_PROJECT_MOUNTS=1 ignores the file
+  ccy-teams internal extra-mounts
+                                   print this launch's CCY_EXTRA_MOUNTS words: those of
+                                   ~/.config/claude-yolo/extra-mounts, then the environment's;
+                                   exit 1 naming a word it cannot judge or a source not there
   ccy-teams internal checkout-pin compose true|false
                                    before a compose up: the compose files' content admitted at
                                    CCY_PIN_LEVEL; a refusal with true (nobody attends) is

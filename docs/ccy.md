@@ -2585,6 +2585,21 @@ ccy
 These tokens are passed through unvalidated and split on whitespace. Full details and
 the `scripts/desktop-symlinks` wrapper: [ccy-debug-mounts.md](ccy-debug-mounts.md).
 
+### Every launch on a host: `extra-mounts`
+
+A launch takes the environment of the tmux server it runs in, so a server first started from a
+shell without `CCY_EXTRA_MOUNTS` starts its sessions, restored ones too, without it. Mounts
+that every session of a host must have go in `~/.config/claude-yolo/extra-mounts`, the same
+tokens, one or more mounts to a line, `#` for a comment:
+
+```text
+-v /srv/agent-settings:/opt/agent-settings:ro
+--mount type=bind,src=/srv/reference,dst=/opt/reference,ro
+```
+
+Its mounts come first, then `CCY_EXTRA_MOUNTS`'. A token ccy cannot judge, or a host path
+that is not there, stops the launch with the file and the path named. No file adds nothing.
+
 ### Go projects: keep the Go cache in the checkout
 
 ccy mounts no Go cache. The cache lives wherever Go puts it by default, unless the project
