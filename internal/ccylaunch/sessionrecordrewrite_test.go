@@ -114,8 +114,26 @@ func TestForgettingANetworkLeavesARecordThatDoesNotNameItAlone(t *testing.T) {
 	}
 }
 
+func TestForgettingANetworkWithCheckReportsTheRecordAndWritesNothing(t *testing.T) {
+	r := newRegWorld(t)
+	r.record("ccy", "fnet_named", "yes", "--network", "gone", "--token", "t")
+
+	before := fileText(t, r.recordPath("fnet_named"))
+
+	got := r.call("ccy_registry_forget_network", r.project, "gone", "--check")
+	if got.code != 0 || got.stdout != "fnet_named\n" {
+		t.Errorf("--check: %d, said %q (stderr %q)", got.code, got.stdout, got.stderr)
+	}
+
+	if after := fileText(t, r.recordPath("fnet_named")); after != before {
+		t.Errorf("--check changed the record from %q to %q", before, after)
+	}
+}
+
 // regVanishing removes the record just after the real reader has read it: a session that ends
-// while its record is being edited.
+// while its record is being edited. The real reader is re-sourced under another name from its
+// declare -f text, so it must stay self-contained: anything it needs from around its definition
+// is not carried over.
 const regVanishing = `source "$1/lib/common-pure.bash" || exit 90
 source "$1/lib/session-registry.bash" || exit 91
 real=$(declare -f ccy_registry_read)
