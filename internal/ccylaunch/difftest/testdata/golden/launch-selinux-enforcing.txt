@@ -82,6 +82,9 @@ podman run --rm --cgroup-parent agents.slice --pids-limit 16384 --memory 8192m -
 curl -fsSL https://registry.npmjs.org/@anthropic-ai/claude-code/latest
 podman info --format '{{.Host.Security.Rootless}}'
 podman unshare cat /proc/self/uid_map
+podman info --format '{{.Host.Security.Rootless}}'
+podman unshare cat /proc/self/gid_map
+ccy-teams internal relabel-owner-args '         0          0 4294967295' '         0          0 4294967295'
 ccy-teams internal extra-mounts
 ccy-teams internal project-mounts
 podman network ls --format '{{.Name}}'

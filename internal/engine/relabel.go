@@ -3,6 +3,7 @@ package engine
 import (
 	"errors"
 	"fmt"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -72,10 +73,23 @@ func Maps(ranges []Range, uid uint64) bool {
 	return false
 }
 
-// ForeignOwnerArgs are the find(1) predicates that select an entry whose owner is outside
-// every range: `! ( <range> -o <range> ... )`, a range being `-uid N` or
-// `( -uid +LO -uid -HI )`.
-func ForeignOwnerArgs(ranges []Range) []string {
+// ForeignOwnerArgs are the find(1) predicates that select an entry podman may not relabel: its
+// uid is in no range of the uid map, or it is not the user's own (the uid mapped to the
+// namespace's 0) and its gid is in no range of the gid map.
+func ForeignOwnerArgs(uids, gids []Range) ([]string, error) {
+	root := slices.IndexFunc(uids, func(r Range) bool { return r.Inside == 0 })
+	if root < 0 {
+		return nil, fmt.Errorf("%w: nothing is mapped to the namespace's uid 0", ErrUnreadableUIDMap)
+	}
+	preds := append([]string{"("}, outsideArgs("-uid", uids)...)
+	preds = append(preds, "-o", "!", "-uid", strconv.FormatUint(uids[root].Outside, 10))
+	preds = append(preds, outsideArgs("-gid", gids)...)
+	return append(preds, ")"), nil
+}
+
+// outsideArgs are `! ( <range> -o <range> ... )` over the ids test (-uid or -gid) reads, a range
+// being `test N` or `( test +LO test -HI )`.
+func outsideArgs(test string, ranges []Range) []string {
 	preds := []string{"!", "("}
 	for i, r := range ranges {
 		if i > 0 {
@@ -83,12 +97,12 @@ func ForeignOwnerArgs(ranges []Range) []string {
 		}
 		switch {
 		case r.Count == 1:
-			preds = append(preds, "-uid", strconv.FormatUint(r.Outside, 10))
+			preds = append(preds, test, strconv.FormatUint(r.Outside, 10))
 		case r.Outside == 0:
-			preds = append(preds, "-uid", "-"+strconv.FormatUint(r.Count, 10))
+			preds = append(preds, test, "-"+strconv.FormatUint(r.Count, 10))
 		default:
-			preds = append(preds, "(", "-uid", "+"+strconv.FormatUint(r.Outside-1, 10),
-				"-uid", "-"+strconv.FormatUint(r.Outside+r.Count, 10), ")")
+			preds = append(preds, "(", test, "+"+strconv.FormatUint(r.Outside-1, 10),
+				test, "-"+strconv.FormatUint(r.Outside+r.Count, 10), ")")
 		}
 	}
 	return append(preds, ")")
