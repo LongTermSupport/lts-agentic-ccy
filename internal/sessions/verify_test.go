@@ -90,6 +90,20 @@ func TestVerifyRestoreSaysWhenSessionRestoreIsNotEnabled(t *testing.T) {
 	contains(t, "none, off", h.stderr(), off)
 
 	h = verifyHost(t)
+	if err := os.WriteFile(h.env["CCY_BOOT_ID_FILE"], []byte("earlier-boot\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	writeEntries(t, h, kept("ccy-z", "ccy", "/srv/z"))
+	if err := os.WriteFile(h.env["CCY_BOOT_ID_FILE"], []byte("this-boot\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if _, code := verifyReport(h); code != term.ExitFailure {
+		t.Fatalf("exit %d", code)
+	}
+	contains(t, "earlier", h.stderr(), "ran in an earlier boot")
+	contains(t, "earlier, off", h.stderr(), off)
+
+	h = verifyHost(t)
 	wants := filepath.Join(h.env["HOME"], ".config", "systemd", "user", "default.target.wants")
 	if err := os.MkdirAll(wants, 0o750); err != nil {
 		t.Fatal(err)
