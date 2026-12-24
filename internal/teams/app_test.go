@@ -355,6 +355,7 @@ func TestDispatchPinVerbs(t *testing.T) {
 		code term.ExitCode
 	}{
 		{[]string{"internal", "project-mounts"}, term.ExitOK},
+		{[]string{"internal", "extra-mounts"}, term.ExitOK},
 		{[]string{"internal", "checkout-pin", "compose", "true"}, term.ExitOK},
 		{[]string{"internal", "checkout-pin", "compose", "maybe"}, term.ExitUsage},
 		{[]string{"internal", "checkout-pin", "compose-files", "nerdctl", "/x"}, term.ExitUsage},
