@@ -17,6 +17,13 @@ Two version numbers move independently — see
 
 ---
 
+## 0.1.85 — container 2.84.744
+
+- `ccy-teams remove` says, before asking, that the seats' conversation records are removed
+  whether the team's data is kept or deleted
+  ([issue 305](https://github.com/LongTermSupport/lts-agentic-ccy/issues/305)). What it does is
+  unchanged.
+
 ## 0.1.84 — container 2.84.744
 
 - **`ccy-teams` lists and takes down an agent-bus (v1) team with no v1 files in the fedora-desktop

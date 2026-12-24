@@ -28,7 +28,9 @@ const (
 
 	removeExplanation = "Its homeserver and its backup timer stop: its agents and people can no longer reach it. " +
 		"Its data (the room's whole history, the accounts, the backups) stays on this machine unless you choose to delete it, " +
-		"which cannot be undone. There may be history in it worth keeping."
+		"which cannot be undone. There may be history in it worth keeping. " +
+		"Its seats' conversation records are removed whether you keep the data or delete it: " +
+		"a team made again under this name resumes none of its old conversations."
 )
 
 // backupNumber is how a backup is named on the command line.

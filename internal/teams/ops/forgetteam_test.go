@@ -27,6 +27,23 @@ func TestRemoveForgetsTheTeamsSeatConversationsOnceItIsDown(t *testing.T) {
 	}
 }
 
+// What the take-down explanation says of the records holds for both fates of the data (issue 305).
+func TestRemoveForgetsTheSeatConversationsWhetherTheDataIsKeptOrDeleted(t *testing.T) {
+	for name, r := range map[string]*opsRig{"kept": removeRig(t), "deleted": deleteRig(t, "alpha")} {
+		var forgot []string
+		r.ops.ForgetTeam = func(team string) error { forgot = append(forgot, team); return nil }
+		if code := r.ops.Remove(context.Background(), []string{"alpha"}); code != 0 {
+			t.Fatalf("%s: code %d: %s", name, code, r.said())
+		}
+		if purged := r.called(opsInstaller + "remove --team alpha --purge"); purged != (name == "deleted") {
+			t.Errorf("%s: purged %v: %q", name, purged, r.lines())
+		}
+		if !slices.Equal(forgot, []string{"alpha"}) {
+			t.Errorf("%s: forgot %q", name, forgot)
+		}
+	}
+}
+
 func TestRemoveThatCannotForgetTheSeatConversationsFailsNamingWhy(t *testing.T) {
 	r := removeRig(t)
 	r.ops.ForgetTeam = func(string) error {
