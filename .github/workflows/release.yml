@@ -79,13 +79,14 @@ jobs:
           cache: false
 
       # Before anything is built or signed: the tag's own signature, by a key in
-      # release-tag-signers. The tagged commit is on main (checked above), so that file is reviewed.
+      # release-tag-signers as main holds it now, not as the tagged commit does.
       - name: Verify the tag's signature
         env:
           TAG: ${{ github.ref_name }}
+          DEFAULT: ${{ github.event.repository.default_branch }}
         run: |
           set -euo pipefail
-          go run ./internal/releasetag/verify . "$TAG" "$GITHUB_SHA" release-tag-signers
+          go run ./internal/releasetag/verify . "$TAG" "$GITHUB_SHA" "$DEFAULT"
 
       - name: Build the commands and pack the tarball
         env:

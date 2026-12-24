@@ -33,7 +33,9 @@ A host installs ccy from a release, never from a checkout. Each release
   namespace `file`, made with the release key.
 
 A release is made only from a tag signed by a key in
-[release-tag-signers](release-tag-signers); a key is added there only by a reviewed change.
+[release-tag-signers](release-tag-signers); a key is added there only by a reviewed change. The
+release reads that file as `main` holds it, so a key removed there signs no further release, on
+any commit.
 
 Verify a download before installing it. The release key's public half is the file
 [release-signers](release-signers) of this repository; take it from a checkout of the tag you

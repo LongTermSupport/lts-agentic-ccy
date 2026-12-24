@@ -1,5 +1,5 @@
 // Command verify fails unless a release tag's signature verifies:
-// verify <checkout> <tag> <commit> <signers-file>.
+// verify <checkout> <tag> <commit> <branch>, the signers being those the branch holds.
 package main
 
 import (
@@ -21,7 +21,7 @@ func main() {
 
 func run(ctx context.Context, runner execx.Runner, args []string) error {
 	if len(args) != 4 {
-		return errors.New("usage: verify <checkout> <tag> <commit> <signers-file>")
+		return errors.New("usage: verify <checkout> <tag> <commit> <branch>")
 	}
 	return releasetag.Verify(ctx, runner, args[0], args[1], args[2], args[3])
 }

@@ -71,7 +71,7 @@ func TestTheReleaseWorkflowVerifiesTheTagAndPublishesTheManifest(t *testing.T) {
 		}
 	}
 
-	verify := lineStep(t, build, `go run ./internal/releasetag/verify . "$TAG" "$GITHUB_SHA" release-tag-signers`)
+	verify := lineStep(t, build, `go run ./internal/releasetag/verify . "$TAG" "$GITHUB_SHA" "$DEFAULT"`)
 	manifest := lineStep(t, build, `go run ./internal/releasemanifest/gen . "$TAG" "$GITHUB_SHA" > dist/ccy-manifest.json`)
 	upload := slices.IndexFunc(build.Steps, func(s step) bool { return strings.HasPrefix(s.Uses, "actions/upload-artifact@") })
 	if verify >= manifest || manifest >= upload {

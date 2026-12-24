@@ -4,23 +4,25 @@ package releasetag
 
 import (
 	"context"
+	"errors"
 	"fmt"
+	"os"
 	"path/filepath"
 	"strings"
 
 	"github.com/LongTermSupport/lts-agentic-go-kit/execx"
 )
 
-const sshSignature = "-----BEGIN SSH SIGNATURE-----"
+const (
+	sshSignature = "-----BEGIN SSH SIGNATURE-----"
+	signersName  = "release-tag-signers"
+)
 
 // Verify fails unless origin's tag is an annotated tag of commit, named tag inside the signed
-// object, with an SSH signature by a key in the signers file. The tag is fetched from origin
-// first: a CI checkout can leave the local ref pointing at the commit, without the tag object.
-func Verify(ctx context.Context, run execx.Runner, checkout, tag, commit, signers string) error {
-	file, err := filepath.Abs(signers)
-	if err != nil {
-		return err
-	}
+// object, with an SSH signature by a key in release-tag-signers as origin's branch holds it now,
+// so a key removed there is trusted on no older commit. The tag is fetched from origin first: a
+// CI checkout can leave the local ref pointing at the commit, without the tag object.
+func Verify(ctx context.Context, run execx.Runner, checkout, tag, commit, branch string) (err error) {
 	git := func(args ...string) (execx.Result, error) {
 		return run.Run(ctx, execx.Cmd{Name: "git", Args: args, Dir: checkout})
 	}
@@ -43,8 +45,26 @@ func Verify(ctx context.Context, run execx.Runner, checkout, tag, commit, signer
 	if !strings.Contains(string(res.Stdout), sshSignature) {
 		return fmt.Errorf("the tag %s carries no SSH signature", tag)
 	}
+	if _, err := git("fetch", "--force", "--no-tags", "origin", "refs/heads/"+branch); err != nil {
+		return fmt.Errorf("fetch the branch %s: %w", branch, err)
+	}
+	signers, err := git("cat-file", "blob", "FETCH_HEAD:"+signersName)
+	if err != nil {
+		return fmt.Errorf("read %s from %s: %w", signersName, branch, err)
+	}
+	dir, err := os.MkdirTemp("", signersName)
+	if err != nil {
+		return err
+	}
+	defer func() {
+		err = errors.Join(err, os.RemoveAll(dir))
+	}()
+	file := filepath.Join(dir, signersName)
+	if err := os.WriteFile(file, signers.Stdout, 0o600); err != nil {
+		return err
+	}
 	if _, err := git("-c", "gpg.ssh.allowedSignersFile="+file, "verify-tag", ref); err != nil {
-		return fmt.Errorf("the signature of the tag %s does not verify against %s: %w", tag, signers, err)
+		return fmt.Errorf("the signature of the tag %s does not verify against %s of %s: %w", tag, signersName, branch, err)
 	}
 	return nil
 }

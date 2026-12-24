@@ -46,7 +46,7 @@ func publicLine(t *testing.T, key string) string {
 }
 
 type release struct {
-	origin, checkout, commit, signers, key string
+	origin, checkout, commit, key string
 }
 
 // newRelease is an origin with one commit, a checkout of it, and a signers file trusting one
@@ -62,16 +62,36 @@ func newRelease(t *testing.T) release {
 		t.Setenv(name, "test@example.invalid")
 	}
 	r := release{origin: t.TempDir(), checkout: filepath.Join(t.TempDir(), "checkout"), key: newKey(t)}
-	command(t, r.origin, "git", "init", "-q")
-	command(t, r.origin, "git", "commit", "-q", "--allow-empty", "-m", "one")
+	command(t, r.origin, "git", "init", "-q", "-b", "main")
+	r.trust(t, publicLine(t, r.key))
 	r.commit = command(t, r.origin, "git", "rev-parse", "HEAD")
 	command(t, "", "git", "clone", "-q", r.origin, r.checkout)
-	r.signers = filepath.Join(t.TempDir(), "signers")
-	line := "release-tag namespaces=\"git\" " + publicLine(t, r.key) + "\n"
-	if err := os.WriteFile(r.signers, []byte(line), 0o600); err != nil {
+	return r
+}
+
+// trust commits to origin's main a signers file listing the keys, each a "<type> <blob>".
+func (r release) trust(t *testing.T, keys ...string) {
+	t.Helper()
+	var text strings.Builder
+	for _, key := range keys {
+		text.WriteString("release-tag namespaces=\"git\" " + key + "\n")
+	}
+	if err := os.WriteFile(filepath.Join(r.origin, "release-tag-signers"), []byte(text.String()), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	return r
+	command(t, r.origin, "git", "add", "release-tag-signers")
+	command(t, r.origin, "git", "commit", "-q", "-m", "signers")
+}
+
+// The signers that count are those main holds now, not those of the older commit a tag is on.
+func TestAKeyRemovedOnMainFailsATagOfAnOlderCommit(t *testing.T) {
+	r := newRelease(t)
+	r.signedTag(t, r.key, tagName)
+	r.trust(t, publicLine(t, newKey(t)))
+	err := r.verify(t, r.commit)
+	if err == nil || !strings.Contains(err.Error(), "No principal matched") {
+		t.Fatalf("want a refusal of the removed key, got %v", err)
+	}
 }
 
 func (r release) signedTag(t *testing.T, key, name string) {
@@ -82,7 +102,7 @@ func (r release) signedTag(t *testing.T, key, name string) {
 // verify runs Verify on the tag tagName, as of commit.
 func (r release) verify(t *testing.T, commit string) error {
 	t.Helper()
-	return Verify(t.Context(), execx.OS{}, r.checkout, tagName, commit, r.signers)
+	return Verify(t.Context(), execx.OS{}, r.checkout, tagName, commit, "main")
 }
 
 func TestATagSignedByAListedKeyPasses(t *testing.T) {
@@ -149,12 +169,14 @@ func TestATagOfAnotherCommitThanTheReleasedOneFails(t *testing.T) {
 	}
 }
 
-func TestAMissingSignersFileFails(t *testing.T) {
+func TestAMainWithoutASignersFileFails(t *testing.T) {
 	r := newRelease(t)
 	r.signedTag(t, r.key, tagName)
-	r.signers = filepath.Join(t.TempDir(), "absent")
-	if err := r.verify(t, r.commit); err == nil {
-		t.Fatal("a tag passed with no signers file")
+	command(t, r.origin, "git", "rm", "-q", "release-tag-signers")
+	command(t, r.origin, "git", "commit", "-q", "-m", "no signers")
+	err := r.verify(t, r.commit)
+	if err == nil || !strings.Contains(err.Error(), "read release-tag-signers") {
+		t.Fatalf("want a refusal for the missing signers file, got %v", err)
 	}
 }
 
