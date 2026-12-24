@@ -87,12 +87,7 @@ func (o *Ops) Remove(ctx context.Context, args []string) term.ExitCode {
 	s, listed := status[team]
 	switch s.State {
 	case declare.ApplyAbsent, declare.ApplyRemoved, declare.ApplyUnbuilt:
-		if listed && s.State != declare.ApplyUnbuilt {
-			if code, left := o.removeLeftLauncher(ctx, team); left {
-				return code
-			}
-		}
-		return o.usageError("team " + team + " is not built here; there is nothing to take down.")
+		return o.removeNotBuilt(ctx, team, listed && s.State != declare.ApplyUnbuilt)
 	case declare.ApplyBuilt, declare.ApplyCurrent, declare.ApplyOutdated, declare.ApplyDecide:
 		// Built here: it can be taken down.
 	}
@@ -129,6 +124,17 @@ func (o *Ops) Remove(ctx context.Context, args []string) term.ExitCode {
 		return code
 	}
 	return tidied
+}
+
+// removeNotBuilt is remove of a team not built here: refused, unless it was taken down and its
+// launcher is still there.
+func (o *Ops) removeNotBuilt(ctx context.Context, team string, takenDown bool) term.ExitCode {
+	if takenDown {
+		if code, left := o.removeLeftLauncher(ctx, team); left {
+			return code
+		}
+	}
+	return o.usageError("team " + team + " is not built here; there is nothing to take down.")
 }
 
 // removeLeftLauncher finishes a take-down whose Element play did not remove the team's
