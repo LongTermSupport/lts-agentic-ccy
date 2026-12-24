@@ -79,15 +79,16 @@ func (r release) signedTag(t *testing.T, key, name string) {
 	command(t, r.origin, "git", "-c", "gpg.format=ssh", "-c", "user.signingkey="+key, "tag", "-s", "-m", "release", name)
 }
 
-func (r release) verify(t *testing.T, tag, commit string) error {
+// verify runs Verify on the tag tagName, as of commit.
+func (r release) verify(t *testing.T, commit string) error {
 	t.Helper()
-	return Verify(t.Context(), execx.OS{}, r.checkout, tag, commit, r.signers)
+	return Verify(t.Context(), execx.OS{}, r.checkout, tagName, commit, r.signers)
 }
 
 func TestATagSignedByAListedKeyPasses(t *testing.T) {
 	r := newRelease(t)
 	r.signedTag(t, r.key, tagName)
-	if err := r.verify(t, tagName, r.commit); err != nil {
+	if err := r.verify(t, r.commit); err != nil {
 		t.Fatal(err)
 	}
 }
@@ -98,7 +99,7 @@ func TestTheTagIsReadFromOriginNotFromTheCheckout(t *testing.T) {
 	r := newRelease(t)
 	r.signedTag(t, r.key, tagName)
 	command(t, r.checkout, "git", "tag", tagName, r.commit)
-	if err := r.verify(t, tagName, r.commit); err != nil {
+	if err := r.verify(t, r.commit); err != nil {
 		t.Fatal(err)
 	}
 }
@@ -110,15 +111,19 @@ func TestATagThatDoesNotVerifyFails(t *testing.T) {
 		want string
 	}{
 		{"signed by another key", func(t *testing.T, r release) {
+			t.Helper()
 			r.signedTag(t, newKey(t), tagName)
 		}, "No principal matched"},
 		{"not signed", func(t *testing.T, r release) {
+			t.Helper()
 			command(t, r.origin, "git", "tag", "-a", "-m", "release", tagName)
 		}, "no SSH signature"},
 		{"lightweight", func(t *testing.T, r release) {
+			t.Helper()
 			command(t, r.origin, "git", "tag", tagName)
 		}, "not an annotated tag"},
 		{"a signed tag pushed again under another name", func(t *testing.T, r release) {
+			t.Helper()
 			r.signedTag(t, r.key, "v0.9.0")
 			command(t, r.origin, "git", "update-ref", "refs/tags/"+tagName, "refs/tags/v0.9.0")
 		}, "names itself"},
@@ -127,7 +132,7 @@ func TestATagThatDoesNotVerifyFails(t *testing.T) {
 		t.Run(c.name, func(t *testing.T) {
 			r := newRelease(t)
 			c.make(t, r)
-			err := r.verify(t, tagName, r.commit)
+			err := r.verify(t, r.commit)
 			if err == nil || !strings.Contains(err.Error(), c.want) {
 				t.Fatalf("want %q, got %v", c.want, err)
 			}
@@ -138,7 +143,7 @@ func TestATagThatDoesNotVerifyFails(t *testing.T) {
 func TestATagOfAnotherCommitThanTheReleasedOneFails(t *testing.T) {
 	r := newRelease(t)
 	r.signedTag(t, r.key, tagName)
-	err := r.verify(t, tagName, strings.Repeat("0", len(r.commit)))
+	err := r.verify(t, strings.Repeat("0", len(r.commit)))
 	if err == nil || !strings.Contains(err.Error(), "not of the released commit") {
 		t.Fatalf("want a refusal of another commit, got %v", err)
 	}
@@ -148,7 +153,7 @@ func TestAMissingSignersFileFails(t *testing.T) {
 	r := newRelease(t)
 	r.signedTag(t, r.key, tagName)
 	r.signers = filepath.Join(t.TempDir(), "absent")
-	if err := r.verify(t, tagName, r.commit); err == nil {
+	if err := r.verify(t, r.commit); err == nil {
 		t.Fatal("a tag passed with no signers file")
 	}
 }
