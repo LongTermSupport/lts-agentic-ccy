@@ -88,6 +88,7 @@ import (
 	"fmt"
 	"strconv"
 	"strings"
+	"syscall"
 	"time"
 
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/conversation"
@@ -254,6 +255,61 @@ type Closer struct {
 	Now        func() time.Time
 	Sleep      func(time.Duration)
 	Waits      Waits
+	// Alive says whether the process of a killed pane is still there.
+	Alive func(pid int) (bool, error)
+}
+
+func processAlive(pid int) (bool, error) {
+	err := syscall.Kill(pid, 0)
+	if errors.Is(err, syscall.ESRCH) {
+		return false, nil
+	}
+	return err == nil, err
+}
+
+// kill kills the job's tmux session and, where its record is to be kept, waits for the pane's
+// processes to end: one still running may yet remove the record it is about to have written
+// back.
+func (c *Closer) kill(ctx context.Context, j *job) (gone bool, err error) {
+	var pids []int
+	if !j.stay && j.Guest == nil && !j.Retire && j.record != nil {
+		panes, err := j.tmux.Panes(ctx)
+		if err != nil {
+			return false, err
+		}
+		for _, p := range panes {
+			if p.Session == j.pane {
+				pids = append(pids, p.PID)
+			}
+		}
+	}
+	err = j.tmux.KillSession(ctx, j.pane)
+	gone = errors.Is(err, tmuxccy.ErrSessionGone)
+	if err != nil && !gone {
+		return false, err
+	}
+	return gone, c.outlived(pids)
+}
+
+// outlived waits, up to the exit bound, until none of the processes is left.
+func (c *Closer) outlived(pids []int) error {
+	by := c.Now().Add(c.Waits.Exit)
+	for _, pid := range pids {
+		for {
+			alive, err := c.Alive(pid)
+			if err != nil {
+				return fmt.Errorf("its tmux session was killed, but its pane's process %d cannot be looked at, so its record may yet be removed: %w", pid, err)
+			}
+			if !alive {
+				break
+			}
+			if !c.Now().Before(by) {
+				return fmt.Errorf("its tmux session was killed, but its pane's process %d is still running after %s, so its record may yet be removed", pid, Seconds(c.Waits.Exit))
+			}
+			c.Sleep(c.Waits.Poll)
+		}
+	}
+	return nil
 }
 
 // New is the production Closer over a tmux server and the session registry; getenv says where
@@ -263,7 +319,7 @@ func New(t *tmuxccy.Tmux, reg func() (*registry.Store, error), getenv func(strin
 	return &Closer{
 		Tmux: t, Registry: reg, Transcripts: transcript.NewCache(),
 		Transcript: func(rec registry.Record) (string, error) { return conversation.Transcript(rec, home) },
-		Now:        time.Now, Sleep: time.Sleep, Waits: DefaultWaits,
+		Now:        time.Now, Sleep: time.Sleep, Waits: DefaultWaits, Alive: processAlive,
 	}
 }
 
@@ -938,7 +994,7 @@ func (c *Closer) closeWindow(ctx context.Context, j *job, verdict restore.Verdic
 		j.done(Failed, "its pane cannot be judged ("+verdict.Detail+")")
 		return
 	}
-	if err := j.tmux.KillSession(ctx, j.pane); err != nil && !errors.Is(err, tmuxccy.ErrSessionGone) {
+	if _, err := c.kill(ctx, j); err != nil {
 		j.done(Failed, err.Error())
 		return
 	}
@@ -952,13 +1008,13 @@ func (c *Closer) closeWindow(ctx context.Context, j *job, verdict restore.Verdic
 // hardStop kills the session's tmux session where a close cannot end it as a person would (C8).
 // It is not End: the record is settled as for every other end of a close (C11).
 func (c *Closer) hardStop(ctx context.Context, j *job, note string) {
-	err := j.tmux.KillSession(ctx, j.pane)
-	if errors.Is(err, tmuxccy.ErrSessionGone) {
-		c.ended(j)
-		return
-	}
+	gone, err := c.kill(ctx, j)
 	if err != nil {
 		j.done(Failed, err.Error())
+		return
+	}
+	if gone {
+		c.ended(j)
 		return
 	}
 	c.settle(j, Stopped, note)
