@@ -202,9 +202,8 @@ func TestAV2TeamsStartLinesAreAskedOnceARefresh(t *testing.T) {
 // agent-bus play (they read, attach, park, restore or take down). Every other action is refused.
 var safeOnAV1Row = map[string]bool{
 	actHelp: true, actAttach: true, actRestore: true, actRemove: true, actPark: true,
-	actElement: true, actPassword: true, actCoordinator: true, actDemote: true,
 	actShutdown: true, actWindDown: true, actDevices: true, actSessions: true,
-	actAskDescription: true, actAskLimit: true, actElementAll: true,
+	actAskDescription: true, actAskLimit: true,
 	actAddRunning: true, actAddThis: true, actAddToSeat: true,
 }
 

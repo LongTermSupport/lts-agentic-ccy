@@ -18,6 +18,7 @@ import (
 	"syscall"
 	"testing"
 
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/agentbus"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/declare"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/hostcheckout"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/teams/config"
@@ -69,14 +70,17 @@ type World struct {
 	seatLocks map[string]*os.File
 }
 
-// New is a Host over a scratch root with an installed ccy lib and the declare helper present,
-// so the flows get past their start-up checks. Nothing is scripted yet.
+// New is a Host over a scratch root with an installed ccy lib and an empty host_vars, so the
+// flows get past their start-up checks. Nothing is scripted yet.
 func New(t *testing.T) *World {
 	t.Helper()
 	root := t.TempDir()
 	lib := filepath.Join(root, "lib")
 	MustWrite(t, filepath.Join(lib, "tmux-session.bash"), "")
-	MustWrite(t, filepath.Join(root, "helpers", "agent_bus", "declare.py"), "")
+	// The checkout's plays: a flow looks for the one it is about to run before it edits anything.
+	for _, play := range []string{"play-agent-bus.yml", "optional/common/play-agent-bus-element.yml"} {
+		MustWrite(t, filepath.Join(root, "playbooks", "imports", play), "")
+	}
 	w := &World{
 		Out: &bytes.Buffer{}, ErrOut: &bytes.Buffer{}, Fake: &execx.Fake{}, Root: root,
 	}
@@ -94,6 +98,7 @@ func New(t *testing.T) *World {
 		// The test's HOME stands in for the passwd database, so no test reaches the real home.
 		UserHome: func(int) (string, error) { return w.Env["HOME"], nil },
 	}
+	w.WriteHostVars(t, "")
 	w.Host.AppliedDir = filepath.Join(root, "applied")
 	// The v2 records are read under the world's own root, never the machine's.
 	w.Host.TeamchatRoot = filepath.Join(root, "teamchat")
@@ -126,7 +131,7 @@ func Populated(t *testing.T) *World {
 	w.AddSeat(t, w.Checkout(), "alpha", "dev", "proj.dev+local.podman")
 	w.HoldSeat(t, w.Checkout(), "alpha", "1", true)
 	w.WriteHostVars(t, HostVarsAlpha)
-	w.OnDeclare("status", "STATUS\talpha\tcurrent\t-\n")
+	w.Stamp(t, "alpha")
 	w.On("systemctl list-units", UnitAlpha, 0)
 	w.On("systemctl is-active agent-bus-hs@alpha.service", "active\n", 0)
 	w.On("tmux -L ccy list-sessions", "ccy-proj 0 "+w.Checkout()+"\n", 0)
@@ -141,6 +146,25 @@ func Populated(t *testing.T) *World {
 	MustWrite(t, filepath.Join(w.Host.AppliedDir, "health", "alpha.json"),
 		`{"checked": 1791000000, "expires": 4102444800, "problems": []}`)
 	return w
+}
+
+// Stamp leaves each team's applied stamp, which makes it built.
+func (w *World) Stamp(t *testing.T, teams ...string) {
+	t.Helper()
+	for _, team := range teams {
+		MustWrite(t, filepath.Join(w.Host.AppliedDir, team+".json"), "{}")
+	}
+}
+
+// InstallerThere is look with the agent-bus installer found, which the machine running the
+// tests does not have.
+func InstallerThere(look func(string) (bool, error)) func(string) (bool, error) {
+	return func(path string) (bool, error) {
+		if path == agentbus.InstallerPath {
+			return true, nil
+		}
+		return look(path)
+	}
 }
 
 // Checkout is the project checkout Populated sets up.
@@ -188,9 +212,10 @@ func scriptable(prefix string) []string {
 	return argv
 }
 
-// inProcessRead says why argv is a read ccy-teams answers in-process, or is "" for any other
-// command: the seat list (a failing read is a seat on disk: BreakSeat, CrashSeat) and the
-// declare.py reads (a host_vars file: WriteHostVars).
+// inProcessRead says why argv is something ccy-teams answers in-process, or is "" for any other
+// command: the seat list (a failing read is a seat on disk: BreakSeat, CrashSeat), the
+// declare.py reads and a team's state (a host_vars file and stamps: WriteHostVars, Stamp) and
+// the take-down edit.
 func inProcessRead(argv []string) string {
 	if len(argv) >= 3 && argv[0] == "agent-bus" && argv[1] == "seat" && argv[2] == "list" {
 		return "agent-bus seat list is read in-process; make the seat on disk (AddSeat, BreakSeat, CrashSeat)"
@@ -252,11 +277,10 @@ func (w *World) DeclarePrefix(sub string) string {
 // file: a test gives them a file (WriteHostVars), never a script.
 var declareReads = []string{
 	"declared", "overview", "limited", "undescribed", "element-teams", "teams-for", "choices",
-	"github-remote", "address", "settings", "next-steps", "lxc-members",
+	"github-remote", "address", "settings", "next-steps", "lxc-members", "status", "remove",
 }
 
-// OnDeclare scripts one declare.py subcommand that still runs Python: status, an edit or a
-// check. A read panics (scriptable).
+// OnDeclare scripts one declare.py subcommand that still runs Python: an edit or a check. A read panics (scriptable).
 func (w *World) OnDeclare(sub, stdout string) {
 	w.On(w.DeclarePrefix(sub), stdout, 0)
 }

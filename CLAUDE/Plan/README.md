@@ -46,6 +46,8 @@ folder (e.g. `00001-feature-name/`) with a `PLAN.md` file.
 
 - [00036: one command surface](00036-one-command-surface/PLAN.md) - In Progress: one verb per case across `ccy`, `ccy-sessions` and `ccy-teams`, design before build (issue 280)
 
+- [00037: v1 take down without the play](00037-v1-take-down-without-the-play/PLAN.md) - In Progress: a declared agent-bus team is taken down by the installed installer, with nothing edited when the means is missing (issue 299)
+
 ## Completed Plans
 
 - [00034: unattended container scan in Go](Completed/00034-unattended-container-scan-in-go/PLAN.md) - Complete: the orphaned-container scan reads every spelling of a container's client, in Go (issue 233), delivered in 03db20e68 by PR 259
@@ -84,7 +86,7 @@ folder (e.g. `00001-feature-name/`) with a `PLAN.md` file.
 
 ## Statistics
 
-- **Total**: 34
-- **Active**: 18
+- **Total**: 35
+- **Active**: 19
 - **Completed**: 15
 - **Cancelled**: 1

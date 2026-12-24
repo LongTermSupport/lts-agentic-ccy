@@ -8,7 +8,7 @@ import (
 )
 
 // SPEC-view.md V41: an open's start-up (the first Refresh, the offers' Refresh and the first
-// Collect) shares one read of the units, the declaration and the verdict; the passes after it
+// Collect) shares one read of the units, the declaration and each team's state; the passes after it
 // read again.
 func TestAnOpensStartUpSharesOneReadOfTheTeams(t *testing.T) {
 	h := populated(t)
@@ -21,14 +21,14 @@ func TestAnOpensStartUpSharesOneReadOfTheTeams(t *testing.T) {
 	if _, err := h.c.Collect(t.Context()); err != nil {
 		t.Fatal(err)
 	}
-	if got := h.Spawned(); got["systemctl"] != 1 || got["declare.py status"] != 1 {
-		t.Fatalf("the start-up started %v, want one systemctl and one declare.py status", got)
+	if got := h.Spawned(); got["systemctl"] != 1 {
+		t.Fatalf("the start-up started %v, want one systemctl", got)
 	}
 	if _, err := h.c.Collect(t.Context()); err != nil {
 		t.Fatal(err)
 	}
-	if got := h.Spawned(); got["systemctl"] != 1 || got["declare.py status"] != 0 {
-		t.Fatalf("the pass after the start-up started %v, want one systemctl and no declare.py", got)
+	if got := h.Spawned(); got["systemctl"] != 1 {
+		t.Fatalf("the pass after the start-up started %v, want one systemctl", got)
 	}
 }
 
@@ -89,8 +89,8 @@ func TestAnEditOfTheHostVarsDuringTheStartUpIsReadAgain(t *testing.T) {
 	if got := s.Description["alpha"]; got != "Builds the example site" {
 		t.Fatalf("the read after the edit shows alpha's description as %q", got)
 	}
-	if got := h.Spawned(); got["systemctl"] != 2 || got["declare.py status"] != 2 {
-		t.Fatalf("started %v, want two systemctl and two declare.py status: one before the edit, one after", got)
+	if got := h.Spawned(); got["systemctl"] != 2 {
+		t.Fatalf("started %v, want two systemctl: one before the edit, one after", got)
 	}
 }
 
@@ -127,7 +127,7 @@ func TestAFailedReadIsNotSharedWithTheStartUpsNextPass(t *testing.T) {
 	if _, err := h.c.Refresh(t.Context()); err != nil {
 		t.Fatal(err)
 	}
-	if got := h.Spawned(); !maps.Equal(got, map[string]int{"systemctl": 2, "declare.py status": 1}) {
+	if got := h.Spawned(); !maps.Equal(got, map[string]int{"systemctl": 2}) {
 		t.Fatalf("started %v", got)
 	}
 }

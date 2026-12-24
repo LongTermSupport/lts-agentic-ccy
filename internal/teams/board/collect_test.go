@@ -20,7 +20,6 @@ func TestCollectTeamsOrdersDeclaredThenUnitsThenStamps(t *testing.T) {
 	h.WriteHostVars(t, teamtest.HostVarsAlpha+
 		"  - team: beta\n    description: Second team\n"+
 		"  - team: gone\n    port: 6169\n    state: absent\n")
-	h.OnDeclare("status", "")
 	h.On("systemctl list-units", teamtest.UnitAlpha+"agent-bus-hs@gamma.service loaded failed failed Homeserver gamma\nother.service loaded active running x\n", 0)
 	teamtest.MustWrite(t, filepath.Join(h.c.AppliedDir, "delta.json"), "{}")
 	teamtest.MustWrite(t, filepath.Join(h.c.AppliedDir, "alpha.json"), "{}")
@@ -49,7 +48,6 @@ func TestCollectTeamsReadsEachTeamsMatrixClient(t *testing.T) {
 	h := newRig(t)
 	h.WriteHostVars(t, teamtest.HostVarsAlpha+"  - team: beta\n    port: 6168\n"+
 		"agent_bus_element_teams:\n  - team: beta\n    base_url: http://192.0.2.10:6168\n    client: lightning\n")
-	h.OnDeclare("status", "")
 	h.On("systemctl list-units", teamtest.UnitAlpha, 0)
 	s := NewSnapshot()
 	if err := h.c.collectTeams(t.Context(), s); err != nil {
@@ -61,7 +59,6 @@ func TestCollectTeamsReadsEachTeamsMatrixClient(t *testing.T) {
 
 	h = newRig(t)
 	h.WriteHostVars(t, teamtest.HostVarsAlphaNoClient+"agent_bus_matrix_client: nheko\n")
-	h.OnDeclare("status", "")
 	h.On("systemctl list-units", teamtest.UnitAlpha, 0)
 	if err := h.c.collectTeams(t.Context(), NewSnapshot()); err == nil {
 		t.Fatal("a client the play refuses fails the collection")
@@ -83,7 +80,7 @@ func TestCollectTeamsReportsWhatItCouldNotRead(t *testing.T) {
 	if err := h.c.collectTeams(t.Context(), NewSnapshot()); err == nil {
 		t.Fatal("a declare failure fails the collection")
 	}
-	for _, want := range []string{"declare: line 3: the port is not a number\n", "ERROR: the teams declared in " + h.c.HostVars + ", and whether each is applied as declared, could not be read (the reason is above).\n"} {
+	for _, want := range []string{"declare: line 3: the port is not a number\n", "ERROR: the teams declared in " + h.c.HostVars + ", and which of them are built, could not be read (the reason is above).\n"} {
 		if !strings.Contains(h.ErrOut.String(), want) {
 			t.Fatalf("stderr %q lacks %q", h.ErrOut.String(), want)
 		}
@@ -91,7 +88,6 @@ func TestCollectTeamsReportsWhatItCouldNotRead(t *testing.T) {
 
 	h = newRig(t)
 	h.WriteHostVars(t, "")
-	h.OnDeclare("status", "")
 	h.OnErr("systemctl list-units", "boom", 1)
 	if err := h.c.collectTeams(t.Context(), NewSnapshot()); err == nil {
 		t.Fatal("a systemctl failure fails the collection")
@@ -101,7 +97,7 @@ func TestCollectTeamsReportsWhatItCouldNotRead(t *testing.T) {
 	}
 
 	h = newRig(t)
-	h.Host.RootDir = filepath.Join(t.TempDir(), "gone")
+	h.Host.HostVars = filepath.Join(t.TempDir(), "gone", "localhost.yml")
 	if err := h.c.collectTeams(t.Context(), NewSnapshot()); err == nil || !strings.Contains(h.ErrOut.String(), "has gone") {
 		t.Fatalf("a missing checkout is refused: %v %q", err, h.ErrOut.String())
 	}
@@ -110,38 +106,24 @@ func TestCollectTeamsReportsWhatItCouldNotRead(t *testing.T) {
 func TestCollectTeamsReadsStatusAndWords(t *testing.T) {
 	h := newRig(t)
 	h.On("systemctl list-units", "agent-bus-hs@b.service loaded active running x\nagent-bus-hs@a.service loaded active running x\n", 0)
-	h.WriteHostVars(t, "")
-	h.OnDeclare("status", "STATUS\ta\tcurrent\t-\nSTATUS\tb\toutdated\tunstamped\nSTATUS\tc\toutdated\tconfig,software\n"+
-		"STATUS\td\toutdated\tconfig\nSTATUS\te\tunbuilt\t-\nSTATUS\tf\tremoved\t-\nSTATUS\tg\tdecide\tabsent\n"+
-		"STATUS\th\tdecide\tundeclared\nSTATUS\ti\tunreadable\tbad yaml\n")
+	h.WriteHostVars(t, "agent_bus_teams:\n  - team: a\n  - team: c\n  - team: e\n"+
+		"  - team: f\n    state: absent\n  - team: g\n    state: absent\n")
+	h.Stamp(t, "c", "g", "h")
 	s := NewSnapshot()
 	if err := h.c.collectTeams(t.Context(), s); err != nil {
 		t.Fatal(err)
 	}
 	want := map[string]string{
-		"a": "up to date", "b": "out of date", "c": "out of date: both", "d": "out of date: config",
-		"e": "not built", "f": "removed", "g": "decide: absent", "h": "decide: undeclared",
-		"i": "unreadable", "zz": "unknown",
+		"a": "built", "c": "built", "e": "not built", "f": "removed",
+		"g": "decide: absent", "h": "decide: undeclared", "zz": "unknown",
 	}
 	for team, word := range want {
 		if got := s.StatusWord(team); got != word {
 			t.Errorf("statusWord(%s) = %q, want %q", team, got, word)
 		}
 	}
-	var installed []string
-	for _, c := range h.Fake.Calls() {
-		for i, a := range c.Args {
-			if a == "--installed" {
-				installed = append(installed, c.Args[i+1])
-			}
-		}
-	}
-	if !reflect.DeepEqual(installed, []string{"a", "b"}) {
-		t.Fatalf("--installed %v", installed)
-	}
-
-	if calls := h.Spawned(); calls["declare.py status"] != 1 || len(calls) != 2 {
-		t.Fatalf("the declaration was not read in-process beside one status run: %v", calls)
+	if calls := h.Spawned(); calls["systemctl"] != 1 || len(calls) != 1 {
+		t.Fatalf("the teams and their states were not read in-process: %v", calls)
 	}
 }
 
@@ -357,7 +339,7 @@ func TestCollectBuildsTheRows(t *testing.T) {
 	}
 	shown := term.AbbrevHome(checkout, h.c.Home)
 	want := []Row{
-		{Team: "alpha", Member: "(no description)", Kind: KindTeam, State: "up", Applied: "up to date", Session: "-", Restore: "-", Where: "port 6167", Handle: "-", Dir: "-"},
+		{Team: "alpha", Member: "(no description)", Kind: KindTeam, State: "up", Applied: "built", Session: "-", Restore: "-", Where: "port 6167", Handle: "-", Dir: "-"},
 		{Team: "alpha", Member: "1", Kind: "ccy", State: "listening", Applied: "-", Session: "ccy-proj", Record: "ccy-proj", Restore: "yes", Where: shown, Handle: "proj.1+local.podman", Dir: checkout, Role: "dev", Held: true, Live: agentbus.LiveListening},
 		{Team: "alpha", Member: "dev", Kind: "ccy", State: "unknown", Applied: "-", Session: "free", Restore: "-", Where: shown, Handle: "proj.dev+local.podman", Dir: checkout},
 		{Team: "alpha", Member: "proj.2+local.podman", Kind: "ccy", State: "parked", Applied: "-", Session: "-", Restore: "-", Where: "dev", Handle: "proj.2+local.podman", Dir: "-", Role: "dev", Live: agentbus.LiveStale},
@@ -580,7 +562,7 @@ func TestCollectNotInstalledAndDownTeams(t *testing.T) {
 	h := newRig(t)
 	// beta is on no address (it listens on nothing and there is no bus address): no URL.
 	h.WriteHostVars(t, "agent_bus_teams:\n  - team: alpha\n    port: 6167\n    listen: [\"192.0.2.10\"]\n  - team: beta\n    port: 6168\n")
-	h.OnDeclare("status", "STATUS\talpha\tdecide\tabsent\nSTATUS\tbeta\tunbuilt\t-\nSTATUS\tgamma\tunreadable\tbad\n")
+	h.Stamp(t, "gamma")
 	h.On("systemctl list-units", "agent-bus-hs@alpha.service loaded inactive dead x\nagent-bus-hs@gamma.service loaded failed failed x\n", 0)
 	h.On("tmux -L ccy list-sessions", "", 0)
 	h.OnNotARepository()
@@ -599,10 +581,9 @@ func TestCollectNotInstalledAndDownTeams(t *testing.T) {
 		return ", health: never checked, and agent-bus (v1) teams are deactivated, so nothing starts agent-bus-hs-health@" + team + ".timer"
 	}
 	want := []string{
-		"alpha|down (inactive)|decide: absent|port 6167, members: homeserver down" + never("alpha"),
+		"alpha|down (inactive)|built|port 6167, members: homeserver down" + never("alpha"),
 		"beta|not installed|not built|port 6168, agent-bus (v1) teams are deactivated: ccy-teams remove beta takes it down",
-		"gamma|down (failed)|unreadable|port unknown (not declared), members: homeserver down" + never("gamma") +
-			", entry unreadable: bad",
+		"gamma|down (failed)|decide: undeclared|port unknown (not declared), members: homeserver down" + never("gamma"),
 	}
 	if !reflect.DeepEqual(wheres, want) {
 		t.Fatalf("got\n%s\nwant\n%s", strings.Join(wheres, "\n"), strings.Join(want, "\n"))
@@ -612,7 +593,6 @@ func TestCollectNotInstalledAndDownTeams(t *testing.T) {
 func TestCollectNotInstalledUndeclaredPointsAtRemove(t *testing.T) {
 	h := newRig(t)
 	h.WriteHostVars(t, "")
-	h.OnDeclare("status", "STATUS\tzeta\tdecide\tundeclared\n")
 	h.On("systemctl list-units", "", 0)
 	h.On("tmux -L ccy list-sessions", "", 0)
 	h.OnNotARepository()
@@ -629,7 +609,6 @@ func TestCollectNotInstalledUndeclaredPointsAtRemove(t *testing.T) {
 func TestCollectWithNoTeamsHasNoRows(t *testing.T) {
 	h := newRig(t)
 	h.WriteHostVars(t, "")
-	h.OnDeclare("status", "")
 	h.On("systemctl list-units", "", 0)
 	h.On("tmux -L ccy list-sessions", "", 0)
 	h.OnNotARepository()
@@ -718,7 +697,7 @@ func TestRefreshReadsTeamsAndStatusOnly(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !reflect.DeepEqual(s.Teams, []string{"alpha"}) || s.StatusWord("alpha") != "up to date" {
+	if !reflect.DeepEqual(s.Teams, []string{"alpha"}) || s.StatusWord("alpha") != "built" {
 		t.Fatalf("snapshot %+v", s)
 	}
 	if h.Fake.Called("tmux") || h.Fake.Called("sudo") {
@@ -729,7 +708,7 @@ func TestRefreshReadsTeamsAndStatusOnly(t *testing.T) {
 func TestStatusesIsTheAppliedStateOfEveryTeam(t *testing.T) {
 	h := populated(t)
 	got, err := h.c.Statuses(t.Context())
-	if err != nil || len(got) != 1 || got["alpha"].State != "current" {
+	if err != nil || len(got) != 1 || got["alpha"].State != "built" {
 		t.Fatalf("%+v %v", got, err)
 	}
 	broken := newRig(t)

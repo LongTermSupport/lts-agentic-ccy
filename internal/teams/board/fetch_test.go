@@ -100,11 +100,11 @@ func overRunner(w *teamtest.World, h *held) *Collector {
 func busy(t *testing.T, teams []string, checkouts int) *teamtest.World {
 	t.Helper()
 	w := teamtest.New(t)
-	var declared, status, units, tmux strings.Builder
+	var declared, units, tmux strings.Builder
 	declared.WriteString("agent_bus_teams:\n")
 	for i, team := range teams {
 		fmt.Fprintf(&declared, "  - team: %s\n    port: %d\n", team, 6167+i)
-		fmt.Fprintf(&status, "STATUS\t%s\tcurrent\t-\n", team)
+		w.Stamp(t, team)
 		fmt.Fprintf(&units, "agent-bus-hs@%s.service loaded active running Homeserver %s\n", team, team)
 		w.On(teamtest.SudoBus+"list "+team, "HUMAN\towner\tjoin\nMEMBER\tp0.1+local.podman\tdev\tjoin\tactive\n", 0)
 		w.On(teamtest.SudoBus+"human devices "+team+" owner", "DEVICE\ta\t-\n", 0)
@@ -115,7 +115,6 @@ func busy(t *testing.T, teams []string, checkouts int) *teamtest.World {
 		fmt.Fprintf(&tmux, "ccy-p%d 0 %s\n", i, dir)
 	}
 	w.WriteHostVars(t, declared.String())
-	w.OnDeclare("status", status.String())
 	w.On("systemctl list-units", units.String(), 0)
 	w.On("tmux -L ccy list-sessions", tmux.String(), 0)
 	w.OnNotARepository()

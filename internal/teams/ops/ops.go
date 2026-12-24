@@ -172,7 +172,7 @@ func (o *Ops) Apply(ctx context.Context, args []string) term.ExitCode {
 		team := args[0]
 		s := status[team]
 		switch s.State {
-		case declare.ApplyOutdated, declare.ApplyUnbuilt, declare.ApplyCurrent:
+		case declare.ApplyOutdated, declare.ApplyUnbuilt, declare.ApplyBuilt, declare.ApplyCurrent:
 			targets = []string{team}
 		case declare.ApplyDecide, declare.ApplyRemoved:
 			return o.usageError("team " + team + " is not declared present; ccy-teams remove " + team + " takes a team down.")
@@ -311,16 +311,33 @@ func (o *Ops) runPlay(ctx context.Context, teams []string) error {
 // errPlayOutsideCheckout is a play path that is not the checkout's own.
 var errPlayOutsideCheckout = errors.New("refusing to run a play from outside the checkout")
 
-// checkPlay accepts a play only if it is an absolute path inside the checkout, once cleaned
-// (so ".." cannot climb out), unless the environment is trusted for tests.
+// errPlayMissing is a play the checkout does not hold.
+var errPlayMissing = errors.New("the play is not there")
+
+// CheckApplyPlay is whether the apply play can be run; a flow asks before it edits anything the
+// play is then needed for.
+func (o *Ops) CheckApplyPlay() error { return o.checkPlay(o.Cfg.Play) }
+
+// CheckElementPlay is CheckApplyPlay for the Element play.
+func (o *Ops) CheckElementPlay() error { return o.checkPlay(o.Cfg.ElementPlay) }
+
+// checkPlay accepts a play only if it is there, at an absolute path inside the checkout once
+// cleaned (so ".." cannot climb out); the path is not judged when the environment is trusted for
+// tests.
 func (o *Ops) checkPlay(play string) error {
-	if trustPlays {
-		return nil
+	if !trustPlays {
+		rel, err := filepath.Rel(o.Cfg.RootDir, filepath.Clean(play))
+		if !filepath.IsAbs(play) || err != nil || rel == "." || rel == ".." || strings.HasPrefix(rel, "../") {
+			return fmt.Errorf("%w: %q is not under %s",
+				errPlayOutsideCheckout, play, o.Cfg.RootDir)
+		}
 	}
-	rel, err := filepath.Rel(o.Cfg.RootDir, filepath.Clean(play))
-	if !filepath.IsAbs(play) || err != nil || rel == "." || rel == ".." || strings.HasPrefix(rel, "../") {
-		return fmt.Errorf("%w: %q is not under %s",
-			errPlayOutsideCheckout, play, o.Cfg.RootDir)
+	there, err := o.FileExists(play)
+	if err != nil {
+		return err
+	}
+	if !there {
+		return fmt.Errorf("%w: %s", errPlayMissing, play)
 	}
 	return nil
 }
@@ -356,7 +373,7 @@ func (o *Ops) allTargets(status map[string]declare.Status) ([]string, term.ExitC
 			waiting = append(waiting, team+" ("+s.Word()+")")
 		case declare.ApplyUnreadable:
 			broken = append(broken, team+": "+s.Detail)
-		case declare.ApplyCurrent, declare.ApplyRemoved, declare.ApplyAbsent:
+		case declare.ApplyBuilt, declare.ApplyCurrent, declare.ApplyRemoved, declare.ApplyAbsent:
 			// Nothing to apply, and nothing to decide.
 		}
 	}
@@ -475,6 +492,17 @@ func (o *Ops) elementPlay(ctx context.Context, left string) error {
 	return nil
 }
 
+// notAsDeclared names each of teams that is neither built nor current, with its state.
+func notAsDeclared(status map[string]declare.Status, teams []string) []string {
+	var behind []string
+	for _, team := range teams {
+		if state := status[team].State; state != declare.ApplyBuilt && state != declare.ApplyCurrent {
+			behind = append(behind, team+" ("+status[team].Word()+")")
+		}
+	}
+	return behind
+}
+
 // applyHeld is ApplyTeams inside the hold.
 func (o *Ops) applyHeld(ctx context.Context, teams []string) error {
 	if err := o.runPlay(ctx, teams); err != nil {
@@ -482,6 +510,9 @@ func (o *Ops) applyHeld(ctx context.Context, teams []string) error {
 			o.Term.PrintError("play-agent-bus.yml did not run: it was refused the play lock (exit 75, above), which another play run took. " +
 				"Once that run has finished, ccy-teams apply " + strings.Join(teams, " ") + " applies it.")
 		} else {
+			if exit, ran := errors.AsType[*execx.ExitError](err); !ran || exit == nil {
+				o.Term.PrintError(err.Error()) // it never ran, so nothing above says why
+			}
 			o.Term.PrintError(fmt.Sprintf("play-agent-bus.yml failed (exit %d, above).", code))
 		}
 		return errOpFailed
@@ -490,13 +521,7 @@ func (o *Ops) applyHeld(ctx context.Context, teams []string) error {
 	if err != nil {
 		return fmt.Errorf("%w: %w", errOpFailed, err)
 	}
-	var behind []string
-	for _, team := range teams {
-		if status[team].State != declare.ApplyCurrent {
-			behind = append(behind, team+" ("+status[team].Word()+")")
-		}
-	}
-	if len(behind) > 0 {
+	if behind := notAsDeclared(status, teams); len(behind) > 0 {
 		o.Term.PrintError("the play finished, but these teams are still not as declared: " + strings.Join(behind, " ") + ".")
 		return errOpFailed
 	}

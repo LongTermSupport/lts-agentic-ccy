@@ -4,6 +4,7 @@ import "testing"
 
 func TestStatusWord(t *testing.T) {
 	cases := map[Status]string{
+		{State: ApplyBuilt}:                               WordBuilt,
 		{State: ApplyCurrent}:                             WordUpToDate,
 		{State: ApplyOutdated, Detail: "unstamped"}:       "out of date",
 		{State: ApplyOutdated, Detail: "config,software"}: "out of date: both",

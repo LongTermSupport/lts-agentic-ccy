@@ -2,10 +2,10 @@ package teams
 
 import (
 	"os"
-	"path/filepath"
 	"strings"
 	"testing"
 
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/teams/teamtest"
 	"github.com/LongTermSupport/lts-agentic-go-kit/term"
 )
 
@@ -19,6 +19,7 @@ func TestTheV1VerbsThatCreateStartOrJoinAreRefused(t *testing.T) {
 		{"lxc-add", "alpha"},
 	} {
 		h := newHarness(t)
+		h.WriteHostVars(t, teamtest.HostVarsAlpha)
 		code := h.app.Run(args)
 		if code != term.ExitConfig {
 			t.Errorf("%q: exit %d: %s", args, code, h.ErrOut.String())
@@ -116,7 +117,7 @@ func TestRemoveAndBackupStillTakeAV1TeamDown(t *testing.T) {
 		}
 	}
 	h := newHarness(t)
-	if err := os.Remove(filepath.Join(h.Root, "helpers", "agent_bus", "declare.py")); err != nil {
+	if err := os.Remove(h.Host.HostVars); err != nil {
 		t.Fatal(err)
 	}
 	if code := h.app.Run([]string{"remove", "alpha"}); code != term.ExitFailure || !strings.Contains(h.ErrOut.String(), "has gone") ||

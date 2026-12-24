@@ -6,7 +6,6 @@ import (
 	"errors"
 	"io"
 	"os"
-	"reflect"
 	"strings"
 	"testing"
 
@@ -35,7 +34,7 @@ func TestSuccessfulRunStderrIsForwardedEvenWithNoErrWriter(t *testing.T) {
 	os.Stderr = pw
 	f := &execx.Fake{}
 	f.On([]string{"env"}, execx.Result{Stdout: []byte("CHANGED\tx\n"), Stderr: []byte("kept at /hv.yml.backup.1\n")})
-	_, runErr := newClient(f).Remove(context.Background(), "alpha", false)
+	_, runErr := newClient(f).Element(context.Background(), "alpha")
 	os.Stderr = processStderr
 	if closeErr := pw.Close(); closeErr != nil {
 		t.Fatal(closeErr)
@@ -65,31 +64,6 @@ func lastLine(t *testing.T, f *execx.Fake) string {
 		t.Fatalf("declare must run in the caller's directory, ran in %q", last.Dir)
 	}
 	return last.Line()
-}
-
-func TestStatusSortsInstalledAndParsesRows(t *testing.T) {
-	f := &execx.Fake{}
-	script(f, "status", "STATUS\talpha\tcurrent\t-\nSTATUS\tbeta\toutdated\tconfig,software\n")
-	got, err := newClient(f).Status(context.Background(), "/src", "/applied", []string{"beta", "alpha"})
-	if err != nil {
-		t.Fatal(err)
-	}
-	want := []Status{{Team: "alpha", State: "current"}, {Team: "beta", State: "outdated", Detail: "config,software"}}
-	if !reflect.DeepEqual(got, want) {
-		t.Fatalf("got %+v", got)
-	}
-	line := prefix + " status --file /hv.yml --source /src --applied /applied --installed alpha --installed beta"
-	if got := lastLine(t, f); got != line {
-		t.Fatalf("ran %q", got)
-	}
-}
-
-func TestStatusRejectsAShortLine(t *testing.T) {
-	f := &execx.Fake{}
-	script(f, "status", "STATUS\talpha\tcurrent\n")
-	if _, err := newClient(f).Status(context.Background(), "/s", "/a", nil); err == nil {
-		t.Fatal("accepted a short STATUS line")
-	}
 }
 
 func TestAddRepo(t *testing.T) {
@@ -214,35 +188,20 @@ func TestElementChangedAndUnchanged(t *testing.T) {
 	}
 }
 
-func TestDropLimitAndRemove(t *testing.T) {
+func TestDropLimit(t *testing.T) {
 	f := &execx.Fake{}
 	script(f, "drop-limit", "CHANGED\tteam alpha may name any path, in /hv.yml\n")
-	script(f, "remove", "CHANGED\tteam alpha absent, its data kept (purge: false), in /hv.yml\n")
-	c := newClient(f)
-	ctx := context.Background()
-	got, err := c.DropLimit(ctx, "alpha")
+	got, err := newClient(f).DropLimit(context.Background(), "alpha")
 	if err != nil || !got.Changed {
 		t.Fatalf("%+v %v", got, err)
 	}
 	if line := lastLine(t, f); line != prefix+" drop-limit --file /hv.yml --team alpha" {
 		t.Fatalf("ran %q", line)
 	}
-	if _, err = c.Remove(ctx, "alpha", false); err != nil {
-		t.Fatal(err)
-	}
-	if line := lastLine(t, f); line != prefix+" remove --file /hv.yml --team alpha" {
-		t.Fatalf("ran %q", line)
-	}
-	if _, err = c.Remove(ctx, "alpha", true); err != nil {
-		t.Fatal(err)
-	}
-	if line := lastLine(t, f); line != prefix+" remove --file /hv.yml --team alpha --purge" {
-		t.Fatalf("ran %q", line)
-	}
 }
 
 // Every edit tells Edited once it has run, passed or failed, so what a caller kept of the
-// declaration is read again (SPEC-view.md V41); a check, a dry run or a status run does not.
+// declaration is read again (SPEC-view.md V41); a check or a dry run does not.
 func TestEveryEditTellsEditedAndNothingElseDoes(t *testing.T) {
 	f := &execx.Fake{}
 	edited := 0
@@ -257,7 +216,6 @@ func TestEveryEditTellsEditedAndNothingElseDoes(t *testing.T) {
 		func() error { _, err := c.Element(ctx, "alpha"); return err },
 		func() error { _, err := c.DropLimit(ctx, "alpha"); return err },
 		func() error { _, err := c.Set(ctx, "alpha", nil); return err },
-		func() error { _, err := c.Remove(ctx, "alpha", false); return err },
 		func() error { _, err := c.LxcAdd(ctx, LxcEntry{Team: "alpha"}); return err },
 		func() error { _, err := c.LxcSetRole(ctx, LxcMember{Team: "alpha"}, "dev"); return err },
 	}
@@ -283,11 +241,8 @@ func TestEveryEditTellsEditedAndNothingElseDoes(t *testing.T) {
 	if err := c.CheckSet(ctx, "alpha", nil); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := c.Status(ctx, "/s", "/a", nil); err != nil {
-		t.Fatal(err)
-	}
 	if edited != len(edits)+1 {
-		t.Fatalf("a check, a dry run or a status told Edited: %d", edited)
+		t.Fatalf("a check or a dry run told Edited: %d", edited)
 	}
 }
 
@@ -317,7 +272,7 @@ func TestExitCodesBecomeTypedErrors(t *testing.T) {
 
 func TestApplyStatesAreDeclaresWords(t *testing.T) {
 	want := map[ApplyState]string{
-		ApplyCurrent: "current", ApplyOutdated: "outdated", ApplyUnbuilt: "unbuilt",
+		ApplyBuilt: "built", ApplyCurrent: "current", ApplyOutdated: "outdated", ApplyUnbuilt: "unbuilt",
 		ApplyRemoved: "removed", ApplyDecide: "decide", ApplyUnreadable: "unreadable", ApplyAbsent: "",
 	}
 	for state, word := range want {
