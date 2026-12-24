@@ -12,7 +12,8 @@ import (
 	"strings"
 )
 
-// Manifest is the file's content.
+// Manifest is the file's content. A reader refuses a Schema it does not know, so a change to what
+// a key means takes a number never used before.
 type Manifest struct {
 	Schema    int       `json:"schema"`
 	Version   string    `json:"version"`
