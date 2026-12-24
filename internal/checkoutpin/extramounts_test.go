@@ -53,6 +53,21 @@ func TestExtraMountsWithNoFileAreTheEnvironmentsAsGiven(t *testing.T) {
 	}
 }
 
+// With no absolute HOME the file's path would be read from the current directory, the checkout a
+// container writes, so the start is refused.
+func TestExtraMountsNeedAnAbsoluteHome(t *testing.T) {
+	r := newRig(t)
+	r.extraFile(t, "-v /srv:/opt/a:ro\n")
+	t.Chdir(r.home)
+	for _, home := range []string{"", "."} {
+		r.env["HOME"] = home
+		code := r.cmd().ExtraMounts(context.Background(), nil)
+		if code == term.ExitOK || r.out.Len() != 0 || !strings.Contains(r.err.String(), "HOME") {
+			t.Errorf("HOME %q: code %d, stdout %q, stderr %q", home, code, r.out.String(), r.err.String())
+		}
+	}
+}
+
 // A source the file names that the host does not have stops the start, naming it, and a line ccy
 // cannot judge is refused as CCY_EXTRA_MOUNTS refuses it.
 func TestExtraMountsRefuseAMissingSourceAndAnUnreadableLine(t *testing.T) {
