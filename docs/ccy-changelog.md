@@ -17,6 +17,11 @@ Two version numbers move independently — see
 
 ---
 
+## 0.1.78 — container 2.84.744
+
+- **`ccy-sessions restore-off <name>` keeps a session out of later restores** and keeps its
+  record ([issue 234](https://github.com/LongTermSupport/lts-agentic-ccy/issues/234)).
+
 ## 0.1.77 — container 2.84.744
 
 - **The relabel check judges an entry's group as well as its owner**
