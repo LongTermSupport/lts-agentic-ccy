@@ -1,0 +1,56 @@
+# Plan 00038: move qa packages to kit v090
+
+**Status**: Not Started
+**Created**: 2026-12-24
+**Owner**: dev
+**Priority**: Medium
+
+## Overview
+
+The `qa` module carries its own copies of four packages that the Go kit publishes from v0.9.0 as
+`qakit/proc`, `qakit/cmdmain`, `qakit/cmdmaintest` and `qakit/discovery`: `qa/internal/proc`,
+`qa/internal/cmdmain`, `qa/internal/cmdmaintest` and `qa/discovery`. `qa/go.mod` requires the kit at
+v0.8.0. The copies are replaced by the kit's packages and deleted.
+
+The four move in one branch. They import each other, so a half move mixes the old `proc` types with
+the kit's and does not compile. The copies are not identical to what the kit publishes, so each
+difference is read before the import paths change. The kit's `ADOPTION.md` (its Plan 00003) gives
+the steps.
+
+## Goals
+
+- `qa` requires kit v0.9.0 and imports the four packages from `qakit/`; the four copies are gone.
+- Every project rule that names a copy's path still fires, shown by a red fixture at the kit path.
+
+## Non-Goals
+
+- The root module's kit requirement, which is not the `qa` module's.
+- New behaviour in the QA gate.
+
+## Tasks
+
+### Phase 1: read the differences
+
+- [ ] ⬜ **Task 1.1**: diff each copy against the kit's package; record what each change would alter
+  for the callers (the tree kill and what counts as left over in `proc`, the lists `discovery`
+  takes).
+- [ ] ⬜ **Task 1.2**: say which tests pin behaviour the kit does not have.
+
+### Phase 2: move, on one branch
+
+- [ ] ⬜ **Task 2.1**: require kit v0.9.0.
+- [ ] ⬜ **Task 2.2**: move `proc`, after reading every reader of what a run leaves over. Point
+  `qa/rules/owners.go`, which names `qa/internal/proc`, and the `runcutshort` fixtures at the kit's
+  path, red first: a rule that still names the old path passes everything without a word.
+- [ ] ⬜ **Task 2.3**: move `cmdmain` and `cmdmaintest` together.
+- [ ] ⬜ **Task 2.4**: move `discovery`, keeping the tests that read this checkout.
+- [ ] ⬜ **Task 2.5**: delete the four directories.
+
+## Success Criteria
+
+- [ ] No file under `qa/` imports or defines any of the four old packages.
+- [ ] The Go gate and CI pass on the branch.
+
+## Delivery & Milestones
+
+- Plan written.
