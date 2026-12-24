@@ -84,9 +84,14 @@ func (o *Ops) Remove(ctx context.Context, args []string) term.ExitCode {
 	if err != nil {
 		return term.ExitFailure
 	}
-	s := status[team]
+	s, listed := status[team]
 	switch s.State {
 	case declare.ApplyAbsent, declare.ApplyRemoved, declare.ApplyUnbuilt:
+		if listed && s.State != declare.ApplyUnbuilt {
+			if code, left := o.removeLeftLauncher(ctx, team); left {
+				return code
+			}
+		}
 		return o.usageError("team " + team + " is not built here; there is nothing to take down.")
 	case declare.ApplyBuilt, declare.ApplyCurrent, declare.ApplyOutdated, declare.ApplyDecide:
 		// Built here: it can be taken down.
@@ -118,7 +123,53 @@ func (o *Ops) Remove(ctx context.Context, args []string) term.ExitCode {
 	if !ok {
 		return code
 	}
-	return o.confirmDown(ctx, team, purge, stopped)
+	// A take-down that left something undone still tidies: the team is down, and code says so.
+	tidied := o.confirmDown(ctx, team, purge, stopped)
+	if code != term.ExitOK {
+		return code
+	}
+	return tidied
+}
+
+// removeLeftLauncher finishes a take-down whose Element play did not remove the team's
+// launcher. left is false when the team has no launcher to remove.
+func (o *Ops) removeLeftLauncher(ctx context.Context, team string) (code term.ExitCode, left bool) {
+	watched, err := o.elementTeams(ctx, []string{team})
+	if err != nil {
+		return o.childExit(err), true
+	}
+	if len(watched) == 0 {
+		return term.ExitOK, false
+	}
+	groups, err := o.clientGroups(ctx, watched)
+	if err != nil {
+		return term.ExitFailure, true
+	}
+	// watched holds team alone and so makes one group.
+	c := groups[0].client
+	there, err := o.FileExists(o.Launcher(team, c))
+	if err != nil {
+		o.Term.PrintError("team " + team + " is down, but its " + c.Name + " launcher could not be looked at: " + err.Error())
+		return term.ExitFailure, true
+	}
+	if !there {
+		return term.ExitOK, false
+	}
+	if err := o.CheckElementPlay(); err != nil {
+		o.Term.PrintError(err.Error())
+		return term.ExitFailure, true
+	}
+	var pruned error
+	if err := o.Locked(ctx, "remove team "+team+"'s launcher", func(ctx context.Context) error {
+		pruned = o.pruneElement(ctx, team, c)
+		return nil
+	}); err != nil {
+		return LockExit(err), true
+	}
+	if pruned != nil {
+		return term.ExitFailure, true
+	}
+	return term.ExitOK, true
 }
 
 // takeDownMeans is whether what takes team down is there: the installed installer and, for a
@@ -359,8 +410,8 @@ func (o *Ops) takeDownHeld(ctx context.Context, team string, purge bool) (term.E
 		c := groups[0].client
 		if o.pruneElement(ctx, team, c) != nil {
 			o.Term.PrintError(team + " is down, but its " + c.Name + " launcher is not removed; once the cause above is fixed, " +
-				"ccy-teams remove " + team + " does both again.")
-			return term.ExitFailure, false
+				"ccy-teams remove " + team + " removes the launcher.")
+			return term.ExitFailure, true
 		}
 	}
 	return term.ExitOK, true
