@@ -17,6 +17,12 @@ Two version numbers move independently — see
 
 ---
 
+## 0.1.79 — container 2.84.744
+
+- **`ccy-sessions verify-restore` says when session restore is not enabled**, where no restore
+  ran ([issue 265](https://github.com/LongTermSupport/lts-agentic-ccy/issues/265)). It still
+  fails.
+
 ## 0.1.78 — container 2.84.744
 
 - **`ccy-sessions restore-off <name>` keeps a session out of later restores** and keeps its
