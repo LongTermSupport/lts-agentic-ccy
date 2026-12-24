@@ -27,14 +27,26 @@ the steps.
 - The root module's kit requirement, which is not the `qa` module's.
 - New behaviour in the QA gate.
 
+## What the copies have that kit v0.9.0 does not
+
+| Copy          | Missing from the kit                         | Used by                                         | Pinned by           |
+| ------------- | -------------------------------------------- | ----------------------------------------------- | ------------------- |
+| `proc`        | `Result.CutShort()`                          | 4 callers; the `runcutshort` rule's fix text    | a `proc` test       |
+| `cmdmain`     | `AnswersVersion` and the linked `release`    | 6 callers; `release.yml` links the tag into it  | `version_test.go`   |
+| `cmdmaintest` | `Exit` and `LeaveAProcess`                   | tests; `Child` returns `proc.Result` in the kit | the package's test  |
+| `discovery`   | `--trees FILE` (the kit has `Env.TreesFile`) | `qa/lxcattach`, `qa-lxc-attach-streams`         | two `--trees` tests |
+
+Behaviour that changes: the kit's `proc` ends a command's whole tree at a timeout, not only its
+process group, and reports as left over a child still in the group even if it holds no pipe. No
+test here pins the narrower behaviour. The kit's `ReplaceFile` also syncs before it renames.
+
 ## Tasks
 
-### Phase 1: read the differences
+### Phase 1: settle what the kit lacks
 
-- [ ] ⬜ **Task 1.1**: diff each copy against the kit's package; record what each change would alter
-  for the callers (the tree kill and what counts as left over in `proc`, the lists `discovery`
-  takes).
-- [ ] ⬜ **Task 1.2**: say which tests pin behaviour the kit does not have.
+- [x] ✅ **Task 1.1**: diff each copy against the kit's package (the table above).
+- [ ] ⬜ **Task 1.2**: for each row, the kit gains it in a later release, or a small helper stays
+  here; agreed with the kit's maintainer before any import moves.
 
 ### Phase 2: move, on one branch
 
