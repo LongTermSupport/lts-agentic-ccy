@@ -15,6 +15,7 @@ import (
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/ccylaunch"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/registry"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/sessprobe"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/teams/teamchatlaunch"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/tmuxccy"
 	"github.com/LongTermSupport/lts-agentic-go-kit/execx"
 	"github.com/LongTermSupport/lts-agentic-go-kit/term"
@@ -135,7 +136,8 @@ func newHarness(t *testing.T) *harness {
 		Hostname:    func() (string, error) { return "box", nil },
 		LookPath:    func(name string) (string, error) { return "/usr/bin/" + name, nil },
 		// No test reads the machine's own declaration or status records.
-		Seats: saying(fakeFacts{}),
+		Seats:        saying(fakeFacts{}),
+		HostTeamchat: func(context.Context) (string, error) { return teamchatlaunch.MinHostTeamchat + " digest\n", nil },
 	}
 	h.app.wire()
 	// Root's LXC configuration is absent: LXC keeps its containers in the default path.

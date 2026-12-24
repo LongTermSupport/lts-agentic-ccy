@@ -943,6 +943,15 @@ after the wind-down is there to keep out of.
 
 ---
 
+## Host Teamchat Version
+
+A host `cc` seat starts the `teamchat` on the host's PATH, which an update of ccy alone leaves
+behind. `cc` refuses one older than the floor ccy states (the refusal names it and the fix), and
+`ccy-sessions restore --check` reports such a `cc` record as `host-teamchat-unusable`. A teamchat
+built with no release tag cannot be compared, and starts with a line saying so.
+
+---
+
 ## Seat Floors and Models
 
 A team can declare, in its host_vars `teamchat_teams` entry, a model floor per role

@@ -307,6 +307,9 @@ func (v *Verbs) ccRunTeamchat(ctx context.Context, l ccLaunch) (term.ExitCode, e
 	if err != nil {
 		return 0, fmt.Errorf("%w: the session %q: %w", errUsage, l.session, err)
 	}
+	if err := v.checkHostTeamchat(ctx); err != nil {
+		return 0, err
+	}
 	kit := v.CC.TeamchatKit
 	if err := needFiles("play-teamchat.yml (its member tag) and play-claude-yolo.yml", kit+"/settings.json",
 		kit+"/plugin/teamchat/.claude-plugin/plugin.json", v.CC.DenySettings); err != nil {

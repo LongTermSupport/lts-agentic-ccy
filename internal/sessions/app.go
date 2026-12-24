@@ -30,6 +30,7 @@ import (
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/sessprobe"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/teams/hot"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/teams/system"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/teams/teamchatlaunch"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/tmuxccy"
 	"github.com/LongTermSupport/lts-agentic-go-kit/execx"
 	"github.com/LongTermSupport/lts-agentic-go-kit/gitx"
@@ -221,6 +222,9 @@ type App struct {
 	// TeamStatus reads a teamchat team's status record, which names each seat's role, for the
 	// restore's seat pass (Plan 00265 R89).
 	TeamStatus func(paths.TeamID) (status.Record, bool, error)
+	// HostTeamchat is what `teamchat --version` of the host's teamchat prints: restore --check
+	// judges it for a cc record that starts seats, as cc does.
+	HostTeamchat func(context.Context) (string, error)
 
 	cfg      Config
 	writeErr error // the first failed write to Stdout through out
@@ -461,6 +465,9 @@ func (a *App) wireSeams() {
 	}
 	if a.TeamStatus == nil {
 		a.TeamStatus = system.StatusRecord
+	}
+	if a.HostTeamchat == nil {
+		a.HostTeamchat = teamchatlaunch.HostTeamchatProbe(a.Runner)
 	}
 }
 

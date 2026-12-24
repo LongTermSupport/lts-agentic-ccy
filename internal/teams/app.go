@@ -721,6 +721,7 @@ func newLaunch(h *host.Host, membershipInit *membership.Init, sys *system.Cmd) *
 			return err
 		},
 		CC: teamchatlaunch.HostCC, Foreground: execx.OS{}, Hostname: os.Hostname,
+		HostTeamchat: teamchatlaunch.HostTeamchatProbe(h.Runner),
 	}
 }
 

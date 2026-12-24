@@ -1,6 +1,7 @@
 package teamchatlaunch
 
 import (
+	"context"
 	"errors"
 	"os"
 	"path/filepath"
@@ -72,6 +73,7 @@ func newCC(t *testing.T) *ccWorld {
 	}
 	w.verbs.CC, w.verbs.Foreground = w.cc, w.fg
 	w.verbs.Hostname = func() (string, error) { return testMachine, nil }
+	w.verbs.HostTeamchat = func(context.Context) (string, error) { return MinHostTeamchat + " digest\n", nil }
 	return w
 }
 

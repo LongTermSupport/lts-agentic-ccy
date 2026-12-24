@@ -234,6 +234,9 @@ func (a *App) judgeRestore(ctx context.Context, rec registry.Record, file string
 	if launch.why != "" {
 		return launch
 	}
+	if old := a.hostTeamchatRefusal(ctx, rec, file); old.why != "" {
+		return old
+	}
 	if unanswered := composeUnanswered(rec, file); unanswered != "" {
 		return restorePlan{why: whyNoComposeAnswer, sentence: unanswered}
 	}
