@@ -671,7 +671,9 @@ func (m *mover) prepare() (outcome, bool) {
 		return failure("%v", err), true
 	}
 
-	if rec.Restore && !current.Restore {
+	// refusal turned away a record that said off when the run read it, so off here is newer. rec is
+	// no witness: compactFirst reads the record again after its wait, and may hold the change.
+	if !current.Restore {
 		return failure("its record was marked restore off since it was read; nothing is moved"), true
 	}
 
