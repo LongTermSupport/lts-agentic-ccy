@@ -2597,8 +2597,10 @@ tokens, one or more mounts to a line, `#` for a comment:
 --mount type=bind,src=/srv/reference,dst=/opt/reference,ro
 ```
 
-Its mounts come first, then `CCY_EXTRA_MOUNTS`'. A token ccy cannot judge, or a host path
-that is not there, stops the launch with the file and the path named. No file adds nothing.
+Its mounts come first, then those of `CCY_EXTRA_MOUNTS`. A token ccy cannot judge, or a host
+path that is not there, stops the launch with the file and the path named. No file adds
+nothing. A restart keeps the environment it had, so a mount since removed from the file stays
+until the session is started afresh.
 
 ### Go projects: keep the Go cache in the checkout
 

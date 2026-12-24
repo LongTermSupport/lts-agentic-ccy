@@ -23,7 +23,12 @@ func (c Command) ExtraMounts(_ context.Context, args []string) term.ExitCode {
 	if len(args) != 0 {
 		return c.usage("usage: ccy-teams internal extra-mounts")
 	}
-	host, err := hostMounts(filepath.Join(c.Getenv("HOME"), extraMountsFile))
+	// A relative path would be read from the current directory, the checkout a container writes.
+	home := c.Getenv("HOME")
+	if !filepath.IsAbs(home) {
+		return c.fail(fmt.Errorf("HOME is %q, not an absolute path, so ~/%s cannot be found", home, extraMountsFile))
+	}
+	host, err := hostMounts(filepath.Join(home, extraMountsFile))
 	if err != nil {
 		return c.fail(err)
 	}
