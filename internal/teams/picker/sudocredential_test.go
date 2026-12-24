@@ -147,7 +147,7 @@ func TestPickerWithTheSudoersRuleAsksNoPasswordAndReadsDevicesThroughIt(t *testi
 // A machine with no teams has nothing to read, so no sudo is run at all.
 func TestPickerWithNoTeamsAsksNoSudo(t *testing.T) {
 	h := newRig(t)
-	h.WriteHostVars(t, "")
+	h.noTeams(t)
 	h.On("systemctl list-units", "", 0)
 	h.Script.Gum = []string{"NO"}
 	if code := h.run(); code != term.ExitOK {

@@ -10,6 +10,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/agentbus"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/declare"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/teams/flow"
 	"github.com/LongTermSupport/lts-agentic-go-kit/term"
@@ -20,6 +21,7 @@ const (
 	whyBackup   = "A backup is taken as root, by agent-bus-install."
 	whyBackups  = "The backups are listed and restored as root, by agent-bus-install."
 	whyUndecl   = "A team that is not declared is taken down as root, by agent-bus-install."
+	whyTakeDown = "A team is taken down as root, by agent-bus-install."
 	choiceKeep  = "Take it down, keep its data"
 	choicePurge = "Take it down and delete its data"
 	choiceStay  = "Leave it running"
@@ -82,14 +84,17 @@ func (o *Ops) Remove(ctx context.Context, args []string) term.ExitCode {
 	if err != nil {
 		return term.ExitFailure
 	}
-	s := status[team]
+	s, listed := status[team]
 	switch s.State {
 	case declare.ApplyAbsent, declare.ApplyRemoved, declare.ApplyUnbuilt:
-		return o.usageError("team " + team + " is not built here; there is nothing to take down.")
-	case declare.ApplyUnreadable:
-		return o.usageError("team " + team + "'s entry cannot be read: " + s.Detail + ".")
-	case declare.ApplyCurrent, declare.ApplyOutdated, declare.ApplyDecide:
+		return o.removeNotBuilt(ctx, team, listed && s.State != declare.ApplyUnbuilt)
+	case declare.ApplyBuilt, declare.ApplyCurrent, declare.ApplyOutdated, declare.ApplyDecide:
 		// Built here: it can be taken down.
+	}
+	// Before a session comes off the team or anything is edited.
+	if err := o.takeDownMeans(ctx, team, s.Detail != "undeclared"); err != nil {
+		o.Term.PrintError(err.Error() + ", so " + team + " cannot be taken down. Nothing was changed.")
+		return term.ExitFailure
 	}
 	if code, ok := o.heading(ctx, team); !ok {
 		return code
@@ -113,7 +118,87 @@ func (o *Ops) Remove(ctx context.Context, args []string) term.ExitCode {
 	if !ok {
 		return code
 	}
-	return o.confirmDown(ctx, team, purge, stopped)
+	// A take-down that left something undone still tidies: the team is down, and code says so.
+	tidied := o.confirmDown(ctx, team, purge, stopped)
+	if code != term.ExitOK {
+		return code
+	}
+	return tidied
+}
+
+// removeNotBuilt is remove of a team not built here: refused, unless it was taken down and its
+// launcher is still there.
+func (o *Ops) removeNotBuilt(ctx context.Context, team string, takenDown bool) term.ExitCode {
+	if takenDown {
+		if code, left := o.removeLeftLauncher(ctx, team); left {
+			return code
+		}
+	}
+	return o.usageError("team " + team + " is not built here; there is nothing to take down.")
+}
+
+// removeLeftLauncher finishes a take-down whose Element play did not remove the team's
+// launcher. left is false when the team has no launcher to remove.
+func (o *Ops) removeLeftLauncher(ctx context.Context, team string) (code term.ExitCode, left bool) {
+	watched, err := o.elementTeams(ctx, []string{team})
+	if err != nil {
+		return o.childExit(err), true
+	}
+	if len(watched) == 0 {
+		return term.ExitOK, false
+	}
+	groups, err := o.clientGroups(ctx, watched)
+	if err != nil {
+		return term.ExitFailure, true
+	}
+	// watched holds team alone and so makes one group.
+	c := groups[0].client
+	there, err := o.FileExists(o.Launcher(team, c))
+	if err != nil {
+		o.Term.PrintError("team " + team + " is down, but its " + c.Name + " launcher could not be looked at: " + err.Error())
+		return term.ExitFailure, true
+	}
+	if !there {
+		return term.ExitOK, false
+	}
+	if err := o.CheckElementPlay(); err != nil {
+		o.Term.PrintError(err.Error())
+		return term.ExitFailure, true
+	}
+	var pruned error
+	if err := o.Locked(ctx, "remove team "+team+"'s launcher", func(ctx context.Context) error {
+		pruned = o.pruneElement(ctx, team, c)
+		return nil
+	}); err != nil {
+		return LockExit(err), true
+	}
+	if pruned != nil {
+		return term.ExitFailure, true
+	}
+	return term.ExitOK, true
+}
+
+// takeDownMeans is whether what takes team down is there: the installed installer and, for a
+// declared team that opens in a Matrix client, the Element play that removes its launcher.
+func (o *Ops) takeDownMeans(ctx context.Context, team string, declared bool) error {
+	there, err := o.FileExists(agentbus.InstallerPath)
+	if err != nil {
+		return err
+	}
+	if !there {
+		return errors.New(agentbus.InstallerPath + " is not there")
+	}
+	if !declared {
+		return nil
+	}
+	watched, err := o.elementTeams(ctx, []string{team})
+	if err != nil {
+		return err
+	}
+	if len(watched) == 0 {
+		return nil
+	}
+	return o.CheckElementPlay()
 }
 
 // stoppedIn is the team's stopped sessions (R36 review finding 3), asked while the team is up and
@@ -252,7 +337,7 @@ func (o *Ops) takeDownUndeclared(ctx context.Context, team string, purge bool) (
 	if o.Sudo.Ready(ctx, whyUndecl) != nil {
 		return term.ExitFailure, false
 	}
-	if err := o.Bus.RemoveTeam(ctx, team, purge); err != nil {
+	if err := o.removeTeam(ctx, team, purge); err != nil {
 		o.childExit(err)
 		o.Term.PrintError(team + " was not taken down (above).")
 		return term.ExitFailure, false
@@ -260,11 +345,22 @@ func (o *Ops) takeDownUndeclared(ctx context.Context, team string, purge bool) (
 	return term.ExitOK, true
 }
 
-// takeDownDeclared declares the team absent (purge marks its data for deletion), then runs
-// the play that stops it, both in one hold of the play lock, so a wait for it that does not end
-// in the lock leaves the team declared as it was. declare.py's own exit status is the status
-// when it refuses.
+// removeTeam is the installer's take-down; Changed is told whether it passed or not, so the
+// read of the teams that checks what it did is a new one.
+func (o *Ops) removeTeam(ctx context.Context, team string, purge bool) error {
+	err := o.Bus.RemoveTeam(ctx, team, purge)
+	o.changed()
+	return err
+}
+
+// takeDownDeclared declares the team absent (purge marks its data for deletion), then has the
+// installer stop it, both in one hold of the play lock, so a wait for it that does not end in
+// the lock leaves the team declared as it was. sudo is got before either. A refused edit's exit
+// status is the status.
 func (o *Ops) takeDownDeclared(ctx context.Context, team string, purge bool) (term.ExitCode, bool) {
+	if o.Sudo.Ready(ctx, whyTakeDown) != nil {
+		return term.ExitFailure, false
+	}
 	var code term.ExitCode
 	var ok bool
 	err := o.Locked(ctx, "take team "+team+" down", func(ctx context.Context) error {
@@ -279,22 +375,33 @@ func (o *Ops) takeDownDeclared(ctx context.Context, team string, purge bool) (te
 }
 
 func (o *Ops) takeDownHeld(ctx context.Context, team string, purge bool) (term.ExitCode, bool) {
+	// Read before the edit, so a read that fails changes nothing.
+	members, err := o.Declare.LxcMembers(ctx)
+	if err != nil {
+		return o.childExit(err), false
+	}
 	change, err := o.Declare.Remove(ctx, team, purge)
 	if err != nil {
 		return o.childExit(err), false
 	}
-	marker := "UNCHANGED"
+	said := "UNCHANGED"
 	if change.Changed {
-		marker = "CHANGED"
+		said = "CHANGED"
 	}
-	if _, err := fmt.Fprintf(o.Stdout, "%s\t%s\n", marker, change.Text); err != nil {
+	if _, err := fmt.Fprintf(o.Stdout, "%s\t%s\n", said, change.Text); err != nil {
 		o.Term.PrintError(err.Error())
 		return term.ExitFailure, false
 	}
-	if o.runPlay(ctx, []string{team}) != nil {
+	if err := o.removeTeam(ctx, team, purge); err != nil {
+		o.childExit(err)
 		o.Term.PrintError(team + " is declared absent in " + o.home(o.Cfg.HostVars) +
-			" but is still running; once the cause above is fixed, ccy-teams remove " + team + " runs the play again.")
+			" but is still running; once the cause above is fixed, ccy-teams remove " + team + " takes it down.")
 		return term.ExitFailure, false
+	}
+	for _, m := range members {
+		if m.Team == team && m.State == "present" {
+			o.Term.Say(m.User + "@" + m.Container + " is still joined to " + team + " inside its container; ccy-teams does not take it off.")
+		}
 	}
 	watched, werr := o.elementTeams(ctx, []string{team})
 	if werr != nil {
@@ -309,8 +416,8 @@ func (o *Ops) takeDownHeld(ctx context.Context, team string, purge bool) (term.E
 		c := groups[0].client
 		if o.pruneElement(ctx, team, c) != nil {
 			o.Term.PrintError(team + " is down, but its " + c.Name + " launcher is not removed; once the cause above is fixed, " +
-				"ccy-teams remove " + team + " runs both plays again.")
-			return term.ExitFailure, false
+				"ccy-teams remove " + team + " removes the launcher.")
+			return term.ExitFailure, true
 		}
 	}
 	return term.ExitOK, true
@@ -352,7 +459,7 @@ func (o *Ops) confirmDown(ctx context.Context, team string, purge bool, stopped 
 		return term.ExitFailure
 	}
 	if s := status[team]; s.State != declare.ApplyAbsent && s.State != declare.ApplyRemoved {
-		o.Term.PrintError(team + " is still " + s.Word() + " after the play.")
+		o.Term.PrintError(team + " is still " + s.Word() + " after the take-down.")
 		return term.ExitFailure
 	}
 	if purge {

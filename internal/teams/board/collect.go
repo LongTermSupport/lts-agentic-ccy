@@ -142,8 +142,8 @@ func (c *Collector) ForgetDevices(team string) {
 	}
 }
 
-// teamsRead is one read of the teams: the homeserver units, the declaration and the APPLIED
-// verdict.
+// teamsRead is one read of the teams: the homeserver units, the declaration and each team's
+// state.
 type teamsRead struct {
 	units    []teamsystemd.Unit
 	declared []declare.Team
@@ -245,7 +245,7 @@ func (c *Collector) collectTeams(ctx context.Context, s *Snapshot) error {
 }
 
 // readTeams is the start-up's shared read when there is one, else a new read, which the
-// start-up then shares. The units come first because the status check is told which teams
+// start-up then shares. The units come first because a team's state depends on which teams
 // have one.
 func (c *Collector) readTeams(ctx context.Context) (*teamsRead, error) {
 	if c.startup.read != nil {
@@ -260,10 +260,10 @@ func (c *Collector) readTeams(ctx context.Context) (*teamsRead, error) {
 	for _, u := range units {
 		installed = append(installed, u.Team)
 	}
-	declared, states, err := c.Declare.Overview(ctx, c.RootDir, c.AppliedDir, installed)
+	declared, states, err := c.Declare.Overview(ctx, c.AppliedDir, installed)
 	if err != nil {
 		c.reportErr(err)
-		c.Term.PrintError("the teams declared in " + c.HostVars + ", and whether each is applied as declared, could not be read (the reason is above).")
+		c.Term.PrintError("the teams declared in " + c.HostVars + ", and which of them are built, could not be read (the reason is above).")
 		return nil, errReported
 	}
 	clients, err := c.Declare.MatrixClients(ctx)
@@ -526,9 +526,6 @@ func (c *Collector) addTeamRows(s *Snapshot, team string, seats []seatAt, r read
 	}
 	if s.Incomplete != "" {
 		where += ", " + s.Incomplete + " (above)"
-	}
-	if s.Status[team].State == declare.ApplyUnreadable {
-		where += ", entry unreadable: " + s.Status[team].Detail
 	}
 	lxc, _, err := lxcrecord.Read(c.AppliedDir, team)
 	if err != nil {

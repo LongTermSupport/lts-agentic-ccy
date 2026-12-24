@@ -19,7 +19,7 @@ func TestListPrintsTheHeadingBlankLineAndRowsWhenNotColoured(t *testing.T) {
 	if !strings.HasPrefix(lines[0], "TEAM ") || !strings.HasSuffix(lines[0], "WHERE") || lines[1] != "" {
 		t.Fatalf("heading and blank line: %q", lines[:2])
 	}
-	if !strings.HasPrefix(lines[2], "alpha ") || !strings.Contains(lines[2], "up to date") || !strings.Contains(lines[2], "port 6167") {
+	if !strings.HasPrefix(lines[2], "alpha ") || !strings.Contains(lines[2], "built") || !strings.Contains(lines[2], "port 6167") {
 		t.Fatalf("team row %q", lines[2])
 	}
 	if strings.Contains(h.Out.String(), "\x1b") {
@@ -91,7 +91,6 @@ func TestListNoColourWithNoColor(t *testing.T) {
 func TestListWithNoTeams(t *testing.T) {
 	h := newRig(t)
 	h.WriteHostVars(t, "")
-	h.OnDeclare("status", "")
 	h.On("systemctl list-units", "", 0)
 	h.On("tmux -L ccy list-sessions", "", 0)
 	h.OnNotARepository()

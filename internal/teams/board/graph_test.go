@@ -151,7 +151,7 @@ func TestGraphPrintsTheFlowchartOfTheMachine(t *testing.T) {
 	out := h.Out.String()
 	for _, want := range []string{
 		"flowchart TB\n",
-		`subgraph t0_alpha["team alpha: (no description)<br/>homeserver up, applied: up to date<br/>port 6167"]`,
+		`subgraph t0_alpha["team alpha: (no description)<br/>homeserver up, applied: built<br/>port 6167"]`,
 		"proj.1+local.podman<br/>kind ccy, seat 1, role dev<br/>checkout ",
 		"listening: a session of it is listening on the bus<br/>session ccy-proj",
 		"person owner<br/>in room, never signed in",
@@ -190,7 +190,6 @@ func TestGraphNeedingSudoDrawsTheRestAndFails(t *testing.T) {
 func TestGraphWithNoTeamsPrintsNothing(t *testing.T) {
 	h := newRig(t)
 	h.WriteHostVars(t, "")
-	h.OnDeclare("status", "")
 	h.On("systemctl list-units", "", 0)
 	h.On("tmux -L ccy list-sessions", "", 0)
 	h.OnNotARepository()

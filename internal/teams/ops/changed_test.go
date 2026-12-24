@@ -19,10 +19,13 @@ func trace(r *opsRig) *[]string {
 		*events = append(*events, "refresh")
 		return refresh(ctx)
 	}
-	r.fake.OnFunc(strings.Fields(opsPlay), func(execx.Cmd) (execx.Result, error) {
-		*events = append(*events, "play")
-		return execx.Result{}, nil
-	})
+	// What changes a team: the apply play, and the installer's take-down.
+	for _, change := range []string{opsPlay, opsInstaller + "remove --team alpha"} {
+		r.fake.OnFunc(strings.Fields(change), func(execx.Cmd) (execx.Result, error) {
+			*events = append(*events, "play")
+			return execx.Result{}, nil
+		})
+	}
 	return events
 }
 
@@ -54,7 +57,7 @@ func TestAnApplysPlayIsSaidToHaveChangedTheTeamsBeforeTheyAreReadBack(t *testing
 	}
 }
 
-func TestARemovesPlayIsSaidToHaveChangedTheTeamsBeforeTheyAreReadBack(t *testing.T) {
+func TestARemovesTakeDownIsSaidToHaveChangedTheTeamsBeforeTheyAreReadBack(t *testing.T) {
 	r := removeRig(t)
 	events := trace(r)
 	if code := r.ops.Remove(context.Background(), []string{"alpha"}); code != 0 {

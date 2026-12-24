@@ -22,7 +22,6 @@ func v2Machine(t *testing.T, tmux string) rig {
 	h := newRig(t)
 	h.WriteHostVars(t, "agent_bus_address: 192.0.2.10\n")
 	h.On("systemctl list-units", "", 0)
-	h.OnDeclare("status", "")
 	h.On("tmux -L ccy list-sessions", tmux, 0)
 	h.OnNotARepository()
 	withV2Team(t, h)
