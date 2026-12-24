@@ -293,6 +293,20 @@ type blockingFzf struct {
 	mu      sync.Mutex
 	leave   bool
 	screens []execx.Cmd
+	drawn   chan struct{}
+}
+
+// await blocks until n screens have been drawn.
+func (b *blockingFzf) await(t *testing.T, n int) {
+	deadline := time.After(time.Minute)
+	for len(b.shown()) < n {
+		select {
+		case <-b.drawn:
+		case <-deadline:
+			t.Errorf("screen %d was never drawn", n)
+			return
+		}
+	}
 }
 
 func (b *blockingFzf) Run(ctx context.Context, c execx.Cmd) (execx.Result, error) {
@@ -301,6 +315,10 @@ func (b *blockingFzf) Run(ctx context.Context, c execx.Cmd) (execx.Result, error
 	}
 	b.mu.Lock()
 	b.screens = append(b.screens, c)
+	select {
+	case b.drawn <- struct{}{}:
+	default: // no test is waiting for screens
+	}
 	leave := b.leave
 	b.mu.Unlock()
 	if leave {
@@ -344,15 +362,20 @@ func screenText(t *testing.T, c execx.Cmd) string {
 
 func TestOnATerminalTheWaitIsAScreenThatGoesOnByItselfWhenTheLockIsFree(t *testing.T) {
 	r := newOpsRig(t)
-	screen := &blockingFzf{Fake: r.fake}
+	screen := &blockingFzf{Fake: r.fake, drawn: make(chan struct{}, 64)}
 	r.ops.Picker.Runner = screen
 	r.ops.Picker.Plain = true
 	r.on("tput cols", execx.Result{Stdout: []byte("200\n")})
 	r.on(opsPlay, execx.Result{})
 	r.appliedBeta()
 	release := r.holdElsewhere(t, basicNote)
+	// The rig's sleeps return at once, so the clock waits for each screen asserted below.
 	r.onNap = func(n int) {
-		if n == 60 {
+		switch n {
+		case 1:
+			screen.await(t, 1)
+		case 60:
+			screen.await(t, 2)
 			release()
 		}
 	}
