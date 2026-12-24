@@ -1,6 +1,6 @@
 # Plan 00039: qa git asks only a checked top level
 
-**Status**: In Progress
+**Status**: Complete (596253a61)
 **Created**: 2026-12-24
 **Owner**: dev
 **Priority**: Medium
@@ -34,9 +34,10 @@ The sweep found two places that built a git command: `qa-nokill-containerwatch`,
 
 ## Success Criteria
 
-- [ ] The rule reports nothing over the `qa` module, and the Go gate and CI pass
+- [x] The rule reports nothing over the `qa` module, and the Go gate and CI pass
 
 ## Delivery & Milestones
 
+- Delivered to `main` in 596253a61.
 - `qa-bash-limits` and `qa-image-version-bump` now refuse a start below the top level with no
   `--root`; the next release note says so.

@@ -48,9 +48,9 @@ folder (e.g. `00001-feature-name/`) with a `PLAN.md` file.
 
 - [00037: v1 take down without the play](00037-v1-take-down-without-the-play/PLAN.md) - In Progress: a declared agent-bus team is taken down by the installed installer, with nothing edited when the means is missing (issue 299)
 
-- [00039: qa git asks only a checked top level](00039-qa-git-asks-only-a-checked-top-level/PLAN.md) - In Progress: the QA gates build a git command only for a root git confirms is a top level, held by a rule (issue 308)
-
 ## Completed Plans
+
+- [00039: qa git asks only a checked top level](Completed/00039-qa-git-asks-only-a-checked-top-level/PLAN.md) - Complete: the QA gates build a git command only for a root git confirms is a top level, held by a rule (issue 308), delivered in 596253a61
 
 - [00038: move qa packages to kit v090](Completed/00038-move-qa-packages-to-kit-v090/PLAN.md) - Complete: the `qa` module's four copies of the kit's QA plumbing are replaced by `qakit/` at v0.13.0, delivered in ac26325ee
 
@@ -91,6 +91,6 @@ folder (e.g. `00001-feature-name/`) with a `PLAN.md` file.
 ## Statistics
 
 - **Total**: 37
-- **Active**: 20
-- **Completed**: 16
+- **Active**: 19
+- **Completed**: 17
 - **Cancelled**: 1
