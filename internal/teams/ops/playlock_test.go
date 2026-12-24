@@ -287,6 +287,10 @@ func TestAnUnusableLockIsAFailureNotAWait(t *testing.T) {
 
 // blockingFzf answers fzf as a screen left open does: it returns only when its context ends,
 // or at once with Esc when leave is set. Every other command goes to the Fake.
+//
+// The rig's sleeps return at once, so which of the wait and the screen gets there first would be
+// the scheduler's choice. A screen is therefore drawn only while the test holds the wait's clock:
+// a clock nothing holds runs to its bound and closes the screen undrawn, on every machine.
 type blockingFzf struct {
 	*execx.Fake
 
@@ -294,11 +298,32 @@ type blockingFzf struct {
 	leave   bool
 	screens []execx.Cmd
 	drawn   chan struct{}
+	held    chan struct{} // closed while the clock is held
 }
 
-// await blocks until n screens have been drawn.
+// waitScreen is the rig's screen for a wait.
+func (r *opsRig) waitScreen() *blockingFzf {
+	return &blockingFzf{Fake: r.fake, drawn: make(chan struct{}, 64), held: make(chan struct{})}
+}
+
+// hold lets screens be drawn: the caller keeps the wait's clock still until resume.
+func (b *blockingFzf) hold() {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	close(b.held)
+}
+
+func (b *blockingFzf) resume() {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	b.held = make(chan struct{})
+}
+
+// await holds the clock until n screens have been drawn. Call it from the clock (onNap).
 func (b *blockingFzf) await(t *testing.T, n int) {
 	t.Helper()
+	b.hold()
+	defer b.resume()
 	deadline := time.After(time.Minute)
 	for len(b.shown()) < n {
 		select {
@@ -315,6 +340,16 @@ func (b *blockingFzf) Run(ctx context.Context, c execx.Cmd) (execx.Result, error
 		return b.Fake.Run(ctx, c)
 	}
 	b.mu.Lock()
+	held := b.held
+	b.mu.Unlock()
+	select {
+	case <-held:
+	case <-ctx.Done():
+	}
+	if err := ctx.Err(); err != nil {
+		return execx.Result{}, err // closed before it was drawn
+	}
+	b.mu.Lock()
 	b.screens = append(b.screens, c)
 	select {
 	case b.drawn <- struct{}{}:
@@ -329,14 +364,16 @@ func (b *blockingFzf) Run(ctx context.Context, c execx.Cmd) (execx.Result, error
 	return execx.Result{}, ctx.Err()
 }
 
-// leftScreen is a screen the person leaves at once, over a wait that stands still. The rig's
-// sleeps return at once, so a wait left running can reach its bound before the screen returns.
+// leftScreen is a screen the person leaves at once, over a wait whose clock is held for good.
 func (r *opsRig) leftScreen() *blockingFzf {
+	screen := r.waitScreen()
+	screen.leave = true
 	r.ops.PlayLock.Sleep = func(ctx context.Context, _ time.Duration) error {
+		screen.hold()
 		<-ctx.Done()
 		return ctx.Err()
 	}
-	return &blockingFzf{Fake: r.fake, leave: true}
+	return screen
 }
 
 func (b *blockingFzf) shown() []execx.Cmd {
@@ -363,14 +400,14 @@ func screenText(t *testing.T, c execx.Cmd) string {
 
 func TestOnATerminalTheWaitIsAScreenThatGoesOnByItselfWhenTheLockIsFree(t *testing.T) {
 	r := newOpsRig(t)
-	screen := &blockingFzf{Fake: r.fake, drawn: make(chan struct{}, 64)}
+	screen := r.waitScreen()
 	r.ops.Picker.Runner = screen
 	r.ops.Picker.Plain = true
 	r.on("tput cols", execx.Result{Stdout: []byte("200\n")})
 	r.on(opsPlay, execx.Result{})
 	r.appliedBeta()
 	release := r.holdElsewhere(t, basicNote)
-	// The rig's sleeps return at once, so the clock waits for each screen asserted below.
+	// The clock is held until each screen asserted below is drawn.
 	r.onNap = func(n int) {
 		switch n {
 		case 1:
