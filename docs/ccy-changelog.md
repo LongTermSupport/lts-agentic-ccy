@@ -17,6 +17,16 @@ Two version numbers move independently — see
 
 ---
 
+## 0.1.84 — container 2.84.744
+
+- **`ccy-teams` lists and takes down an agent-bus (v1) team with no v1 files in the fedora-desktop
+  checkout.** The APPLIED column says built where it said up to date or out of date. `remove` marks
+  the team absent in the host_vars, keeping a copy of the file as it was, then runs the installed
+  `agent-bus-install`, and changes nothing where that is missing
+  ([issue 299](https://github.com/LongTermSupport/lts-agentic-ccy/issues/299)).
+- **The picker refuses a v1 team's Element client, password and coordinator lines**, as it does the
+  other v1 actions.
+
 ## 0.1.83 — container 2.84.744
 
 - **The files a project may track under `.claude/ccy` are listed once**, in the Go front; the
