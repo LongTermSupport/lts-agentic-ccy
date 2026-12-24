@@ -22,9 +22,6 @@ Two version numbers move independently — see
 - **`ccy-sessions verify-restore` says when session restore is not enabled**, where no restore
   ran ([issue 265](https://github.com/LongTermSupport/lts-agentic-ccy/issues/265)). It still
   fails.
-- **The release manifest generator** is in the tree
-  ([issue 282](https://github.com/LongTermSupport/lts-agentic-ccy/issues/282)); releases do not
-  carry `ccy-manifest.json` yet.
 
 ## 0.1.78 — container 2.84.744
 
