@@ -605,6 +605,44 @@ func TestInterruptedMove(t *testing.T) {
 	}
 }
 
+// A record read earlier in a run and written again (as an interrupted move does) does not turn
+// restore back on when the record has been marked off since (issue 234).
+func TestWritingAnEarlierRecordKeepsRestoreOffMarkedSince(t *testing.T) {
+	r := newRig(t)
+	r.seat("ccy-a", dirA, "alpha", "beta")
+	earlier, err := r.store.Get("ccy-a")
+	r.must(err)
+	r.must(r.store.SetRestore("ccy-a", false))
+
+	r.must((&runner{store: r.store}).writeKeepingOff(earlier))
+
+	rec, err := r.store.Get("ccy-a")
+	r.must(err)
+	if rec.Restore {
+		t.Fatal("the earlier record turned restore back on")
+	}
+}
+
+// A session marked restore off after the run read its record is not moved: a move ends it and
+// writes its record again, which would have a boot start it (issue 234).
+func TestASessionMarkedRestoreOffSinceTheLookIsNotMoved(t *testing.T) {
+	r := newRig(t)
+	r.seat("ccy-a", dirA, "alpha", "beta")
+	r.snapshot(dirA, 100)
+	r.onCapture = func() {
+		r.must(r.store.SetRestore("ccy-a", false))
+		r.onCapture = nil
+	}
+
+	res := r.run()
+
+	rec, err := r.store.Get("ccy-a")
+	r.must(err)
+	if rec.Restore || r.tokenOf("ccy-a") != "alpha" || len(r.killed) != 0 {
+		t.Fatalf("got %+v: restore %v on token %s, killed %v", res, rec.Restore, r.tokenOf("ccy-a"), r.killed)
+	}
+}
+
 // E20, E21: every run judges the token each record names: over, used up or noted out of usage is
 // retargeted to the next token; a line that would be OK or NOT-RUNNING becomes RETARGETED, any
 // other gains the note.
