@@ -31,8 +31,8 @@ func TestExtraMountsAreTheHostFilesThenTheEnvironments(t *testing.T) {
 	fromFile := "-v " + r.dir + ":/opt/a:ro --mount type=bind,src=" + r.home + ",dst=/opt/b,ro"
 
 	for name, c := range map[string]struct{ env, want string }{
-		"none in the environment":         {"", fromFile + "\n"},
-		"one more":                        {"-v /srv:/opt/c:ro", fromFile + " -v /srv:/opt/c:ro\n"},
+		"none in the environment":          {"", fromFile + "\n"},
+		"one more":                         {"-v /srv:/opt/c:ro", fromFile + " -v /srv:/opt/c:ro\n"},
 		"a relaunch that already has them": {fromFile + " -v /srv:/opt/c:ro", fromFile + " -v /srv:/opt/c:ro\n"},
 	} {
 		r.env["CCY_EXTRA_MOUNTS"] = c.env
