@@ -15,6 +15,7 @@ import (
 	"github.com/LongTermSupport/lts-agentic-ccy/qa/internal/cmdmain"
 	"github.com/LongTermSupport/lts-agentic-ccy/qa/nokill"
 	kitmain "github.com/LongTermSupport/lts-agentic-go-kit/qakit/cmdmain"
+	"github.com/LongTermSupport/lts-agentic-go-kit/qakit/gittree"
 	"github.com/LongTermSupport/lts-agentic-go-kit/qakit/proc"
 )
 
@@ -53,8 +54,12 @@ const gitTimeout = 2 * time.Minute
 func published(root string) ([]string, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), gitTimeout)
 	defer cancel()
-	argv := append([]string{"git", "--literal-pathspecs", "ls-files", "-z", "--cached", "--others", "--exclude-standard", "--"}, nokill.ScanPaths()...)
-	res, err := proc.OS{}.Run(ctx, proc.Cmd{Argv: argv, Dir: root})
+	tree, err := gittree.Open(ctx, proc.OS{}, filepath.EvalSymlinks, root)
+	if err != nil {
+		return nil, fmt.Errorf("git ls-files: %w", err)
+	}
+	args := append([]string{"--literal-pathspecs", "ls-files", "-z", "--cached", "--others", "--exclude-standard", "--"}, nokill.ScanPaths()...)
+	res, err := proc.OS{}.Run(ctx, tree.Cmd(args...))
 	if err != nil {
 		return nil, fmt.Errorf("git ls-files: %w", err)
 	}

@@ -9,6 +9,7 @@ import (
 
 	"github.com/LongTermSupport/lts-agentic-ccy/qa/bashlimits"
 	"github.com/LongTermSupport/lts-agentic-ccy/qa/imagebump"
+	"github.com/LongTermSupport/lts-agentic-go-kit/qakit/proc"
 )
 
 // The proof the rule needs: a real repository with a tagged release, a change to the Dockerfile,
@@ -22,8 +23,10 @@ func TestARealRepositoryRefusesAChangedDockerfileUntilTheVersionMoves(t *testing
 		t.Helper()
 
 		full := append([]string{"-c", "user.name=t", "-c", "user.email=t@example.invalid", "-c", "commit.gpgsign=false", "-c", "tag.gpgsign=false"}, args...)
-		if _, err := git.Run(context.Background(), dir, full...); err != nil {
-			t.Fatal(err)
+		// Not OSGit: "init" runs where there is no work tree yet.
+		res, err := proc.OS{}.Run(context.Background(), proc.Cmd{Argv: append([]string{"git"}, full...), Dir: dir})
+		if err != nil || res.CutShort() != nil || res.Code != 0 {
+			t.Fatalf("git %v: %v %v %s", args, err, res.CutShort(), res.Stderr)
 		}
 	}
 	write := func(rel, text string) {
@@ -34,9 +37,7 @@ func TestARealRepositoryRefusesAChangedDockerfileUntilTheVersionMoves(t *testing
 		}
 	}
 
-	if _, err := git.Run(context.Background(), dir, "init", "-q", "-b", "main"); err != nil {
-		t.Fatal(err)
-	}
+	run("init", "-q", "-b", "main")
 
 	if err := os.MkdirAll(filepath.Join(dir, "files", "var", "local", "claude-yolo"), 0o750); err != nil {
 		t.Fatal(err)

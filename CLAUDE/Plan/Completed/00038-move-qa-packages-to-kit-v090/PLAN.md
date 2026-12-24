@@ -1,6 +1,6 @@
 # Plan 00038: move qa packages to kit v090
 
-**Status**: In Progress
+**Status**: Complete (ac26325ee)
 **Created**: 2026-12-24
 **Owner**: dev
 **Priority**: Medium
@@ -73,8 +73,8 @@ table outside the root is refused.
 ## Success Criteria
 
 - [x] No file under `qa/` imports the copies; what stays local is what the kit lacks.
-- [ ] The Go gate and CI pass on the branch.
+- [x] The Go gate and CI pass on the branch.
 
 ## Delivery & Milestones
 
-- Plan written.
+- Delivered to `main` in ac26325ee.

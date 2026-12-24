@@ -80,6 +80,15 @@ func TestPublishedOutsideAWorkTreeIsAnError(t *testing.T) {
 	}
 }
 
+// git would answer for the outer work tree, so a root below its top level is refused (issue 308).
+func TestPublishedRefusesARootBelowTheTopLevel(t *testing.T) {
+	root := gitRepo(t, "", map[string]string{"copy/helpers/containerwatch/core.py": ""})
+	files, err := published(filepath.Join(root, "copy"))
+	if err == nil || !strings.Contains(err.Error(), "is not the top level") {
+		t.Fatalf("%q, %v", files, err)
+	}
+}
+
 // A listing from a git cut short is not the list of what would be published.
 func TestPublishedRefusesARunCutShort(t *testing.T) {
 	leftprocess.LeaveAProcess(t, "git")
