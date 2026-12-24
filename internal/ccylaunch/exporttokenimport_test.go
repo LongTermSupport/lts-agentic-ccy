@@ -50,6 +50,22 @@ func importScript(t *testing.T) string {
 	return path
 }
 
+// The person pasting the script reads how to remove the old files without being asked.
+func TestTheImportScriptsHeaderNamesTheChoiceThatRemovesTheOthers(t *testing.T) {
+	raw, err := rootfs.ReadFile(importScript(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	for _, line := range strings.Split(string(raw), "\n") {
+		if strings.HasPrefix(line, "#") && strings.Contains(line, "CCY_TOKEN_IMPORT_REMOVE_OTHERS=1") {
+			return
+		}
+	}
+
+	t.Error("no comment line of the script names CCY_TOKEN_IMPORT_REMOVE_OTHERS=1")
+}
+
 // importTarget is a home whose pool already holds two older files of the name and the files the
 // script must not touch.
 func importTarget(t *testing.T) (home, pool string) {
