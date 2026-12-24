@@ -414,8 +414,10 @@ func TestThePidsLimitReachesThePaneAndNotTmux(t *testing.T) {
 			w.wantLines(`^INNER `, inner)
 			w.wantLines(`^TMUXPIDS new-session `, "TMUXPIDS new-session unset")
 
+			// An export the user made is in every call's environment but the one that starts the
+			// server and session, which every later session would inherit from.
 			for _, line := range w.lines(`^TMUXPIDS `) {
-				if !strings.HasSuffix(line, " unset") {
+				if tc.export == "" && !strings.HasSuffix(line, " unset") {
 					t.Errorf("a tmux call has the limit in its environment: %q", line)
 				}
 			}
