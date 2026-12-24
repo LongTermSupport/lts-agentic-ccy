@@ -4,9 +4,9 @@ package releasemanifest
 
 import (
 	"fmt"
+	"io/fs"
 	"os"
 	"path"
-	"path/filepath"
 	"regexp"
 	"slices"
 	"strings"
@@ -99,6 +99,7 @@ var installs = map[string]Command{
 // Build reads the manifest of the release tag at commit from the checkout at root.
 func Build(root, tag, commit string) (Manifest, error) {
 	m := Manifest{Schema: 1, Version: strings.TrimPrefix(tag, "v"), Commit: commit}
+	checkout := os.DirFS(root)
 	for _, f := range []struct {
 		file string
 		line *regexp.Regexp
@@ -108,7 +109,7 @@ func Build(root, tag, commit string) (Manifest, error) {
 		{"go.mod", teamchatLine, &m.Teamchat},
 		{"go.mod", goLine, &m.Go},
 	} {
-		text, err := os.ReadFile(filepath.Join(root, filepath.Clean(f.file)))
+		text, err := fs.ReadFile(checkout, f.file)
 		if err != nil {
 			return Manifest{}, err
 		}
@@ -118,7 +119,7 @@ func Build(root, tag, commit string) (Manifest, error) {
 		}
 		*f.into = found[1]
 	}
-	libs, err := os.ReadDir(filepath.Join(root, launcherDir, "lib"))
+	libs, err := fs.ReadDir(checkout, path.Join(launcherDir, "lib"))
 	if err != nil {
 		return Manifest{}, err
 	}
@@ -129,7 +130,7 @@ func Build(root, tag, commit string) (Manifest, error) {
 	}
 	// The release builds one asset for each of these directories (release.yml).
 	for _, parent := range []string{"cmd", "qa/cmd"} {
-		entries, err := os.ReadDir(filepath.Join(root, filepath.Clean(parent)))
+		entries, err := fs.ReadDir(checkout, parent)
 		if err != nil {
 			return Manifest{}, err
 		}
