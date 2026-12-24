@@ -13,8 +13,9 @@ import (
 	"time"
 
 	"github.com/LongTermSupport/lts-agentic-ccy/qa/internal/cmdmain"
-	"github.com/LongTermSupport/lts-agentic-ccy/qa/internal/proc"
 	"github.com/LongTermSupport/lts-agentic-ccy/qa/nokill"
+	kitmain "github.com/LongTermSupport/lts-agentic-go-kit/qakit/cmdmain"
+	"github.com/LongTermSupport/lts-agentic-go-kit/qakit/proc"
 )
 
 func main() {
@@ -25,7 +26,7 @@ func main() {
 }
 
 func run(args []string) int {
-	if cmdmain.RefuseClosedStdout() {
+	if kitmain.RefuseClosedStdout() {
 		return int(nokill.ExitCannotRun)
 	}
 	cwd, err := os.Getwd()

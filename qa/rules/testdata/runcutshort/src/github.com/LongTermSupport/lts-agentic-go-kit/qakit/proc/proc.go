@@ -1,4 +1,4 @@
-// Package proc is the QA module's runner, as much of it as the rule reads.
+// Package proc is the kit's QA runner, as much of it as the rule reads.
 package proc
 
 type Result struct {

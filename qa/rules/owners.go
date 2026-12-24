@@ -27,7 +27,7 @@ var pkgs = struct {
 	teamchatMember, teamchatMemberInternal                         tree
 }{
 	rules: "qa/rules",
-	proc:  "qa/internal/proc",
+	proc:  kitModule + "/qakit/proc",
 
 	agentbus:     "internal/agentbus",
 	checkoutpin:  "internal/checkoutpin",

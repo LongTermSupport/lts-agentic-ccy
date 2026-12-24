@@ -48,6 +48,8 @@ folder (e.g. `00001-feature-name/`) with a `PLAN.md` file.
 
 - [00037: v1 take down without the play](00037-v1-take-down-without-the-play/PLAN.md) - In Progress: a declared agent-bus team is taken down by the installed installer, with nothing edited when the means is missing (issue 299)
 
+- [00038: move qa packages to kit v090](00038-move-qa-packages-to-kit-v090/PLAN.md) - In Progress: the `qa` module's four copies of the kit's QA plumbing are replaced by `qakit/` at v0.13.0, in one branch
+
 ## Completed Plans
 
 - [00034: unattended container scan in Go](Completed/00034-unattended-container-scan-in-go/PLAN.md) - Complete: the orphaned-container scan reads every spelling of a container's client, in Go (issue 233), delivered in 03db20e68 by PR 259
@@ -86,7 +88,7 @@ folder (e.g. `00001-feature-name/`) with a `PLAN.md` file.
 
 ## Statistics
 
-- **Total**: 35
-- **Active**: 19
+- **Total**: 36
+- **Active**: 20
 - **Completed**: 15
 - **Cancelled**: 1

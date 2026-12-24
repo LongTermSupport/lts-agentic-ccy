@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/LongTermSupport/lts-agentic-ccy/qa/internal/cmdmaintest"
+	"github.com/LongTermSupport/lts-agentic-ccy/qa/internal/leftprocess"
 )
 
 // fakeGit answers by the first two arguments of the call; a reply starting "!" is a refusal.
@@ -84,7 +84,7 @@ func TestMergeBaseWithDefault(t *testing.T) {
 
 // git that exits 0 with its output still held has given no answer.
 func TestOSGitRefusesARunCutShort(t *testing.T) {
-	cmdmaintest.LeaveAProcess(t, "git")
+	leftprocess.LeaveAProcess(t, "git")
 	out, err := OSGit{}.Run(context.Background(), t.TempDir(), "status")
 	if err == nil || !strings.Contains(err.Error(), "holding its output") {
 		t.Fatalf("%q, %v", out, err)
