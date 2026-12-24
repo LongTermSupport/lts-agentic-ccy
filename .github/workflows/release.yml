@@ -2,7 +2,8 @@ name: Release
 
 # A release, made when a tag vX.Y.Z is pushed and at no other time. Three jobs:
 #
-# - build: checks the tagged commit, then builds every command under cmd/ static (CGO_ENABLED=0)
+# - build: checks the tagged commit and the tag's signature (release-tag-signers), writes
+#   ccy-manifest.json, and builds every command under cmd/ static (CGO_ENABLED=0)
 #   for linux/amd64 and linux/arm64, with -trimpath -buildvcs=false and the tag linked in as
 #   version.release, named <cmd>-linux-<arch>, builds every command under qa/cmd the same way from
 #   the qa module (the tag linked in as qa/internal/cmdmain.release; no name may be shared with a
@@ -77,6 +78,15 @@ jobs:
           go-version-file: go.mod
           cache: false
 
+      # Before anything is built or signed: the tag's own signature, by a key in
+      # release-tag-signers. The tagged commit is on main (checked above), so that file is reviewed.
+      - name: Verify the tag's signature
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          go run ./internal/releasetag/verify . "$TAG" "$GITHUB_SHA" release-tag-signers
+
       - name: Build the commands and pack the tarball
         env:
           TAG: ${{ github.ref_name }}
@@ -148,6 +158,9 @@ jobs:
           # Owner, group and times fixed, so the tarball's checksum depends on its content alone.
           tar --sort=name --owner=0 --group=0 --numeric-owner --mtime='@0' \
             -czf "dist/ccy-${TAG#v}.tar.gz" VERSION files docs
+          # What an installer reads instead of typing the lists (issue 282). It is in dist, so
+          # the checksums list it and the release carries it.
+          go run ./internal/releasemanifest/gen . "$TAG" "$GITHUB_SHA" > dist/ccy-manifest.json
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
