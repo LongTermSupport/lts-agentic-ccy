@@ -86,10 +86,12 @@ func (a *App) verifySessions(ctx context.Context, wait time.Duration) term.ExitC
 	m, err := a.manifestOfBoot(store, boot, deadline)
 	if err != nil {
 		a.failErr(err)
+		a.sayIfRestoreIsOff()
 		return term.ExitFailure
 	}
 	if m.Boot != boot {
 		a.fail("the last session restore ran in an earlier boot, so it says nothing about this one; nothing restored these sessions since this machine started.")
+		a.sayIfRestoreIsOff()
 		return term.ExitFailure
 	}
 	if len(m.Entries) == 0 {
@@ -178,6 +180,18 @@ func (a *App) manifestOfBoot(store *restore.Store, boot string, deadline time.Ti
 			return m, err
 		}
 		a.Pause(a.cfg.Poll, nil)
+	}
+}
+
+// sayIfRestoreIsOff adds, to a restore that did not run, that none is set to: a host that never
+// enabled it is told apart from one whose restore failed.
+func (a *App) sayIfRestoreIsOff() {
+	enabled, err := a.restoreEnabled()
+	switch {
+	case err != nil:
+		a.failErr(err)
+	case !enabled:
+		a.sayf("session restore is off for this user (ccy-sessions-restore.service is not enabled), so no boot restores a session here.\n")
 	}
 }
 

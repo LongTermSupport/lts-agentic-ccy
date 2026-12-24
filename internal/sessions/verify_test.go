@@ -76,6 +76,35 @@ func TestVerifyRestoreRefusesWhenNoRestoreWasRecordedOrItIsFromAnEarlierBoot(t *
 	contains(t, "no boot id", h.stderr(), "this boot's id could not be read")
 }
 
+// Where session restore is not enabled, a restore that never ran is that, and is said as that; the
+// verdict stays a failure (issue 265).
+func TestVerifyRestoreSaysWhenSessionRestoreIsNotEnabled(t *testing.T) {
+	const off = "session restore is off for this user"
+	h := verifyHost(t)
+	if err := os.RemoveAll(filepath.Join(h.env["HOME"], ".config", "systemd", "user", "default.target.wants")); err != nil {
+		t.Fatal(err)
+	}
+	if _, code := verifyReport(h); code != term.ExitFailure {
+		t.Fatalf("exit %d", code)
+	}
+	contains(t, "none, off", h.stderr(), off)
+
+	h = verifyHost(t)
+	wants := filepath.Join(h.env["HOME"], ".config", "systemd", "user", "default.target.wants")
+	if err := os.MkdirAll(wants, 0o750); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(wants, "ccy-sessions-restore.service"), nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if _, code := verifyReport(h); code != term.ExitFailure {
+		t.Fatalf("exit %d", code)
+	}
+	if strings.Contains(h.stderr(), off) {
+		t.Fatalf("enabled, but said off: %s", h.stderr())
+	}
+}
+
 func TestVerifyRestoreWithNothingRestoredPassesQuietly(t *testing.T) {
 	h := verifyHost(t)
 	writeEntries(t, h)
