@@ -499,7 +499,7 @@ func (o *Ops) applyHeld(ctx context.Context, teams []string) error {
 			o.Term.PrintError("play-agent-bus.yml did not run: it was refused the play lock (exit 75, above), which another play run took. " +
 				"Once that run has finished, ccy-teams apply " + strings.Join(teams, " ") + " applies it.")
 		} else {
-			if _, ran := errors.AsType[*execx.ExitError](err); !ran {
+			if exit, ran := errors.AsType[*execx.ExitError](err); !ran || exit == nil {
 				o.Term.PrintError(err.Error()) // it never ran, so nothing above says why
 			}
 			o.Term.PrintError(fmt.Sprintf("play-agent-bus.yml failed (exit %d, above).", code))
