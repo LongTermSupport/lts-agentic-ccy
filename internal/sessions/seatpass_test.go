@@ -222,8 +222,10 @@ func TestARecordUnderOneTeamCoversTheSeatUnderEveryTeam(t *testing.T) {
 	w.seatOf(t, "beta", "repo.1+site.podman")
 	w.ran(t, "1@alpha", seatConvA, "Plan the release")
 	w.ran(t, "1@beta", seatConvA, "Plan the release")
-	record(t, h, registry.Record{Name: "ccy-kept", Dir: w.checkout, Launcher: "/launch/ccy", Prefix: "ccy", Restore: true,
-		Args: []string{"--teams", "1@alpha"}})
+	record(t, h, registry.Record{
+		Name: "ccy-kept", Dir: w.checkout, Launcher: "/launch/ccy", Prefix: "ccy", Restore: true,
+		Args: []string{"--teams", "1@alpha"},
+	})
 
 	exitCodeIs(t, h.run("restore"), 0, h)
 
