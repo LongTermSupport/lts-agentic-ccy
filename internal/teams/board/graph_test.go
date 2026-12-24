@@ -61,7 +61,7 @@ const graphGolden = `flowchart TB
   classDef listening fill:#dff5e1,stroke:#2e7d32,color:#000
   classDef offline fill:#eeeeee,stroke:#757575,color:#000
   classDef unknown fill:#fff3c4,stroke:#b8860b,color:#000
-  subgraph t0_team_a_b__x_["team team a/b #quot;x#quot;: Does #quot;things#quot; #amp; #lt;stuff#gt; #35;1<br/>homeserver up, applied: built<br/>port 6167"]
+  subgraph t0_team_a_b__x_["team team a/b #quot;x#quot;: Does #quot;things#quot; #amp; #lt;stuff#gt; #35;1<br/>homeserver up, applied: up to date<br/>port 6167"]
     direction TB
     t0_h0["person Ann #quot;Q#quot; O'Neil<br/>in room, 1 signed in"]
     t0_m0["proj.dev+local.podman (coordinator)<br/>kind ccy, seat dev, role coordinator<br/>checkout ~/proj<br/>listening: a session of it is listening on the bus<br/>session ccy-proj"]:::listening
