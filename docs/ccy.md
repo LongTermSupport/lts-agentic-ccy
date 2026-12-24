@@ -497,8 +497,12 @@ root), it writes the record a `ccy` launch with the same arguments in that folde
 (same name, same replayed arguments) and adds the mark when given `--fresh-if-no-conversation`:
 
 ```
-ccy-sessions declare [--name ccy-NAME] [--fresh-if-no-conversation] [--replace] DIR [-- CCY-ARGS...]
+ccy-sessions declare [--name ccy-NAME] [--fresh-if-no-conversation] [--replace] [--restore on|off] DIR [-- CCY-ARGS...]
 ```
+
+A record with restore off keeps it off when it is declared again, and a line on stderr says so.
+`--restore on` or `off` sets it, with `--replace` when that changes a record already there.
+A `ccy` launch of the session without `--no-restore` turns it on again.
 
 `DIR` is absolute and must exist. The name defaults to the one `ccy` gives a session in that
 folder. Everything after the first `--` is `ccy`'s own command line. Nobody is there to answer

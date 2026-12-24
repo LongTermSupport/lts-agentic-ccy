@@ -133,10 +133,27 @@ func (r *runner) notRunning(v *view) outcome {
 		return outcome{state: stateNotRun, detail: "no tmux session, so nothing to move"}.said(note)
 	}
 
+	// A record marked restore off was written after the copy, by somebody stopping the session:
+	// the copy would have a boot start it again, so the record stays and the copy goes.
+	keep := v.haveRec && !v.rec.Restore
+
 	if !r.cfg.DryRun {
-		if err := errors.Join(r.putBack(v.l.name, v.copyRaw), r.st.dropMoved(v.l.name)); err != nil {
+		var err error
+		if !keep {
+			err = r.putBack(v.l.name, v.copyRaw)
+		}
+
+		if err == nil {
+			err = r.st.dropMoved(v.l.name)
+		}
+
+		if err != nil {
 			return failure("%v", err)
 		}
+	}
+
+	if keep {
+		return failure("a move began and the session is not running; its record, marked restore off since, is kept").said(note)
 	}
 
 	return failure("a move began and the session is not running; its record is put back").said(note)

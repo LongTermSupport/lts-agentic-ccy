@@ -11,6 +11,7 @@ import (
 	"testing"
 
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/registry"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/rootfs"
 	"github.com/LongTermSupport/lts-agentic-go-kit/execx"
 )
 
@@ -545,6 +546,37 @@ func TestNotRunning(t *testing.T) {
 
 	if got := r.tokenOf("ccy-a"); got != "alpha" {
 		t.Fatalf("record put back on %s", got)
+	}
+}
+
+// A record marked restore off after the move began is newer than the copy, so the copy does not
+// replace it: putting it back would have a boot start a session somebody stopped (issue 234).
+func TestNotRunningKeepsARecordMarkedRestoreOffSince(t *testing.T) {
+	r := newRig(t)
+	r.seat("ccy-a", dirA, "alpha", "beta")
+	path := filepath.Join(r.base, "sessions", "ccy-a")
+
+	raw, err := os.ReadFile(path)
+	r.must(err)
+	off := []byte(strings.Replace(string(raw), "restore=yes\n", "restore=no\n", 1))
+
+	r.must(r.stateDir().ensure())
+	r.must(r.stateDir().keepMoved("ccy-a", raw))
+	r.must(rootfs.WriteFile(path, off, 0o600))
+	delete(r.tmux, "ccy-a")
+
+	res := r.run()
+	if res.code != 2 || !strings.HasPrefix(res.line("ccy-a"), "ccy-a FAILED ") {
+		t.Fatalf("got %+v", res)
+	}
+
+	kept, err := os.ReadFile(path)
+	r.must(err)
+	if string(kept) != string(off) {
+		t.Fatalf("the record became %q", kept)
+	}
+	if _, found, err := r.stateDir().moved("ccy-a"); err != nil || found {
+		t.Fatalf("the stale copy is still held: %v %v", found, err)
 	}
 }
 
