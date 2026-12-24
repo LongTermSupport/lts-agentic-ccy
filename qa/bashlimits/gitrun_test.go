@@ -93,16 +93,20 @@ func TestOSGitRefusesARunCutShort(t *testing.T) {
 
 func TestOSGitSeparatesRefusalFromFailure(t *testing.T) {
 	ctx := context.Background()
-	_, err := OSGit{}.Run(ctx, t.TempDir(), "rev-parse", "--is-inside-work-tree")
+	dir := t.TempDir()
+	gitIn(t, dir, "init", "-q")
+	_, err := OSGit{}.Run(ctx, dir, "rev-parse", "--verify", "no-such-ref")
 	var refused *RefusedError
 	if !errors.As(err, &refused) || !strings.Contains(refused.Error(), "rev-parse") {
-		t.Fatalf("outside a repository: %v", err)
+		t.Fatalf("a ref that does not resolve: %v", err)
 	}
-	_, err = OSGit{}.Run(ctx, "/no/such/directory", "status")
-	if refusal, isRefusal := errors.AsType[*RefusedError](err); err == nil || isRefusal {
-		t.Fatalf("a missing directory is not a refusal: %v, %v", err, refusal)
+	for _, unjudged := range []string{t.TempDir(), "/no/such/directory"} {
+		_, err = OSGit{}.Run(ctx, unjudged, "status")
+		if refusal, isRefusal := errors.AsType[*RefusedError](err); err == nil || isRefusal {
+			t.Fatalf("%s is not a refusal: %v, %v", unjudged, err, refusal)
+		}
 	}
-	out, err := OSGit{}.Run(ctx, t.TempDir(), "--version")
+	out, err := OSGit{}.Run(ctx, dir, "--version")
 	if err != nil || !strings.HasPrefix(out, "git version") {
 		t.Fatalf("got %q, %v", out, err)
 	}
