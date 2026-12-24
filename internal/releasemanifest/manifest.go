@@ -103,6 +103,27 @@ var installs = map[string]Command{
 func Build(root, tag, commit string) (Manifest, error) {
 	m := Manifest{Schema: 1, Version: strings.TrimPrefix(tag, "v"), Commit: commit}
 	checkout := os.DirFS(root)
+	if err := m.readVersions(checkout); err != nil {
+		return Manifest{}, err
+	}
+	libs, err := fs.ReadDir(checkout, path.Join(launcherDir, "lib"))
+	if err != nil {
+		return Manifest{}, err
+	}
+	for _, e := range libs {
+		if !e.IsDir() {
+			m.Libs = append(m.Libs, path.Join(launcherDir, "lib", e.Name()))
+		}
+	}
+	if m.Commands, err = commands(checkout); err != nil {
+		return Manifest{}, err
+	}
+	return m, nil
+}
+
+// readVersions fills the versions, each of which an installer checks the image against, so one
+// stated in two places must agree.
+func (m *Manifest) readVersions(checkout fs.FS) error {
 	var label, argTeamchat string
 	for _, f := range []struct {
 		file string
@@ -117,35 +138,31 @@ func Build(root, tag, commit string) (Manifest, error) {
 	} {
 		text, err := fs.ReadFile(checkout, f.file)
 		if err != nil {
-			return Manifest{}, err
+			return err
 		}
 		found := f.line.FindStringSubmatch(string(text))
 		if found == nil {
-			return Manifest{}, fmt.Errorf("%s has no line matching %s", f.file, f.line)
+			return fmt.Errorf("%s has no line matching %s", f.file, f.line)
 		}
 		*f.into = found[1]
 	}
-	// An installer checks the image against the manifest, so each version must be stated once.
 	if label != m.Container {
-		return Manifest{}, fmt.Errorf("the launcher requires container %s, but claude-yolo-version in %s is %s", m.Container, dockerfile, label)
+		return fmt.Errorf("the launcher requires container %s, but claude-yolo-version in %s is %s", m.Container, dockerfile, label)
 	}
 	if argTeamchat != m.Teamchat {
-		return Manifest{}, fmt.Errorf("go.mod requires teamchat %s, but TEAMCHAT_VERSION in %s is %s", m.Teamchat, dockerfile, argTeamchat)
+		return fmt.Errorf("go.mod requires teamchat %s, but TEAMCHAT_VERSION in %s is %s", m.Teamchat, dockerfile, argTeamchat)
 	}
-	libs, err := fs.ReadDir(checkout, path.Join(launcherDir, "lib"))
-	if err != nil {
-		return Manifest{}, err
-	}
-	for _, e := range libs {
-		if !e.IsDir() {
-			m.Libs = append(m.Libs, path.Join(launcherDir, "lib", e.Name()))
-		}
-	}
-	// The release builds one asset for each of these directories (release.yml).
+	return nil
+}
+
+// commands is one row for each asset: the release builds one for each of these directories
+// (release.yml).
+func commands(checkout fs.FS) ([]Command, error) {
+	var all []Command
 	for _, parent := range []string{"cmd", "qa/cmd"} {
 		entries, err := fs.ReadDir(checkout, parent)
 		if err != nil {
-			return Manifest{}, err
+			return nil, err
 		}
 		for _, e := range entries {
 			if !e.IsDir() {
@@ -153,12 +170,12 @@ func Build(root, tag, commit string) (Manifest, error) {
 			}
 			c, known := installs[e.Name()]
 			if !known {
-				return Manifest{}, fmt.Errorf("%s/%s has no row in the release manifest's table of installs", parent, e.Name())
+				return nil, fmt.Errorf("%s/%s has no row in the release manifest's table of installs", parent, e.Name())
 			}
 			c.Asset = e.Name()
-			m.Commands = append(m.Commands, c)
+			all = append(all, c)
 		}
 	}
-	slices.SortFunc(m.Commands, func(a, b Command) int { return strings.Compare(a.Asset, b.Asset) })
-	return m, nil
+	slices.SortFunc(all, func(a, b Command) int { return strings.Compare(a.Asset, b.Asset) })
+	return all, nil
 }

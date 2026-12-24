@@ -8,6 +8,22 @@ import (
 	"testing"
 )
 
+// checkoutOf writes the files, named with slashes, under a new root.
+func checkoutOf(t *testing.T, files map[string]string) string {
+	t.Helper()
+	root := t.TempDir()
+	for name, text := range files {
+		file := filepath.Join(root, filepath.FromSlash(name))
+		if err := os.MkdirAll(filepath.Dir(file), 0o750); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(file, []byte(text), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	return root
+}
+
 // A checkout short of anything the manifest states, or stating one version two ways, stops the
 // build and names what is wrong.
 func TestBuildNamesWhatIsWrongWithACheckout(t *testing.T) {
@@ -41,17 +57,7 @@ func TestBuildNamesWhatIsWrongWithACheckout(t *testing.T) {
 					delete(files, name)
 				}
 			}
-			root := t.TempDir()
-			for name, text := range files {
-				file := filepath.Join(root, filepath.FromSlash(name))
-				if err := os.MkdirAll(filepath.Dir(file), 0o750); err != nil {
-					t.Fatal(err)
-				}
-				if err := os.WriteFile(file, []byte(text), 0o600); err != nil {
-					t.Fatal(err)
-				}
-			}
-			_, err := Build(root, "v1.0.0", "abc")
+			_, err := Build(checkoutOf(t, files), "v1.0.0", "abc")
 			switch {
 			case c.want == "" && err != nil:
 				t.Fatal(err)
