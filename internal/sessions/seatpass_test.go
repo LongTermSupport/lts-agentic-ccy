@@ -238,6 +238,11 @@ func TestARecordUnderOneTeamCoversTheSeatUnderEveryTeam(t *testing.T) {
 	if n := h.count("systemd-run"); n != 1 || len(reading.Records) != 1 {
 		t.Fatalf("started %d sessions and hold %d records for one seat: %+v", n, len(reading.Records), reading.Records)
 	}
+	// Said once, for the team the record does not name; the team it names is silent.
+	contains(t, "restore", h.stderr(), "the record ccy-kept already starts this seat, under 1@alpha")
+	if n := strings.Count(h.stderr(), "already starts this seat"); n != 1 {
+		t.Fatalf("said %d times: %s", n, h.stderr())
+	}
 }
 
 // A restore of named sessions is about those records alone: no seat is started.
