@@ -291,6 +291,11 @@ Usage:
                                                   as it was. --dry-run prints the steps and
                                                   does none. One line on stdout: "<name>
                                                   RETOKENED <old> -> <new>"
+  ccy-sessions restore-off [--] NAME              keep session NAME out of later restores,
+                                                  keeping its record (a launch of it
+                                                  without --no-restore turns it on again).
+                                                  Exit 64 for a name with no record. One
+                                                  line on stdout: "<name> RESTORE-OFF"
   ccy-sessions forget [--] NAME                   remove session NAME's record, so no later
                                                   restore tries it (the way out for a stale
                                                   record): the file the record was read from,
