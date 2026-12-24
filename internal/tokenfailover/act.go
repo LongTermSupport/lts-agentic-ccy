@@ -671,7 +671,7 @@ func (m *mover) prepare() (outcome, bool) {
 		return failure("%v", err), true
 	}
 
-	if !current.Restore {
+	if rec.Restore && !current.Restore {
 		return failure("its record was marked restore off since it was read; nothing is moved"), true
 	}
 
