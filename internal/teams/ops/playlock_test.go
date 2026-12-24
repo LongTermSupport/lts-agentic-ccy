@@ -310,6 +310,16 @@ func (b *blockingFzf) Run(ctx context.Context, c execx.Cmd) (execx.Result, error
 	return execx.Result{}, ctx.Err()
 }
 
+// leftScreen is a screen the person leaves at once, over a wait that stands still. The rig's
+// sleeps return at once, so a wait left running can reach its bound before the screen returns.
+func (r *opsRig) leftScreen() *blockingFzf {
+	r.ops.PlayLock.Sleep = func(ctx context.Context, _ time.Duration) error {
+		<-ctx.Done()
+		return ctx.Err()
+	}
+	return &blockingFzf{Fake: r.fake, leave: true}
+}
+
 func (b *blockingFzf) shown() []execx.Cmd {
 	b.mu.Lock()
 	defer b.mu.Unlock()
@@ -377,8 +387,7 @@ func TestOnATerminalTheWaitIsAScreenThatGoesOnByItselfWhenTheLockIsFree(t *testi
 
 func TestStopWaitingOnTheScreenRunsNothingAndHoldsNothing(t *testing.T) {
 	r := newOpsRig(t)
-	screen := &blockingFzf{Fake: r.fake, leave: true}
-	r.ops.Picker.Runner = screen
+	r.ops.Picker.Runner = r.leftScreen()
 	r.appliedBeta()
 	r.holdElsewhere(t, basicNote)
 	if code := r.ops.Apply(t.Context(), []string{"beta"}); code != term.ExitCancelled {
@@ -401,7 +410,7 @@ func TestStopWaitingOnTheScreenRunsNothingAndHoldsNothing(t *testing.T) {
 // header line fits the window and the words are all there, in order.
 func TestOnANarrowTerminalTheWaitScreenWrapsTheHolderAndCutsNothing(t *testing.T) {
 	r := newOpsRig(t)
-	screen := &blockingFzf{Fake: r.fake, leave: true}
+	screen := r.leftScreen()
 	r.ops.Picker.Runner = screen
 	r.ops.Picker.Plain = true
 	r.on("tput cols", execx.Result{Stdout: []byte("40\n")})
