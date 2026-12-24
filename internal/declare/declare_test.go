@@ -273,7 +273,7 @@ func TestExitCodesBecomeTypedErrors(t *testing.T) {
 func TestApplyStatesAreDeclaresWords(t *testing.T) {
 	want := map[ApplyState]string{
 		ApplyBuilt: "built", ApplyCurrent: "current", ApplyOutdated: "outdated", ApplyUnbuilt: "unbuilt",
-		ApplyRemoved: "removed", ApplyDecide: "decide", ApplyAbsent: "",
+		ApplyRemoved: "removed", ApplyDecide: "decide", ApplyUnreadable: "unreadable", ApplyAbsent: "",
 	}
 	for state, word := range want {
 		if string(state) != word {

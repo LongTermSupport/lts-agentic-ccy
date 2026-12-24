@@ -626,6 +626,21 @@ func TestApplyAllSortedTargetsAndWaiting(t *testing.T) {
 	}
 }
 
+func TestApplyAllBrokenRefuses(t *testing.T) {
+	r := newOpsRig(t)
+	r.statuses = []map[string]declare.Status{{"z": st("unreadable", "bad port"), "a": st("unreadable", "no name"), "b": st("outdated", "config")}}
+	if code := r.ops.Apply(context.Background(), []string{"--all"}); code != 1 {
+		t.Errorf("code %d", code)
+	}
+	want := "ERROR: these teams' entries cannot be read, so nothing was applied: a: no name z: bad port."
+	if !strings.Contains(r.said(), want) {
+		t.Errorf("said %q", r.said())
+	}
+	if len(r.fake.Calls()) != 0 {
+		t.Errorf("ran %q", r.lines())
+	}
+}
+
 func TestApplyAllNothingToDo(t *testing.T) {
 	r := newOpsRig(t)
 	r.statuses = []map[string]declare.Status{{"a": st("current", ""), "b": st("removed", "")}}
@@ -664,6 +679,7 @@ func TestApplyOneTeamStates(t *testing.T) {
 		{st("current", ""), 0, ""},
 		{st("decide", "absent"), 64, "ccy-teams: team t is not declared present; ccy-teams remove t takes a team down. See ccy-teams --help."},
 		{st("removed", ""), 64, "team t is not declared present; ccy-teams remove t takes a team down."},
+		{st("unreadable", "bad port"), 64, "ccy-teams: team t's entry cannot be read: bad port. See ccy-teams --help."},
 		{st("", ""), 64, "ccy-teams: team t is not declared in ~/hv/localhost.yml. See ccy-teams --help."},
 	}
 	for _, c := range cases {

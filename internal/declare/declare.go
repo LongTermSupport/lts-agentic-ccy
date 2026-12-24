@@ -142,17 +142,18 @@ type Status struct {
 // ApplyState is a team's state. A word this build does not know is reported as unknown.
 type ApplyState string
 
-// The states of a team. Overview gives built, unbuilt, removed and decide; current and
-// outdated are read by the flows that apply a team, which no route reaches.
+// The states of a team. Overview gives built, unbuilt, removed and decide; current, outdated
+// and unreadable are read by the flows that apply a team, which no route reaches.
 const (
 	// ApplyAbsent is a team that is neither declared nor stamped (the zero Status).
-	ApplyAbsent   ApplyState = ""
-	ApplyBuilt    ApplyState = "built"
-	ApplyCurrent  ApplyState = "current"
-	ApplyOutdated ApplyState = "outdated"
-	ApplyUnbuilt  ApplyState = "unbuilt"
-	ApplyRemoved  ApplyState = "removed"
-	ApplyDecide   ApplyState = "decide"
+	ApplyAbsent     ApplyState = ""
+	ApplyBuilt      ApplyState = "built"
+	ApplyCurrent    ApplyState = "current"
+	ApplyOutdated   ApplyState = "outdated"
+	ApplyUnbuilt    ApplyState = "unbuilt"
+	ApplyRemoved    ApplyState = "removed"
+	ApplyDecide     ApplyState = "decide"
+	ApplyUnreadable ApplyState = "unreadable"
 )
 
 // Change is the CHANGED or UNCHANGED line of a command that edits the host_vars.

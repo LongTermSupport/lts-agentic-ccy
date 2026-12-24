@@ -176,6 +176,8 @@ func (o *Ops) Apply(ctx context.Context, args []string) term.ExitCode {
 			targets = []string{team}
 		case declare.ApplyDecide, declare.ApplyRemoved:
 			return o.usageError("team " + team + " is not declared present; ccy-teams remove " + team + " takes a team down.")
+		case declare.ApplyUnreadable:
+			return o.usageError("team " + team + "'s entry cannot be read: " + s.Detail + ".")
 		case declare.ApplyAbsent:
 			fallthrough
 		default:
@@ -357,11 +359,11 @@ func (o *Ops) elementTeams(ctx context.Context, teams []string) ([]string, error
 }
 
 // allTargets sorts the teams for "apply --all": out of date or unbuilt ones are to be
-// applied, and those awaiting a decision are named and left. done is true when the run ends
-// here, with code.
+// applied, those awaiting a decision are named and left, and unreadable ones refuse the
+// whole run. done is true when the run ends here, with code.
 func (o *Ops) allTargets(status map[string]declare.Status) ([]string, term.ExitCode, bool) {
 	var targets []string
-	var waiting []string
+	var waiting, broken []string
 	for _, team := range slices.Sorted(maps.Keys(status)) {
 		s := status[team]
 		switch s.State {
@@ -369,9 +371,15 @@ func (o *Ops) allTargets(status map[string]declare.Status) ([]string, term.ExitC
 			targets = append(targets, team)
 		case declare.ApplyDecide:
 			waiting = append(waiting, team+" ("+s.Word()+")")
+		case declare.ApplyUnreadable:
+			broken = append(broken, team+": "+s.Detail)
 		case declare.ApplyBuilt, declare.ApplyCurrent, declare.ApplyRemoved, declare.ApplyAbsent:
 			// Nothing to apply, and nothing to decide.
 		}
+	}
+	if len(broken) > 0 {
+		o.Term.PrintError("these teams' entries cannot be read, so nothing was applied: " + strings.Join(broken, " ") + ".")
+		return nil, term.ExitFailure, true
 	}
 	if len(waiting) > 0 {
 		o.Term.Printf("Left alone, as they need your decision (ccy-teams remove <team>, or declare them again): %s.\n", strings.Join(waiting, " "))

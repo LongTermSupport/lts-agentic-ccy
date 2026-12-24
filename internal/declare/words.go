@@ -2,11 +2,12 @@ package declare
 
 // The words a team's state is shown in, and the one for a thing that cannot be told.
 const (
-	WordBuilt    = "built"
-	WordUpToDate = "up to date"
-	WordNotBuilt = "not built"
-	WordRemoved  = "removed"
-	WordUnknown  = "unknown"
+	WordBuilt      = "built"
+	WordUpToDate   = "up to date"
+	WordNotBuilt   = "not built"
+	WordRemoved    = "removed"
+	WordUnreadable = "unreadable"
+	WordUnknown    = "unknown"
 )
 
 // Word is a team's APPLIED column, in words.
@@ -34,6 +35,8 @@ func (s Status) Word() string {
 			return "decide: absent"
 		}
 		return "decide: undeclared"
+	case ApplyUnreadable:
+		return WordUnreadable
 	case ApplyAbsent:
 		return WordUnknown
 	}
