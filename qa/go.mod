@@ -16,6 +16,7 @@ require (
 )
 
 require (
+	github.com/LongTermSupport/lts-agentic-go-kit v0.8.0 // indirect
 	golang.org/x/mod v0.43.0 // indirect
 	golang.org/x/sync v0.25.0 // indirect
 	golang.org/x/sys v0.50.0 // indirect
