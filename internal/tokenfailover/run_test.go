@@ -556,7 +556,7 @@ func TestNotRunningKeepsARecordMarkedRestoreOffSince(t *testing.T) {
 	r.seat("ccy-a", dirA, "alpha", "beta")
 	path := filepath.Join(r.base, "sessions", "ccy-a")
 
-	raw, err := os.ReadFile(path)
+	raw, err := r.store.Raw("ccy-a")
 	r.must(err)
 	off := []byte(strings.Replace(string(raw), "restore=yes\n", "restore=no\n", 1))
 
@@ -570,7 +570,7 @@ func TestNotRunningKeepsARecordMarkedRestoreOffSince(t *testing.T) {
 		t.Fatalf("got %+v", res)
 	}
 
-	kept, err := os.ReadFile(path)
+	kept, err := r.store.Raw("ccy-a")
 	r.must(err)
 	if string(kept) != string(off) {
 		t.Fatalf("the record became %q", kept)
