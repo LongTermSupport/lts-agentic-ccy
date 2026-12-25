@@ -1,0 +1,4 @@
+Kept-Reason: landed in PR 335; checkout waits for its quiet period, then reaped
+Kept-Branch: ci/land-probe-tests
+Kept-By: dev
+Kept-At: 2026-12-25T15:52:24Z
