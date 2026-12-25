@@ -422,7 +422,9 @@ type restoreRun struct {
 	live     map[string]bool
 	started  int
 	failures int
-	entries  []restore.Entry
+	// unrecorded is a manifest that was not written, so set-going would refuse these names.
+	unrecorded bool
+	entries    []restore.Entry
 	// pending are the sessions started and not yet seen alive (confirmStarted).
 	pending []pendingStart
 	// seatsSeen is the first seat reference the seat pass started (or would start) per checkout
@@ -541,6 +543,7 @@ func (r *restoreRun) writeManifest(manifest *restore.Store) {
 	if err := manifest.MergeNamed(r.names, r.entries, warn); err != nil {
 		r.app.failErr(err)
 		r.failures++
+		r.unrecorded = true
 	}
 }
 
@@ -582,7 +585,7 @@ func (r *restoreRun) restoreAll(ctx context.Context, reading registry.Reading, m
 // set-going unit does it once, as the boot's restore finishes; a restore run after it has nothing
 // else to do it (lts-agentic-ccy#223).
 func (r *restoreRun) sayHowSetGoing() {
-	if r.dryRun {
+	if r.dryRun || r.unrecorded {
 		return
 	}
 

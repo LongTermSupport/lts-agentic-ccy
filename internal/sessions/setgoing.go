@@ -146,8 +146,12 @@ func (a *App) setGoing(ctx context.Context, args []string) term.ExitCode {
 		g.only = work
 	}
 	if len(work) == 0 {
-		a.sayf("No session this boot's restore started is waiting to be set going.\n")
-		return term.ExitOK
+		none := "No session this boot's restore started"
+		if len(args) > 0 {
+			none = "None of the named sessions"
+		}
+		a.sayf("%s is waiting to be set going.\n", none)
+		return g.verdict()
 	}
 	if err = g.loop(ctx, work); err != nil {
 		return a.failed(err)
@@ -204,7 +208,7 @@ func (g *goingRun) workLeft() []string {
 // named is the sessions of names that are waiting to be set going. A name the manifest does not
 // hold fails the run before anything is typed or said of the others, so a mistyped name never
 // reads as a session that was set going; a name that holds no pending entry is said not to be
-// waiting, and is no error.
+// waiting. That is a fault only where the session was never set going.
 func (g *goingRun) named(names []string) ([]string, error) {
 	var unknown, work, notWaiting []string
 
@@ -215,7 +219,11 @@ func (g *goingRun) named(names []string) ([]string, error) {
 		case i < 0:
 			unknown = append(unknown, name)
 		case g.manifest.Entries[i].Going != restore.GoingPending:
-			notWaiting = append(notWaiting, fmt.Sprintf("%s: not waiting to be set going (%s)\n", name, g.manifest.Entries[i].Going))
+			going := g.manifest.Entries[i].Going
+			notWaiting = append(notWaiting, fmt.Sprintf("%s: not waiting to be set going (%s)\n", name, going))
+			if (going == restore.GoingNotStarted || going == restore.GoingUntouched) && !slices.Contains(g.faults, name) {
+				g.faults = append(g.faults, name)
+			}
 		case !slices.Contains(work, name):
 			work = append(work, name)
 		}
