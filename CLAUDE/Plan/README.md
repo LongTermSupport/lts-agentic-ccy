@@ -10,8 +10,6 @@ folder (e.g. `00001-feature-name/`) with a `PLAN.md` file.
 
 ## Active Plans
 
-- [00044: delegated lock contract](00044-delegated-lock-contract/PLAN.md) - In Progress: whether a delegated play lock lasts while the child's processes run (issue 324)
-
 - [00001: ccy extraction](00001-ccy-extraction/PLAN.md) - In Progress: scaffolding done, waits on fedora-desktop Plan 00270 Phase 1 and the kit and teamchat releases
 
 - [00009: ci runner path](00009-ci-runner-path/PLAN.md) - In Progress: the non-interactive ccy path for CI jobs, in the Go front (issue 138)
@@ -51,6 +49,8 @@ folder (e.g. `00001-feature-name/`) with a `PLAN.md` file.
 - [00040: ccylaunch tests run in parallel](00040-ccylaunch-tests-run-in-parallel/PLAN.md) - In Progress: the launcher tests that share nothing run at the same time, held by a rule (issue 315)
 
 ## Completed Plans
+
+- [00044: delegated lock contract](Completed/00044-delegated-lock-contract/PLAN.md) - Complete: a delegated play lock lasts until the last process holding it ends, stated on `Delegate` and pinned by a test (issue 324), delivered in f017dc2a5
 
 - [00043: a process gone is either answer](Completed/00043-a-process-gone-is-either-answer/PLAN.md) - Complete: every per-process read takes both "file not found" and "no such process" as the process being gone (issue 326), delivered in d1cac2acc and released as v0.1.88
 
@@ -100,7 +100,7 @@ folder (e.g. `00001-feature-name/`) with a `PLAN.md` file.
 
 ## Statistics
 
-- **Total**: 41
+- **Total**: 42
 - **Active**: 19
-- **Completed**: 21
+- **Completed**: 22
 - **Cancelled**: 1
