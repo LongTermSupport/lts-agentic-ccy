@@ -1,12 +1,15 @@
 package ccylaunch
 
 import (
+	"io/fs"
 	"os"
 	"path/filepath"
 	"strconv"
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/procfs"
 )
 
 // Ports scripts/test-ccy-restore-askpass.bash, the probe killed mid-ssh-add: its own RETURN trap
@@ -40,18 +43,7 @@ echo "the probe returned"
 // agentAlive says whether the process still runs; one that has exited but not been reaped (a
 // container may have no init to reap it) is not running.
 func agentAlive(pid string) bool {
-	proc, err := os.OpenRoot("/proc")
-	if err != nil {
-		return false
-	}
-
-	defer func() {
-		if err := proc.Close(); err != nil {
-			panic(err)
-		}
-	}()
-
-	stat, err := proc.ReadFile(pid + "/stat")
+	stat, err := fs.ReadFile(procfs.Dir(""), pid+"/stat")
 	if err != nil {
 		return false
 	}

@@ -16,6 +16,7 @@ import (
 
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/boottime"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/flock"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/procfs"
 	"github.com/LongTermSupport/lts-agentic-ccy/playlock"
 	"github.com/LongTermSupport/lts-agentic-go-kit/term"
 	"github.com/LongTermSupport/lts-agentic-go-kit/ui"
@@ -349,19 +350,19 @@ type procInfo struct {
 }
 
 func (f Front) procStat(pid int) (procInfo, bool, error) {
-	path := filepath.Join(f.procRoot(), strconv.Itoa(pid), "stat")
-	info, err := os.Lstat(path)
-	if errors.Is(err, fs.ErrNotExist) || errors.Is(err, syscall.ESRCH) {
+	proc, path := procfs.Dir(f.ProcRoot), strconv.Itoa(pid)+"/stat"
+	info, err := fs.Lstat(proc, path)
+	if errors.Is(err, fs.ErrNotExist) {
 		return procInfo{}, false, nil
 	}
 	if err != nil {
 		return procInfo{}, false, fmt.Errorf("could not read process %d: %w", pid, err)
 	}
 	if !info.Mode().IsRegular() {
-		return procInfo{}, false, fmt.Errorf("process %d: %s is not a regular file", pid, path)
+		return procInfo{}, false, fmt.Errorf("process %d: %s is not a regular file", pid, procfs.ShownIn(f.ProcRoot, path))
 	}
-	raw, err := os.ReadFile(filepath.Clean(path))
-	if errors.Is(err, fs.ErrNotExist) || errors.Is(err, syscall.ESRCH) {
+	raw, err := fs.ReadFile(proc, path)
+	if errors.Is(err, fs.ErrNotExist) {
 		return procInfo{}, false, nil
 	}
 	if err != nil {
@@ -375,12 +376,12 @@ func (f Front) procStat(pid int) (procInfo, bool, error) {
 		fields = strings.Fields(line[cut+2:])
 	}
 	if len(fields) <= startField {
-		return procInfo{}, false, fmt.Errorf("process %d: unreadable %s", pid, path)
+		return procInfo{}, false, fmt.Errorf("process %d: unreadable %s", pid, procfs.ShownIn(f.ProcRoot, path))
 	}
 	ppid, ppidErr := strconv.Atoi(fields[ppidField])
 	start, startErr := strconv.ParseInt(fields[startField], 10, 64)
 	if ppidErr != nil || startErr != nil {
-		return procInfo{}, false, fmt.Errorf("process %d: unreadable %s", pid, path)
+		return procInfo{}, false, fmt.Errorf("process %d: unreadable %s", pid, procfs.ShownIn(f.ProcRoot, path))
 	}
 	alive, err := f.stillRuns(pid, fields[0])
 	if err != nil {
@@ -397,19 +398,19 @@ func (f Front) stillRuns(pid int, state string) (bool, error) {
 	if state != "Z" && state != "X" {
 		return true, nil
 	}
-	path := filepath.Join(f.procRoot(), strconv.Itoa(pid), "status")
-	info, err := os.Lstat(path)
-	if errors.Is(err, fs.ErrNotExist) || errors.Is(err, syscall.ESRCH) {
+	proc, path := procfs.Dir(f.ProcRoot), strconv.Itoa(pid)+"/status"
+	info, err := fs.Lstat(proc, path)
+	if errors.Is(err, fs.ErrNotExist) {
 		return false, nil
 	}
 	if err != nil {
 		return false, fmt.Errorf("could not read process %d: %w", pid, err)
 	}
 	if !info.Mode().IsRegular() {
-		return false, fmt.Errorf("process %d: %s is not a regular file", pid, path)
+		return false, fmt.Errorf("process %d: %s is not a regular file", pid, procfs.ShownIn(f.ProcRoot, path))
 	}
-	raw, err := os.ReadFile(filepath.Clean(path))
-	if errors.Is(err, fs.ErrNotExist) || errors.Is(err, syscall.ESRCH) {
+	raw, err := fs.ReadFile(proc, path)
+	if errors.Is(err, fs.ErrNotExist) {
 		return false, nil
 	}
 	if err != nil {
@@ -422,17 +423,20 @@ func (f Front) stillRuns(pid int, state string) (bool, error) {
 			}
 		}
 	}
-	return false, fmt.Errorf("process %d: no thread count in %s", pid, path)
+	return false, fmt.Errorf("process %d: no thread count in %s", pid, procfs.ShownIn(f.ProcRoot, path))
 }
 
 // bootTime is the machine's boot time in epoch seconds (btime in <proc>/stat).
 func (f Front) bootTime() (int64, error) {
-	return boottime.Read(filepath.Join(f.procRoot(), "stat"))
+	if f.ProcRoot == "" {
+		return boottime.Read(boottime.Kernel)
+	}
+	return boottime.Read(filepath.Join(f.ProcRoot, "stat"))
 }
 
 // processTree is pid and every process under it, parents before children.
 func (f Front) processTree(pid int) ([]int, error) {
-	entries, err := os.ReadDir(f.procRoot())
+	entries, err := fs.ReadDir(procfs.Dir(f.ProcRoot), ".")
 	if err != nil {
 		return nil, fmt.Errorf("could not list the processes: %w", err)
 	}
@@ -504,13 +508,6 @@ func probeLock(path string) (bool, string, error) {
 // '_', and every ccy image is claude-yolo:<tag>, so the first '_' was the ':'.
 func imageOfLock(name string) string {
 	return strings.Replace(strings.TrimSuffix(name, ".lock"), "_", ":", 1)
-}
-
-func (f Front) procRoot() string {
-	if f.ProcRoot == "" {
-		return "/proc"
-	}
-	return f.ProcRoot
 }
 
 func (f Front) signal(pid int, sig syscall.Signal) error {

@@ -50,6 +50,8 @@ folder (e.g. `00001-feature-name/`) with a `PLAN.md` file.
 
 - [00042: a released lock is unlocked](00042-a-released-lock-is-unlocked/PLAN.md) - In Progress: every lock the Go code takes is let go by unlocking it, not by closing alone, held by a rule
 
+- [00043: a process gone is either answer](00043-a-process-gone-is-either-answer/PLAN.md) - In Progress: every per-process read takes both "file not found" and "no such process" as the process being gone (issue 326)
+
 ## Completed Plans
 
 - [00041: clear callers git variables](Completed/00041-clear-callers-git-variables/PLAN.md) - Complete: the launcher and entrypoint clear inherited repository variables before asking git (issue 318), delivered in 30afac9de and released as v0.1.86
@@ -96,7 +98,7 @@ folder (e.g. `00001-feature-name/`) with a `PLAN.md` file.
 
 ## Statistics
 
-- **Total**: 40
-- **Active**: 20
+- **Total**: 41
+- **Active**: 21
 - **Completed**: 19
 - **Cancelled**: 1

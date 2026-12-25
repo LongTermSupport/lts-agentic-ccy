@@ -9,15 +9,13 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
-	"os"
 	"path"
-	"path/filepath"
 	"slices"
 	"strconv"
 	"strings"
-	"syscall"
 	"time"
 
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/procfs"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/tmuxccy"
 )
 
@@ -374,8 +372,8 @@ type Sample struct {
 func ReadSample(procRoot string, pids []int, at time.Time) (Sample, error) {
 	s := Sample{Micros: at.UnixMicro(), Ticks: make(map[int]int64, len(pids)), Starts: make(map[int]int64, len(pids))}
 	for _, pid := range pids {
-		raw, err := os.ReadFile(filepath.Clean(filepath.Join(procRoot, strconv.Itoa(pid), "stat")))
-		if errors.Is(err, fs.ErrNotExist) || errors.Is(err, syscall.ESRCH) {
+		raw, err := fs.ReadFile(procfs.Dir(procRoot), strconv.Itoa(pid)+"/stat")
+		if errors.Is(err, fs.ErrNotExist) {
 			continue
 		}
 		if err != nil {

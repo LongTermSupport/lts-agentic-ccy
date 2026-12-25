@@ -1,13 +1,14 @@
 package watch
 
 import (
+	"io/fs"
 	"os"
 	"strconv"
 	"strings"
 	"syscall"
 	"testing"
 
-	"github.com/LongTermSupport/lts-agentic-ccy/internal/rootfs"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/procfs"
 )
 
 // TestW18ThePidfdSignalReachesOnlyThatProcess holds the real signaller: a signal reaches the
@@ -15,7 +16,7 @@ import (
 // pid), and a pid with no process is gone. Signal 0 checks without signalling.
 func TestW18ThePidfdSignalReachesOnlyThatProcess(t *testing.T) {
 	self := strconv.Itoa(os.Getpid())
-	data, err := rootfs.ReadFile("/proc/" + self + "/stat")
+	data, err := fs.ReadFile(procfs.Dir(""), self+"/stat")
 	if err != nil {
 		t.Fatal(err)
 	}
