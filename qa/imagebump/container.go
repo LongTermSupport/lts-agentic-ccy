@@ -25,6 +25,7 @@ var ContainerPaths = []string{
 	"internal/cachecap",
 	"internal/ccystart",
 	"internal/defectreport",
+	"internal/gitenv",
 	"internal/hostkeys", // GitHub's SSH host keys, pinned at start-up
 	"internal/launchpolicy",
 	"internal/onesession",

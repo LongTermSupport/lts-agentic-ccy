@@ -17,6 +17,12 @@ Two version numbers move independently — see
 
 ---
 
+## 0.1.86 — container 2.84.745
+
+- The launcher and the entrypoint clear the repository variables they inherit from their caller
+  before asking git about the project
+  ([issue 318](https://github.com/LongTermSupport/lts-agentic-ccy/issues/318)).
+
 ## 0.1.85 — container 2.84.744
 
 - `ccy-teams remove` says, before asking, that the seats' conversation records are removed
