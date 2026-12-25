@@ -17,6 +17,11 @@ Two version numbers move independently — see
 
 ---
 
+## 0.1.88 — container 2.84.745
+
+- A process that has gone is read as gone whichever way the process table says so, in the
+  ssh-agent filter and the Go code (issue 326).
+
 ## 0.1.87 — container 2.84.745
 
 - `ccy-teams remove` of a team already down, on a checkout without the Element play, says the team
