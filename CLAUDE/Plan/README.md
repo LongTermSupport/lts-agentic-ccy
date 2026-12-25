@@ -10,6 +10,8 @@ folder (e.g. `00001-feature-name/`) with a `PLAN.md` file.
 
 ## Active Plans
 
+- [00044: delegated lock contract](00044-delegated-lock-contract/PLAN.md) - In Progress: whether a delegated play lock lasts while the child's processes run (issue 324)
+
 - [00001: ccy extraction](00001-ccy-extraction/PLAN.md) - In Progress: scaffolding done, waits on fedora-desktop Plan 00270 Phase 1 and the kit and teamchat releases
 
 - [00009: ci runner path](00009-ci-runner-path/PLAN.md) - In Progress: the non-interactive ccy path for CI jobs, in the Go front (issue 138)
