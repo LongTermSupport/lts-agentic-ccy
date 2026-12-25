@@ -28,16 +28,15 @@ itself rather than writing a second one.
 - [ ] 🔄 **Task 1.1**: register `rules.ExitAnswer` from the kit's `qa` module in `qa/rules`. On
   branch `ci/exit-answer-rule`; it brings go-qa-ci v0.14.0, which scans hidden folders, and the
   gate must be green there before it lands.
-- [ ] 🔄 **Task 1.2**: each reported place decides the case, each with a test that was red.
+- [x] ✅ **Task 1.2**: each reported place decides the case, each with a test that was red.
 
 ### Phase 2: what the rule does not judge
 
-- [ ] 🔄 **Task 2.1**: a failure turned into a message without reading the status. The known
+- [x] ✅ **Task 2.1**: a failure turned into a message without reading the status. The known
   place is the supervisor syntax probe: only the interpreter's own verdict says the file does
   not parse. Fixed with a test first; no rule of ccy's own.
-- [ ] ⬜ **Task 2.2**: ccy's `project_exit_folded_to_absence` did not see the root probe in the
-  container freezer: it does not read the `ok` of an exit error's extraction as "any non-zero
-  exit". Widen it, red on that form first, and sweep.
+- [ ] ⬜ **Task 2.2**: the kit now carries `project_exit_folded_to_absence`, with every case of
+  ccy's copy and more. With Task 1.1, take the kit's and delete ccy's.
 
 ## Success Criteria
 
