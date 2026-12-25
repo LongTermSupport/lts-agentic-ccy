@@ -164,7 +164,7 @@ func (o *Ops) removeLeftLauncher(ctx context.Context, team string) (code term.Ex
 		return term.ExitOK, false
 	}
 	if err := o.CheckElementPlay(); err != nil {
-		o.Term.PrintError(err.Error())
+		o.Term.PrintError("team " + team + " is down, but its " + c.Name + " launcher is not removed: " + err.Error())
 		return term.ExitFailure, true
 	}
 	var pruned error

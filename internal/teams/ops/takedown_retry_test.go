@@ -59,6 +59,21 @@ func TestRemoveOfATeamDownWithItsLauncherLeftRemovesTheLauncher(t *testing.T) {
 	}
 }
 
+// A second remove that cannot run the Element play says what is done and what is left.
+func TestRemoveOfATeamDownWithoutTheElementPlaySaysItsLauncherStays(t *testing.T) {
+	r := removeRig(t)
+	r.declareElement(t, "alpha")
+	r.files[r.ops.ElementLauncher("alpha")] = true
+	delete(r.files, r.ops.Cfg.ElementPlay)
+	r.statuses = []map[string]declare.Status{{"alpha": st("removed", "")}}
+	if code := r.ops.Remove(context.Background(), []string{"alpha"}); code != 1 {
+		t.Fatalf("code %d: %s", code, r.said())
+	}
+	if !strings.Contains(r.said(), "team alpha is down, but its Element launcher is not removed: ") {
+		t.Errorf("said %q", r.said())
+	}
+}
+
 // With no launcher left, a team already down is refused as before; a name the declaration does
 // not hold is never acted on.
 func TestRemoveOfATeamDownWithNothingLeftIsRefused(t *testing.T) {
