@@ -3,8 +3,9 @@ package main
 import (
 	"os"
 	"path/filepath"
-	"strings"
 	"testing"
+
+	"github.com/pelletier/go-toml/v2"
 
 	"github.com/LongTermSupport/lts-agentic-ccy/qa/internal/reporoot"
 )
@@ -17,15 +18,21 @@ func TestTheVersionStageRunsInDiffModeRunsToo(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	for _, stage := range strings.Split(string(raw), "[[stage]]") {
-		if !strings.Contains(stage, "\nname = \"image-version-bump\"\n") {
+	var config struct {
+		Stage []map[string]any `toml:"stage"`
+	}
+
+	if err = toml.Unmarshal(raw, &config); err != nil {
+		t.Fatal(err)
+	}
+
+	for _, stage := range config.Stage {
+		if stage["name"] != "image-version-bump" {
 			continue
 		}
 
-		for _, line := range strings.Split(stage, "\n") {
-			if key, _, found := strings.Cut(line, "="); found && strings.TrimSpace(key) == "when" {
-				t.Fatalf("the image-version-bump stage must run in every run, but it says: %s", line)
-			}
+		if when, found := stage["when"]; found {
+			t.Fatalf("the image-version-bump stage must run in every run, but it says when = %v", when)
 		}
 
 		return

@@ -618,6 +618,11 @@ func TestRestartHandlerRefusesWhatItMustAndSaysWhy(t *testing.T) {
 	status("notoken", "rc=1 update=0 exec=no request=gone", rrCase{body: good, token: "-"})
 	saysResume("notoken")
 
+	// The status and the count say what stopped, where the builder itself printed nothing.
+	if said := w.said("notoken", ".err"); !strings.Contains(said, "status 1, 0 options") {
+		t.Errorf("a launch-choices builder that stops the restart says how it ended: %q", said)
+	}
+
 	status("nofile", "rc=0 update=0 exec=no request=gone", rrCase{})
 
 	if said := w.said("nofile", ".err"); !strings.Contains(said, "not a restart") {
@@ -658,7 +663,7 @@ func TestRestartHandlerRefusesWhatItMustAndSaysWhy(t *testing.T) {
 
 	status("builderfail", "rc=1 update=0 exec=no request=gone", rrCase{body: good, builderFail: true})
 
-	if said := w.said("builderfail", ".err"); !strings.Contains(said, "could not build the relaunch arguments") {
+	if said := w.said("builderfail", ".err"); !strings.Contains(said, "could not build the relaunch arguments (status 1,") {
 		t.Errorf("a relaunch-args builder that fails part way stops the restart and says so: %q", said)
 	}
 }

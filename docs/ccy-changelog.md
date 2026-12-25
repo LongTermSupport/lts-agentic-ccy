@@ -17,6 +17,11 @@ Two version numbers move independently — see
 
 ---
 
+## 0.1.90 — container 2.84.746
+
+- A restart that is refused because its launch options could not be gathered says the status of
+  that step and how many options it got (issue 329).
+
 ## 0.1.89 — container 2.84.746
 
 - A command that is stopped before it answers is reported as that, never as its "no".
