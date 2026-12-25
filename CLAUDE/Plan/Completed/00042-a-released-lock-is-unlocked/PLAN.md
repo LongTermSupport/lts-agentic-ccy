@@ -1,6 +1,6 @@
 # Plan 00042: a released lock is unlocked
 
-**Status**: In Progress
+**Status**: Complete (531e9e6fe)
 **Created**: 2026-12-25
 **Owner**: dev
 **Priority**: High
@@ -30,23 +30,24 @@ fails that way. Production code releases the same way in places.
 
 ### Phase 1: the evidence
 
-- [ ] ⬜ **Task 1.1**: the named test red on the unfixed tree, repetition count stated
-- [ ] ⬜ **Task 1.2**: the class counted: every place that lets a lock go by closing
+- [x] ✅ **Task 1.1**: red on the unfixed tree. The named test was not reproduced there; a test of
+  the new package, releasing by close alone, failed 3 runs of 3 (331, 428 and 455 of 3000 releases)
+- [x] ✅ **Task 1.2**: the class counted: 24 places let a lock go by closing
 
 ### Phase 2: the detector
 
-- [ ] ⬜ **Task 2.1**: one package takes and lets go of locks; a project rule fails a direct
-  `Flock` call elsewhere, red on the current tree
+- [x] ✅ **Task 2.1**: `internal/flock` takes and lets go of locks; the rule `project_flock_owner`
+  fails a direct `Flock` call elsewhere
 
 ### Phase 3: the fix
 
-- [ ] ⬜ **Task 3.1**: every instance uses the package
-- [ ] ⬜ **Task 3.2**: the test green at the same repetition count
+- [x] ✅ **Task 3.1**: every instance uses the package
+- [x] ✅ **Task 3.2**: the package test green, three runs with the race detector
 
 ## Success Criteria
 
-- [ ] The full gate and CI pass, and an independent reader agrees
+- [x] The full gate and CI pass, and an independent reader agrees
 
 ## Delivery & Milestones
 
-- Not delivered yet.
+- Landed in 531e9e6fe (pull request 325), released in v0.1.87.
