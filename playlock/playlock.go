@@ -194,6 +194,9 @@ type Lock struct {
 
 // Delegate is what a child needs to run inside the hold: the descriptor, as its first extra
 // file, and the variable naming it. A released lock delegates nothing.
+//
+// A delegated hold ends when the last process holding the descriptor ends: Release only closes,
+// so a play still running after its holder let go (a cancelled or killed run) excludes the next.
 func (l *Lock) Delegate() ([]*os.File, []string) {
 	if l == nil || l.f == nil {
 		return nil, nil
@@ -209,7 +212,6 @@ func (l *Lock) Release() error {
 	}
 	f := l.f
 	l.f = nil
-	// A delegated hold is only closed: whatever the child left running keeps it.
 	release := l.held.Release
 	if l.delegated {
 		release = f.Close

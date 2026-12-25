@@ -13,7 +13,7 @@
 # the rebuild banner prints it verbatim to the user. Release notes go in
 # docs/ccy-changelog.md; per-change detail is in git.
 #
-CCY_VERSION="0.1.88"  # Container 2.84.745: the ssh-agent filter takes either answer for a gone process; see docs/ccy-changelog.md
+CCY_VERSION="0.1.90"  # Container 2.84.746: a refused restart says how its option builder ended; see docs/ccy-changelog.md
 
 # Secrets are never exported for the whole script: every program it starts (getenforce, curl,
 # timedatectl, tmux, whose server would give them to every pane) would get them. A token the
@@ -110,7 +110,7 @@ ccy_container_limits || exit 1
 # ⚠️  THIS VALUE MUST MATCH the "claude-yolo-version" LABEL in Dockerfile!
 #     If they don't match, users get infinite rebuild loops.
 #     Update BOTH files together: Dockerfile label AND this variable.
-REQUIRED_CONTAINER_VERSION="2.84.745"
+REQUIRED_CONTAINER_VERSION="2.84.746"
 
 set -e
 
@@ -3666,7 +3666,7 @@ ccy_handle_restart_exit() {
         "${GITHUB_SSH_443:-0}" "$NO_NETWORK_MODE" "$AUTO_CONNECT_NETWORK" "${SSH_KEYS[@]}")
     wait "$!" || builder_rc=$?
     if [ "$builder_rc" -ne 0 ] || [ "${#choice_args[@]}" -eq 0 ]; then
-        print_error "Not restarting session $session_id: could not work out the launch choices to relaunch with (see above)."
+        print_error "Not restarting session $session_id: could not work out the launch choices to relaunch with (status $builder_rc, ${#choice_args[@]} options; see above)."
         echo "  Resume it by hand when you are ready: ccy --resume $session_id" >&2
         exit 1
     fi
@@ -3678,7 +3678,7 @@ ccy_handle_restart_exit() {
         | ccy-teams internal restart-args "${CCY_SESSION_NAME:-}")
     wait "$!" || builder_rc=$?
     if [ "$builder_rc" -ne 0 ] || [ "${#relaunch_args[@]}" -eq 0 ]; then
-        print_error "Not restarting session $session_id: could not build the relaunch arguments (see above)."
+        print_error "Not restarting session $session_id: could not build the relaunch arguments (status $builder_rc, ${#relaunch_args[@]} arguments; see above)."
         echo "  Resume it by hand when you are ready: ccy --resume $session_id" >&2
         exit 1
     fi

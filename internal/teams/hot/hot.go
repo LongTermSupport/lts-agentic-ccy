@@ -756,7 +756,7 @@ func (x *Hot) usageError(msg string) term.ExitCode {
 
 // lastLine is the last non-empty line a command printed on stderr, for a ✗ line.
 func lastLine(err error) string {
-	if exitErr, ok := errors.AsType[*execx.ExitError](err); ok {
+	if exitErr, ok := errors.AsType[*execx.ExitError](err); ok && execx.ExitedNonZero(err) {
 		lines := strings.Split(strings.TrimSpace(exitErr.Stderr), "\n")
 		if last := strings.TrimSpace(lines[len(lines)-1]); last != "" {
 			return last

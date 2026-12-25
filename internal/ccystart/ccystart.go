@@ -315,7 +315,12 @@ func (s *start) wrap(ctx context.Context) error {
 			Args: []string{"-c", "import ast,sys; ast.parse(open(sys.argv[1]).read(), sys.argv[1])", supervisor},
 		})
 		if err != nil {
-			s.sayf("✗ CCY: the project supervisor at %s does not parse.\n%s\n", supervisor, strings.TrimRight(out, "\n"))
+			// python's own exit 1 is its verdict on the file; anything else judged nothing
+			if exit, ran := errors.AsType[*execx.ExitError](err); ran && execx.ExitedNonZero(err) && exit.Code == 1 {
+				s.sayf("✗ CCY: the project supervisor at %s does not parse.\n%s\n", supervisor, strings.TrimRight(out, "\n"))
+			} else {
+				s.sayf("✗ CCY: the project supervisor at %s could not be checked: %v\n", supervisor, err)
+			}
 			s.sayf("  Restore it from git, or re-deploy it with the hooks daemon.\n  To launch without it (NO ctrl+z guard): ccy --no-supervise\n")
 			return fmt.Errorf("%w: the supervisor probe: %w", errRefused, err)
 		}

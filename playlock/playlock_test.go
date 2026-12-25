@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"syscall"
@@ -287,6 +288,43 @@ func TestDelegationIsTheDescriptorTheChildSeesAndTheVariableNamingIt(t *testing.
 	var released Lock
 	if f, e := released.Delegate(); f != nil || e != nil {
 		t.Errorf("a released lock delegates %v %v", f, e)
+	}
+}
+
+func TestADelegatedHoldLastsUntilTheChildHasEnded(t *testing.T) {
+	r := newRig(t)
+	lock, err := r.w.Take(t.Context(), "x", 0, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	files, env := lock.Delegate()
+	child := exec.CommandContext(t.Context(), "sleep", "600")
+	child.ExtraFiles, child.Env = files, env
+	if err := child.Start(); err != nil {
+		t.Fatal(err)
+	}
+	if err := lock.Release(); err != nil {
+		t.Fatal(err)
+	}
+
+	var busy *TimeoutError
+	if _, err := r.w.Take(t.Context(), "y", 0, nil); !errors.As(err, &busy) {
+		t.Errorf("with the child running: %v, want the lock still held", err)
+	}
+
+	if err := child.Process.Kill(); err != nil {
+		t.Fatal(err)
+	}
+	var killed *exec.ExitError
+	if err := child.Wait(); !errors.As(err, &killed) {
+		t.Fatalf("wait for the killed child: %v", err)
+	}
+	again, err := r.w.Take(t.Context(), "y", 0, nil)
+	if err != nil {
+		t.Fatalf("with the child ended: %v", err)
+	}
+	if err := again.Release(); err != nil {
+		t.Error(err)
 	}
 }
 

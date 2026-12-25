@@ -134,7 +134,7 @@ func commandWords(ws []string) []string {
 
 // stderrOf is what a refused command wrote to stderr, which is how tmux says why.
 func stderrOf(err error) string {
-	if exitErr, ok := errors.AsType[*execx.ExitError](err); ok {
+	if exitErr, ok := errors.AsType[*execx.ExitError](err); ok && execx.ExitedNonZero(err) {
 		return strings.TrimSpace(exitErr.Stderr)
 	}
 	return ""
