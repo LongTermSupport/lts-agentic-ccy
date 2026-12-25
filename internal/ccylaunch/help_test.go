@@ -9,6 +9,8 @@ import (
 // The embedded help is the bash launcher's --help text byte for byte: the bash still prints it
 // under CCY_LEGACY, so a change to one that is not made to the other fails here.
 func TestHelpIsTheBashLaunchersText(t *testing.T) {
+	t.Parallel()
+
 	text := checkoutFile(t, launcherRel)
 	open := "if [ \"$1\" = \"--help\" ] || [ \"$1\" = \"-h\" ]; then\n    cat << 'EOF'\n"
 	start := strings.Index(text, open)

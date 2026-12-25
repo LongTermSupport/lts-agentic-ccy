@@ -340,6 +340,8 @@ func (w *seatsWorld) wantSaid(name, fragment string) {
 }
 
 func TestSeatsCheckIsTheListValidatedOnTheHost(t *testing.T) {
+	t.Parallel()
+
 	w := newSeatsWorld(t)
 
 	w.want("seat check prints the canonical list", "dev1@team-a,qa2@team-b\nrc=0", w.lib(nil, "ccy_seats_check", " dev1@team-a , qa2@team-b", "true"))
@@ -363,6 +365,8 @@ func TestSeatsCheckIsTheListValidatedOnTheHost(t *testing.T) {
 // The seated launch's conversation is ccy-teams internal seat-resume's decision; the library hands it
 // claude's words and the relaunch value, and takes back the count before any -- and the words.
 func TestSeatsResumeTakesBackTheWordsTheSeatsRecorded(t *testing.T) {
+	t.Parallel()
+
 	w := newSeatsWorld(t)
 	cid := "0f1e2d3c-4b5a-4968-8776-655443322110"
 
@@ -383,6 +387,8 @@ func TestSeatsResumeTakesBackTheWordsTheSeatsRecorded(t *testing.T) {
 }
 
 func TestSeatsTakeTellsTheContainerAboutTheBus(t *testing.T) {
+	t.Parallel()
+
 	w := newSeatsWorld(t)
 	list := "dev1@team-a,qa2@team-b"
 	initCall := "ccy-teams internal launch-args " + seatsSession + " " + w.project + " "
@@ -429,6 +435,8 @@ func TestSeatsTakeTellsTheContainerAboutTheBus(t *testing.T) {
 }
 
 func TestSeatsALaunchWithNoListIsAPlainSession(t *testing.T) {
+	t.Parallel()
+
 	w := newSeatsWorld(t)
 	take := func(env []string, args ...string) string {
 		return w.lib(env, append([]string{"take_and_show"}, args...)...)
@@ -513,6 +521,8 @@ func TestSeatsALaunchWithNoListIsAPlainSession(t *testing.T) {
 // that ended without its goodbye, naming the session's report and the launch's start in epoch
 // milliseconds.
 func TestSeatsOnceTheContainerHasGonePingbusTellsWhatEndedWithoutAGoodbye(t *testing.T) {
+	t.Parallel()
+
 	w := newSeatsWorld(t)
 	seatsRoot := filepath.Join(w.project, ".claude", "ccy", "pingbus", "seats")
 
@@ -586,6 +596,8 @@ func TestSeatsOnceTheContainerHasGonePingbusTellsWhatEndedWithoutAGoodbye(t *tes
 }
 
 func TestSeatsTheBoundOnPingbusIsTheLaunchersOwn(t *testing.T) {
+	t.Parallel()
+
 	w := newSeatsWorld(t)
 
 	w.want("a pingbus that hangs is ended at the bound, said, and not the launcher's", "rc=0",
@@ -606,6 +618,8 @@ func TestSeatsTheBoundOnPingbusIsTheLaunchersOwn(t *testing.T) {
 // only once the launcher has gone. So the cleanup finds the container still running, and holding the
 // seats: it is stopped first. A second SIGHUP during the cleanup is ignored.
 func TestSeatsAHangupStopsTheContainerThenTellsTheTeams(t *testing.T) {
+	t.Parallel()
+
 	w := newSeatsWorld(t)
 	disconnectLog := filepath.Join(w.project, ".claude", "ccy", "pingbus", "disconnect.log")
 
@@ -728,6 +742,8 @@ func hangUp(t *testing.T, pid int) {
 }
 
 func TestSeatsAContainerAlreadyGoneIsToldByItsExitStatus(t *testing.T) {
+	t.Parallel()
+
 	w := newSeatsWorld(t)
 	disconnectLog := filepath.Join(w.project, ".claude", "ccy", "pingbus", "disconnect.log")
 	seatsRoot := filepath.Join(w.project, ".claude", "ccy", "pingbus", "seats")

@@ -16,6 +16,8 @@ const (
 )
 
 func TestARefusedTokenSaysItIsAtItsLimitAndWhenToRetry(t *testing.T) {
+	t.Parallel()
+
 	r := usageRun(t, []string{"work.2030-06-01.token"}, "429", refusedHeaders)
 
 	r.start(t)
@@ -27,6 +29,8 @@ func TestARefusedTokenSaysItIsAtItsLimitAndWhenToRetry(t *testing.T) {
 
 // A refusal can still carry figures; the retry time holds then as well, and the table says so.
 func TestARefusalThatCarriesFiguresIsStillSaidToBeRefused(t *testing.T) {
+	t.Parallel()
+
 	r := usageRun(t, []string{"work.2030-06-01.token"}, "429", withHeaders("retry-after: 120\r\n"))
 
 	r.answered(t, term.ExitOK)
@@ -37,6 +41,8 @@ func TestARefusalThatCarriesFiguresIsStillSaidToBeRefused(t *testing.T) {
 }
 
 func TestARefusalWithNoRetryTimeStaysRateLimited(t *testing.T) {
+	t.Parallel()
+
 	r := usageRun(t, []string{"work.2030-06-01.token"}, "429", refusedNoWait)
 
 	r.start(t)
@@ -49,6 +55,8 @@ func TestARefusalWithNoRetryTimeStaysRateLimited(t *testing.T) {
 
 // A retry time is for a refusal; an answer that was not one says nothing of when to retry.
 func TestARetryTimeOnAnAnswerThatWasNotARefusalIsNotShown(t *testing.T) {
+	t.Parallel()
+
 	r := usageRun(t, []string{"work.2030-06-01.token"}, "200", withHeaders("retry-after: 120\r\n"))
 
 	r.answered(t, term.ExitOK)
@@ -59,6 +67,8 @@ func TestARetryTimeOnAnAnswerThatWasNotARefusalIsNotShown(t *testing.T) {
 }
 
 func TestTheRetryTimeIsKeptOnTheCacheEntryEvenWithNoFigures(t *testing.T) {
+	t.Parallel()
+
 	r := usageRun(t, []string{"work.2030-06-01.token"}, "429", refusedHeaders)
 
 	r.start(t)
@@ -74,6 +84,8 @@ func TestTheRetryTimeIsKeptOnTheCacheEntryEvenWithNoFigures(t *testing.T) {
 }
 
 func TestTheJSONReportGivesWhenAFailoverMayTryAgainForARefusedToken(t *testing.T) {
+	t.Parallel()
+
 	r := usageRun(t, []string{"work.2030-06-01.token"}, "429", refusedHeaders, "--json")
 
 	r.start(t)

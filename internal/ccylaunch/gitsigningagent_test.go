@@ -180,6 +180,8 @@ func (w *signingWorld) git(c *signingCase, repo string) signingGitRunner {
 // rather than prompting, and once it is loaded both verify against the key. The case passes the host
 // path as the in-container path, as the container names the mounted file.
 func TestAPassphraseKeySignsCommitsAndTagsThroughTheAgentTheCopyNames(t *testing.T) {
+	t.Parallel()
+
 	w := newSigningWorld(t)
 
 	run := w.c.configure(signingCall{primary: w.key, inContainer: w.key, forwarded: "0", realSock: w.agent})
@@ -208,6 +210,8 @@ func TestAPassphraseKeySignsCommitsAndTagsThroughTheAgentTheCopyNames(t *testing
 // as a key:: literal, and the agent signs with it; and the launcher mounts only the private key, so
 // with no .pub beside it a commit still signs through the agent.
 func TestAForwardedAgentSignsThroughAKeyLiteralAndAKeyFileAlone(t *testing.T) {
+	t.Parallel()
+
 	w := newSigningWorld(t)
 	signingMust(t, w.askpassForAdd, "ssh-add", "-q", w.key)
 
@@ -368,6 +372,8 @@ func (r oneKeyRun) checkRefusalStopAndTheKeysWithoutPassphrase() {
 // it; stopping it ends the process and removes its directory; a key with no passphrase is mounted
 // as before with no one-key agent; and beside one, the held passphrase key is still forwarded alone.
 func TestAPassphraseKeyTheAgentHoldsIsForwardedAloneThroughTheOneKeyAgent(t *testing.T) {
+	t.Parallel()
+
 	w := newSigningWorld(t)
 	signingMust(t, w.askpassForAdd, "ssh-add", "-q", w.key)
 

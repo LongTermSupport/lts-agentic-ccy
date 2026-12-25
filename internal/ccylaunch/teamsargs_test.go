@@ -28,6 +28,8 @@ func (w *seatsWorld) libs(body string, args ...string) string {
 }
 
 func TestTeamsFlagIsRewrittenToItsCanonicalList(t *testing.T) {
+	t.Parallel()
+
 	w := newSeatsWorld(t)
 	canon := func(args ...string) string {
 		return w.libs(`ccy_teams_canonical_args "$@" | tr '\0' '|'`, args...)
@@ -49,6 +51,8 @@ func TestTeamsFlagIsRewrittenToItsCanonicalList(t *testing.T) {
 }
 
 func TestTeamsARestartOrRestoreKeepsTheTeamsAndAPlainLaunchStaysPlain(t *testing.T) {
+	t.Parallel()
+
 	w := newSeatsWorld(t)
 	sid := "0b4a8d4e-1c2f-4e5a-9b6c-7d8e9f0a1b2c"
 	reg := func(args ...string) string {
@@ -153,6 +157,8 @@ func newWantTrue(t *testing.T) func(name string, ok bool) {
 }
 
 func TestTeamsTheReattachOfferKeepsTheTeams(t *testing.T) {
+	t.Parallel()
+
 	w := newSeatsWorld(t)
 	offerDir := filepath.Join(w.scratch, "offer")
 	dir := filepath.Join(offerDir, "work")
@@ -216,6 +222,8 @@ func TestTeamsTheReattachOfferKeepsTheTeams(t *testing.T) {
 }
 
 func TestTeamsTheLaunchsTeamsAreReadFromItsArguments(t *testing.T) {
+	t.Parallel()
+
 	w := newSeatsWorld(t)
 	arg := func(args ...string) string {
 		return strings.TrimSuffix(w.libs(`ccy_tmux_teams_arg "$@"`, args...), "\n")
@@ -240,6 +248,8 @@ func TestTeamsTheLaunchsTeamsAreReadFromItsArguments(t *testing.T) {
 // The picker rows ccy_tmux_row prints: the state words are what the pickers test for, and the extra
 // column is absent, not blank, when it is not given.
 func TestTeamsThePickerRowsAreNameStateAndDirectory(t *testing.T) {
+	t.Parallel()
+
 	w := newSeatsWorld(t)
 	row := func(args ...string) string {
 		out := w.bashIn(teamsLibs+`HOME=/home/u ccy_tmux_row "$@"`, w.environ(), append([]string{w.handoffWorld.lib}, args...)...).stdout

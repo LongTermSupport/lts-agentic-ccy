@@ -24,6 +24,8 @@ func exportHead(name, date, token string) string {
 // F13: --export-token NAME prints the import script of the name's latest file, after the
 // prelude; the token is printed because that is the flag's purpose, and goes nowhere else.
 func TestExportTokenIsAnswered(t *testing.T) {
+	t.Parallel()
+
 	r := repoRun(t, []string{"work.2030-06-01.token", "work.2030-09-01.token", "other.2030-06-01.token"}, "--export-token", "work")
 	r.answered(t, term.ExitOK)
 	want := creatingGitignore + exportHead("work", "2030-09-01", "secret-work.2030-09-01.token") + exportBody
@@ -44,6 +46,8 @@ func TestExportTokenIsAnswered(t *testing.T) {
 // screen and cleared on Enter, so no copy of the token stays in the scrollback; redirected or
 // piped it is the plain payload above.
 func TestExportTokenOnATerminalLeavesNoCopy(t *testing.T) {
+	t.Parallel()
+
 	r := repoRun(t, []string{"work.2030-06-01.token"}, "--export-token", "work")
 	stdout := r.stdout
 	r.front.IsTerminal = func(v any) bool { return v == stdout }
@@ -63,6 +67,8 @@ func TestExportTokenOnATerminalLeavesNoCopy(t *testing.T) {
 
 // F13's refusals, each the bash's words and exit 1; the error's red only on a terminal (D10).
 func TestExportTokenRefusals(t *testing.T) {
+	t.Parallel()
+
 	cases := map[string]struct {
 		files       []string
 		content     string
@@ -107,6 +113,8 @@ func TestExportTokenRefusals(t *testing.T) {
 
 // F13's F4: what the bash reads otherwise, and the interactive export, are the bash's.
 func TestExportTokenHandsOver(t *testing.T) {
+	t.Parallel()
+
 	cases := map[string]struct {
 		files  []string
 		name   string

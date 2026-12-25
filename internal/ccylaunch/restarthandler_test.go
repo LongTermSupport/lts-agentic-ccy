@@ -84,6 +84,8 @@ func rrAddToAgent(t *testing.T, sock, askpass, key string) {
 // passphrase, when the launch forwards it from the session's ssh-agent, or when a server restore
 // names the file holding its passphrase.
 func TestRestartKeysOpenUnattendedOnlyWhenNobodyIsAsked(t *testing.T) {
+	t.Parallel()
+
 	w := newRRWorld(t)
 	open, locked, other, held2 := filepath.Join(w.scratch, "key-open"), filepath.Join(w.scratch, "key-locked"),
 		filepath.Join(w.scratch, "key-other"), filepath.Join(w.scratch, "key-held2")
@@ -490,6 +492,8 @@ func (w *rrHandlerWorld) said(name, suffix string) string {
 }
 
 func TestRestartHandlerRelaunchesOnlyWhatItMayAndSaysWhyNot(t *testing.T) {
+	t.Parallel()
+
 	w := newRRHandlerWorld(t)
 	good := w.good()
 	status := w.status
@@ -581,6 +585,8 @@ func (w *rrHandlerWorld) saysResume(name string) {
 }
 
 func TestRestartHandlerRefusesWhatItMustAndSaysWhy(t *testing.T) {
+	t.Parallel()
+
 	w := newRRHandlerWorld(t)
 	good := w.good()
 	status, saysResume := w.status, w.saysResume
@@ -660,6 +666,8 @@ func TestRestartHandlerRefusesWhatItMustAndSaysWhy(t *testing.T) {
 // The launcher's own parser and prompt gates, lifted out and fed the arguments a relaunch is given:
 // a relaunch of a session whose every choice was made at a prompt must meet no prompt.
 func TestRestartRelaunchMeetsNoPromptGate(t *testing.T) {
+	t.Parallel()
+
 	w := newRRHandlerWorld(t)
 	launcher := fileText(t, filepath.Join(w.lib, "claude-yolo"))
 	lines := strings.Split(launcher, "\n")
@@ -756,6 +764,8 @@ func indexOfLine(lines []string, from int, match func(string) bool) int {
 // request discarded, and every prompt of the launch path inside the window where a restart's stdin
 // is closed.
 func TestRestartTheLauncherAndTheImageCarryTheLibrary(t *testing.T) {
+	t.Parallel()
+
 	dir := launcherDir(t)
 	launcher := fileText(t, filepath.Join(dir, "claude-yolo"))
 	dockerfile := fileText(t, filepath.Join(dir, "Dockerfile"))

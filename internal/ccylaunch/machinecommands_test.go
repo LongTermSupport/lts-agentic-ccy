@@ -17,6 +17,8 @@ import (
 var machineCommand = regexp.MustCompile(`\b_ccy-([a-z][a-z-]*[a-z])\b`)
 
 func TestEveryMachineCommandTheLauncherFilesNameIsBuiltByTheRelease(t *testing.T) {
+	t.Parallel()
+
 	root := modroot.Dir(t)
 	found := 0
 

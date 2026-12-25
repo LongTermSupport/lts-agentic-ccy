@@ -314,6 +314,8 @@ func waitFor(t *testing.T, what string, cond func() bool) {
 }
 
 func TestAClosedTerminalStopsTheContainerBeforePingbusIsRun(t *testing.T) {
+	t.Parallel()
+
 	w := newSeatWorld(t)
 	disconnectLog := filepath.Join(w.root, ".claude", "ccy", "pingbus", "disconnect.log")
 

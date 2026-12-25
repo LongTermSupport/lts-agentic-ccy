@@ -110,6 +110,8 @@ func (w *captureWorld) run(dir string, args ...string) bashResult {
 }
 
 func TestCCKeepsEveryArgumentTheBuilderPrints(t *testing.T) {
+	t.Parallel()
+
 	w := newCaptureWorld(t)
 
 	for _, c := range []struct {
@@ -130,6 +132,8 @@ func TestCCKeepsEveryArgumentTheBuilderPrints(t *testing.T) {
 }
 
 func TestCCStopsWhenTheBuilderFails(t *testing.T) {
+	t.Parallel()
+
 	w := newCaptureWorld(t)
 
 	got := w.run(w.failing)
@@ -276,6 +280,8 @@ func (w *insulateWorld) read(path string) string {
 }
 
 func TestInsulateKeepsEveryArgumentTheBuildersPrint(t *testing.T) {
+	t.Parallel()
+
 	w := newInsulateWorld(t)
 
 	// The replay keeps flags and their values and drops bare words before "--" (prefix cc).

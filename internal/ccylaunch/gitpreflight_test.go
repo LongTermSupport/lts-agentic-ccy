@@ -29,6 +29,8 @@ func preflightRun(t *testing.T, ws string) bashResult {
 // git said. Any git refuses an unknown extension under repository format version 1, so the case
 // does not depend on which git runs the test.
 func TestTheGitPreflightLetsTheSessionGoOnWhenGitReadsTheWorkspace(t *testing.T) {
+	t.Parallel()
+
 	ws := filepath.Join(t.TempDir(), "ws")
 	if err := os.Mkdir(ws, 0o750); err != nil {
 		t.Fatal(err)
@@ -49,6 +51,8 @@ func TestTheGitPreflightLetsTheSessionGoOnWhenGitReadsTheWorkspace(t *testing.T)
 }
 
 func TestTheGitPreflightStopsTheSessionOnARepositoryExtensionGitDoesNotKnow(t *testing.T) {
+	t.Parallel()
+
 	ws := filepath.Join(t.TempDir(), "ws")
 	if err := os.Mkdir(ws, 0o750); err != nil {
 		t.Fatal(err)
@@ -82,6 +86,8 @@ func TestTheGitPreflightStopsTheSessionOnARepositoryExtensionGitDoesNotKnow(t *t
 }
 
 func TestTheGitPreflightStopsTheSessionOnAFolderThatIsNotARepository(t *testing.T) {
+	t.Parallel()
+
 	ws := filepath.Join(t.TempDir(), "ws")
 	if err := os.Mkdir(ws, 0o750); err != nil {
 		t.Fatal(err)

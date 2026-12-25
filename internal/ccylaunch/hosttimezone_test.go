@@ -50,6 +50,8 @@ func hostZone(t *testing.T, timedatectl, localtimeLink, zi string) bashResult {
 }
 
 func TestTheHostZoneIsPassedThrough(t *testing.T) {
+	t.Parallel()
+
 	zi := zoneinfo(t)
 
 	for name, tc := range map[string]struct{ timedatectl, link, want string }{
@@ -74,6 +76,8 @@ func TestTheHostZoneIsPassedThrough(t *testing.T) {
 }
 
 func TestAnUnresolvableZoneIsRefusedNeverASilentUTC(t *testing.T) {
+	t.Parallel()
+
 	zi := zoneinfo(t)
 
 	for name, tc := range map[string]struct{ timedatectl, link string }{
@@ -103,6 +107,8 @@ func TestAnUnresolvableZoneIsRefusedNeverASilentUTC(t *testing.T) {
 }
 
 func TestTheRefusalSaysWhyOnStderr(t *testing.T) {
+	t.Parallel()
+
 	got := hostZone(t, "", "", zoneinfo(t))
 
 	if !strings.Contains(got.stderr, "time zone") {
@@ -113,6 +119,8 @@ func TestTheRefusalSaysWhyOnStderr(t *testing.T) {
 // The launcher passes TZ from the resolved zone, and nothing else in it sets one, so a project's
 // ccy.env export (sourced by the entrypoint after this environment is in place) is what overrides it.
 func TestTheLauncherWiresTheHostZoneInAndNothingCompetes(t *testing.T) {
+	t.Parallel()
+
 	launcher := fileText(t, filepath.Join(launcherDir(t), "claude-yolo"))
 
 	if n := strings.Count(launcher, `-e "TZ=$CCY_HOST_TZ"`); n != 1 {
@@ -139,6 +147,8 @@ func TestTheLauncherWiresTheHostZoneInAndNothingCompetes(t *testing.T) {
 // An explicit TZ in ccy.env or ccy.env.local wins: the entrypoint's PROJECT-ENV block is run
 // against a fake workspace with TZ already set, as the launcher sets it.
 func TestAnExplicitTZInTheProjectEnvWins(t *testing.T) {
+	t.Parallel()
+
 	entrypoint := fileText(t, filepath.Join(launcherDir(t), "entrypoint.sh"))
 
 	block := between(t, entrypoint, "# >>> PROJECT-ENV\n", "# <<< PROJECT-ENV\n")

@@ -22,6 +22,8 @@ git remote add origin git@gh-alias-a:o/r.git || exit 95
 // A git or ssh that cannot answer once read as no remote, or as a host that is not GitHub, and
 // that picks the key and the network (issue 250).
 func TestGitAndSSHProbesThatCannotAnswerAreNotANo(t *testing.T) {
+	t.Parallel()
+
 	sshFails := []string{"STUB_SSH_G_FAIL=1"}
 
 	cases := map[string]struct {
@@ -66,6 +68,8 @@ func TestGitAndSSHProbesThatCannotAnswerAreNotANo(t *testing.T) {
 // The network name a repository's remote gives is one of the names tried, so a repository git
 // cannot read ends the judgement; it does not mean "no such network yet".
 func TestNetworkExpectedNameOfARepositoryGitCannotReadIsNotJudged(t *testing.T) {
+	t.Parallel()
+
 	const asks = `git init -q "$2/repo" && cd "$2/repo" && printf '[broken\n' >>.git/config || exit 94
 get_expected_network_name ""
 printf 'rc=%s\n' "$?"
@@ -80,6 +84,8 @@ printf 'rc=%s\n' "$?"
 
 // Without an origin, the remote taken is the first by name, as git remote lists them.
 func TestTheProjectRemoteUrlWithoutOriginIsTheFirstByName(t *testing.T) {
+	t.Parallel()
+
 	for want, remotes := range map[string][]string{
 		"git@github.com:o/alpha.git": {"zed=git@github.com:o/zed.git", "alpha=git@github.com:o/alpha.git"},
 		"git@github.com:o/a.git":     {"a-b=git@github.com:o/a-b.git", "a=git@github.com:o/a.git"},

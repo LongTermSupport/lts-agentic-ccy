@@ -66,6 +66,8 @@ const (
 // request IS: only a regular file holding a version 1 object counts, and anything else is no
 // request at all, never a crash of the supervisor's idle tick.
 func TestTheLifecyclePluginIgnoresAnythingButARegularRelaunchRequest(t *testing.T) {
+	t.Parallel()
+
 	plugin := filepath.Join(launcherDir(t), "supervisor-plugins", "ccy_lifecycle.py")
 
 	if _, err := os.Stat(plugin); err != nil {
@@ -118,6 +120,8 @@ func TestTheLifecyclePluginIgnoresAnythingButARegularRelaunchRequest(t *testing.
 }
 
 func TestTheLifecyclePluginAsksNothingOfAMissingMembershipDirectory(t *testing.T) {
+	t.Parallel()
+
 	plugin := filepath.Join(launcherDir(t), "supervisor-plugins", "ccy_lifecycle.py")
 
 	// A relative path would be read from wherever the supervisor happens to run, so even a real

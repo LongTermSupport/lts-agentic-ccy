@@ -14,6 +14,8 @@ import (
 // with, and goes on. Every call of it is the negated condition of an if, which set -e does not act
 // on and which runs the fallback on the failure.
 func TestAFailedSelfUpdateOfTheHostLauncherDoesNotEndTheStart(t *testing.T) {
+	t.Parallel()
+
 	text := fileText(t, filepath.Join(modroot.Dir(t), "files", "var", "local", "claude-code", "cc"))
 
 	calls := 0

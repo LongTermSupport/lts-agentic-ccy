@@ -90,6 +90,8 @@ func (w *allowedWorld) track(dir, name string) {
 // only what a project may track: the tracked template is let through, the untracked file beside it
 // stays ignored, and a project whose .gitignore predates the template is given its exception.
 func TestTheCheckWritesAnIgnoreFileThatLetsThroughOnlyWhatMayBeTracked(t *testing.T) {
+	t.Parallel()
+
 	w := newAllowedWorld(t)
 	fresh := w.gitignoreProject("fresh")
 
@@ -123,6 +125,8 @@ func TestTheCheckWritesAnIgnoreFileThatLetsThroughOnlyWhatMayBeTracked(t *testin
 
 // What a project may track is not flagged, whatever its name's place in the list.
 func TestWhatAProjectMayTrackIsNotFlagged(t *testing.T) {
+	t.Parallel()
+
 	w := newAllowedWorld(t)
 
 	for _, name := range []string{
@@ -140,6 +144,8 @@ func TestWhatAProjectMayTrackIsNotFlagged(t *testing.T) {
 
 // Anything else tracked in the folder is session data or a secret: the launch stops, naming it.
 func TestAFileOfSessionDataThatIsTrackedStopsTheLaunchNamingIt(t *testing.T) {
+	t.Parallel()
+
 	w := newAllowedWorld(t)
 
 	for _, name := range []string{"ccy.env.local", "history.jsonl", ".last-launch.conf", "tokens"} {
@@ -157,6 +163,8 @@ func TestAFileOfSessionDataThatIsTrackedStopsTheLaunchNamingIt(t *testing.T) {
 
 // One tracked safe file beside a tracked session file does not make the check pass.
 func TestASafeFileTrackedBesideSessionDataDoesNotHideIt(t *testing.T) {
+	t.Parallel()
+
 	w := newAllowedWorld(t)
 	dir := w.gitignoreProject("mixed")
 	w.track(dir, "ccy.env")
@@ -171,6 +179,8 @@ func TestASafeFileTrackedBesideSessionDataDoesNotHideIt(t *testing.T) {
 // The gate cannot run when git cannot be asked, and a gate that cannot run must never report a
 // pass: a damaged index is a stop that names git's own words, not an all-clear.
 func TestAGitThatCannotBeAskedStopsTheLaunchRatherThanPassingIt(t *testing.T) {
+	t.Parallel()
+
 	w := newAllowedWorld(t)
 	dir := w.gitignoreProject("damaged")
 	w.track(dir, "ccy.env")
@@ -188,6 +198,8 @@ func TestAGitThatCannotBeAskedStopsTheLaunchRatherThanPassingIt(t *testing.T) {
 // A container can plant a link at the .gitignore to a host file: the launch stops, naming the
 // file, and the host file is neither truncated nor rewritten.
 func TestALinkedIgnoreFileStopsTheLaunchAndTheHostFileIsLeftAlone(t *testing.T) {
+	t.Parallel()
+
 	w := newAllowedWorld(t)
 	dir := w.gitignoreProject("linked")
 

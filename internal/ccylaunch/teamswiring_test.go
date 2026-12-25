@@ -58,6 +58,8 @@ func countOf(text, pattern string) string {
 }
 
 func TestWiringTheLauncherLoadsTheBusLibrariesAndKnowsTheFlags(t *testing.T) {
+	t.Parallel()
+
 	launcher := wiringLauncher(t)
 	want := newWant(t)
 	wantTrue := newWantTrue(t)
@@ -79,6 +81,8 @@ func TestWiringTheLauncherLoadsTheBusLibrariesAndKnowsTheFlags(t *testing.T) {
 }
 
 func TestWiringSeatTakeRunsJustBeforeTheContainerAndAfterTheChooser(t *testing.T) {
+	t.Parallel()
+
 	launcher := wiringLauncher(t)
 	want := newWant(t)
 	wantTrue := newWantTrue(t)
@@ -130,6 +134,8 @@ func needsChooser(t *testing.T, condition, list, attended string) string {
 }
 
 func TestWiringTheChooserIsAskedForABareTeamsAndATeamAlone(t *testing.T) {
+	t.Parallel()
+
 	launcher := wiringLauncher(t)
 	want := newWant(t)
 	wantTrue := newWantTrue(t)
@@ -173,6 +179,8 @@ func TestWiringTheChooserIsAskedForABareTeamsAndATeamAlone(t *testing.T) {
 }
 
 func TestWiringEveryRouteThatTakesASeatEndsInTheOneTake(t *testing.T) {
+	t.Parallel()
+
 	launcher := wiringLauncher(t)
 	want := newWant(t)
 	wantTrue := newWantTrue(t)
@@ -189,6 +197,8 @@ func TestWiringEveryRouteThatTakesASeatEndsInTheOneTake(t *testing.T) {
 }
 
 func TestWiringCleanupTellsWhatEndedWithoutAGoodbyeAndRunsAtEveryExit(t *testing.T) {
+	t.Parallel()
+
 	launcher := wiringLauncher(t)
 	want := newWant(t)
 

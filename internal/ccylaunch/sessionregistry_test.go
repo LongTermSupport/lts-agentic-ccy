@@ -70,6 +70,8 @@ func joined(out string) string {
 }
 
 func TestTheReplayFilterKeepsSettingsAndDropsWhatMustNotBeReplayed(t *testing.T) {
+	t.Parallel()
+
 	r := newRegWorld(t)
 
 	for _, c := range []struct {
@@ -151,6 +153,8 @@ func agentChoiceFlags(text string) []string {
 // at every boot and nothing would say so. The flag set is DERIVED from the launcher's parse sites,
 // never listed here.
 func TestEveryLauncherFlagHasAReplayDecision(t *testing.T) {
+	t.Parallel()
+
 	r := newRegWorld(t)
 	launcher := fileText(t, filepath.Join(r.lib, "claude-yolo"))
 	choice := fileText(t, filepath.Join(r.lib, "lib", "agent-choice.bash"))
@@ -242,6 +246,8 @@ func classifyFlags(out string, parsed map[string]bool) ([]string, []string, map[
 }
 
 func TestFlagClassOfAnOddSpelling(t *testing.T) {
+	t.Parallel()
+
 	r := newRegWorld(t)
 
 	for flag, want := range map[string]string{
@@ -258,6 +264,8 @@ func TestFlagClassOfAnOddSpelling(t *testing.T) {
 
 // The argv the launcher is re-executed with: the opt-out removed before `--`, nothing else touched.
 func TestTheLaunchArgsDropOnlyTheOptOutBeforeTheDoubleDash(t *testing.T) {
+	t.Parallel()
+
 	r := newRegWorld(t)
 
 	got := r.call("ccy_registry_launch_args", "--rebuild", "--no-restore", "--token", "work", "--", "--no-restore")
@@ -277,6 +285,8 @@ printf 'COUNT=%s\n' "${#REC_ARGS[@]}"
 `
 
 func TestARecordIsWrittenOnStartAndReadBackWhole(t *testing.T) {
+	t.Parallel()
+
 	r := newRegWorld(t)
 	spaced := filepath.Join(r.scratch, "a dir with spaces")
 
@@ -315,6 +325,8 @@ func TestARecordIsWrittenOnStartAndReadBackWhole(t *testing.T) {
 }
 
 func TestARecordWithANewlineInAValueIsRefusedNotWrittenAsTwoLines(t *testing.T) {
+	t.Parallel()
+
 	r := newRegWorld(t)
 
 	got := r.run(regWriteRead, "ccy-nl", r.scratch, "/l", "ccy", "yes", "--token", "a\nb")
@@ -328,6 +340,8 @@ func TestARecordWithANewlineInAValueIsRefusedNotWrittenAsTwoLines(t *testing.T) 
 }
 
 func TestAReaderRefusesWhatIsNotARecord(t *testing.T) {
+	t.Parallel()
+
 	r := newRegWorld(t)
 	dir := filepath.Join(r.state, "sessions")
 
@@ -352,6 +366,8 @@ func TestAReaderRefusesWhatIsNotARecord(t *testing.T) {
 }
 
 func TestRemovingARecordDeletesItAndAnAbsentOneIsNotAnError(t *testing.T) {
+	t.Parallel()
+
 	r := newRegWorld(t)
 
 	r.run(regWriteRead, "gone", r.scratch, "/l", "ccy", "yes")
@@ -402,6 +418,8 @@ if [ -f "$rec" ]; then echo RECORD=present; else echo RECORD=absent; fi
 `
 
 func TestTheTrampolineRemovesTheRecordOnExitAndKeepsItOnAKill(t *testing.T) {
+	t.Parallel()
+
 	r := newRegWorld(t)
 
 	if _, err := exec.LookPath("pgrep"); err != nil {

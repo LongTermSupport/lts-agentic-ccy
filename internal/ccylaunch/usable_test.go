@@ -54,6 +54,8 @@ func (r *run) usable(t *testing.T, want term.ExitCode, stdout, stderr string, cu
 // U1: usage left in both windows is exit 0 and says nothing; the one token asked of the API
 // once, as --token-usage asks it (the token on curl's stdin).
 func TestUsableWithUsageLeft(t *testing.T) {
+	t.Parallel()
+
 	r := usableRun(t, "200", limitHeaders("0.25", "0.6"), 0)
 	r.front.Args = []string{"--", r.work()}
 	r.usable(t, term.ExitOK, "", "", 1)
@@ -62,6 +64,8 @@ func TestUsableWithUsageLeft(t *testing.T) {
 
 // U2: the 5-hour window used up is exit 3, named with its clock time and time to go.
 func TestUsableFiveHourUsedUp(t *testing.T) {
+	t.Parallel()
+
 	r := usableRun(t, "429", limitHeaders("1.0", "0.6"), 0)
 	r.front.Args = []string{r.work()}
 	r.usable(t, ExitUsedUp, "",
@@ -70,6 +74,8 @@ func TestUsableFiveHourUsedUp(t *testing.T) {
 
 // U2: the 7-day window used up, past the limit.
 func TestUsableSevenDayUsedUp(t *testing.T) {
+	t.Parallel()
+
 	r := usableRun(t, "200", limitHeaders("0.25", "1.02"), 0)
 	r.front.Args = []string{"--", r.work()}
 	r.usable(t, ExitUsedUp, "",
@@ -78,6 +84,8 @@ func TestUsableSevenDayUsedUp(t *testing.T) {
 
 // U2: both windows used up name both.
 func TestUsableBothUsedUp(t *testing.T) {
+	t.Parallel()
+
 	r := usableRun(t, "429", limitHeaders("1.01", "1"), 0)
 	r.front.Args = []string{"--", r.work()}
 	r.usable(t, ExitUsedUp, "",
@@ -86,6 +94,8 @@ func TestUsableBothUsedUp(t *testing.T) {
 
 // U3: usage that cannot be read does not block: exit 0, saying why.
 func TestUsableUnreadableFailsOpen(t *testing.T) {
+	t.Parallel()
+
 	r := usableRun(t, "000", "", 6)
 	r.front.Args = []string{"--", r.work()}
 	r.usable(t, term.ExitOK, "",
@@ -94,6 +104,8 @@ func TestUsableUnreadableFailsOpen(t *testing.T) {
 
 // U3: usage reading turned off asks nothing and does not block.
 func TestUsableTurnedOff(t *testing.T) {
+	t.Parallel()
+
 	r := usableRun(t, "200", limitHeaders("1", "1"), 0)
 	r.env("CCY_TOKEN_USAGE=0")
 	r.front.Args = []string{"--", r.work()}
@@ -103,6 +115,8 @@ func TestUsableTurnedOff(t *testing.T) {
 
 // U3: a refusal that carries no figures says the session may be refused too.
 func TestUsableRateLimitedWithoutFigures(t *testing.T) {
+	t.Parallel()
+
 	r := usableRun(t, "429", "HTTP/2 429\r\n\r\n", 0)
 	r.front.Args = []string{"--", r.work()}
 	r.usable(t, term.ExitOK, "",
@@ -112,6 +126,8 @@ func TestUsableRateLimitedWithoutFigures(t *testing.T) {
 // U8: a fault of this machine (a setting, the pool, the cache, a missing curl) is exit 1,
 // named: the launch stops rather than starting unchecked.
 func TestUsableLocalFaultFails(t *testing.T) {
+	t.Parallel()
+
 	r := usableRun(t, "200", limitHeaders("0", "0"), 0)
 	r.env("CCY_USAGE_TTL=soon")
 	r.front.Args = []string{"--", r.work()}
@@ -126,6 +142,8 @@ func TestUsableLocalFaultFails(t *testing.T) {
 // A PATH lookup that fails for a reason other than "not found" is said as a failure to look,
 // never as a missing curl.
 func TestUsableFailedCurlLookupIsNotMissingCurl(t *testing.T) {
+	t.Parallel()
+
 	r := usableRun(t, "200", limitHeaders("0", "0"), 0)
 	r.front.LookPath = func(string) (string, error) {
 		return "", &fs.PathError{Op: "stat", Path: "/opt/bin/curl", Err: fs.ErrPermission}
@@ -136,6 +154,8 @@ func TestUsableFailedCurlLookupIsNotMissingCurl(t *testing.T) {
 
 // U3: an odd file elsewhere in the pool (one the reader refuses) does not block this token.
 func TestUsableOddSiblingFailsOpen(t *testing.T) {
+	t.Parallel()
+
 	r := usableRun(t, "200", limitHeaders("1", "1"), 0)
 	if err := os.Mkdir(filepath.Join(r.pool(), "odd.2030-06-01.token"), 0o700); err != nil {
 		t.Fatal(err)
@@ -146,6 +166,7 @@ func TestUsableOddSiblingFailsOpen(t *testing.T) {
 }
 
 // U3: a relative path to the launch file is the launch file.
+// It runs alone: it changes the working directory every test in the process shares.
 func TestUsableRelativePath(t *testing.T) {
 	r := usableRun(t, "200", limitHeaders("1", "0.2"), 0)
 	t.Chdir(r.pool())
@@ -156,6 +177,8 @@ func TestUsableRelativePath(t *testing.T) {
 
 // U3: a file that is not the launch file of a name in the pool is not read.
 func TestUsableOutsideThePool(t *testing.T) {
+	t.Parallel()
+
 	r := usableRun(t, "200", limitHeaders("1", "1"), 0)
 	r.front.Args = []string{"--", "/elsewhere/work.2030-06-01.token"}
 	r.usable(t, term.ExitOK, "",
@@ -164,6 +187,8 @@ func TestUsableOutsideThePool(t *testing.T) {
 
 // U4: a fresh cache entry from this very file is the answer, with no call.
 func TestUsableReadsAFreshCache(t *testing.T) {
+	t.Parallel()
+
 	r := usableRun(t, "200", limitHeaders("0", "0"), 0)
 	r.result(t, "work.2030-06-01.token\n200\n0.2\t"+reset5h+"\t1.0\t"+reset7d+"\tseven_day\n", pinnedNow.Add(-time.Minute))
 	r.front.Args = []string{"--", r.work()}
@@ -173,6 +198,8 @@ func TestUsableReadsAFreshCache(t *testing.T) {
 
 // U5: --mark reads the cache only, however old, and prints the mark of a used-up token.
 func TestUsableMarkFromTheCache(t *testing.T) {
+	t.Parallel()
+
 	r := usableRun(t, "200", limitHeaders("0", "0"), 0)
 	r.result(t, "work.2030-06-01.token\n429\n1.0\t"+reset5h+"\t0.4\t"+reset7d+"\tfive_hour\n", pinnedNow.Add(-2*time.Hour+time.Minute))
 	r.front.Args = []string{"--mark", "--", r.work()}
@@ -181,6 +208,8 @@ func TestUsableMarkFromTheCache(t *testing.T) {
 
 // U5: a window whose reset has passed is clear again; no entry is no mark.
 func TestUsableMarkClearedOrUnknown(t *testing.T) {
+	t.Parallel()
+
 	r := usableRun(t, "200", limitHeaders("0", "0"), 0)
 	r.result(t, "work.2030-06-01.token\n429\n1.0\t1894700000\t0.4\t"+reset7d+"\n", pinnedNow.Add(-6*time.Hour))
 	r.front.Args = []string{"--mark", r.work()}
@@ -193,6 +222,8 @@ func TestUsableMarkClearedOrUnknown(t *testing.T) {
 
 // U2: a used-up window the API gave no reset time for says so.
 func TestUsableNoResetTime(t *testing.T) {
+	t.Parallel()
+
 	r := usableRun(t, "429", "HTTP/2 429\r\nanthropic-ratelimit-unified-7d-utilization: 1.0\r\n\r\n", 0)
 	r.front.Args = []string{"--", r.work()}
 	r.usable(t, ExitUsedUp, "",
@@ -202,6 +233,8 @@ func TestUsableNoResetTime(t *testing.T) {
 // U9: on a terminal the refusal is a banner, bold bright white on red and filled to the
 // line's end, so it is not missed before the chooser; NO_COLOR and a pipe keep the plain line.
 func TestUsableUsedUpBannerOnlyOnATerminal(t *testing.T) {
+	t.Parallel()
+
 	text := "✗ No usage left on token work: 7-day limit used up; clears Fri 20:53, in 3d 8h. ccy will not start a session on it."
 	banner := "\x1b[1;97;41m\x1b[K\x1b[0m\n" +
 		"\x1b[1;97;41m " + text + " \x1b[K\x1b[0m\n" +
@@ -225,6 +258,8 @@ func TestUsableUsedUpBannerOnlyOnATerminal(t *testing.T) {
 
 // U9: the chooser's mark is captured into the chooser's row, so it is never a banner.
 func TestUsableMarkIsNeverABanner(t *testing.T) {
+	t.Parallel()
+
 	r := usableRun(t, "200", limitHeaders("0", "0"), 0)
 	r.front.IsTerminal = func(any) bool { return true }
 	r.result(t, "work.2030-06-01.token\n429\n1.0\t"+reset5h+"\t0.4\t"+reset7d+"\tfive_hour\n", pinnedNow.Add(-2*time.Hour+time.Minute))
@@ -234,6 +269,8 @@ func TestUsableMarkIsNeverABanner(t *testing.T) {
 
 // U6: anything but [--mark] [--] FILE is exit 64.
 func TestUsableUsage(t *testing.T) {
+	t.Parallel()
+
 	for _, args := range [][]string{nil, {"--"}, {"--mark"}, {"--bogus", "f"}, {"a", "b"}} {
 		r := usableRun(t, "200", "", 0)
 		r.front.Args = args
@@ -244,6 +281,8 @@ func TestUsableUsage(t *testing.T) {
 // Asking for help prints the usage on stdout and exits 0, before any file is read or call made;
 // a -h after "--" is a token file's name.
 func TestUsableHelp(t *testing.T) {
+	t.Parallel()
+
 	for _, args := range [][]string{{"--help"}, {"-h"}, {"--mark", "--help"}, {"--help", "f"}} {
 		r := usableRun(t, "200", "", 0)
 		r.front.Args = args
@@ -253,6 +292,8 @@ func TestUsableHelp(t *testing.T) {
 
 // U7: the clock times and durations a reset is told in.
 func TestClearsText(t *testing.T) {
+	t.Parallel()
+
 	now := pinnedNow
 	for _, c := range []struct {
 		at   time.Time
@@ -272,6 +313,8 @@ func TestClearsText(t *testing.T) {
 
 // The function the launch summary can reuse: the state, the name and the used-up windows.
 func TestTokenUsabilityAnswer(t *testing.T) {
+	t.Parallel()
+
 	r := usableRun(t, "200", limitHeaders("0.3", "1.0"), 0)
 	u := r.front.TokenUsability(context.Background(), r.work(), true)
 	if u.State != UsageUsedUp || u.Name != "work" || len(u.UsedUp) != 1 || u.UsedUp[0].Label != "7-day" ||

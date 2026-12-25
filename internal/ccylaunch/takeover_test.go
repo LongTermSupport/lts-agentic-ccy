@@ -348,6 +348,8 @@ func (w *takeWorld) bash(script string, extra ...string) bashResult {
 }
 
 func TestAnAttachThatTheHookKickedIsNotSuccess(t *testing.T) {
+	t.Parallel()
+
 	w := newTakeWorld(t)
 	w.reset("ccy-a")
 
@@ -358,6 +360,8 @@ func TestAnAttachThatTheHookKickedIsNotSuccess(t *testing.T) {
 }
 
 func TestAnAttachIsMadeOnlyToASessionNobodyHolds(t *testing.T) {
+	t.Parallel()
+
 	w := newTakeWorld(t)
 
 	w.reset("ccy-a")
@@ -385,6 +389,8 @@ func TestAnAttachIsMadeOnlyToASessionNobodyHolds(t *testing.T) {
 }
 
 func TestTheLauncherKnowsWhichSessionItIs(t *testing.T) {
+	t.Parallel()
+
 	w := newTakeWorld(t)
 
 	script := `sock="/tmp/tmux-1000/$CCY_TMUX_SOCKET,123,0"
@@ -436,6 +442,8 @@ func (w *takeWorld) runMode(script, mode string) bashResult {
 }
 
 func TestTheSingleAttachHookNamesItsSessionSafely(t *testing.T) {
+	t.Parallel()
+
 	w := newTakeWorld(t)
 	socket := strings.TrimSpace(w.bash(`printf '%s' "$CCY_TMUX_SOCKET"`).stdout)
 
@@ -456,6 +464,8 @@ func TestTheSingleAttachHookNamesItsSessionSafely(t *testing.T) {
 }
 
 func TestTheSessionsMenuOffersTakingOverWithItsKey(t *testing.T) {
+	t.Parallel()
+
 	w := newTakeWorld(t)
 	w.buildTool()
 
@@ -478,6 +488,8 @@ func TestTheSessionsMenuOffersTakingOverWithItsKey(t *testing.T) {
 }
 
 func TestTakingOverDetachesTheOtherTerminalOnlyOnceConfirmed(t *testing.T) {
+	t.Parallel()
+
 	w := newTakeWorld(t)
 	w.buildTool()
 
@@ -516,6 +528,8 @@ func TestTakingOverDetachesTheOtherTerminalOnlyOnceConfirmed(t *testing.T) {
 }
 
 func TestCtrlTOnADetachedSessionJustAttachesIt(t *testing.T) {
+	t.Parallel()
+
 	w := newTakeWorld(t)
 	w.buildTool()
 
@@ -553,6 +567,8 @@ func TestCtrlTOnADetachedSessionJustAttachesIt(t *testing.T) {
 }
 
 func TestAfterThreeFailedTriesTheLastWordIsTrue(t *testing.T) {
+	t.Parallel()
+
 	w := newTakeWorld(t)
 	w.buildTool()
 

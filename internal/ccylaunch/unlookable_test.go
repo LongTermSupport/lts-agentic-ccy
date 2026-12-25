@@ -23,6 +23,8 @@ func loopAt(t *testing.T, path string) {
 
 // A token pool that cannot be looked at is said so, never "no token directory".
 func TestTokenUsageSaysAPoolItCannotLookAt(t *testing.T) {
+	t.Parallel()
+
 	r := usageRun(t, nil, "200", usageHeaders)
 	loopAt(t, filepath.Join(r.home, ".claude-tokens"))
 	r.answered(t, term.ExitFailure)
@@ -34,6 +36,8 @@ func TestTokenUsageSaysAPoolItCannotLookAt(t *testing.T) {
 // A checkout whose .git cannot be looked at hands over saying so, not "not at the root of a
 // repository".
 func TestInRepoShapeSaysAGitDirItCannotLookAt(t *testing.T) {
+	t.Parallel()
+
 	r := repoRun(t, []string{"work.2030-06-01.token"}, "--prevent")
 	loopAt(t, filepath.Join(r.front.Dir, "loop"))
 	r.front.Dir = filepath.Join(r.front.Dir, "loop")

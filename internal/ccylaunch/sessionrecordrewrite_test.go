@@ -67,6 +67,8 @@ func (r *regWorld) breakRecord(name string) {
 }
 
 func TestForgettingANetworkKeepsEveryOtherWordExactly(t *testing.T) {
+	t.Parallel()
+
 	for _, c := range []struct {
 		name string
 		args []string
@@ -97,6 +99,8 @@ func TestForgettingANetworkKeepsEveryOtherWordExactly(t *testing.T) {
 }
 
 func TestForgettingANetworkLeavesARecordThatDoesNotNameItAlone(t *testing.T) {
+	t.Parallel()
+
 	r := newRegWorld(t)
 	r.record("ccy", "fnet_none", "yes", "--token", "t", "--", "--append-system-prompt", "")
 
@@ -115,6 +119,8 @@ func TestForgettingANetworkLeavesARecordThatDoesNotNameItAlone(t *testing.T) {
 }
 
 func TestForgettingANetworkWithCheckReportsTheRecordAndWritesNothing(t *testing.T) {
+	t.Parallel()
+
 	r := newRegWorld(t)
 	r.record("ccy", "fnet_named", "yes", "--network", "gone", "--token", "t")
 
@@ -147,6 +153,8 @@ ccy_registry_forget_network "$2" gone
 
 // A record that is there at boot is a session the restore starts again.
 func TestForgettingANetworkDoesNotWriteBackARecordThatVanishedMidEdit(t *testing.T) {
+	t.Parallel()
+
 	r := newRegWorld(t)
 	r.record("ccy", "fnet_vanishing", "yes", "--network", "gone")
 
@@ -165,6 +173,8 @@ func TestForgettingANetworkDoesNotWriteBackARecordThatVanishedMidEdit(t *testing
 // A key picked at the launcher's key prompt is in no argument, so a restore of a session whose
 // arguments skip Quick Launch would stop at that prompt.
 func TestTheSSHKeyChosenAtThePromptGoesIntoTheRecord(t *testing.T) {
+	t.Parallel()
+
 	for _, c := range []struct {
 		name    string
 		prefix  string
@@ -210,6 +220,8 @@ func TestTheSSHKeyChosenAtThePromptGoesIntoTheRecord(t *testing.T) {
 }
 
 func TestHowTheComposeServicesStoodGoesIntoTheRecord(t *testing.T) {
+	t.Parallel()
+
 	r := newRegWorld(t)
 	r.record("ccy", "cmp_rec", "yes", "--token", "work", "--", "--model", "opus")
 
@@ -236,6 +248,8 @@ func TestHowTheComposeServicesStoodGoesIntoTheRecord(t *testing.T) {
 // No record is a session ccy did not start, which is nothing to do. A record that cannot be read
 // is a failure, never a skip.
 func TestRecordingInAnAbsentOrUnreadableRecord(t *testing.T) {
+	t.Parallel()
+
 	for _, c := range []struct{ fn, value string }{
 		{"ccy_registry_record_ssh_key", regKey},
 		{"ccy_registry_record_compose", "started"},
@@ -259,6 +273,8 @@ func TestRecordingInAnAbsentOrUnreadableRecord(t *testing.T) {
 
 // Dropping the outcome in another rewrite would send the next restore back to the prompt.
 func TestTheOtherRewritesKeepTheComposeOutcome(t *testing.T) {
+	t.Parallel()
+
 	for _, c := range []struct {
 		name    string
 		args    []string
@@ -297,6 +313,8 @@ func TestTheOtherRewritesKeepTheComposeOutcome(t *testing.T) {
 
 // The launcher cannot be run here, so these two read its source for where the calls are made.
 func TestTheLauncherRecordsTheChosenKeyAndTheComposeOutcomeAfterAskingForThem(t *testing.T) {
+	t.Parallel()
+
 	launcher := launcherText(t)
 
 	for _, c := range []struct{ name, asked, recorded string }{

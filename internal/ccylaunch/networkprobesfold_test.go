@@ -142,6 +142,8 @@ func expect(t *testing.T, label string, wantRC, gotRC int, out string, present [
 const probeRegistry = `{"name":"@anthropic-ai/claude-code","version":"2.1.3"}`
 
 func TestTheVersionProbesSayWhatFailed(t *testing.T) {
+	t.Parallel()
+
 	w := npNewProbeWorld(t)
 	update := func(env ...string) (string, int) { return w.run("update-run", w.update, env...) }
 
@@ -166,6 +168,8 @@ func TestTheVersionProbesSayWhatFailed(t *testing.T) {
 }
 
 func TestTheNetworkCheckSaysWhatFailed(t *testing.T) {
+	t.Parallel()
+
 	w := npNewProbeWorld(t)
 	network := func(env ...string) (string, int) { return w.run("network-run", w.network, env...) }
 

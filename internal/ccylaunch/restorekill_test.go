@@ -103,6 +103,8 @@ func killedProbe(t *testing.T, f askpassFixture, sig string, guarded bool) kille
 }
 
 func TestTheLaunchersGuardCleansUpAProbeKilledMidSSHAdd(t *testing.T) {
+	t.Parallel()
+
 	for _, sig := range []string{"TERM", "HUP"} {
 		t.Run("SIG"+sig, func(t *testing.T) {
 			f := newAskpassFixture(t)
@@ -125,6 +127,8 @@ func TestTheLaunchersGuardCleansUpAProbeKilledMidSSHAdd(t *testing.T) {
 }
 
 func TestAProbeKilledWithoutTheGuardLeavesItsCopyAndItsAgent(t *testing.T) {
+	t.Parallel()
+
 	f := newAskpassFixture(t)
 
 	run := killedProbe(t, f, "TERM", false)

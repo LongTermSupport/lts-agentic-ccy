@@ -15,6 +15,8 @@ import (
 const noTeam = "ran= end=|--orig"
 
 func TestASavedTeamIsNeverTakenWhenNobodyAnswers(t *testing.T) {
+	t.Parallel()
+
 	w := newQlWorld(t)
 	w.save("dev1@team-a")
 
@@ -56,6 +58,8 @@ func TestASavedTeamIsNeverTakenWhenNobodyAnswers(t *testing.T) {
 }
 
 func TestAPersonsYesTakesTheSavedTeamAndRecordsItInTheSession(t *testing.T) {
+	t.Parallel()
+
 	w := newQlWorld(t)
 	w.save("dev1@team-a")
 
@@ -93,6 +97,8 @@ func TestAPersonsYesTakesTheSavedTeamAndRecordsItInTheSession(t *testing.T) {
 }
 
 func TestALaunchOnNoTeamKeepsTheSavedOneToWriteBack(t *testing.T) {
+	t.Parallel()
+
 	w := newQlWorld(t)
 	w.save("dev1@team-a")
 
@@ -113,6 +119,8 @@ func TestALaunchOnNoTeamKeepsTheSavedOneToWriteBack(t *testing.T) {
 }
 
 func TestAnExplicitTeamsOverridesTheSavedTeam(t *testing.T) {
+	t.Parallel()
+
 	w := newQlWorld(t)
 	w.save("dev1@team-a")
 
@@ -173,6 +181,8 @@ func (w *qlWorld) fileKept() bool {
 }
 
 func TestTheSavedFilesFormatDecidesNotTheCcyVersion(t *testing.T) {
+	t.Parallel()
+
 	w := newQlWorld(t)
 
 	w.savedAs("SAVED_CONFIG_VERSION=2", "3.80.0", "old", "")
@@ -217,6 +227,8 @@ func TestTheSavedFilesFormatDecidesNotTheCcyVersion(t *testing.T) {
 }
 
 func TestASavedFileThatDoesNotReadIsKeptNeverDeletedOnAGuess(t *testing.T) {
+	t.Parallel()
+
 	w := newQlWorld(t)
 
 	w.savedAs("SAVED_CONFIG_VERSION=2", "9.9.9", "h", "")

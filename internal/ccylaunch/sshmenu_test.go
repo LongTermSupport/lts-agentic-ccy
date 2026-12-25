@@ -128,6 +128,8 @@ func (m *menuWorld) menu(c menuCase) (string, string, []string) {
 }
 
 func TestTheKeyMenu(t *testing.T) {
+	t.Parallel()
+
 	m := newMenuWorld(t)
 
 	for _, c := range []menuCase{

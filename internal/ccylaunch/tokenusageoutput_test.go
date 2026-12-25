@@ -87,6 +87,8 @@ func strayLines(text string) []string {
 // A classifier loosened until it matches everything would pass every case: it is held against the
 // noise a trace prints, first.
 func TestTheDisplayClassifierRejectsTraceNoise(t *testing.T) {
+	t.Parallel()
+
 	for _, noise := range []string{
 		"filename=alpha.2099-01-01.token", "+ local filename", `declare -- token_name="alpha"`, "u5=0.34",
 		"[1]+  Done                    ( token=x )",
@@ -100,6 +102,8 @@ func TestTheDisplayClassifierRejectsTraceNoise(t *testing.T) {
 // The usage view (the u key) prints its display lines and nothing else, and stderr stays empty: a
 // diagnostic belongs there only behind CCY_USAGE_DEBUG.
 func TestTheUsageViewPrintsOnlyItsDisplayLines(t *testing.T) {
+	t.Parallel()
+
 	w := newTokenWorld(t)
 
 	bin := filepath.Join(w.root, "bin")

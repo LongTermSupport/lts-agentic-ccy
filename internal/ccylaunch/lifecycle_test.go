@@ -144,6 +144,8 @@ func (w *lifecycleWorld) run(body string, extraEnv []string, args ...string) bas
 }
 
 func TestLifecycleDurationsAreReadStrictly(t *testing.T) {
+	t.Parallel()
+
 	w := newLifecycleWorld(t)
 
 	for in, want := range map[string]string{
@@ -175,6 +177,8 @@ func TestLifecycleDurationsAreReadStrictly(t *testing.T) {
 }
 
 func TestLifecycleUntilIsTheNextTimeOfDay(t *testing.T) {
+	t.Parallel()
+
 	w := newLifecycleWorld(t)
 	now := time.Date(2026, 10, 3, 12, 0, 0, 0, time.UTC)
 	at := func(day, hour, minute int) string {
@@ -201,6 +205,8 @@ func TestLifecycleUntilIsTheNextTimeOfDay(t *testing.T) {
 }
 
 func TestLifecycleOptionsAreValidatedAsAWhole(t *testing.T) {
+	t.Parallel()
+
 	w := newLifecycleWorld(t)
 
 	const off = "rc=0 age= run= until= dl= warn="
@@ -245,6 +251,8 @@ func TestLifecycleOptionsAreValidatedAsAWhole(t *testing.T) {
 
 // A feature needs a supervisor that takes --plugin, and that is checked before any prompt.
 func TestLifecycleNeedsTheProjectsSupervisorToTakeThePlugin(t *testing.T) {
+	t.Parallel()
+
 	w := newLifecycleWorld(t)
 
 	const status = "reset_env\nccy_lifecycle_validate_options \"$1\" \"$2\" \"$3\" false\necho $?\n"
@@ -280,6 +288,8 @@ func TestLifecycleNeedsTheProjectsSupervisorToTakeThePlugin(t *testing.T) {
 
 // The host's own settings are defaults: an option beats them, and a bad one is refused by name.
 func TestLifecycleHostDefaultsAreReadAndRefusedByName(t *testing.T) {
+	t.Parallel()
+
 	w := newLifecycleWorld(t)
 
 	run := func(setup, call string) bashResult {
@@ -336,6 +346,8 @@ func TestLifecycleHostDefaultsAreReadAndRefusedByName(t *testing.T) {
 // A relaunch keeps the deadline of the session it replaces, so --run-for does not restart at every
 // relaunch.
 func TestLifecycleARelaunchKeepsTheDeadline(t *testing.T) {
+	t.Parallel()
+
 	w := newLifecycleWorld(t)
 
 	got := w.run("reset_env\nexport CCY_RELAUNCH_DEADLINE_EPOCH=1790007200\n"+
@@ -360,6 +372,8 @@ func TestLifecycleARelaunchKeepsTheDeadline(t *testing.T) {
 }
 
 func TestLifecycleFinalizeResolvesTheDeadlineAtLaunch(t *testing.T) {
+	t.Parallel()
+
 	w := newLifecycleWorld(t)
 	now := time.Date(2026, 10, 3, 12, 0, 0, 0, time.UTC)
 
@@ -407,6 +421,8 @@ printf 'deadline=[%s]' "${CCY_LIFECYCLE_DEADLINE_EPOCH:-}"
 // The registry keeps --max-age across a relaunch and drops --run-for and --until, which would restart
 // the clock.
 func TestLifecycleARelaunchKeepsMaxAgeAndDropsRunForAndUntil(t *testing.T) {
+	t.Parallel()
+
 	w := newLifecycleWorld(t)
 
 	for flag, want := range map[string]string{"--max-age": "keep-value", "--run-for": "drop-value", "--until": "drop-value"} {
@@ -548,6 +564,8 @@ CCY_RESTART_HISTORY_DIR="$VERSION_CHECK_CACHE/restart-history"
 }
 
 func TestLifecycleTheRestartHandOffCarriesTheDeadlineAndDropsRunFor(t *testing.T) {
+	t.Parallel()
+
 	w := newLifecycleWorld(t)
 	token := filepath.Join(w.scratch, "token")
 
@@ -584,6 +602,8 @@ func TestLifecycleTheRestartHandOffCarriesTheDeadlineAndDropsRunFor(t *testing.T
 // The launcher and the image carry the options: parsed, documented, passed into the container and
 // validated before the container starts.
 func TestLifecycleTheLauncherAndTheImageCarryTheOptions(t *testing.T) {
+	t.Parallel()
+
 	launcher := fileText(t, filepath.Join(launcherDir(t), "claude-yolo"))
 	dockerfile := fileText(t, filepath.Join(launcherDir(t), "Dockerfile"))
 	entrypoint := fileText(t, filepath.Join(launcherDir(t), "entrypoint.sh"))

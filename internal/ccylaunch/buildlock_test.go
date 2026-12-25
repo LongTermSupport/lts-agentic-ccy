@@ -148,6 +148,8 @@ func liveBuild(t *testing.T, answer string) *lockRig {
 
 // F14: no lock directory, or nothing held, is no build.
 func TestBuildLockWithNoBuild(t *testing.T) {
+	t.Parallel()
+
 	r := newLockRig(t, "")
 	code, out := r.start(t)
 	if code != term.ExitOK || out != "No image build is running.\n" {
@@ -160,6 +162,8 @@ func TestBuildLockWithNoBuild(t *testing.T) {
 
 // F14: a record in a lock nobody holds is stale, said so, and ignored.
 func TestBuildLockNamesAStaleRecordAndIgnoresIt(t *testing.T) {
+	t.Parallel()
+
 	r := newLockRig(t, "")
 	r.lock(t, "claude-yolo_latest.lock", "4242 1600 claude-yolo:latest\n", false)
 	r.lock(t, "claude-yolo_proj.lock", "", false)
@@ -179,6 +183,8 @@ func TestBuildLockNamesAStaleRecordAndIgnoresIt(t *testing.T) {
 // F14: a held lock whose record names a process that has gone, or a later process given the
 // same pid, or no record yet, is reported and never offered to be stopped.
 func TestBuildLockNeverOffersToStopAProcessItCannotVouchFor(t *testing.T) {
+	t.Parallel()
+
 	for _, tc := range []struct {
 		name, record, want string
 		holder             bool // a process with the record's pid runs
@@ -208,6 +214,8 @@ func TestBuildLockNeverOffersToStopAProcessItCannotVouchFor(t *testing.T) {
 
 // F14: a live build is shown with its holder and age, and is left alone on no.
 func TestBuildLockShowsALiveBuildAndLeavesItOnNo(t *testing.T) {
+	t.Parallel()
+
 	r := liveBuild(t, "n\n")
 	code, out := r.start(t)
 	if code != term.ExitOK {
@@ -223,6 +231,8 @@ func TestBuildLockShowsALiveBuildAndLeavesItOnNo(t *testing.T) {
 // F14: on yes the holder and everything it started get SIGTERM, holder first; the run waits for
 // the lock to be let go and says so.
 func TestBuildLockStopsTheHolderAndItsChildrenOnYes(t *testing.T) {
+	t.Parallel()
+
 	r := liveBuild(t, "y\n")
 	code, out := r.start(t)
 	if code != term.ExitOK {
@@ -238,6 +248,8 @@ func TestBuildLockStopsTheHolderAndItsChildrenOnYes(t *testing.T) {
 // F14: a holder that ignores SIGTERM gets SIGKILL after the wait; one that survives that too is
 // a failure that says so.
 func TestBuildLockKillsAHolderThatIgnoresTerm(t *testing.T) {
+	t.Parallel()
+
 	r := liveBuild(t, "y\n")
 	r.dies = map[syscall.Signal]bool{syscall.SIGKILL: true}
 	code, out := r.start(t)
@@ -282,6 +294,8 @@ func (a *answerAfter) Read(p []byte) (int, error) {
 // the lock was let go, the record changed, or the holder's pid became another process, nothing
 // is signalled: the launcher may have gone on to run a session.
 func TestBuildLockStopsNothingWhenTheBuildEndedWhileAsking(t *testing.T) {
+	t.Parallel()
+
 	for _, tc := range []struct {
 		name   string
 		change func(t *testing.T, r *lockRig) error
@@ -319,6 +333,8 @@ func TestBuildLockStopsNothingWhenTheBuildEndedWhileAsking(t *testing.T) {
 // F14: a process of the tree that became another process between SIGTERM and SIGKILL is not
 // killed.
 func TestBuildLockKillsOnlyTheSameProcesses(t *testing.T) {
+	t.Parallel()
+
 	r := liveBuild(t, "y\n")
 	r.dies = map[syscall.Signal]bool{syscall.SIGKILL: true}
 	r.onTerm = func(pid int) {
@@ -339,6 +355,8 @@ func TestBuildLockKillsOnlyTheSameProcesses(t *testing.T) {
 
 // F14: two live builds are each asked about, in turn, from one piped input.
 func TestBuildLockAsksAboutEachBuild(t *testing.T) {
+	t.Parallel()
+
 	r := liveBuild(t, "n\nn\n")
 	r.lock(t, "claude-yolo_proj.lock", "4243 1650 claude-yolo:proj\n", true)
 	code, out := r.start(t)
@@ -352,6 +370,8 @@ func TestBuildLockAsksAboutEachBuild(t *testing.T) {
 
 // F14: a process that has exited and waits to be reaped counts as gone.
 func TestBuildLockCountsAZombieAsGone(t *testing.T) {
+	t.Parallel()
+
 	r := newLockRig(t, "y\n")
 	writeTree(t, r.proc, map[string]string{
 		"4242/stat":   zombieStat,
@@ -369,6 +389,8 @@ const zombieStat = "4242 (bash) Z 1 0 0 0 -1 0 0 0 0 0 0 0 0 0 20 0 1 0 50000 0 
 // F14: a leader that is a zombie while its other threads still exit has not gone: it may still
 // hold its files (issue #182).
 func TestBuildLockCountsAZombieWithThreadsLeftAsRunning(t *testing.T) {
+	t.Parallel()
+
 	r := newLockRig(t, "n\n")
 	writeTree(t, r.proc, map[string]string{
 		"4242/stat":   zombieStat,
@@ -382,6 +404,8 @@ func TestBuildLockCountsAZombieWithThreadsLeftAsRunning(t *testing.T) {
 
 // F14: a zombie's status with no thread count is the run's failure, named.
 func TestBuildLockRefusesAZombieStatusWithoutAThreadCount(t *testing.T) {
+	t.Parallel()
+
 	r := newLockRig(t, "n\n")
 	writeTree(t, r.proc, map[string]string{"4242/stat": zombieStat, "4242/status": "State:\tZ (zombie)\n"})
 	r.lock(t, "claude-yolo_latest.lock", "4242 1600 claude-yolo:latest\n", true)
@@ -393,6 +417,8 @@ func TestBuildLockRefusesAZombieStatusWithoutAThreadCount(t *testing.T) {
 
 // F14: a failed signal is the run's failure, named.
 func TestBuildLockReportsAFailedSignal(t *testing.T) {
+	t.Parallel()
+
 	r := liveBuild(t, "y\n")
 	r.run.front.Signal = func(int, syscall.Signal) error { return errors.New("operation not permitted") }
 	if code, out := r.start(t); code != term.ExitFailure {
@@ -403,6 +429,8 @@ func TestBuildLockReportsAFailedSignal(t *testing.T) {
 
 // F14: the input ending before an answer cancels; nothing is stopped.
 func TestBuildLockEndOfInputCancels(t *testing.T) {
+	t.Parallel()
+
 	r := liveBuild(t, "")
 	code, out := r.start(t)
 	if code != term.ExitCancelled || len(r.sent) != 0 {
@@ -413,6 +441,8 @@ func TestBuildLockEndOfInputCancels(t *testing.T) {
 
 // F14: --build-lock takes no other argument; CCY_LEGACY sends it to the bash, which refuses it.
 func TestBuildLockArguments(t *testing.T) {
+	t.Parallel()
+
 	r := newLockRig(t, "", "--build-lock", "extra")
 	if code, out := r.start(t); code != term.ExitUsage {
 		t.Fatalf("exit %d, stdout %q", code, out)
@@ -429,6 +459,8 @@ func TestBuildLockArguments(t *testing.T) {
 
 // F14: a lock that is not a regular file is an error named, never a silent "no build".
 func TestBuildLockRefusesWhatIsNotALockFile(t *testing.T) {
+	t.Parallel()
+
 	r := newLockRig(t, "")
 	writeTree(t, r.runDir, map[string]string{"ccy/image-builds/claude-yolo_latest.lock/inside": "x"})
 	if code, out := r.start(t); code != term.ExitFailure {
@@ -440,6 +472,8 @@ func TestBuildLockRefusesWhatIsNotALockFile(t *testing.T) {
 // A process whose stat is not a regular file is refused by name, never read: a named pipe
 // would block the read for ever (#195).
 func TestBuildLockRefusesAProcessStatThatIsNotARegularFile(t *testing.T) {
+	t.Parallel()
+
 	r := liveBuild(t, "y\n")
 	if err := os.MkdirAll(filepath.Join(r.proc, "6000"), 0o700); err != nil {
 		t.Fatal(err)
@@ -455,6 +489,8 @@ func TestBuildLockRefusesAProcessStatThatIsNotARegularFile(t *testing.T) {
 }
 
 func TestParseBuildRecord(t *testing.T) {
+	t.Parallel()
+
 	for _, tc := range []struct {
 		text string
 		ok   bool

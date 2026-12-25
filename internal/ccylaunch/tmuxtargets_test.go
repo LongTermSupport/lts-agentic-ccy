@@ -125,6 +125,8 @@ echo no`, target, want)
 }
 
 func TestTheLibraryReadsAServerThatIsNotThereAsEmpty(t *testing.T) {
+	t.Parallel()
+
 	w := newTmuxWorld(t)
 
 	got := w.lib(`ccy_tmux_list`)
@@ -134,6 +136,8 @@ func TestTheLibraryReadsAServerThatIsNotThereAsEmpty(t *testing.T) {
 }
 
 func TestTheLibraryReadsRealTmuxWording(t *testing.T) {
+	t.Parallel()
+
 	w := newTmuxWorld(t)
 	w.start()
 
@@ -200,6 +204,8 @@ func (w *tmuxWorld) runTarget(c targetCall, target string) bashResult {
 }
 
 func TestEveryTargetTheLibraryNamesReachesItsSessionOnRealTmux(t *testing.T) {
+	t.Parallel()
+
 	w := newTmuxWorld(t)
 	w.start()
 
@@ -223,6 +229,8 @@ func TestEveryTargetTheLibraryNamesReachesItsSessionOnRealTmux(t *testing.T) {
 }
 
 func TestAPaneCommandNeedsTheColonAndTheBareFormIsRefused(t *testing.T) {
+	t.Parallel()
+
 	w := newTmuxWorld(t)
 	w.start()
 
@@ -261,6 +269,8 @@ mv "$tmp" "$2"
 `
 
 func TestALauncherIsASessionOnlyWhenItsPaneWasStartedForIt(t *testing.T) {
+	t.Parallel()
+
 	w := newTmuxWorld(t)
 	w.start()
 
@@ -338,6 +348,8 @@ exec sleep 60
 `
 
 func TestWordsEndingInASemicolonReachTmuxAsWordsNeverAsACommandSeparator(t *testing.T) {
+	t.Parallel()
+
 	w := newTmuxWorld(t)
 	w.start()
 
@@ -446,6 +458,8 @@ func (w *tmuxWorld) sessionsRun(tool string, extra []string, args ...string) bas
 }
 
 func TestTheGoBinaryCapturesAndTypesThroughTheRealServer(t *testing.T) {
+	t.Parallel()
+
 	w := newTmuxWorld(t)
 	w.start()
 

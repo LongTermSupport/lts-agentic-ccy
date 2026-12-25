@@ -170,6 +170,8 @@ func (w *infoWorld) launchers() map[string][]string {
 // An option that only prints and exits operates on no project, so it needs none: --version, -v,
 // --help, -h and a bare --list-tokens work from any folder, and write nothing into it.
 func TestInformationalOptionsWorkOutsideARepository(t *testing.T) {
+	t.Parallel()
+
 	w := newInfoWorld(t)
 	notRepo := "Not in a git repository"
 
@@ -208,6 +210,8 @@ func TestInformationalOptionsWorkOutsideARepository(t *testing.T) {
 // with a claude argument, an option that changes a project, and --list-tokens alongside a launch
 // option (the exemption is for the option on its own).
 func TestAnythingThatOperatesOnAProjectStillNeedsARepositoryRoot(t *testing.T) {
+	t.Parallel()
+
 	w := newInfoWorld(t)
 
 	for name, base := range w.launchers() {
@@ -240,6 +244,8 @@ func TestAnythingThatOperatesOnAProjectStillNeedsARepositoryRoot(t *testing.T) {
 // CCY_LEGACY sends even --version to the bash launcher beside the front: -v's answer. With that
 // launcher gone, a hand-over fails and names the path, never silently.
 func TestTheFrontHandsOverToTheBashBesideItAndNamesItWhenItIsGone(t *testing.T) {
+	t.Parallel()
+
 	w := newInfoWorld(t)
 
 	// The release front answers --version with its tag even under CCY_LEGACY, and -v is always the

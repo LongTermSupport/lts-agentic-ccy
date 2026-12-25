@@ -375,6 +375,8 @@ func (w *relabelWorld) foreignArgs() string {
 // podman may relabel a file it does not own only when its uid and gid are both mapped: an entry
 // whose uid is a subordinate one and whose gid is not mapped blocks (issue 287).
 func TestASubordinateUIDWithAnUnmappedGIDBlocks(t *testing.T) {
+	t.Parallel()
+
 	w := newRelabelWorld(t)
 	p := w.project("main")
 
@@ -388,6 +390,8 @@ func TestASubordinateUIDWithAnUnmappedGIDBlocks(t *testing.T) {
 }
 
 func TestAProjectTheMapCoversEntirelyStartsWithNoQuestion(t *testing.T) {
+	t.Parallel()
+
 	w := newRelabelWorld(t)
 	p := w.project("main")
 
@@ -407,6 +411,8 @@ func TestAProjectTheMapCoversEntirelyStartsWithNoQuestion(t *testing.T) {
 }
 
 func TestNothingIsCheckedWhereThereIsNoRelabelOrNoPodman(t *testing.T) {
+	t.Parallel()
+
 	w := newRelabelWorld(t)
 	p := w.project("main")
 	w.setMap(w.mapForeign)
@@ -427,6 +433,8 @@ func TestNothingIsCheckedWhereThereIsNoRelabelOrNoPodman(t *testing.T) {
 }
 
 func TestForeignEntriesAnsweredNoStopTheLaunchAndTheFixIsPrintedNotRun(t *testing.T) {
+	t.Parallel()
+
 	w := newRelabelWorld(t)
 	p := w.project("main")
 	w.setMap(w.mapForeign)
@@ -460,6 +468,8 @@ func TestForeignEntriesAnsweredNoStopTheLaunchAndTheFixIsPrintedNotRun(t *testin
 }
 
 func TestAnEndOfInputAtTheQuestionIsANoAndSudoIsNotRun(t *testing.T) {
+	t.Parallel()
+
 	w := newRelabelWorld(t)
 	p := w.project("main")
 	w.setMap(w.mapForeign)
@@ -477,6 +487,8 @@ func TestAnEndOfInputAtTheQuestionIsANoAndSudoIsNotRun(t *testing.T) {
 }
 
 func TestThreeAnswersThatAreNeitherYNorNGiveUpSayingSo(t *testing.T) {
+	t.Parallel()
+
 	w := newRelabelWorld(t)
 	p := w.project("main")
 	w.setMap(w.mapForeign)
@@ -493,6 +505,8 @@ func TestThreeAnswersThatAreNeitherYNorNGiveUpSayingSo(t *testing.T) {
 }
 
 func TestYRunsThePrintedFixAndTheLaunchGoesOn(t *testing.T) {
+	t.Parallel()
+
 	w := newRelabelWorld(t)
 	p := w.project("main")
 	w.setMap(w.mapForeign)
@@ -510,6 +524,8 @@ func TestYRunsThePrintedFixAndTheLaunchGoesOn(t *testing.T) {
 }
 
 func TestAFixThatFailsOrDoesNotFixStopsTheLaunchSayingWhy(t *testing.T) {
+	t.Parallel()
+
 	w := newRelabelWorld(t)
 	p := w.project("main")
 	w.setMap(w.mapForeign)
@@ -538,6 +554,8 @@ func TestAFixThatFailsOrDoesNotFixStopsTheLaunchSayingWhy(t *testing.T) {
 // Entries already carrying the shared label are skipped by podman in a labelled project, but in a
 // project not yet labelled podman relabels every entry, so they block.
 func TestEntriesAlreadyCarryingTheSharedLabelAreSkippedOnlyInALabelledProject(t *testing.T) {
+	t.Parallel()
+
 	w := newRelabelWorld(t)
 	p := w.project("main")
 	w.setMap(w.mapForeign)
@@ -552,6 +570,8 @@ func TestEntriesAlreadyCarryingTheSharedLabelAreSkippedOnlyInALabelledProject(t 
 }
 
 func TestAPodmanThatCannotReportItsMapStopsTheLaunchAndAWarningIsNotTheMap(t *testing.T) {
+	t.Parallel()
+
 	w := newRelabelWorld(t)
 	p := w.project("main")
 	w.setMap(w.mapMine)
@@ -566,6 +586,8 @@ func TestAPodmanThatCannotReportItsMapStopsTheLaunchAndAWarningIsNotTheMap(t *te
 }
 
 func TestAWalkThatFailsStopsTheLaunchRatherThanGuess(t *testing.T) {
+	t.Parallel()
+
 	w := newRelabelWorld(t)
 	p := w.project("main")
 	w.setMap(w.mapMine)
@@ -580,6 +602,8 @@ func TestAWalkThatFailsStopsTheLaunchRatherThanGuess(t *testing.T) {
 // when it is owned outside it. As root every directory opens, so the first case passes without
 // reaching the skip: said, not hidden.
 func TestADirectoryThisUserCannotOpenIsPassedOverOnlyWhenTheMapCoversIt(t *testing.T) {
+	t.Parallel()
+
 	if os.Getuid() == 0 {
 		t.Log("running as root: the unreadable-directory cases do not exercise the skip")
 	}
@@ -626,6 +650,8 @@ func TestADirectoryThisUserCannotOpenIsPassedOverOnlyWhenTheMapCoversIt(t *testi
 // record, and points at the printed fix: no terminal to ask on, and a --headless launch whose stdin is
 // the session's input and not a person's answer.
 func TestWithNobodyToAskTheLaunchStopsWithTheUnattendedStatusAndSudoIsNotRun(t *testing.T) {
+	t.Parallel()
+
 	w := newRelabelWorld(t)
 	p := w.project("notty")
 	w.setMap(w.mapForeign)
@@ -719,6 +745,8 @@ func entriesOf(t *testing.T, dir string) []string {
 // the workspace mount is built, and, when a forwarded agent has disabled labelling, drops the relabel
 // once the agent is known and before the preflight.
 func TestTheLauncherRunsTheRelabelPreflightBeforeTheWorkspaceMountAndAfterTheAgentIsKnown(t *testing.T) {
+	t.Parallel()
+
 	lines := strings.Split(fileText(t, filepath.Join(launcherDir(t), "claude-yolo")), "\n")
 
 	find := func(match func(i int) bool) int {
@@ -760,6 +788,8 @@ func TestTheLauncherRunsTheRelabelPreflightBeforeTheWorkspaceMountAndAfterTheAge
 // too, and relabels, so is blocked by, an entry that does not: both the project's label and each
 // foreign entry's are judged. The walk is told what it finds, so the project is not itself foreign.
 func TestTheProjectsOwnLabelAndEachEntrysLabelAreBothJudged(t *testing.T) {
+	t.Parallel()
+
 	w := newRelabelWorld(t)
 	p := w.project("main")
 	w.setMap(w.mapMine)
@@ -783,6 +813,8 @@ func TestTheProjectsOwnLabelAndEachEntrysLabelAreBothJudged(t *testing.T) {
 
 // At most 20 foreign entries are named, then how many more there are.
 func TestOnlyTheFirstTwentyForeignEntriesAreNamed(t *testing.T) {
+	t.Parallel()
+
 	w := newRelabelWorld(t)
 	p := w.project("main")
 	w.setMap(w.mapMine)
@@ -818,6 +850,8 @@ func registeredPrompt(t *testing.T) string {
 
 // Every spelling of yes is a yes and every spelling of no is a no, not a bad answer.
 func TestEverySpellingOfYesAndNoIsAnAnswer(t *testing.T) {
+	t.Parallel()
+
 	w := newRelabelWorld(t)
 	p := w.project("main")
 	w.setMap(w.mapForeign)

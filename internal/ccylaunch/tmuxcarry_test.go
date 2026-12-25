@@ -13,6 +13,8 @@ import (
 // skip the token-owner message advertises had no effect from a terminal). This pins the text of
 // the carry only: it cannot show the variable reaches a pane, which needs a tmux server.
 func TestTheTmuxStartCarriesTheEscapeHatchesTheSessionLaunchReads(t *testing.T) {
+	t.Parallel()
+
 	lib := fileText(t, filepath.Join(launcherDir(t), "lib", "tmux-session.bash"))
 
 	for _, name := range []string{"CCY_SKIP_TOKEN_OWNER_CHECK"} {

@@ -149,6 +149,8 @@ func scanPrompts(base, source string, registered, used map[string]bool) promptSc
 }
 
 func TestEveryPromptALaunchCanWaitAtIsOneVerifyRestoreKnows(t *testing.T) {
+	t.Parallel()
+
 	dir := launcherDir(t)
 
 	libs, err := filepath.Glob(filepath.Join(dir, "lib", "*.bash"))
@@ -190,6 +192,8 @@ func TestEveryPromptALaunchCanWaitAtIsOneVerifyRestoreKnows(t *testing.T) {
 
 // ccy_registry_wants_restore says whether a launch is recorded for restore after a reboot.
 func TestOnlyTheLaunchersOwnWordsOptASessionOutOfRestore(t *testing.T) {
+	t.Parallel()
+
 	lib := filepath.Join(launcherDir(t), "lib")
 	for _, f := range []string{"common-pure", "session-registry"} {
 		fileText(t, filepath.Join(lib, f+".bash"))
@@ -222,6 +226,8 @@ if ccy_registry_wants_restore "$@"; then echo yes; else echo no; fi`, append([]s
 // Where the registry lives is decided the same three ways in the launcher as in Go, and a relative
 // state home is refused: restore would otherwise read an empty directory and report success.
 func TestTheBashRegistryDirectoryFollowsTheStateHomes(t *testing.T) {
+	t.Parallel()
+
 	lib := filepath.Join(launcherDir(t), "lib")
 	for _, f := range []string{"common-pure", "session-registry"} {
 		fileText(t, filepath.Join(lib, f+".bash"))
@@ -263,6 +269,8 @@ var knownPromptNames = []string{
 }
 
 func TestEveryKnownPromptIsRegisteredOnceByNameWithAText(t *testing.T) {
+	t.Parallel()
+
 	lib := filepath.Join(launcherDir(t), "lib", "common-pure.bash")
 
 	res := runBash(t, `source "$1"; ccy_known_prompts`, lib)

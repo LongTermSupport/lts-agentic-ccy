@@ -245,6 +245,8 @@ func (w *guardWorld) check(c guardCase) {
 }
 
 func TestTheGuardLetsAnyoneStartTheFirstSessionAndReuseALiveOne(t *testing.T) {
+	t.Parallel()
+
 	w := newGuardWorld(t)
 	open := "open https://example.com"
 
@@ -262,6 +264,8 @@ func TestTheGuardLetsAnyoneStartTheFirstSessionAndReuseALiveOne(t *testing.T) {
 }
 
 func TestTheGuardRefusesANewSessionWhileOneIsLive(t *testing.T) {
+	t.Parallel()
+
 	w := newGuardWorld(t)
 	open := []string{"open", "https://example.com"}
 
@@ -286,6 +290,8 @@ func TestTheGuardRefusesANewSessionWhileOneIsLive(t *testing.T) {
 }
 
 func TestACommandThatStartsNoBrowserIsNeverRefused(t *testing.T) {
+	t.Parallel()
+
 	w := newGuardWorld(t)
 
 	for _, c := range []guardCase{
@@ -312,6 +318,8 @@ func TestACommandThatStartsNoBrowserIsNeverRefused(t *testing.T) {
 }
 
 func TestTheSessionCapIsConfigurableAndValidated(t *testing.T) {
+	t.Parallel()
+
 	w := newGuardWorld(t)
 	open := []string{"open", "https://example.com"}
 
@@ -346,6 +354,8 @@ func TestTheSessionCapIsConfigurableAndValidated(t *testing.T) {
 }
 
 func TestACallersCopyOfAFlagTheWrapperSetsIsRefused(t *testing.T) {
+	t.Parallel()
+
 	w := newGuardWorld(t)
 	open := []string{"open", "https://example.com"}
 
@@ -368,6 +378,8 @@ func TestACallersCopyOfAFlagTheWrapperSetsIsRefused(t *testing.T) {
 }
 
 func TestAJustClosedSessionStillListedIsWaitedOut(t *testing.T) {
+	t.Parallel()
+
 	w := newGuardWorld(t)
 	open := []string{"--session", "task-b", "open", "https://example.com"}
 
@@ -387,6 +399,8 @@ func TestAJustClosedSessionStillListedIsWaitedOut(t *testing.T) {
 }
 
 func TestAProbeThatFailsFailsLoudlyAndRunsNothing(t *testing.T) {
+	t.Parallel()
+
 	w := newGuardWorld(t)
 
 	w.reset()
@@ -405,6 +419,8 @@ func TestAProbeThatFailsFailsLoudlyAndRunsNothing(t *testing.T) {
 }
 
 func TestThePassThroughIsExact(t *testing.T) {
+	t.Parallel()
+
 	w := newGuardWorld(t)
 
 	w.reset()
@@ -422,6 +438,8 @@ func TestThePassThroughIsExact(t *testing.T) {
 }
 
 func TestTheGuardIsWiredIntoTheImage(t *testing.T) {
+	t.Parallel()
+
 	dockerfile := fileText(t, filepath.Join(launcherDir(t), "Dockerfile"))
 
 	for _, mode := range []string{"headed", "headless", "lite-headless"} {
@@ -447,6 +465,8 @@ func TestTheGuardIsWiredIntoTheImage(t *testing.T) {
 // A probe answer the guard cannot use is a loud failure with exit 1 and a message naming the
 // probe, never a guess and never a run of the command.
 func TestAProbeAnswerTheGuardCannotUseFailsWithExitOneNamingTheProbe(t *testing.T) {
+	t.Parallel()
+
 	w := newGuardWorld(t)
 	open := []string{"open", "https://example.com"}
 
@@ -487,6 +507,8 @@ func TestAProbeAnswerTheGuardCannotUseFailsWithExitOneNamingTheProbe(t *testing.
 // The probes see what the command will: the wrapper's flags, the caller's config, the caller's
 // sessions. And a session that is going away is waited out by polling, not by one look.
 func TestTheProbesSeeTheWrapperFlagsTheConfigAndThePollsAreSpaced(t *testing.T) {
+	t.Parallel()
+
 	w := newGuardWorld(t)
 
 	w.reset()
@@ -537,6 +559,8 @@ func atoi64(t *testing.T, text string) int64 {
 // The guard is called from the generated wrappers only; a call that is not shaped like theirs is
 // refused with exit 1 and says so.
 func TestTheGuardRefusesACallThatIsNotShapedLikeTheWrappers(t *testing.T) {
+	t.Parallel()
+
 	w := newGuardWorld(t)
 
 	for _, c := range []struct {

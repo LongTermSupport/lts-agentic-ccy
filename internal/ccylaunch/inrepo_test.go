@@ -17,6 +17,8 @@ import (
 // The prelude's .gitignore and dist are the front's alone (the bash asks F25 for them): the dist
 // names its own version. The export body is still the bash library's, byte for byte.
 func TestPreludeTextsAreTheLibrarysText(t *testing.T) {
+	t.Parallel()
+
 	if first := strings.SplitN(distText, "\n", 2)[0]; first != "# ccy.env.local.dist version "+strconv.Itoa(distVersion) {
 		t.Fatalf("ccy-env-local-dist.txt's first line %q does not name version %d", first, distVersion)
 	}
@@ -104,6 +106,8 @@ func (r *run) current(t *testing.T) {
 // F12: --prevent in a fresh checkout: the prelude's .gitignore and dist, the token
 // directories, then never.
 func TestPreventIsAnswered(t *testing.T) {
+	t.Parallel()
+
 	r := repoRun(t, nil, "--prevent")
 	r.answered(t, term.ExitOK)
 	if want := creatingGitignore + preventSaid; r.stdout.String() != want {
@@ -132,6 +136,8 @@ func TestPreventIsAnswered(t *testing.T) {
 // A checkout a launch has set up, with the files ccy says to commit tracked: the prelude says
 // nothing and changes nothing.
 func TestPreludeLeavesACurrentCheckoutAlone(t *testing.T) {
+	t.Parallel()
+
 	r := repoRun(t, nil, "--prevent")
 	r.current(t)
 	r.answered(t, term.ExitOK)
@@ -146,6 +152,8 @@ func TestPreludeLeavesACurrentCheckoutAlone(t *testing.T) {
 // The .gitignore: rewritten without its ignore-everything line, and each missing exception
 // appended, as the bash appends it (onto an unterminated last line too).
 func TestPreludeRepairsTheGitignore(t *testing.T) {
+	t.Parallel()
+
 	cases := map[string]struct{ before, after, said string }{
 		"no ignore-everything line": {
 			"!Dockerfile\n", gitignoreText,
@@ -175,6 +183,8 @@ func TestPreludeRepairsTheGitignore(t *testing.T) {
 // An unterminated last line, as grep -x and >> see it: "!mounts" is a line, so only the dist
 // exception is appended, and it lands on that same line.
 func TestPreludeAppendsOntoAnUnterminatedLine(t *testing.T) {
+	t.Parallel()
+
 	r := repoRun(t, nil, "--prevent")
 	r.current(t)
 	r.write(t, gitignoreRel, "*\n!mounts")
@@ -190,6 +200,8 @@ func TestPreludeAppendsOntoAnUnterminatedLine(t *testing.T) {
 // The dist and ccy.env.local: a newer dist left alone, an edited one rewritten, a local file
 // with no or an older based-on line warned of.
 func TestPreludeDist(t *testing.T) {
+	t.Parallel()
+
 	newer := "# ccy.env.local.dist version 4\nnew\n"
 	cases := map[string]struct {
 		dist, local, said, after string
@@ -238,6 +250,8 @@ func TestPreludeDist(t *testing.T) {
 
 // D10: the prelude's warnings are yellow only on a terminal, and never with NO_COLOR.
 func TestPreludeColourOnlyOnATerminal(t *testing.T) {
+	t.Parallel()
+
 	for name, c := range map[string]struct {
 		env      string
 		terminal bool
@@ -268,6 +282,8 @@ func TestPreludeColourOnlyOnATerminal(t *testing.T) {
 // F12's F4: wherever the bash's prelude could do or say otherwise (it asks, refuses, warns at
 // length, or reads a file another way), the bash answers, and the front writes nothing first.
 func TestInRepoHandsOver(t *testing.T) {
+	t.Parallel()
+
 	file := func(rel, content string) func(t *testing.T, r *run) {
 		return func(t *testing.T, r *run) { t.Helper(); r.write(t, rel, content) }
 	}
@@ -383,6 +399,8 @@ func snapshot(t *testing.T, root string) string {
 
 // Files ccy says may be tracked (and the docs) do not stop the front.
 func TestInRepoAnswersWithTheSafeFilesTracked(t *testing.T) {
+	t.Parallel()
+
 	r := repoRun(t, nil, "--prevent")
 	r.current(t)
 	r.tracked(".claude/ccy/.gitignore", ".claude/ccy/ccy.env", ".claude/ccy/ccy.env.local.dist", ".claude/ccy/mounts",
@@ -419,6 +437,8 @@ func realRepoRun(t *testing.T, tracked ...string) *run {
 // reads with its quote still on, so the bash may refuse where an unquoted name is safe: the
 // front hands over, before it writes anything.
 func TestInRepoHandsOverWhereGitQuotesATrackedPath(t *testing.T) {
+	t.Parallel()
+
 	for name, rel := range map[string]string{
 		"non-ASCII":    ".claude/ccy/café/README.md",
 		"a quote":      ".claude/ccy/a\"b/README.md",
@@ -445,6 +465,8 @@ func TestInRepoHandsOverWhereGitQuotesATrackedPath(t *testing.T) {
 
 // Anything git says on stderr is a line the bash counts as a tracked file, though it exits 0.
 func TestInRepoHandsOverWhenGitWritesToStderr(t *testing.T) {
+	t.Parallel()
+
 	r := repoRun(t, nil, "--prevent")
 	r.current(t)
 	r.runner.On([]string{"git", "ls-files", "-z", "--", ".claude/ccy"}, execx.Result{Stderr: []byte("warning: something\n")})
@@ -454,6 +476,8 @@ func TestInRepoHandsOverWhenGitWritesToStderr(t *testing.T) {
 // D11: a write the prelude cannot make ends the run, naming it. Nobody, root included, makes a
 // directory in /proc.
 func TestInRepoAFailedWriteFails(t *testing.T) {
+	t.Parallel()
+
 	r := repoRun(t, nil, "--prevent")
 	r.current(t)
 	r.setenv("HOME=/proc/self")

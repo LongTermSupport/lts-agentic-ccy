@@ -65,6 +65,8 @@ func everyUnavailableRowHasACode(t *testing.T, doc map[string]any) {
 
 // A lookup that fails names the PATH entry it failed at, which can be under the install's home.
 func TestTokenUsageJSONNeverNamesThePathEntryOfAFailedCurlLookup(t *testing.T) {
+	t.Parallel()
+
 	r := usageRun(t, []string{"work.2030-06-01.token"}, "200", usageHeaders, "--json")
 	look := r.front.LookPath
 	r.front.LookPath = func(name string) (string, error) {
@@ -97,6 +99,8 @@ func firstToken(t *testing.T, doc map[string]any) map[string]any {
 }
 
 func TestTokenUsageJSONCarriesTheDocumentedFields(t *testing.T) {
+	t.Parallel()
+
 	r := usageRun(t, []string{"work.2030-06-01.token"}, "200", usageHeaders, "--json")
 	doc := usageFields(t, r, term.ExitOK)
 
@@ -126,6 +130,8 @@ func TestTokenUsageJSONCarriesTheDocumentedFields(t *testing.T) {
 }
 
 func TestEveryUsageFieldIsNamedInTheDocs(t *testing.T) {
+	t.Parallel()
+
 	text := fileText(t, filepath.Join(modroot.Dir(t), "docs", "ccy.md"))
 	start := strings.Index(text, "### Reading usage without the menu")
 	end := strings.Index(text[start:], "\n### ")
@@ -144,6 +150,8 @@ func TestEveryUsageFieldIsNamedInTheDocs(t *testing.T) {
 }
 
 func TestTokenUsageReasonCodeIsOneOfTheClosedSet(t *testing.T) {
+	t.Parallel()
+
 	staleSetup := func(t *testing.T, r *run) {
 		t.Helper()
 		if err := os.WriteFile(filepath.Join(r.pool(), "work.2030-06-01.token"), []byte("\n"), 0o600); err != nil {
@@ -212,6 +220,8 @@ func TestTokenUsageReasonCodeIsOneOfTheClosedSet(t *testing.T) {
 // A credential-shaped string in the environment or in a token file never reaches stdout or stderr,
 // in either form of the report.
 func TestTokenUsageNeverPrintsACredential(t *testing.T) {
+	t.Parallel()
+
 	inEnv := "sk-ant-" + "oat01-" + strings.Repeat("e", 30)
 	inFile := "sk-ant-" + "oat01-" + strings.Repeat("t", 30)
 	inGH := "ghp" + "_" + strings.Repeat("g", 30)
@@ -253,6 +263,8 @@ func TestTokenUsageNeverPrintsACredential(t *testing.T) {
 // The JSON is what a consumer forwards, so it never names the token directory, which holds the
 // install's home.
 func TestTokenUsageJSONNeverNamesTheTokenDirectory(t *testing.T) {
+	t.Parallel()
+
 	for name, files := range map[string][]string{"no pool": nil, "an empty pool": {}} {
 		t.Run(name, func(t *testing.T) {
 			r := usageRun(t, files, "200", usageHeaders, "--json")
@@ -296,6 +308,8 @@ func reasonCodeOf(t *testing.T, file, code, headers string, exit int, setup func
 // The scrub names each directory by its own role, and does nothing for one that is unset: an
 // empty path would otherwise put the role between every character of the text.
 func TestTokenUsageScrubNamesEachDirectoryByItsRole(t *testing.T) {
+	t.Parallel()
+
 	const (
 		pool  = "/h/.claude-tokens/ccy/tokens"
 		cache = "/h/.claude-tokens/ccy/usage-cache"
@@ -325,6 +339,8 @@ func TestTokenUsageScrubNamesEachDirectoryByItsRole(t *testing.T) {
 
 // A refusal the API makes to a token it will not serve, 403 as 401, reads the same.
 func TestTokenUsageForbiddenReadsLikeRefused(t *testing.T) {
+	t.Parallel()
+
 	for _, code := range []string{"401", "403"} {
 		r := usageRun(t, []string{"work.2030-06-01.token"}, code, "", "--json")
 		r.answered(t, term.ExitFailure)

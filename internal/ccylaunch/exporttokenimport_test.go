@@ -52,6 +52,8 @@ func importScript(t *testing.T) string {
 
 // The person pasting the script reads how to remove the old files without being asked.
 func TestTheImportScriptsHeaderNamesTheChoiceThatRemovesTheOthers(t *testing.T) {
+	t.Parallel()
+
 	raw, err := rootfs.ReadFile(importScript(t))
 	if err != nil {
 		t.Fatal(err)
@@ -157,6 +159,8 @@ func wantPool(t *testing.T, pool string, names ...string) {
 }
 
 func TestTheImportScriptRemovesOnlyTheOtherDatedFilesOfTheNameOnAYes(t *testing.T) {
+	t.Parallel()
+
 	script := importScript(t)
 	yes := "y"
 
@@ -194,6 +198,8 @@ func TestTheImportScriptRemovesOnlyTheOtherDatedFilesOfTheNameOnAYes(t *testing.
 }
 
 func TestTheImportScriptKeepsEverythingUnlessTheAnswerIsYes(t *testing.T) {
+	t.Parallel()
+
 	script := importScript(t)
 	no, enter := "n", ""
 
@@ -225,6 +231,8 @@ func TestTheImportScriptKeepsEverythingUnlessTheAnswerIsYes(t *testing.T) {
 }
 
 func TestTheImportScriptRefusesAnUnknownChoiceBeforeItWritesAnything(t *testing.T) {
+	t.Parallel()
+
 	home, pool := importTarget(t)
 
 	got := runImport(t, importScript(t), home, "maybe", nil)
@@ -236,6 +244,8 @@ func TestTheImportScriptRefusesAnUnknownChoiceBeforeItWritesAnything(t *testing.
 }
 
 func TestTheImportScriptAsksNothingWhereTheNameHasNoOtherFile(t *testing.T) {
+	t.Parallel()
+
 	home := t.TempDir()
 
 	got := runImport(t, importScript(t), home, "", nil)
@@ -248,6 +258,8 @@ func TestTheImportScriptAsksNothingWhereTheNameHasNoOtherFile(t *testing.T) {
 
 // A name the pool's file names cannot carry is not exported by the launcher's export_token.
 func TestANameOutsideTheGrammarIsNotExported(t *testing.T) {
+	t.Parallel()
+
 	lib := filepath.Join(launcherDir(t), "lib")
 	fileText(t, filepath.Join(lib, "token-management.bash"))
 

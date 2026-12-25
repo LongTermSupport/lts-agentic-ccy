@@ -19,6 +19,8 @@ var laidDownByTheInstall = []string{
 }
 
 func TestTheImageCopiesOnlyWhatTheInstallLaysInTheBuildContext(t *testing.T) {
+	t.Parallel()
+
 	copies := 0
 	for _, line := range strings.Split(fileText(t, filepath.Join(launcherDir(t), "Dockerfile")), "\n") {
 		words := strings.Fields(line)

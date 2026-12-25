@@ -287,6 +287,8 @@ func (w *lcWorld) expect(label string, want string, got any) {
 }
 
 func TestThePluginFollowsTheSupervisorsContract(t *testing.T) {
+	t.Parallel()
+
 	w := lcfNewLifecycleWorld(t)
 
 	plain := as[map[string]any](t, w.last(lcOp{"op": "plain"}))
@@ -331,6 +333,8 @@ func TestThePluginFollowsTheSupervisorsContract(t *testing.T) {
 }
 
 func TestAnythingInvalidFailsLoudlyAtStart(t *testing.T) {
+	t.Parallel()
+
 	w := lcfNewLifecycleWorld(t)
 
 	bad := []map[string]string{
@@ -376,6 +380,8 @@ func TestAnythingInvalidFailsLoudlyAtStart(t *testing.T) {
 }
 
 func TestTheMaximumAgeWarnsOnceThenAsksForARestart(t *testing.T) {
+	t.Parallel()
+
 	w := lcfNewLifecycleWorld(t)
 	maxAge := float64(3 * 3600)
 	env := environ("CCY_LIFECYCLE_MAX_AGE_SECONDS", 3*3600)
@@ -444,6 +450,8 @@ func anyStrings(v any) []string {
 }
 
 func TestARunningContainersOwnFileIsNeverPrunedHoweverOld(t *testing.T) {
+	t.Parallel()
+
 	w := lcfNewLifecycleWorld(t)
 	window := as[float64](t, w.last(lcOp{"op": "const", "name": "PRUNE_AFTER_SECONDS"}))
 	name := "lifecycle-" + launchA + ".json"
@@ -458,6 +466,8 @@ func TestARunningContainersOwnFileIsNeverPrunedHoweverOld(t *testing.T) {
 }
 
 func TestAStateFileThatCannotBeTrustedIsAnErrorNotAReset(t *testing.T) {
+	t.Parallel()
+
 	w := lcfNewLifecycleWorld(t)
 	env := environ("CCY_LIFECYCLE_MAX_AGE_SECONDS", 2*3600)
 	name := "lifecycle-" + launchA + ".json"
@@ -476,6 +486,8 @@ func TestAStateFileThatCannotBeTrustedIsAnErrorNotAReset(t *testing.T) {
 }
 
 func TestOnlyThePluginsOwnStaleFilesArePruned(t *testing.T) {
+	t.Parallel()
+
 	w := lcfNewLifecycleWorld(t)
 	window := as[float64](t, w.last(lcOp{"op": "const", "name": "PRUNE_AFTER_SECONDS"}))
 	longest := as[float64](t, w.last(lcOp{"op": "const", "name": "MAX_AGE_MAX_SECONDS"}))
@@ -524,6 +536,8 @@ func TestOnlyThePluginsOwnStaleFilesArePruned(t *testing.T) {
 }
 
 func TestTheDeadlineIsAnnouncedOnceAndNeverEndsTheSession(t *testing.T) {
+	t.Parallel()
+
 	w := lcfNewLifecycleWorld(t)
 	deadline := float64(lifecycleT0 + 2*3600)
 	env := func(launch string, extra ...any) map[string]string {

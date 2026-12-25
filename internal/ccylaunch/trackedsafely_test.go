@@ -14,6 +14,8 @@ import (
 // bash refuses is a leak the bash test cannot see. It is empty only when everything git lists is a
 // file a project may track.
 func TestTrackedSafelyIsEmptyOnlyForFilesAProjectMayTrack(t *testing.T) {
+	t.Parallel()
+
 	const (
 		mustNot = "a file that must not be tracked is tracked under .claude/ccy"
 		quoted  = "git quotes"
@@ -53,6 +55,8 @@ func TestTrackedSafelyIsEmptyOnlyForFilesAProjectMayTrack(t *testing.T) {
 }
 
 func TestTrackedSafelyIsNotEmptyWhenGitCannotBeAsked(t *testing.T) {
+	t.Parallel()
+
 	r := repoRun(t, nil, "--prevent")
 	r.runner.On([]string{"git", "ls-files"}, execx.Result{Stderr: []byte("fatal: detected dubious ownership"), ExitCode: 128})
 
@@ -74,6 +78,8 @@ func safeTrackedPaths() []string {
 // The front holds the one list of files a project may track; the bash library asks it and keeps
 // no list of its own.
 func TestTheBashLibraryAsksTheFrontWhichTrackedFilesAreRefused(t *testing.T) {
+	t.Parallel()
+
 	lib := fileText(t, filepath.Join(launcherDir(t), "lib", "common.bash"))
 
 	if ask := `"$SCRIPT_DIR/claude-yolo" ` + checkoutFilesFlag + ` "$PWD" tracked <<< "$tracked_files") || return 1`; !strings.Contains(lib, ask) {

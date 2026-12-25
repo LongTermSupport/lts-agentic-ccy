@@ -48,6 +48,8 @@ folder (e.g. `00001-feature-name/`) with a `PLAN.md` file.
 
 - [00037: v1 take down without the play](00037-v1-take-down-without-the-play/PLAN.md) - In Progress: a declared agent-bus team is taken down by the installed installer, with nothing edited when the means is missing (issue 299)
 
+- [00040: ccylaunch tests run in parallel](00040-ccylaunch-tests-run-in-parallel/PLAN.md) - In Progress: the launcher tests that share nothing run at the same time, held by a rule (issue 315)
+
 ## Completed Plans
 
 - [00039: qa git asks only a checked top level](Completed/00039-qa-git-asks-only-a-checked-top-level/PLAN.md) - Complete: the QA gates build a git command only for a root git confirms is a top level, held by a rule (issue 308), delivered in 596253a61
@@ -90,7 +92,7 @@ folder (e.g. `00001-feature-name/`) with a `PLAN.md` file.
 
 ## Statistics
 
-- **Total**: 37
-- **Active**: 19
+- **Total**: 38
+- **Active**: 20
 - **Completed**: 17
 - **Cancelled**: 1

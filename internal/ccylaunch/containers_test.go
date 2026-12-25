@@ -21,6 +21,8 @@ func containersRun(t *testing.T, on func(r *run), args ...string) *run {
 func noRules(*run) {}
 
 func TestListContainersPrintsTheNamesOnePerLine(t *testing.T) {
+	t.Parallel()
+
 	r := containersRun(t, func(r *run) {
 		r.runner.On([]string{"podman", "ps"}, execx.Result{Stdout: []byte("a_yolo\nb_yolo\n")})
 	}, listContainersFlag, "podman", "--all", "name=_yolo", "status=exited", "status=created")
@@ -34,6 +36,8 @@ func TestListContainersPrintsTheNamesOnePerLine(t *testing.T) {
 }
 
 func TestListContainersOfNoneIsEmptyAndExitZero(t *testing.T) {
+	t.Parallel()
+
 	r := containersRun(t, func(r *run) {
 		r.runner.On([]string{"podman", "ps"}, execx.Result{})
 	}, listContainersFlag, "podman", "name=_yolo")
@@ -47,6 +51,8 @@ func TestListContainersOfNoneIsEmptyAndExitZero(t *testing.T) {
 
 // An engine that cannot list is a failure with its cause, never "no containers".
 func TestListContainersThatFailIsNeverNoContainers(t *testing.T) {
+	t.Parallel()
+
 	cases := []struct {
 		name string
 		res  execx.Result
@@ -73,6 +79,8 @@ func stopRun(t *testing.T, on func(r *run), names ...string) *run {
 }
 
 func TestStoppedContainersAreTickedAndExitZero(t *testing.T) {
+	t.Parallel()
+
 	r := stopRun(t, func(r *run) {
 		r.runner.On([]string{"podman", "stop"}, execx.Result{})
 	}, "a_yolo", "b_yolo")
@@ -85,6 +93,8 @@ func TestStoppedContainersAreTickedAndExitZero(t *testing.T) {
 // A stop that failed of a container the store no longer has is "already gone": asked of the
 // engine, not read from the stop's words.
 func TestAContainerTheStoreNoLongerHasIsAlreadyGone(t *testing.T) {
+	t.Parallel()
+
 	r := stopRun(t, func(r *run) {
 		r.runner.On([]string{"podman", "stop"}, execx.Result{ExitCode: 125, Stderr: []byte("Error: whatever\n")})
 		r.runner.On([]string{"podman", "container", "exists", "--external", "a_yolo"}, execx.Result{ExitCode: 1})
@@ -95,6 +105,8 @@ func TestAContainerTheStoreNoLongerHasIsAlreadyGone(t *testing.T) {
 // A stop that failed of a container still there is a failure with the engine's words; every
 // container is still tried.
 func TestAStopThatFailedIsAFailureWithItsCause(t *testing.T) {
+	t.Parallel()
+
 	r := stopRun(t, func(r *run) {
 		r.runner.On([]string{"podman", "stop"}, execx.Result{})
 		r.runner.On([]string{"podman", "stop", "a_yolo"}, execx.Result{ExitCode: 125, Stderr: []byte("Error: permission denied\n")})
@@ -108,6 +120,8 @@ func TestAStopThatFailedIsAFailureWithItsCause(t *testing.T) {
 
 // A store that cannot be asked is a failure naming both causes, never "already gone".
 func TestAStopWhoseStoreCannotBeAskedIsAFailure(t *testing.T) {
+	t.Parallel()
+
 	r := stopRun(t, func(r *run) {
 		r.runner.On([]string{"podman", "stop"}, execx.Result{ExitCode: 125, Stderr: []byte("Error: timeout\n")})
 		r.runner.On([]string{"podman", "container", "exists"}, execx.Result{ExitCode: 125, Stderr: []byte("Error: database is locked\n")})
@@ -122,6 +136,8 @@ func removeRun(t *testing.T, on func(r *run)) *run {
 }
 
 func TestARemovedNetworkIsExitZeroAndSilent(t *testing.T) {
+	t.Parallel()
+
 	r := removeRun(t, func(r *run) {
 		r.runner.On([]string{"docker", "network", "rm", "net"}, execx.Result{Stdout: []byte("net\n")})
 	})
@@ -132,6 +148,8 @@ func TestARemovedNetworkIsExitZeroAndSilent(t *testing.T) {
 }
 
 func TestANetworkTheEngineNoLongerHasIsGone(t *testing.T) {
+	t.Parallel()
+
 	r := removeRun(t, func(r *run) {
 		r.runner.On([]string{"docker", "network", "rm"}, execx.Result{ExitCode: 1, Stderr: []byte("Error: no such network\n")})
 		r.runner.On([]string{"docker", "network", "ls"}, execx.Result{Stdout: []byte("net_other\n")})
@@ -142,6 +160,8 @@ func TestANetworkTheEngineNoLongerHasIsGone(t *testing.T) {
 // A network still there after a failed rm is a failure with the engine's words, never a guess
 // that it "may still have containers".
 func TestANetworkThatCouldNotBeRemovedSaysWhy(t *testing.T) {
+	t.Parallel()
+
 	for name, ls := range map[string]execx.Result{
 		"still there":         {Stdout: []byte("net\n")},
 		"list cannot be read": {ExitCode: 1, Stderr: []byte("Cannot connect to the Docker daemon\n")},
@@ -160,6 +180,8 @@ func TestANetworkThatCouldNotBeRemovedSaysWhy(t *testing.T) {
 }
 
 func TestContainerFlagsRefuseWhatTheyCannotRun(t *testing.T) {
+	t.Parallel()
+
 	for _, args := range [][]string{
 		{listContainersFlag},
 		{stopContainersFlag, "podman"},
@@ -184,6 +206,8 @@ func TestContainerFlagsRefuseWhatTheyCannotRun(t *testing.T) {
 }
 
 func TestContainerFlagsAreAnsweredUnderLegacy(t *testing.T) {
+	t.Parallel()
+
 	r := stopRun(t, func(r *run) {
 		r.runner.On([]string{"podman", "stop"}, execx.Result{})
 	}, "a_yolo").env(LegacyEnv + "=1")

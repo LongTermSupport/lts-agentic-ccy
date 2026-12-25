@@ -84,6 +84,8 @@ func (b *buildWorld) build(extra []string, filter []string, keys ...string) (bas
 }
 
 func TestAForwardedKeyIsProbedAsItselfThroughTheOneKeyAgent(t *testing.T) {
+	t.Parallel()
+
 	b := newBuildWorld(t)
 	argv := filepath.Join(b.scratch, "probe.argv")
 
@@ -134,6 +136,8 @@ CCY_AGENT_FILTER_SOCK=$BUILD_SOCK
 // (SSH_KEY_PATHS): the entrypoint loads those into the agent, or lists them under Host github.com,
 // and a deploy key there would be offered to every connection, ahead of the account key.
 func TestAnAliasKeyIsMountedButNotListedForTheContainersAgent(t *testing.T) {
+	t.Parallel()
+
 	b := newBuildWorld(t)
 
 	got, out := b.build([]string{greeting("owner/repo"), "BUILD_ALIAS_KEYS=" + b.alpha}, nil, b.locked1, b.alpha)
@@ -146,6 +150,8 @@ func TestAnAliasKeyIsMountedButNotListedForTheContainersAgent(t *testing.T) {
 }
 
 func TestForwardedKeysAreMountedAsTheOneKeyAgentAndNotAsFiles(t *testing.T) {
+	t.Parallel()
+
 	b := newBuildWorld(t)
 
 	got, out := b.build([]string{greeting("owner/repo")}, []string{b.locked1, b.locked2}, b.locked1, b.locked2, b.alpha)
@@ -165,6 +171,8 @@ func TestForwardedKeysAreMountedAsTheOneKeyAgentAndNotAsFiles(t *testing.T) {
 }
 
 func TestAForwardedKeyThatDoesNotAuthenticateFailsAndPrintsTheOneKeyAgentsLog(t *testing.T) {
+	t.Parallel()
+
 	b := newBuildWorld(t)
 
 	if err := rootfs.WriteFile(filepath.Join(b.dir, "log"),
@@ -182,6 +190,8 @@ func TestAForwardedKeyThatDoesNotAuthenticateFailsAndPrintsTheOneKeyAgentsLog(t 
 // Port 22 refuses the key and the 443 fallback is the probe that hangs, so the fallback's status
 // must not be lost: it is an unattended stop (88) with its reason written down.
 func TestAnUnattended443FallbackProbeWithNoAnswerEndsTheLaunchAsAnUnattendedStop(t *testing.T) {
+	t.Parallel()
+
 	b := newBuildWorld(t)
 	stop := filepath.Join(b.scratch, "stopped", "probe")
 
