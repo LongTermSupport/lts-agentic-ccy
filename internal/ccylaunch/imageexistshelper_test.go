@@ -12,14 +12,48 @@ import (
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/rootfs"
 )
 
+// scriptRun runs script as a bash file and gives what it said, complained and exited with.
+func scriptRun(t *testing.T, script string, env []string, args ...string) (said, complained string, code int) {
+	t.Helper()
+
+	path := filepath.Join(t.TempDir(), "probe.bash")
+	if err := rootfs.WriteFile(path, []byte(script), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	cmd := exec.CommandContext(context.Background(), "bash", append([]string{path}, args...)...)
+	cmd.Env = append(cmd.Environ(), env...)
+
+	var out, errOut strings.Builder
+
+	cmd.Stdout, cmd.Stderr = &out, &errOut
+
+	err := cmd.Run()
+
+	var exit *exec.ExitError
+	if err != nil && !errors.As(err, &exit) {
+		t.Fatal(err)
+	}
+
+	return out.String(), errOut.String(), cmd.ProcessState.ExitCode()
+}
+
 // The base image's ID is the one probe the launcher's body makes itself. A stand-in for a failed
 // one would compare as a changed base and rebuild the project image (issue 250).
 func TestAFailedBaseImageProbeEndsTheLaunchRatherThanRebuilding(t *testing.T) {
 	t.Parallel()
 
+	launcher := fileText(t, filepath.Join(launcherDir(t), "claude-yolo"))
+
+	// The probe's exit ends the launch only under the launcher's errexit.
+	const errexit = "set -e\n"
+	if !strings.Contains(launcher, "\n"+errexit) {
+		t.Fatalf("the launcher no longer says %q", errexit)
+	}
+
 	var probe string
 
-	for line := range strings.Lines(fileText(t, filepath.Join(launcherDir(t), "claude-yolo"))) {
+	for line := range strings.Lines(launcher) {
 		if strings.HasPrefix(strings.TrimSpace(line), "current_base_image=$(") {
 			probe += line
 		}
@@ -29,13 +63,9 @@ func TestAFailedBaseImageProbeEndsTheLaunchRatherThanRebuilding(t *testing.T) {
 		t.Fatalf("want the launcher's one base image probe, got %q", probe)
 	}
 
-	script := "set -euo pipefail\ncontainer_cmd() { return 1; }\n" + probe + "echo went on\n"
-
-	said, err := exec.CommandContext(context.Background(), "bash", "-c", script).Output()
-
-	var exit *exec.ExitError
-	if !errors.As(err, &exit) || exit.ExitCode() != 1 || len(said) != 0 {
-		t.Errorf("a failed probe: err %v saying %q, want exit 1 saying nothing", err, said)
+	said, complained, code := scriptRun(t, errexit+"container_cmd() { return 1; }\n"+probe+"echo went on\n", nil)
+	if code != 1 || said != "" {
+		t.Errorf("a failed probe: exit %d saying %q, want exit 1 saying nothing; stderr %q", code, said, complained)
 	}
 }
 
@@ -59,7 +89,8 @@ func TestAFailedImageProbeEndsTheLaunchRatherThanReadingAsNoImage(t *testing.T) 
 	const script = `set -euo pipefail
 source "$1"
 SCRIPT_DIR="$2" CONTAINER_ENGINE=podman
-if ccy_image_exists image-A; then echo there; else echo "not there"; fi`
+if ccy_image_exists image-A; then echo there; else echo "not there"; fi
+`
 
 	lib := filepath.Join(launcherDir(t), "lib", "common.bash")
 
@@ -71,23 +102,11 @@ if ccy_image_exists image-A; then echo there; else echo "not there"; fi`
 		{"no", "not there\n", 0},
 		{"fails", "", 1},
 	} {
-		cmd := exec.CommandContext(context.Background(), "bash", "-c", script, "bash", lib, front)
-		cmd.Env = append(cmd.Environ(), "FRONT_ANSWER="+tc.answer, "PATH="+front+":"+os.Getenv("PATH"))
+		env := []string{"FRONT_ANSWER=" + tc.answer, "PATH=" + front + ":" + os.Getenv("PATH")}
 
-		var said, complained strings.Builder
-
-		cmd.Stdout, cmd.Stderr = &said, &complained
-
-		err := cmd.Run()
-
-		var exit *exec.ExitError
-		if err != nil && !errors.As(err, &exit) {
-			t.Fatalf("front answers %s: %v", tc.answer, err)
-		}
-
-		if code := cmd.ProcessState.ExitCode(); code != tc.code || said.String() != tc.said {
+		if said, complained, code := scriptRun(t, script, env, lib, front); code != tc.code || said != tc.said {
 			t.Errorf("front answers %s: exit %d saying %q, want %d saying %q; stderr %q",
-				tc.answer, code, said.String(), tc.code, tc.said, complained.String())
+				tc.answer, code, said, tc.code, tc.said, complained)
 		}
 	}
 }
