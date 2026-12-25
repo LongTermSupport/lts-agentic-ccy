@@ -38,8 +38,6 @@ folder (e.g. `00001-feature-name/`) with a `PLAN.md` file.
 
 - [00031: seat viewer and estate rollout](00031-seat-viewer-and-estate-rollout/PLAN.md) - In Progress: a design brief for a read-only view of every seat, one route to restart and upgrade seats, what ccy lacks, and the stack options
 
-- [00032: probe failure read as absence in launcher shell](00032-probe-failure-read-as-absence-in-launcher-shell/PLAN.md) - In Progress: the census of shell probes whose failure reads as "not there", a blocking rule, and each fixed red first (issue 250)
-
 - [00033: seat usage snapshot](00033-seat-usage-snapshot/PLAN.md) - In Progress: the host writes each seat's token usage windows to a file the seat reads read-only (issue 182)
 
 - [00036: one command surface](00036-one-command-surface/PLAN.md) - In Progress: one verb per case across `ccy`, `ccy-sessions` and `ccy-teams`, design before build (issue 280)
@@ -49,6 +47,8 @@ folder (e.g. `00001-feature-name/`) with a `PLAN.md` file.
 - [00040: ccylaunch tests run in parallel](00040-ccylaunch-tests-run-in-parallel/PLAN.md) - In Progress: the launcher tests that share nothing run at the same time, held by a rule (issue 315)
 
 ## Completed Plans
+
+- [00032: probe failure read as absence in launcher shell](Completed/00032-probe-failure-read-as-absence-in-launcher-shell/PLAN.md) - Complete: a shell probe that fails no longer reads as "not there", held by a blocking rule and behaviour tests (issue 250), delivered in bc20536c5
 
 - [00044: delegated lock contract](Completed/00044-delegated-lock-contract/PLAN.md) - Complete: a delegated play lock lasts until the last process holding it ends, stated on `Delegate` and pinned by a test (issue 324), delivered in f017dc2a5
 
@@ -101,6 +101,6 @@ folder (e.g. `00001-feature-name/`) with a `PLAN.md` file.
 ## Statistics
 
 - **Total**: 42
-- **Active**: 19
-- **Completed**: 22
+- **Active**: 18
+- **Completed**: 23
 - **Cancelled**: 1
