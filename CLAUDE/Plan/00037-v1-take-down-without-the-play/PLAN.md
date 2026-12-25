@@ -120,5 +120,6 @@ Stops it coming back: a test that runs the board and `ccy-teams remove` on a che
 
 ## Delivery & Milestones
 
-- Part 1 on `ci/teams-remove-v1`
-- Parts 1 and 2 on `ci/teams-v1-takedown-only`, CI green; not yet merged to `main`
+- Parts 1 and 2 delivered in 87fabf67a (v0.1.84); review fixes in 8b03f0e0c.
+- Open: the dormant instances above, which are to be deleted with the rest of v1 or left by the
+  owner's decision.

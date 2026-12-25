@@ -1,6 +1,6 @@
 # Plan 00041: clear callers git variables
 
-**Status**: In Progress
+**Status**: Complete (30afac9de)
 **Created**: 2026-12-25
 **Owner**: dev
 **Priority**: Medium
@@ -36,8 +36,10 @@ cleared before git is asked anything.
 ## Success Criteria
 
 - [x] With the variables pointing elsewhere, the launcher and entrypoint answer for the project
-- [ ] The full gate and CI pass, and an independent reader agrees
+- [x] The full gate and CI pass, and an independent reader agrees
 
 ## Delivery & Milestones
 
-- Not delivered yet.
+- Delivered in 30afac9de (PR 321), released as v0.1.86.
+- The list git calls local includes `GIT_CONFIG_COUNT` and `GIT_CONFIG_PARAMETERS`, so
+  configuration passed to the launcher that way does not reach it or its children.

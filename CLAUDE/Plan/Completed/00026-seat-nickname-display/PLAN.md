@@ -1,6 +1,6 @@
 # Plan 00026: seat nickname display
 
-**Status**: In Progress
+**Status**: Complete (37dabe3f5, 09a6b8eb9)
 **Created**: 2026-12-19
 **Owner**: dev
 **Priority**: Medium
@@ -56,4 +56,4 @@ host with no declaration shows the handle and the role the session recorded.
 
 ## Delivery & Milestones
 
-- Not delivered.
+- Delivered in 37dabe3f5 and 09a6b8eb9, released as v0.1.80.

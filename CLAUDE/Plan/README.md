@@ -28,8 +28,6 @@ folder (e.g. `00001-feature-name/`) with a `PLAN.md` file.
 
 - [00025: host cc seat restore token](00025-host-cc-seat-restore-token/PLAN.md) - In Progress: a host cc seat started at the token chooser records the chosen token's name, so the boot restore starts it with no person (issue 225)
 
-- [00026: seat nickname display](00026-seat-nickname-display/PLAN.md) - In Progress: ccy shows a seat's short nickname next to its id in ccy output, ccy-sessions and tmux titles (issue 219)
-
 - [00027: dead pane of a failed start](00027-dead-pane-of-a-failed-start/PLAN.md) - In Progress: restore treats a session holding only a failed start's dead pane as not running, closes it and starts the session; the list reads it as not started (issue 102)
 
 - [00028: seat managed settings rollout](00028-seat-managed-settings-rollout/PLAN.md) - In Progress: running seats get the managed settings by a resume into a current container, never a copy, and the file keeps mode 0444 (issue 217)
@@ -50,9 +48,11 @@ folder (e.g. `00001-feature-name/`) with a `PLAN.md` file.
 
 - [00040: ccylaunch tests run in parallel](00040-ccylaunch-tests-run-in-parallel/PLAN.md) - In Progress: the launcher tests that share nothing run at the same time, held by a rule (issue 315)
 
-- [00041: clear callers git variables](00041-clear-callers-git-variables/PLAN.md) - In Progress: the launcher and entrypoint clear inherited repository variables before asking git (issue 318)
-
 ## Completed Plans
+
+- [00041: clear callers git variables](Completed/00041-clear-callers-git-variables/PLAN.md) - Complete: the launcher and entrypoint clear inherited repository variables before asking git (issue 318), delivered in 30afac9de and released as v0.1.86
+
+- [00026: seat nickname display](Completed/00026-seat-nickname-display/PLAN.md) - Complete: ccy shows a seat's short nickname next to its id in ccy-sessions and tmux titles (issue 219), delivered in 37dabe3f5 and 09a6b8eb9, released as v0.1.80
 
 - [00039: qa git asks only a checked top level](Completed/00039-qa-git-asks-only-a-checked-top-level/PLAN.md) - Complete: the QA gates build a git command only for a root git confirms is a top level, held by a rule (issue 308), delivered in 596253a61
 
@@ -95,6 +95,6 @@ folder (e.g. `00001-feature-name/`) with a `PLAN.md` file.
 ## Statistics
 
 - **Total**: 39
-- **Active**: 21
-- **Completed**: 17
+- **Active**: 19
+- **Completed**: 19
 - **Cancelled**: 1
