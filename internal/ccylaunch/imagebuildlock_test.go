@@ -11,6 +11,7 @@ import (
 	"syscall"
 	"testing"
 
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/flock"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/rootfs"
 )
 
@@ -258,7 +259,8 @@ func TestImageBuildLockARecordWhoseProcessHasGoneIsNamedStaleByTheWaiterAndIgnor
 		t.Fatal(err)
 	}
 
-	if err := syscall.Flock(int(held.Fd()), syscall.LOCK_EX); err != nil {
+	lock, err := flock.Take(held, syscall.LOCK_EX)
+	if err != nil {
 		t.Fatal(err)
 	}
 
@@ -267,7 +269,7 @@ func TestImageBuildLockARecordWhoseProcessHasGoneIsNamedStaleByTheWaiterAndIgnor
 
 	w.waitFor(waiter, waiter.errPath, stale)
 
-	if err := held.Close(); err != nil {
+	if err := lock.Release(); err != nil {
 		t.Fatal(err)
 	}
 

@@ -3,7 +3,10 @@ package seat
 import (
 	"errors"
 	"fmt"
+	"os"
+	"syscall"
 
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/flock"
 	"golang.org/x/sys/unix"
 )
 
@@ -23,47 +26,35 @@ func probeLock(path string) (bool, error) {
 	case err != nil:
 		return false, fmt.Errorf("open %s: %w", pathText(path), err)
 	}
-	held, err := probeOpen(fd, path)
-	if closeErr := unix.Close(fd); err == nil && closeErr != nil {
+	f := os.NewFile(uintptr(fd), path)
+	held, err := probeOpen(f, path)
+	if closeErr := f.Close(); err == nil && closeErr != nil {
 		err = fmt.Errorf("close %s: %w", pathText(path), closeErr)
 	}
 	return held, err
 }
 
-func probeOpen(fd int, path string) (bool, error) {
+func probeOpen(f *os.File, path string) (bool, error) {
 	var st unix.Stat_t
-	if err := unix.Fstat(fd, &st); err != nil {
+	if err := unix.Fstat(int(f.Fd()), &st); err != nil {
 		return false, fmt.Errorf("fstat %s: %w", pathText(path), err)
 	}
 	if st.Mode&unix.S_IFMT != unix.S_IFREG {
 		return false, refusalf("%s is not a regular file", pathText(path))
 	}
-	switch err := flockRetrying(fd, unix.LOCK_SH|unix.LOCK_NB); {
-	case errors.Is(err, unix.EWOULDBLOCK):
-		return true, nil
-	case err != nil:
-		return false, fmt.Errorf("flock %s: %w", pathText(path), err)
+	held, err := flock.Busy(f, syscall.LOCK_SH)
+	if err != nil {
+		return false, fmt.Errorf("probe %s: %w", pathText(path), err)
 	}
-	if err := flockRetrying(fd, unix.LOCK_UN); err != nil {
-		return false, fmt.Errorf("unlock %s: %w", pathText(path), err)
-	}
-	return false, nil
+	return held, nil
 }
 
-// openRetrying and flockRetrying retry an interrupted call, as python does (PEP 475).
+// openRetrying retries an interrupted call, as python does (PEP 475).
 func openRetrying(path string, flags int) (int, error) {
 	for {
 		fd, err := unix.Open(path, flags, 0)
 		if !errors.Is(err, unix.EINTR) {
 			return fd, err
-		}
-	}
-}
-
-func flockRetrying(fd, how int) error {
-	for {
-		if err := unix.Flock(fd, how); !errors.Is(err, unix.EINTR) {
-			return err
 		}
 	}
 }
