@@ -100,10 +100,11 @@ Found by the rule over the whole repository (31 sites, all in `claude-yolo` and 
 
 ### Phase 2: fixes, each red first
 
-- [ ] 🔄 **Task 2.1**: image probes (C1 to C5, C9 to C12, H9, H11, H12). Fixed, through the Go
+- [x] ✅ **Task 2.1**: image probes (C1 to C5, C9 to C12, H9, H11, H12). Fixed, through the Go
   front's `--image-exists` (C9 instead shows the engine's words: help works with no front). H11 and
-  H12 have a behaviour test that was red. The sites in the launcher's own body have the rule as
-  their red check and no behaviour test yet.
+  H12 have a behaviour test that was red. The sites in the launcher's own body ask through
+  `ccy_image_exists`, except C12's ID read; each of the two has a behaviour test, red with the old
+  stand-in put back.
 - [x] ✅ **Task 2.2**: network probes (H4, H5, C6, C7), each with a test that was red. H4 asks `ps`
   filtered by the network: podman 4's `network inspect` has no `.Containers` (read in its source,
   not run), so H4 always read "none" there.
@@ -123,8 +124,7 @@ Found by the rule over the whole repository (31 sites, all in `claude-yolo` and 
 ## Success Criteria
 
 - [x] The rule is blocking in the gate and reports nothing.
-- [ ] Every census row is fixed, with a test that was red. Fixed; the image probes in the
-  launcher's own body (C1 to C5, C10 to C12) had the rule as their only red check.
+- [x] Every census row is fixed, with a test that was red.
 - [x] ccy's bash is no longer in total than before; a shared helper may lengthen its own file.
 - [x] A second seat has reviewed the fixes (pull request 253).
 
