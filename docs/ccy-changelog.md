@@ -17,6 +17,11 @@ Two version numbers move independently — see
 
 ---
 
+## 0.1.87 — container 2.84.745
+
+- `ccy-teams remove` of a team already down, on a checkout without the Element play, says the team
+  is down and its launcher is not removed.
+
 ## 0.1.86 — container 2.84.745
 
 - The launcher and the entrypoint clear the repository variables they inherit from their caller
