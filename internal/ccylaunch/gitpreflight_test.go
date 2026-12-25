@@ -12,13 +12,13 @@ import (
 // throwaway folder in place of /workspace, run under set -e as the entrypoint runs it, then a mark
 // that the entrypoint would carry on. The caller's repository cannot leak in: its git variables are
 // unset and the search upward stops at the folder's parent.
-func preflightRun(t *testing.T, ws string) bashResult {
+func preflightRun(t *testing.T, ws string, inherited ...string) bashResult {
 	t.Helper()
 
 	entrypoint := fileText(t, filepath.Join(launcherDir(t), "entrypoint.sh"))
 	block := between(t, entrypoint, "# >>> GIT-PREFLIGHT\n", "# <<< GIT-PREFLIGHT\n")
 
-	script := "unset GIT_DIR GIT_WORK_TREE\nexport GIT_CEILING_DIRECTORIES=\"$1\"\nset -e\n" +
+	script := "unset GIT_DIR GIT_WORK_TREE\nexport GIT_CEILING_DIRECTORIES=\"$1\"\n" + strings.Join(inherited, "") + "set -e\n" +
 		strings.ReplaceAll(block, "/workspace", ws) + "echo after\n"
 
 	return runBash(t, script, filepath.Dir(ws))
@@ -82,6 +82,25 @@ func TestTheGitPreflightStopsTheSessionOnARepositoryExtensionGitDoesNotKnow(t *t
 		if !regexp.MustCompile(pattern).MatchString(got.stderr) {
 			t.Errorf("%s: no match for %s in %q", name, pattern, got.stderr)
 		}
+	}
+}
+
+func TestTheGitPreflightAnswersForTheWorkspaceNotForInheritedRepositoryVariables(t *testing.T) {
+	t.Parallel()
+
+	ws := filepath.Join(t.TempDir(), "ws")
+	other := filepath.Join(t.TempDir(), "other")
+	for _, dir := range []string{ws, other} {
+		if err := os.Mkdir(dir, 0o750); err != nil {
+			t.Fatal(err)
+		}
+	}
+	gitIn(t, other, "init", "-q")
+
+	got := preflightRun(t, ws, "export GIT_DIR="+filepath.Join(other, ".git")+"\n")
+
+	if got.code != 1 || !regexp.MustCompile(`(?i)not a git repository`).MatchString(got.stderr) {
+		t.Fatalf("exit %d, stdout %q, stderr %q: the folder is no repository, whatever GIT_DIR names", got.code, got.stdout, got.stderr)
 	}
 }
 

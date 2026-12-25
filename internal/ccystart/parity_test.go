@@ -342,6 +342,8 @@ type envRunner struct {
 
 func (r envRunner) Run(ctx context.Context, c execx.Cmd) (execx.Result, error) {
 	c.CleanEnv = true
+	// A clean environment holds nothing to remove, and execx refuses a command asking for both.
+	c.Unset = nil
 	c.Env = []string{"PATH=" + os.Getenv("PATH"), "HOME=" + r.dir}
 	for k, v := range r.env {
 		c.Env = append(c.Env, k+"="+v)

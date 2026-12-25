@@ -130,30 +130,24 @@ func isCmdType(t types.Type) bool {
 // cmdNameArgs is the Name and Args a Cmd literal sets (nil when unset); an unkeyed literal is
 // Name, Args, ...
 func cmdNameArgs(lit *ast.CompositeLit) (ast.Expr, ast.Expr) {
-	var name, args ast.Expr
+	return cmdField(lit, cmdNameField, 0), cmdField(lit, cmdArgsField, 1)
+}
+
+// cmdField is the value a Cmd literal sets for the field, keyed or at position; nil when unset.
+func cmdField(lit *ast.CompositeLit, field string, position int) ast.Expr {
 	for i, elt := range lit.Elts {
-		switch e := elt.(type) {
-		case *ast.KeyValueExpr:
-			key, ok := e.Key.(*ast.Ident)
-			if !ok {
-				continue
+		kv, keyed := elt.(*ast.KeyValueExpr)
+		if !keyed {
+			if i == position {
+				return elt
 			}
-			switch key.Name {
-			case cmdNameField:
-				name = e.Value
-			case cmdArgsField:
-				args = e.Value
-			}
-		default:
-			switch i {
-			case 0:
-				name = e
-			case 1:
-				args = e
-			}
+			continue
+		}
+		if key, ok := kv.Key.(*ast.Ident); ok && key.Name == field {
+			return kv.Value
 		}
 	}
-	return name, args
+	return nil
 }
 
 // isAppend is whether call is the builtin append with a slice to append to.

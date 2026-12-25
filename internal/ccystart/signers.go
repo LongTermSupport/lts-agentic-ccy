@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/gitenv"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/rootfs"
 	"github.com/LongTermSupport/lts-agentic-go-kit/execx"
 	"github.com/LongTermSupport/lts-agentic-go-kit/fsx"
@@ -66,7 +67,7 @@ func (s *start) allowedSigners(ctx context.Context) error {
 		return errRefused
 	}
 
-	if _, err := s.Runner.Run(ctx, execx.Cmd{Name: "git", Args: []string{"config", "--file", config, signersOption, file}}); err != nil {
+	if _, err := s.Runner.Run(ctx, execx.Cmd{Name: "git", Args: []string{"config", "--file", config, signersOption, file}, Unset: gitenv.Vars()}); err != nil {
 		s.sayf("✗ CCY: could not set %s in %s: %v\n", signersOption, config, err)
 
 		return errRefused
@@ -77,7 +78,7 @@ func (s *start) allowedSigners(ctx context.Context) error {
 
 // gitValue reads one git setting from the file; found is false when it is not set.
 func (s *start) gitValue(ctx context.Context, config, name string) (string, bool, error) {
-	res, err := s.Runner.Run(ctx, execx.Cmd{Name: "git", Args: []string{"config", "--file", config, "--get", name}})
+	res, err := s.Runner.Run(ctx, execx.Cmd{Name: "git", Args: []string{"config", "--file", config, "--get", name}, Unset: gitenv.Vars()})
 	if exit, ok := errors.AsType[*execx.ExitError](err); ok && exit.Code == gitUnset {
 		return "", false, nil
 	}

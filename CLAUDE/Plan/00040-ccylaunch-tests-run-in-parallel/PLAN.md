@@ -54,8 +54,9 @@ has to come from running tests that share nothing at the same time.
 ## Success Criteria
 
 - [x] The package time under `-race` falls, measured as Task 3.3 says
-- [ ] The full gate and CI pass, and an independent reader agrees
+- [x] The full gate and CI pass, and an independent reader agrees
 
 ## Delivery & Milestones
 
 - Baseline in issue 315: 510 s without `-race`, 959 s with it.
+- Delivered in 7f36d2c6e (PR 320). Task 2.5 keeps the plan open.

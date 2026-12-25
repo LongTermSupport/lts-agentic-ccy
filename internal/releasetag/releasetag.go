@@ -10,6 +10,7 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/gitenv"
 	"github.com/LongTermSupport/lts-agentic-go-kit/execx"
 )
 
@@ -24,7 +25,7 @@ const (
 // CI checkout can leave the local ref pointing at the commit, without the tag object.
 func Verify(ctx context.Context, run execx.Runner, checkout, tag, commit, branch string) (err error) {
 	git := func(args ...string) (execx.Result, error) {
-		return run.Run(ctx, execx.Cmd{Name: "git", Args: args, Dir: checkout})
+		return run.Run(ctx, execx.Cmd{Name: "git", Args: args, Dir: checkout, Unset: gitenv.Vars()})
 	}
 	ref := "refs/tags/" + tag
 	if _, err := git("fetch", "--force", "--no-tags", "origin", ref+":"+ref); err != nil {
