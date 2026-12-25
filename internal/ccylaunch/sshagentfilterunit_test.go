@@ -194,6 +194,8 @@ else:
 // seen, and in the middle of whatever the main thread is doing, which the signal never breaks
 // off.
 func TestAStopSignalEndsTheFilterCleanlyWhereverItLands(t *testing.T) {
+	t.Parallel()
+
 	u := newFilterUnit(t)
 
 	for _, name := range []string{"stop-as-the-socket-appears", "stop-while-a-client-starts"} {
@@ -256,6 +258,8 @@ func (u *filterUnit) check(name string) {
 }
 
 func TestTheFilterProtocolFunctionsDoWhatTheAgentProtocolSays(t *testing.T) {
+	t.Parallel()
+
 	u := newFilterUnit(t)
 
 	for _, name := range []string{
@@ -309,6 +313,8 @@ func (u *filterUnit) run(args ...string) (code int, log string) {
 }
 
 func TestTheFilterRefusesToStartWithoutAnUpstreamOrWithAParentThatIsNotThere(t *testing.T) {
+	t.Parallel()
+
 	u := newFilterUnit(t)
 	listen := filepath.Join(u.dir, "front.sock")
 
@@ -373,6 +379,8 @@ func (s *servingNotice) waitFor(t *testing.T) {
 }
 
 func TestTheFilterStopsOnEverySignalAndWhenItsParentGoesWithNobodyConnected(t *testing.T) {
+	t.Parallel()
+
 	u := newFilterUnit(t)
 	upstream := filepath.Join(u.dir, "agent.sock")
 	scriptedAgent(t, upstream, []byte{agentFailure})
@@ -504,6 +512,8 @@ func hangUpAgent(t *testing.T, sock string) chan struct{} {
 // An upstream that hangs up without answering is a failure answered to the client, never a hang or
 // a closed client; the next request opens a new upstream connection.
 func TestAnUpstreamThatHangsUpIsAnsweredWithFailureAndReconnected(t *testing.T) {
+	t.Parallel()
+
 	w := newFilterWorld(t)
 	upstream, listen := filepath.Join(w.dir, "hangup.sock"), filepath.Join(w.dir, "front-hangup.sock")
 	accepted := hangUpAgent(t, upstream)

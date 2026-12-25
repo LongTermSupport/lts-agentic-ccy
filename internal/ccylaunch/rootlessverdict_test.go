@@ -25,6 +25,8 @@ func rootlessVerdictOf(t *testing.T, engine, report string) bashResult {
 // rootless only when the engine says so.
 // Ports scripts/test-ccy-rootless-guard.bash of fedora-desktop.
 func TestAnEngineIsJudgedRootlessOrRootfulFromItsOwnReport(t *testing.T) {
+	t.Parallel()
+
 	for name, tc := range map[string]struct{ engine, report, want string }{
 		"podman rootless daemon":            {"podman", "true", "rootless"},
 		"podman trailing newline":           {"podman", "true\n", "rootless"},
@@ -47,6 +49,8 @@ func TestAnEngineIsJudgedRootlessOrRootfulFromItsOwnReport(t *testing.T) {
 // guard that read silence as rootless would pass exactly when it could see least: anything the
 // function cannot read is unknown, which the launcher refuses.
 func TestAReportThatCannotBeReadIsUnknownNeverRootless(t *testing.T) {
+	t.Parallel()
+
 	for name, tc := range map[string]struct{ engine, report string }{
 		"empty output":                 {"podman", ""},
 		"whitespace only":              {"podman", "  \n\t "},
@@ -69,6 +73,8 @@ func TestAReportThatCannotBeReadIsUnknownNeverRootless(t *testing.T) {
 // A control that fires is not one that discriminates: a function answering unknown for everything
 // would pass every refusal above. The two verdicts the launcher acts on must be reachable and differ.
 func TestTheRootlessAndRootfulVerdictsAreDistinct(t *testing.T) {
+	t.Parallel()
+
 	rootless := rootlessVerdictOf(t, "podman", "true")
 	rootful := rootlessVerdictOf(t, "podman", "false")
 

@@ -28,6 +28,8 @@ func causeOf(t *testing.T, answer string) string {
 // status page for a problem that retrying never fixes (found on a host run with a rejected
 // token).
 func TestARejectedTokenIsSaidToBeRejectedNotAnOutage(t *testing.T) {
+	t.Parallel()
+
 	for _, answer := range []string{"gh: Bad credentials (HTTP 401)", "HTTP 401: Unauthorized"} {
 		said := causeOf(t, answer)
 
@@ -39,6 +41,8 @@ func TestARejectedTokenIsSaidToBeRejectedNotAnOutage(t *testing.T) {
 
 // An outage is what a server error, a timeout or no answer at all looks like.
 func TestAnOutageIsSaidToBeAnOutage(t *testing.T) {
+	t.Parallel()
+
 	for _, answer := range []string{"", "gh: HTTP 502", "gh: HTTP 503 Service Unavailable", "dial tcp: i/o timeout", "Get https://api.github.com: no such host"} {
 		if said := causeOf(t, answer); !strings.Contains(said, "briefly unavailable") {
 			t.Errorf("for %q the launcher says %q: an outage is said to be one", answer, said)
@@ -49,6 +53,8 @@ func TestAnOutageIsSaidToBeAnOutage(t *testing.T) {
 // A 403 is an organisation's SSO or a token missing a scope, not an outage: sending the person to a
 // status page for it is the same wrong advice a 401 got (review of 0.1.23).
 func TestAForbiddenAnswerIsNotSaidToBeAnOutage(t *testing.T) {
+	t.Parallel()
+
 	said := causeOf(t, "gh: Resource protected by organization SAML enforcement (HTTP 403)")
 
 	if strings.Contains(said, "briefly unavailable") || !strings.Contains(said, "403") {
@@ -59,6 +65,8 @@ func TestAForbiddenAnswerIsNotSaidToBeAnOutage(t *testing.T) {
 // GitHub answers a rate limit with a 403 or a 429. It passes by itself, so the person is told to
 // wait and try again, not that retrying will not help (review of 0.1.24).
 func TestARateLimitIsSaidToPassNotToBeARefusal(t *testing.T) {
+	t.Parallel()
+
 	for _, answer := range []string{
 		"gh: API rate limit exceeded for user ID 1 (HTTP 403)",
 		"You have exceeded a secondary rate limit (HTTP 403)",
@@ -77,6 +85,8 @@ func TestARateLimitIsSaidToPassNotToBeARefusal(t *testing.T) {
 // for every kind of answer the two must say the same, or the launcher and the image disagree and
 // nothing notices.
 func TestTheEntrypointSaysEveryCauseTheSameWayTheLauncherDoes(t *testing.T) {
+	t.Parallel()
+
 	entrypoint := fileText(t, filepath.Join(launcherDir(t), "entrypoint.sh"))
 
 	for name, answer := range map[string]string{

@@ -304,6 +304,8 @@ func has(t *testing.T, label, out, text string, present bool) {
 const startCall = "_do_compose_start project-a_default project-a"
 
 func TestAskWithNobodyToAnswerIsRefusedByNameNeverRead(t *testing.T) {
+	t.Parallel()
+
 	w := crNewComposeWorld(t)
 
 	w.fresh("0", true)

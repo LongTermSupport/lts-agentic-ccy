@@ -16,6 +16,8 @@ var (
 )
 
 func TestTheImageInstallsACompilerForCgo(t *testing.T) {
+	t.Parallel()
+
 	text := fileText(t, filepath.Join(launcherDir(t), "Dockerfile"))
 	if !imageCompiler.MatchString(text) {
 		t.Error("the Dockerfile does not install gcc and libc6-dev in one apt-get install (issue 160)")
@@ -26,6 +28,8 @@ func TestTheImageInstallsACompilerForCgo(t *testing.T) {
 // triage in fedora-desktop (Plan 00286) can tell the base's commands from the ones the image adds
 // (issue 162). It is the first RUN of the base stage, and the build fails when it finds nothing.
 func TestTheImageRecordsItsBaseCommandsBeforeInstallingAnything(t *testing.T) {
+	t.Parallel()
+
 	const stage = "FROM node:lts-slim AS base"
 
 	text := fileText(t, filepath.Join(launcherDir(t), "Dockerfile"))
@@ -55,6 +59,8 @@ func TestTheImageRecordsItsBaseCommandsBeforeInstallingAnything(t *testing.T) {
 }
 
 func TestTheImageBuildRunsARaceTest(t *testing.T) {
+	t.Parallel()
+
 	text := fileText(t, filepath.Join(launcherDir(t), "Dockerfile"))
 	if !imageRaceTest.MatchString(text) {
 		t.Error("the Dockerfile never runs `go test -race`, so an image that cannot build one would be produced (issue 160)")

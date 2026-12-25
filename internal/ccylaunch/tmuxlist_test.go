@@ -47,6 +47,8 @@ printf 'rc=%s\nout=[%s]\n' "$rc" "$out"
 `
 
 func TestTheLibraryReadsTmuxsListOfSessionsAndTreatsNoServerAsEmpty(t *testing.T) {
+	t.Parallel()
+
 	for _, tc := range []struct {
 		name, mode string
 		want       []string
@@ -71,6 +73,8 @@ func TestTheLibraryReadsTmuxsListOfSessionsAndTreatsNoServerAsEmpty(t *testing.T
 }
 
 func TestTheLibraryReadsATerminalListAndSaysGoneInSilence(t *testing.T) {
+	t.Parallel()
+
 	for _, tc := range []struct {
 		name, mode string
 		want       []string
@@ -102,6 +106,8 @@ ccy_registry_trampoline "$2/records/ccy-a" ccy-a ccy
 `
 
 func TestTheRegistrysTrampolineClearsAStaleStopFileAndNamesItBeforeRunningTheLauncher(t *testing.T) {
+	t.Parallel()
+
 	w := newSSHWorld(t)
 	stop := filepath.Join(w.scratch, "records") + "/../stopped/ccy-a"
 

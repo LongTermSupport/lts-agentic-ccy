@@ -298,6 +298,8 @@ func (w *paneWorld) detachedSession() {
 }
 
 func TestANewSessionGivesTheInnerLauncherTheTokenAndTmuxNever(t *testing.T) {
+	t.Parallel()
+
 	w := newPaneWorld(t)
 
 	out, code := w.terminal(w.token)
@@ -329,6 +331,8 @@ func TestANewSessionGivesTheInnerLauncherTheTokenAndTmuxNever(t *testing.T) {
 }
 
 func TestEscAtTheOfferRunsNothingAndRemovesTheHandoff(t *testing.T) {
+	t.Parallel()
+
 	w := newPaneWorld(t)
 	w.detachedSession()
 
@@ -343,6 +347,8 @@ func TestEscAtTheOfferRunsNothingAndRemovesTheHandoff(t *testing.T) {
 }
 
 func TestAnAttachRefusedRunsTheLauncherHereWithTheToken(t *testing.T) {
+	t.Parallel()
+
 	w := newPaneWorld(t)
 	w.detachedSession()
 
@@ -361,6 +367,8 @@ func TestAnAttachRefusedRunsTheLauncherHereWithTheToken(t *testing.T) {
 }
 
 func TestWithNoTerminalNoSessionStartsAndTheLauncherKeepsItsToken(t *testing.T) {
+	t.Parallel()
+
 	w := newPaneWorld(t)
 
 	out, code := w.run(w.paneEnv("T_CALLER_TOKEN="+w.token), "bash", w.driver)
@@ -374,6 +382,8 @@ func TestWithNoTerminalNoSessionStartsAndTheLauncherKeepsItsToken(t *testing.T) 
 }
 
 func TestWithNoTokenNoHandoffFileIsNamed(t *testing.T) {
+	t.Parallel()
+
 	w := newPaneWorld(t)
 
 	out, code := w.terminal("")
@@ -388,6 +398,8 @@ func TestWithNoTokenNoHandoffFileIsNamed(t *testing.T) {
 
 // A pane's environment is the tmux server's, so the limit travels on the pane's command.
 func TestThePidsLimitReachesThePaneAndNotTmux(t *testing.T) {
+	t.Parallel()
+
 	for _, tc := range []struct {
 		name, limit, export, want string
 		withToken                 bool
@@ -427,6 +439,8 @@ func TestThePidsLimitReachesThePaneAndNotTmux(t *testing.T) {
 
 // The launch block inside the session reads the teams' descriptions from a harness's host_vars.
 func TestTeamsHostVarsReachTheInnerLauncher(t *testing.T) {
+	t.Parallel()
+
 	w := newPaneWorld(t)
 	hostVars := filepath.Join(w.scratch, "harness host_vars.yml")
 
@@ -449,6 +463,8 @@ func TestTeamsHostVarsReachTheInnerLauncher(t *testing.T) {
 // ccy-teams answers "<name> yes" for a stopped record marked fresh-if-no-conversation: the launch's
 // record is written under that name, with the mark.
 func TestAStoppedRecordIsTakenOverWithItsFreshMark(t *testing.T) {
+	t.Parallel()
+
 	for _, tc := range []struct{ name, answer, session, record string }{
 		{"a new name", "", "ccy-proj", "RECORD name=ccy-proj "},
 		{"a marked record", "ccy-fixed yes", "ccy-fixed", "RECORD name=ccy-fixed fresh-if-no-conversation=yes "},
@@ -543,6 +559,8 @@ func (w *paneWorld) wantPane(program string) {
 // The record and the pane name the program that started the launch: the Go front, or else every
 // restore and team restart would skip it.
 func TestTheRecordAndThePaneNameTheFrontThatStartedTheLaunch(t *testing.T) {
+	t.Parallel()
+
 	w := newPaneWorld(t)
 	dir := w.install()
 	front := filepath.Join(dir, "claude-yolo")
@@ -559,6 +577,8 @@ func TestTheRecordAndThePaneNameTheFrontThatStartedTheLaunch(t *testing.T) {
 
 // Run directly, the way round a front that will not start, the bash names itself.
 func TestALauncherRunDirectlyNamesItself(t *testing.T) {
+	t.Parallel()
+
 	w := newPaneWorld(t)
 	dir := w.install()
 	self := filepath.Join(dir, "claude-yolo.bash")
@@ -570,6 +590,8 @@ func TestALauncherRunDirectlyNamesItself(t *testing.T) {
 }
 
 func TestAFrontThatIsNotTheSiblingIsWarnedOfAndNotUsed(t *testing.T) {
+	t.Parallel()
+
 	for _, tc := range []struct {
 		name  string
 		value func(dir string) string
@@ -597,6 +619,8 @@ func TestAFrontThatIsNotTheSiblingIsWarnedOfAndNotUsed(t *testing.T) {
 }
 
 func TestAMissingRuntimeDirectoryFailsNamingItAndStartsNoSession(t *testing.T) {
+	t.Parallel()
+
 	w := newPaneWorld(t)
 	missing := filepath.Join(w.scratch, "no-such-run")
 

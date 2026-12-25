@@ -14,6 +14,8 @@ import (
 // status of a cached answer that has gone stale says nothing of the token now, and the failover
 // tool moves a session off any token this report says was answered 401 (review of 0.1.26).
 func TestTokenUsageStaleEntryDoesNotReportItsOldHTTPStatus(t *testing.T) {
+	t.Parallel()
+
 	r := usageRun(t, []string{"work.2030-06-01.token"}, "200", usageHeaders, "--json")
 	r.token(t, "work.2030-06-01.token")
 
@@ -32,6 +34,8 @@ func TestTokenUsageStaleEntryDoesNotReportItsOldHTTPStatus(t *testing.T) {
 
 // The same 401 read fresh is the token rejected: its status is reported.
 func TestTokenUsageFreshRejectionReportsItsHTTPStatus(t *testing.T) {
+	t.Parallel()
+
 	r := usageRun(t, []string{"work.2030-06-01.token"}, "200", usageHeaders, "--json")
 	r.token(t, "work.2030-06-01.token")
 

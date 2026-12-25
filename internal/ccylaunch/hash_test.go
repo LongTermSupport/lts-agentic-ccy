@@ -61,6 +61,8 @@ func writeTree(t *testing.T, dir string, files map[string]string) {
 // CCY_HASH= lines, then every regular *.bash and *.py file directly in lib/ in byte order;
 // links, other names and subdirectories are not part of it.
 func TestIntegrityHashIsTheLaunchersRule(t *testing.T) {
+	t.Parallel()
+
 	dir := t.TempDir()
 	bashText := "#!/bin/bash\nCCY_VERSION=\"1.2.3\"\nCCY_HASH=$(\n  echo kept\n)\nlast line, no newline"
 	writeTree(t, dir, map[string]string{
@@ -91,6 +93,8 @@ func TestIntegrityHashIsTheLaunchersRule(t *testing.T) {
 
 // The checkout's own launcher and libraries hash as the launcher does.
 func TestIntegrityHashOfTheCheckout(t *testing.T) {
+	t.Parallel()
+
 	bash := filepath.Join(modroot.Dir(t), filepath.FromSlash(launcherRel))
 	text, err := rootfs.ReadFile(bash)
 	if err != nil {
@@ -106,6 +110,8 @@ func TestIntegrityHashOfTheCheckout(t *testing.T) {
 }
 
 func TestIntegrityHashOfNoLibDirectoryIsAnError(t *testing.T) {
+	t.Parallel()
+
 	if _, _, err := IntegrityHash([]byte("x\n"), filepath.Join(t.TempDir(), "lib")); err == nil {
 		t.Fatal("a missing lib directory hashed")
 	}

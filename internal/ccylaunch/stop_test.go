@@ -49,6 +49,8 @@ func sessionLines(names []string) string {
 // F23: `ccy --stop SESSION...` closes each session through sessclose, compacting first unless
 // --no-compact, keeping each record unless --retire (fedora-desktop#525), says what each close did on stderr and is exit 0 only when every one ended.
 func TestStopClosesThroughSessclose(t *testing.T) {
+	t.Parallel()
+
 	for _, tc := range []struct {
 		args      []string
 		noCompact bool
@@ -84,6 +86,8 @@ func TestStopClosesThroughSessclose(t *testing.T) {
 
 // F23: a close that failed (its compaction did not complete) is exit 1, with sessclose's words.
 func TestStopThatFailsIsExitOne(t *testing.T) {
+	t.Parallel()
+
 	c := &stopCloser{answers: map[string]sessclose.Result{
 		"ccy-a": {Outcome: sessclose.Failed, Note: "its /compact did not complete within 600 s"},
 	}}
@@ -97,6 +101,8 @@ func TestStopThatFailsIsExitOne(t *testing.T) {
 // F23: no session named, an unknown option, or a session not on ccy's tmux server is refused
 // before anything is closed.
 func TestStopRefusesBeforeClosingAnything(t *testing.T) {
+	t.Parallel()
+
 	for _, tc := range []struct {
 		args []string
 		code term.ExitCode
@@ -120,6 +126,8 @@ func TestStopRefusesBeforeClosingAnything(t *testing.T) {
 
 // F23: --stop is the front's own flag: only CCY_LEGACY hands it over.
 func TestStopUnderLegacyHandsOver(t *testing.T) {
+	t.Parallel()
+
 	dir := install(t)
 	r := newRun(dir, stopFlag, "ccy-a").env(LegacyEnv + "=1")
 	r.start(t)
@@ -128,6 +136,8 @@ func TestStopUnderLegacyHandsOver(t *testing.T) {
 
 // F23: the production front closes with sessclose over its own runner.
 func TestStopBuildsASesscloseCloser(t *testing.T) {
+	t.Parallel()
+
 	r := newRun(install(t), stopFlag, "ccy-a")
 	if _, ok := r.front.closer().(*sessclose.Closer); !ok {
 		t.Fatalf("closer %T", r.front.closer())

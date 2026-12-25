@@ -292,6 +292,8 @@ const (
 )
 
 func TestQuickHeadlessTakesTheSavedChoicesAndNeverPrompts(t *testing.T) {
+	t.Parallel()
+
 	w := newQuickWorld(t)
 	want := newWant(t)
 	wantTrue := newWantTrue(t)
@@ -328,6 +330,8 @@ func TestQuickHeadlessTakesTheSavedChoicesAndNeverPrompts(t *testing.T) {
 }
 
 func TestQuickChoicesAContainerRewroteAreNotTakenUnattended(t *testing.T) {
+	t.Parallel()
+
 	w := newQuickWorld(t)
 	want := newWant(t)
 	wantTrue := newWantTrue(t)
@@ -372,6 +376,8 @@ func TestQuickChoicesAContainerRewroteAreNotTakenUnattended(t *testing.T) {
 }
 
 func TestQuickASavedTeamIsOnlyTakenByAPersonSayingYes(t *testing.T) {
+	t.Parallel()
+
 	w := newQuickWorld(t)
 	want := newWant(t)
 	wantTrue := newWantTrue(t)
@@ -438,6 +444,8 @@ func TestQuickASavedTeamIsOnlyTakenByAPersonSayingYes(t *testing.T) {
 }
 
 func TestQuickALaunchOnNoTeamKeepsTheSavedTeamToWriteBack(t *testing.T) {
+	t.Parallel()
+
 	w := newQuickWorld(t)
 	want := newWant(t)
 	wantTrue := newWantTrue(t)
@@ -466,6 +474,8 @@ func TestQuickALaunchOnNoTeamKeepsTheSavedTeamToWriteBack(t *testing.T) {
 }
 
 func TestQuickATeamGoesIntoTheSessionsRecordAsAnExplicitOneDoes(t *testing.T) {
+	t.Parallel()
+
 	w := newQuickWorld(t)
 	want := newWant(t)
 	wantTrue := newWantTrue(t)

@@ -59,6 +59,8 @@ type hostDirOverride struct{ name, value string }
 // The overrides fail at start: a directory that is missing, a whole tree, a system tree or
 // relative is refused, and what is stored is the resolved path, so what was checked is what is used.
 func TestTheHostDirOverridesFailFast(t *testing.T) {
+	t.Parallel()
+
 	dir, err := filepath.EvalSymlinks(t.TempDir())
 	if err != nil {
 		t.Fatal(err)

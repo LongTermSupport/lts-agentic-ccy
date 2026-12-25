@@ -48,6 +48,8 @@ func (w *launcherWorld) nothingRan() bool {
 }
 
 func TestQuickATokenModeMakesATokenAndNothingElse(t *testing.T) {
+	t.Parallel()
+
 	w := newLauncherWorld(t)
 	want := newWant(t)
 	wantTrue := newWantTrue(t)
@@ -169,6 +171,8 @@ func verdict(line string) string {
 }
 
 func TestQuickAcrossCcyVersionsTheChoicesAreKeptWhileTheFormatIsUnchanged(t *testing.T) {
+	t.Parallel()
+
 	w := newQuickWorld(t)
 	want := newWant(t)
 	wantTrue := newWantTrue(t)
@@ -206,6 +210,8 @@ func TestQuickAcrossCcyVersionsTheChoicesAreKeptWhileTheFormatIsUnchanged(t *tes
 }
 
 func TestQuickASavedFileThatDoesNotReadIsKeptNeverDeletedOnAGuess(t *testing.T) {
+	t.Parallel()
+
 	w := newQuickWorld(t)
 	want := newWant(t)
 	wantTrue := newWantTrue(t)
@@ -241,6 +247,8 @@ func TestQuickASavedFileThatDoesNotReadIsKeptNeverDeletedOnAGuess(t *testing.T) 
 type keyRun struct{ out, errText string }
 
 func TestQuickHeadlessRefusesAKeyThatNeedsAPassphraseBeforeLaunch(t *testing.T) {
+	t.Parallel()
+
 	w := newQuickWorld(t)
 	want := newWant(t)
 	wantTrue := newWantTrue(t)

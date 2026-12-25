@@ -199,6 +199,8 @@ func text(s string) *string { return &s }
 // without one) was dropped the same way.
 // Ports scripts/test-ccy-allowed-hostnames.bash of fedora-desktop.
 func TestTheHostRuleIsTheFilesPatternsAndNoFileIsNoRule(t *testing.T) {
+	t.Parallel()
+
 	w := newAllowedWorld(t)
 	host := thisHost(t)
 
@@ -217,6 +219,8 @@ func TestTheHostRuleIsTheFilesPatternsAndNoFileIsNoRule(t *testing.T) {
 }
 
 func TestALastLineWithNoNewlineIsRead(t *testing.T) {
+	t.Parallel()
+
 	w := newAllowedWorld(t)
 
 	code, said := w.verdict(w.project("never-nonl", text("never")), false)
@@ -230,6 +234,8 @@ func TestALastLineWithNoNewlineIsRead(t *testing.T) {
 }
 
 func TestAFileThatIsThereAndCannotBeReadStopsTheLaunch(t *testing.T) {
+	t.Parallel()
+
 	w := newAllowedWorld(t)
 	dir := w.project("locked", text(thisHost(t)+"\n"))
 
@@ -245,6 +251,8 @@ func TestAFileThatIsThereAndCannotBeReadStopsTheLaunch(t *testing.T) {
 
 // A container can put a link at the file, and a link is refused, never followed.
 func TestALinkAtTheFileIsRefusedNeverFollowed(t *testing.T) {
+	t.Parallel()
+
 	w := newAllowedWorld(t)
 	dir := w.project("linked", nil)
 

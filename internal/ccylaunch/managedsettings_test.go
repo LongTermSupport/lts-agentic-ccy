@@ -147,6 +147,8 @@ func markValueDone(expectKey []bool, seen []map[string]bool) {
 }
 
 func TestTheManagedSettingsOnlyTightenAndHoldNothingElse(t *testing.T) {
+	t.Parallel()
+
 	raw := fileText(t, filepath.Join(launcherDir(t), managedSettingsFile))
 
 	for _, problem := range managedProblems(raw) {
@@ -157,6 +159,8 @@ func TestTheManagedSettingsOnlyTightenAndHoldNothingElse(t *testing.T) {
 // The allowlist is only worth anything if it refuses what it is for: each of these loosens a seat,
 // or adds something nobody argued for, and must be reported.
 func TestTheManagedSettingsAllowlistRefusesWhatLoosens(t *testing.T) {
+	t.Parallel()
+
 	const base = `"deny":["AskUserQuestion","EnterPlanMode","ExitPlanMode"],"denyInsteadOfPrompting":true`
 
 	const env = `"env":{"DISABLE_AUTOUPDATER":"1","CLAUDE_CODE_DISABLE_AGENT_VIEW":"1","CLAUDE_CODE_DISABLE_FEEDBACK_SURVEY":"1"}`
@@ -187,6 +191,8 @@ func TestTheManagedSettingsAllowlistRefusesWhatLoosens(t *testing.T) {
 }
 
 func TestTheImageShipsTheManagedSettingsWhereClaudeCodeReadsThem(t *testing.T) {
+	t.Parallel()
+
 	final := finalStage(t, fileText(t, filepath.Join(launcherDir(t), "Dockerfile")))
 	want := "COPY " + managedSettingsFile + " /etc/claude-code/managed-settings.json"
 

@@ -9,6 +9,8 @@ import (
 // The image build reads the fzf release it installs from fzf-pin.yml beside the Dockerfile, so
 // a release tarball builds the image from itself (issue 274).
 func TestTheTreeHoldsTheFzfPinTheImageBuildReads(t *testing.T) {
+	t.Parallel()
+
 	pin := fileText(t, filepath.Join(launcherDir(t), "fzf-pin.yml"))
 
 	for _, line := range []string{

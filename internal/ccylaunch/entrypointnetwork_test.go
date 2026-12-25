@@ -14,6 +14,8 @@ var networkTool = regexp.MustCompile(`(?m)^[^#\n]*\b(curl|wget)\b`)
 // failed on a cold network after a power cut, left known_hosts empty, and every git operation on
 // an ssh alias then failed host-key verification (issue 168).
 func TestTheEntrypointReachesNoNetworkItself(t *testing.T) {
+	t.Parallel()
+
 	entrypoint := fileText(t, filepath.Join(launcherDir(t), "entrypoint.sh"))
 
 	if hit := networkTool.FindString(entrypoint); hit != "" {

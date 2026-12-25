@@ -60,6 +60,8 @@ func composed(t *testing.T, psOut string) *run {
 }
 
 func TestDeclaredServicesAreStartedBeforeTheRunAndTornDownAfterIt(t *testing.T) {
+	t.Parallel()
+
 	r := composed(t, "")
 	r.job(3, helpWithFlg)
 
@@ -78,6 +80,8 @@ func TestDeclaredServicesAreStartedBeforeTheRunAndTornDownAfterIt(t *testing.T) 
 }
 
 func TestServicesAlreadyRunningAreNeverTornDown(t *testing.T) {
+	t.Parallel()
+
 	r := composed(t, "abc123\n")
 
 	if code := r.start(t); code != term.ExitOK {
@@ -92,6 +96,8 @@ func TestServicesAlreadyRunningAreNeverTornDown(t *testing.T) {
 }
 
 func TestAFailedTeardownIsReportedAndNeverMasksTheJobsStatus(t *testing.T) {
+	t.Parallel()
+
 	r := composed(t, "")
 	r.job(5, helpWithFlg)
 	r.runner.OnFunc([]string{"podman-compose"}, func(c execx.Cmd) (execx.Result, error) {
@@ -112,6 +118,8 @@ func TestAFailedTeardownIsReportedAndNeverMasksTheJobsStatus(t *testing.T) {
 }
 
 func TestComposeFailuresStopTheJobAndTearDownWhatStarted(t *testing.T) {
+	t.Parallel()
+
 	for name, tc := range map[string]struct {
 		files map[string]string
 		mut   func(*run)

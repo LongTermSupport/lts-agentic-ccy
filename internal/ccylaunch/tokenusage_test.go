@@ -124,6 +124,8 @@ const barsWork = "work   expires 2030-06-01\n" +
 // F11: the bars, one API call with the token on stdin and never in argv or the environment,
 // and the cache entry it leaves.
 func TestTokenUsageBars(t *testing.T) {
+	t.Parallel()
+
 	r := usageRun(t, []string{"work.2030-06-01.token"}, "200", usageHeaders)
 	r.answered(t, term.ExitOK)
 	want := barsWork
@@ -198,6 +200,8 @@ func (r *run) checkEntry(t *testing.T) {
 // F11: JSON, two names each fetched once, a later file of a name shadowed and not fetched, an
 // expired one not fetched.
 func TestTokenUsageJSON(t *testing.T) {
+	t.Parallel()
+
 	r := usageRun(t, []string{"work.2030-06-01.token", "work.2030-09-01.token", "old.2030-01-14.token"}, "200", usageHeaders, "--json")
 	r.answered(t, term.ExitOK)
 	ok := `"five_hour_pct": 25, "seven_day_pct": 60, "resets": {"five_hour": "2030-01-15T13:00:00Z", "seven_day": "2030-01-18T20:53:20Z"}, "binding_limit": "five_hour", "http_status": 200, "fetched_at": "2030-01-15T12:00:00Z"`
@@ -217,6 +221,8 @@ func TestTokenUsageJSON(t *testing.T) {
 // F11: why a name has no figures, its warnings, its shadowed file, and a blank line between
 // names, whose headings are aligned.
 func TestTokenUsageBarsShadows(t *testing.T) {
+	t.Parallel()
+
 	r := usageRun(t, []string{"old.2030-01-15.token", "old.2030-08-01.token", "personal.2030-01-01.token"}, "200", usageHeaders)
 	r.answered(t, term.ExitFailure)
 	want := "old        expires 2030-01-15\n" +
@@ -239,6 +245,8 @@ func TestTokenUsageBarsShadows(t *testing.T) {
 
 // F11: what the API answered, as the row's status and warnings.
 func TestTokenUsageStatuses(t *testing.T) {
+	t.Parallel()
+
 	cases := []struct {
 		name, code, headers, scale string
 		exit                       int
@@ -291,6 +299,8 @@ func TestTokenUsageStatuses(t *testing.T) {
 // F11: the bars' figures: a value below one percent, a reset already passed, hours, no reset
 // time, over the limit, and a bucket the API did not report.
 func TestTokenUsageBarsFigures(t *testing.T) {
+	t.Parallel()
+
 	headers := "anthropic-ratelimit-unified-5h-utilization: 0.004\nanthropic-ratelimit-unified-5h-reset: 1894708000\n" +
 		"anthropic-ratelimit-unified-7d-utilization: 0\nanthropic-ratelimit-unified-7d-reset: 1894716000\n" +
 		"anthropic-ratelimit-unified-representative-claim: seven_day_opus\n"
@@ -317,6 +327,8 @@ func TestTokenUsageBarsFigures(t *testing.T) {
 // F11: on a terminal without NO_COLOR, the token menu's colours: the filled part green below
 // 50%, orange below 85% and red from there, the track grey, the notes dim, a warning yellow.
 func TestTokenUsageBarsColour(t *testing.T) {
+	t.Parallel()
+
 	headers := "anthropic-ratelimit-unified-5h-utilization: 0.25\nanthropic-ratelimit-unified-7d-utilization: 0.85\n" +
 		"anthropic-ratelimit-unified-representative-claim: five_hour\n"
 	r := usageRun(t, []string{"work.2030-06-01.token", "work.2030-09-01.token"}, "200", headers)
@@ -351,6 +363,8 @@ func TestTokenUsageBarsColour(t *testing.T) {
 // curl could not run), keeps that in the cache entry, and is not served from the cache: the
 // next read asks again.
 func TestTokenUsageFailureIsNamedAndNotCached(t *testing.T) {
+	t.Parallel()
+
 	for name, c := range map[string]struct {
 		res    execx.Result
 		err    error
@@ -394,6 +408,8 @@ func TestTokenUsageFailureIsNamedAndNotCached(t *testing.T) {
 // F11: a fresh cache entry of this very file is not fetched again; one past the TTL that a
 // fetch did not replace says so.
 func TestTokenUsageCache(t *testing.T) {
+	t.Parallel()
+
 	entry := "work.2030-06-01.token\n200\n0.25\t\t0.6\t\t\n"
 	r := usageRun(t, []string{"work.2030-06-01.token"}, "200", usageHeaders, "--json")
 	r.result(t, entry, pinnedNow.Add(-899*time.Second))
@@ -418,6 +434,8 @@ func TestTokenUsageCache(t *testing.T) {
 
 // F11: a stale entry no fetch replaced is reported as stale.
 func TestTokenUsageStaleEntry(t *testing.T) {
+	t.Parallel()
+
 	r := usageRun(t, []string{"work.2030-06-01.token"}, "200", usageHeaders, "--json")
 	r.token(t, "work.2030-06-01.token")
 	if err := os.WriteFile(filepath.Join(r.pool(), "work.2030-06-01.token"), []byte("\n"), 0o600); err != nil {
@@ -432,6 +450,8 @@ func TestTokenUsageStaleEntry(t *testing.T) {
 
 // F11: the errors before any token is read, and an option other than --json.
 func TestTokenUsageErrors(t *testing.T) {
+	t.Parallel()
+
 	r := usageRun(t, []string{"work.2030-06-01.token"}, "200", usageHeaders, "--json")
 	r.env("CCY_TOKEN_USAGE=0")
 	r.answered(t, term.ExitFailure)
@@ -491,6 +511,8 @@ func TestTokenUsageErrors(t *testing.T) {
 // F11: what the front cannot read as it should is refused before anything is printed or
 // written, naming it; nothing is handed to the bash.
 func TestTokenUsageRefuses(t *testing.T) {
+	t.Parallel()
+
 	cases := map[string]func(t *testing.T, r *run){
 		"a TTL that is not a number": func(_ *testing.T, r *run) { r.env("CCY_USAGE_TTL=15m") },
 		"a junk token a curl argument holds": func(t *testing.T, r *run) {
@@ -567,6 +589,8 @@ func mkdirAll(t *testing.T, path string) {
 // F11: the front answers whatever the bash launcher beside it is, or would make of the shell
 // and the engine; only CCY_LEGACY sends the flag to the bash (which refuses it).
 func TestTokenUsageIsTheFrontsOwn(t *testing.T) {
+	t.Parallel()
+
 	cases := map[string]func(t *testing.T, r *run){
 		"another version":          func(_ *testing.T, r *run) { r.front.Version = "0.0.1" },
 		"BASH_ENV":                 func(_ *testing.T, r *run) { r.env("BASH_ENV=/x") },
@@ -605,6 +629,8 @@ func (r *run) tokenHolding(t *testing.T, token string) {
 
 // D1, D4, D8, D9: what only the bash's own reading made special is answered by the front.
 func TestTokenUsageAnswersWhatTheBashOnlyReadOtherwise(t *testing.T) {
+	t.Parallel()
+
 	cases := map[string]struct {
 		change func(t *testing.T, r *run)
 		want   string
@@ -640,6 +666,8 @@ func TestTokenUsageAnswersWhatTheBashOnlyReadOtherwise(t *testing.T) {
 
 // D6: a TMPDIR that cannot hold the temporary files fails the run, naming the error.
 func TestTokenUsageTMPDIRMissingFails(t *testing.T) {
+	t.Parallel()
+
 	r := usageRun(t, []string{"work.2030-06-01.token"}, "200", usageHeaders)
 	r.setenv("TMPDIR=/nonexistent/tmp")
 	r.answered(t, term.ExitFailure)
@@ -679,6 +707,8 @@ func (r *run) temps(t *testing.T, name func(i int) string) func() int {
 // Finding 2 of the review: a temporary name that happens to hold the token is made again, so a
 // short token is still fetched rather than failing the run.
 func TestTokenUsageRetriesATemporaryNameHoldingTheToken(t *testing.T) {
+	t.Parallel()
+
 	r := usageRun(t, []string{"work.2030-06-01.token"}, "200", usageHeaders, "--json")
 	r.tokenHolding(t, tempToken)
 	made := r.temps(t, func(i int) string {
@@ -702,6 +732,8 @@ func TestTokenUsageRetriesATemporaryNameHoldingTheToken(t *testing.T) {
 
 // After maxTempTries names that each hold the token, the run fails, naming the file only.
 func TestTokenUsageFailsWhenEveryTemporaryNameHoldsTheToken(t *testing.T) {
+	t.Parallel()
+
 	r := usageRun(t, []string{"work.2030-06-01.token"}, "200", usageHeaders, "--json")
 	r.tokenHolding(t, tempToken)
 	made := r.temps(t, func(i int) string { return fmt.Sprintf("tmp.%s%d", tempToken, i) })
@@ -729,6 +761,8 @@ func (r *run) noTemporaries(t *testing.T) {
 // F11: a file with no date in its name is listed, never read, and blocks no other name; one of
 // a dated name's is a shadow of it.
 func TestTokenUsageUndatedFile(t *testing.T) {
+	t.Parallel()
+
 	r := usageRun(t, []string{"plain.token", "work.2030-06-01.token", "work.backup.token"}, "200", usageHeaders)
 	r.answered(t, term.ExitOK)
 	want := "plain.token   no expiry date in its file name\n" +
@@ -746,6 +780,8 @@ func TestTokenUsageUndatedFile(t *testing.T) {
 
 // A HOME outside ASCII is read as it is: here it names no token directory, and says so.
 func TestTokenUsageReadsAHomeOutsideASCII(t *testing.T) {
+	t.Parallel()
+
 	r := usageRun(t, []string{"work.2030-06-01.token"}, "200", usageHeaders)
 	r.front.Environ[0] += "/é"
 	r.answered(t, term.ExitFailure)
@@ -755,6 +791,8 @@ func TestTokenUsageReadsAHomeOutsideASCII(t *testing.T) {
 }
 
 func TestTempPrefixIsAsCreateTempBuildsIt(t *testing.T) {
+	t.Parallel()
+
 	for dir, want := range map[string]string{"/tmp": "/tmp/tmp.", "/tmp/": "/tmp/tmp.", "/a//b": "/a//b/tmp.", "./x": "./x/tmp."} {
 		if got := tempStart(dir); got != want {
 			t.Errorf("tempStart(%q) = %q, want %q", dir, got, want)
@@ -763,6 +801,8 @@ func TestTempPrefixIsAsCreateTempBuildsIt(t *testing.T) {
 }
 
 func TestUsageHumanReset(t *testing.T) {
+	t.Parallel()
+
 	for delta, want := range map[int64]string{
 		-5: "resetting now", 0: "resetting now", 29: "in 0 minutes", 30: "in 1 minute", 3600: "in 60 minutes",
 		5399: "in 90 minutes", 5400: "in 2 hours", 172799: "in 48 hours", 172800: "in 2 days", 259199: "in 3 days",
@@ -775,6 +815,8 @@ func TestUsageHumanReset(t *testing.T) {
 }
 
 func TestUsagePctLabel(t *testing.T) {
+	t.Parallel()
+
 	for v, want := range map[string]string{"0": "  0%", "0.4": " <1%", "0.5": " <1%", "0.51": "  1%", "2.5": "  2%", "25": " 25%", "101": "101%", "100.5": "100%"} {
 		if got := usagePctLabel(v); got != want {
 			t.Errorf("usagePctLabel(%q) = %q, want %q", v, got, want)
@@ -783,6 +825,8 @@ func TestUsagePctLabel(t *testing.T) {
 }
 
 func TestUsageJSONString(t *testing.T) {
+	t.Parallel()
+
 	if got, want := usageJSONString("a\\b\"c\nd\re\tf\x01g\x7f"), `"a\\b\"c\nd\re\tf\u0001g\u007f"`; got != want {
 		t.Fatalf("got %s, want %s", got, want)
 	}
@@ -791,6 +835,8 @@ func TestUsageJSONString(t *testing.T) {
 // A cache entry that could not be looked at (a loop above it) is said so; it is not taken for a
 // file of the wrong kind, and an absent entry is no entry and no refusal.
 func TestUsageEntryNamesAFailureToLookAtIt(t *testing.T) {
+	t.Parallel()
+
 	root := t.TempDir()
 	loop := filepath.Join(root, "loop")
 	if err := os.Symlink(loop, loop); err != nil {

@@ -298,6 +298,8 @@ func (w *raWorld) shimCalls(substr string) int {
 // The restore path unlocks the probe agent through askpass, unattended, and the passphrase reaches
 // ssh-add and nothing else.
 func TestARestoreUnlocksTheProbeAgentThroughAskpassUnattended(t *testing.T) {
+	t.Parallel()
+
 	w := newRaWorld(t)
 	restore := []string{"TEST_RESTORE_FILE=" + w.ppFile}
 
@@ -354,6 +356,8 @@ func TestARestoreUnlocksTheProbeAgentThroughAskpassUnattended(t *testing.T) {
 // Killed mid-probe, the probe's own RETURN trap never runs, so the launcher's guard must: first
 // without it, to show the hazard is real and this check can see it.
 func TestAKilledProbeLeavesNeitherACopyNorAnAgentBehind(t *testing.T) {
+	t.Parallel()
+
 	w := newRaWorld(t)
 
 	w.drive([]string{"TEST_RESTORE_FILE=" + w.ppFile, "SHIM_KILL_PARENT=TERM", "PROBE_GUARD=0"}, "probe-killed", w.key("github_fixture"))
@@ -406,6 +410,8 @@ func TestAKilledProbeLeavesNeitherACopyNorAnAgentBehind(t *testing.T) {
 // An ordinary launch never uses askpass: ssh-add sees none, and without a terminal an ordinary
 // launch unlocks nothing and stages nothing.
 func TestAnOrdinaryLaunchNeverUsesAskpass(t *testing.T) {
+	t.Parallel()
+
 	w := newRaWorld(t)
 
 	w.drive([]string{"SHIM_RECORD_ONLY=1"}, "add-key-interactive", w.key("github_fixture"))
@@ -423,6 +429,8 @@ func TestAnOrdinaryLaunchNeverUsesAskpass(t *testing.T) {
 // The launcher takes the passphrase file only from an unattended launch: a restore, or a restart
 // whose marker it validated.
 func TestThePassphraseFileIsTakenOnlyFromARestore(t *testing.T) {
+	t.Parallel()
+
 	w := newRaWorld(t)
 	named := []string{"CCY_RESTORE_SSH_PASSPHRASE_FILE=" + w.ppFile}
 
@@ -551,6 +559,8 @@ func entrypointStepRunner(t *testing.T, w *raWorld) func(extra []string, args ..
 // The container's entrypoint unlocks through the same helper, then removes it; no askpass variable
 // is put in the container's configuration, which every later exec inherits.
 func TestTheContainerUnlocksThroughTheStageAndRemovesIt(t *testing.T) {
+	t.Parallel()
+
 	w := newRaWorld(t)
 
 	if rc := w.drive(nil, "container", w.ppFile); rc != 0 {
@@ -624,6 +634,8 @@ func raLineOf(text, want string) int {
 // Each piece is called where the production path runs: the order in the entrypoint, and the
 // launcher's guard, cleanup and calls.
 func TestEachRestoreAskpassPieceIsCalledWhereTheProductionPathRuns(t *testing.T) {
+	t.Parallel()
+
 	entrypoint := fileText(t, filepath.Join(launcherDir(t), "entrypoint.sh"))
 	launcher := fileText(t, filepath.Join(launcherDir(t), "claude-yolo"))
 
@@ -675,6 +687,8 @@ func TestEachRestoreAskpassPieceIsCalledWhereTheProductionPathRuns(t *testing.T)
 // The stage is mounted read-write (the entrypoint removes the copy once its keys are added) and
 // relabelled for SELinux only when the launcher runs with it on.
 func TestTheStageMountIsRelabelledOnlyWhereSELinuxIsOn(t *testing.T) {
+	t.Parallel()
+
 	const mount = ":/run/ccy/restore-askpass"
 
 	for _, tc := range []struct {
@@ -705,6 +719,8 @@ func TestTheStageMountIsRelabelledOnlyWhereSELinuxIsOn(t *testing.T) {
 // A stage the entrypoint cannot empty (a read-only mount fails the removal the same way) stops the
 // container start with an error; the passphrase copy is never left behind in silence.
 func TestAStageTheEntrypointCannotEmptyStopsTheStart(t *testing.T) {
+	t.Parallel()
+
 	w := newRaWorld(t)
 	stage := filepath.Join(w.root, "unremovable-stage")
 

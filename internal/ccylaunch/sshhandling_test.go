@@ -22,6 +22,8 @@ func parseOwnerRepo(t *testing.T, url string) bashResult {
 }
 
 func TestAGitHubUrlNamesItsOwnerAndRepo(t *testing.T) {
+	t.Parallel()
+
 	for name, tc := range map[string]struct{ url, want string }{
 		"scp form":                  {"git@github.com:owner/repo.git", "owner/repo"},
 		"scp form without .git":     {"git@github.com:owner/repo", "owner/repo"},
@@ -43,6 +45,8 @@ func TestAGitHubUrlNamesItsOwnerAndRepo(t *testing.T) {
 }
 
 func TestAUrlThatIsNotGitHubNamesNothing(t *testing.T) {
+	t.Parallel()
+
 	for _, url := range []string{
 		"https://gitlab.com/owner/repo.git",
 		"git@gitlab.com:owner/repo.git",
@@ -73,6 +77,8 @@ func projectRemote(t *testing.T, remotes ...string) bashResult {
 }
 
 func TestTheProjectRemoteUrlIsOriginsOrTheFirstRemotes(t *testing.T) {
+	t.Parallel()
+
 	for name, tc := range map[string]struct {
 		remotes []string
 		want    string
@@ -94,6 +100,8 @@ func TestTheProjectRemoteUrlIsOriginsOrTheFirstRemotes(t *testing.T) {
 
 // A path that is not a repository is no url and no error: callers assign it under set -e.
 func TestAPathThatIsNoRepositoryHasNoRemoteUrlAndNoError(t *testing.T) {
+	t.Parallel()
+
 	script := `source "$1"
 get_project_remote_url "$2"`
 

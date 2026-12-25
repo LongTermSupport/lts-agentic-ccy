@@ -29,10 +29,14 @@ func answered(t *testing.T, r *run, want string) {
 }
 
 func TestAnImageTheEngineHasIsYes(t *testing.T) {
+	t.Parallel()
+
 	answered(t, imageRun(t, "podman", execx.Result{Stdout: []byte("sha256:abc\n")}, nil), "yes")
 }
 
 func TestAnImageTheEngineSaysItDoesNotHaveIsNo(t *testing.T) {
+	t.Parallel()
+
 	for kind, words := range map[string]string{
 		"podman": "Error: claude-yolo:latest: image not known\n",
 		"docker": "Error response from daemon: No such image: claude-yolo:latest\n",
@@ -46,6 +50,8 @@ func TestAnImageTheEngineSaysItDoesNotHaveIsNo(t *testing.T) {
 
 // The bash took every non-zero inspect for "no image", and built or ran on that (issue 250).
 func TestAnInspectThatFailedIsNeverNoImage(t *testing.T) {
+	t.Parallel()
+
 	cases := []struct {
 		name string
 		res  execx.Result
@@ -65,6 +71,8 @@ func TestAnInspectThatFailedIsNeverNoImage(t *testing.T) {
 }
 
 func TestImageExistsRefusesWhatItCannotAsk(t *testing.T) {
+	t.Parallel()
+
 	r := newRun(install(t), imageExistsFlag, "lxc", "claude-yolo:latest")
 	said(t, r, term.ExitFailure, "could not be asked", "lxc")
 	if len(r.runner.Calls()) != 0 {
@@ -79,6 +87,8 @@ func TestImageExistsRefusesWhatItCannotAsk(t *testing.T) {
 }
 
 func TestImageExistsIsAnsweredUnderLegacy(t *testing.T) {
+	t.Parallel()
+
 	r := imageRun(t, "podman", execx.Result{}, nil).env(LegacyEnv + "=1")
 	answered(t, r, "yes")
 }

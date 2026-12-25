@@ -80,6 +80,8 @@ func newAskpassFixture(t *testing.T) askpassFixture {
 }
 
 func TestTheRestoreStageIsOwnerOnlyAndItsHelperHoldsNoPassphrase(t *testing.T) {
+	t.Parallel()
+
 	f := newAskpassFixture(t)
 
 	res := f.world.run(askpassStageCall, nil, f.xdg, f.phrase, askpassPassphrase)
@@ -100,6 +102,8 @@ func TestTheRestoreStageIsOwnerOnlyAndItsHelperHoldsNoPassphrase(t *testing.T) {
 }
 
 func TestTheRestoreHelperAnswersOnlyTheFirstPassphraseQuestion(t *testing.T) {
+	t.Parallel()
+
 	// A failed ${VAR:?} expansion ends the shell with a status the shell picks (2 in dash), so that
 	// case only says it fails (the rc line is not rc=0); a refusal the helper makes itself exits 1.
 	cases := []struct {
@@ -172,6 +176,8 @@ func expectText(t *testing.T, out string, want, wantNot []string) {
 }
 
 func TestTheLauncherTakesTheRestorePassphraseFileOnlyOnARestore(t *testing.T) {
+	t.Parallel()
+
 	cases := []struct {
 		name    string
 		restore string

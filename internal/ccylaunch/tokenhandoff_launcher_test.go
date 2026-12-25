@@ -32,6 +32,8 @@ func launcherLines(text string, match func(string) bool) []string {
 // launcher must take the file before anything that can end it: the first library it sources,
 // ahead of common.bash and of the check that every library is present.
 func TestTheLauncherLoadsTheHandoffLibraryFirst(t *testing.T) {
+	t.Parallel()
+
 	launcher := fileText(t, filepath.Join(launcherDir(t), "claude-yolo"))
 
 	entries := launcherLines(launcher, func(line string) bool {
@@ -79,6 +81,8 @@ func copyLauncher(t *testing.T, without string) string {
 // (and delete) the file even when it then fails: a library is missing here, and common.bash, which
 // runs before the library check, can fail first (no container engine).
 func TestTheRealLauncherTakesTheFileBeforeAnythingThatCanEndIt(t *testing.T) {
+	t.Parallel()
+
 	w := newHandoffWorld(t)
 	launcher := filepath.Join(copyLauncher(t, "agent-bus-seats.bash"), "claude-yolo")
 
@@ -129,6 +133,8 @@ echo "DEBUG-DRIVER-END"
 `
 
 func TestTheDebugLogHoldsNoTokenAndOnlyItsOwnerCanReadIt(t *testing.T) {
+	t.Parallel()
+
 	w := newHandoffWorld(t)
 	launcher := fileText(t, filepath.Join(launcherDir(t), "claude-yolo"))
 
@@ -207,6 +213,8 @@ func TestTheDebugLogHoldsNoTokenAndOnlyItsOwnerCanReadIt(t *testing.T) {
 // only what is exported: each exec must set the token in its own environment, and what they
 // re-run is the program that started this launch, never a fixed name.
 func TestTheCustomDockerfileModesReRunTheLauncherWithTheToken(t *testing.T) {
+	t.Parallel()
+
 	dockerfileCustom := fileText(t, filepath.Join(launcherDir(t), "lib", "dockerfile-custom.bash"))
 
 	if got := strings.Count(dockerfileCustom, `exec "$script_path"`); got != 4 {
@@ -253,6 +261,8 @@ func TestTheCustomDockerfileModesReRunTheLauncherWithTheToken(t *testing.T) {
 // A prefix on exec reaches the program bash runs, with the variable unexported: what the four
 // execs above rely on.
 func TestAPrefixOnExecReachesTheProgramWithTheVariableUnexported(t *testing.T) {
+	t.Parallel()
+
 	w := newHandoffWorld(t)
 
 	script := "export -n GH_TOKEN\nGH_TOKEN=\"${GH_TOKEN:-}\" exec bash -c 'printf %s \"${GH_TOKEN-unset}\"'\n"

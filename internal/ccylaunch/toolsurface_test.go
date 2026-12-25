@@ -18,6 +18,8 @@ func mustSurface(t *testing.T, class string) surface {
 }
 
 func TestClassFlagIsDerivedFromTheTable(t *testing.T) {
+	t.Parallel()
+
 	if got := mustSurface(t, "A").Flag(); !slices.Equal(got, []string{"--disallowedTools", "Edit,Write,NotebookEdit"}) {
 		t.Fatalf("class A flag = %q", got)
 	}
@@ -28,6 +30,8 @@ func TestClassFlagIsDerivedFromTheTable(t *testing.T) {
 }
 
 func TestUnknownClassIsRefusedNamingTheKnownOnes(t *testing.T) {
+	t.Parallel()
+
 	_, err := surfaceOf("C")
 	if err == nil || !strings.Contains(err.Error(), "A, B") {
 		t.Fatalf("surfaceOf(C) = %v", err)
@@ -36,6 +40,8 @@ func TestUnknownClassIsRefusedNamingTheKnownOnes(t *testing.T) {
 
 // Assertion 1: the flag exists in the CLI the image holds.
 func TestAssertFlagExistsFailsWhenTheHelpLacksIt(t *testing.T) {
+	t.Parallel()
+
 	if err := assertFlagExists("  --disallowedTools <tools...>  Deny"); err != nil {
 		t.Fatalf("a help with the flag = %v", err)
 	}
@@ -47,6 +53,8 @@ func TestAssertFlagExistsFailsWhenTheHelpLacksIt(t *testing.T) {
 
 // Assertion 2: the observed set is the declared set, a diff both ways.
 func TestAssertObservedIsASetDiffNotAnAbsenceCheck(t *testing.T) {
+	t.Parallel()
+
 	a := mustSurface(t, "A")
 	declared := []string{"Bash", "Read", "Glob"}
 
@@ -67,6 +75,8 @@ func TestAssertObservedIsASetDiffNotAnAbsenceCheck(t *testing.T) {
 
 // Assertion 3: Bash is present for class A, whatever the declared set says.
 func TestAssertObservedRequiresBashForClassA(t *testing.T) {
+	t.Parallel()
+
 	err := mustSurface(t, "A").AssertObserved([]string{"Read"}, []string{"Read"})
 	if err == nil || !strings.Contains(err.Error(), "Bash") {
 		t.Fatalf("class A without Bash = %v", err)
@@ -79,6 +89,8 @@ func TestAssertObservedRequiresBashForClassA(t *testing.T) {
 
 // Assertion 4: a class denies no MCP tool by name, and class A never denies Bash.
 func TestAssertTableRefusesAnMCPNameAndABashDenialInClassA(t *testing.T) {
+	t.Parallel()
+
 	if err := assertTable(surface{Class: "A", Denied: []string{"Edit", "mcp__srv__write"}}); err == nil {
 		t.Fatal("an mcp__ name in a denylist passed")
 	}
@@ -99,6 +111,8 @@ func TestAssertTableRefusesAnMCPNameAndABashDenialInClassA(t *testing.T) {
 }
 
 func TestParseToolNamesReadsOneNamePerLine(t *testing.T) {
+	t.Parallel()
+
 	got := parseToolNames("Bash\n# a comment\n\n Read \nGlob\n")
 	if !slices.Equal(got, []string{"Bash", "Read", "Glob"}) {
 		t.Fatalf("parseToolNames = %q", got)

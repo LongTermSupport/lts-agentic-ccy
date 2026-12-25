@@ -107,6 +107,8 @@ func (w *restartWorld) file(name, content string) string {
 }
 
 func TestARestartRequestIsReadOnlyWhenFreshAndWellFormed(t *testing.T) {
+	t.Parallel()
+
 	w := newRestartWorld(t)
 	upper := strings.ToUpper(restartSID)
 
@@ -168,6 +170,8 @@ func TestARestartRequestIsReadOnlyWhenFreshAndWellFormed(t *testing.T) {
 }
 
 func TestTheRestartBudgetRefusesTheOneAfterTheLimit(t *testing.T) {
+	t.Parallel()
+
 	w := newRestartWorld(t)
 	hist := filepath.Join(w.root, "hist")
 
@@ -230,6 +234,8 @@ for a in "${out[@]}"; do printf '%s|' "$a"; done
 `
 
 func TestTheRelaunchArgumentsCarryTheSessionAndNothingStale(t *testing.T) {
+	t.Parallel()
+
 	w := newRestartWorld(t)
 	resume := "--resume|" + restartSID + "|"
 
@@ -272,6 +278,8 @@ func TestTheRelaunchArgumentsCarryTheSessionAndNothingStale(t *testing.T) {
 }
 
 func TestTheRelaunchCarriesTheChoicesTheSessionRanWith(t *testing.T) {
+	t.Parallel()
+
 	w := newRestartWorld(t)
 	sentinel := w.run(`printf '%s' "$SSH_AGENT_SENTINEL"`, nil).stdout
 
@@ -305,6 +313,8 @@ func TestTheRelaunchCarriesTheChoicesTheSessionRanWith(t *testing.T) {
 }
 
 func TestTheRestartMarkIsTakenOnlyAsASessionID(t *testing.T) {
+	t.Parallel()
+
 	w := newRestartWorld(t)
 
 	mark := func(value string) string {
@@ -439,6 +449,8 @@ func (w *keyWorld) forwarded(keys ...string) string {
 }
 
 func TestAKeyOpensUnattendedOnlyWhenNothingWaitsForItsPassphrase(t *testing.T) {
+	t.Parallel()
+
 	w := newKeyWorld(t)
 	open, locked, other := w.key("key-open"), w.key("key-locked"), w.key("key-other")
 	sentinel := w.run(`printf '%s' "$SSH_AGENT_SENTINEL"`, nil).stdout

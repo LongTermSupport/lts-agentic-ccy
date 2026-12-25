@@ -35,6 +35,8 @@ func said(t *testing.T, r *run, want term.ExitCode, words ...string) {
 }
 
 func TestANetworkThatReachesTheInternetIsExitZeroAndSilent(t *testing.T) {
+	t.Parallel()
+
 	r := netRun(t, execx.Result{Stdout: []byte("<html></html>")}, nil)
 	said(t, r, term.ExitOK)
 	if r.stderr.Len() != 0 {
@@ -47,6 +49,8 @@ func TestANetworkThatReachesTheInternetIsExitZeroAndSilent(t *testing.T) {
 }
 
 func TestAProbeThatRanAndFailedIsNoInternetWithWgetsWords(t *testing.T) {
+	t.Parallel()
+
 	cases := []struct{ name, stderr, word string }{
 		{"dns", "wget: bad address 'google.com'\n", "bad address"},
 		{"timeout", "wget: download timed out\n", "timed out"},
@@ -61,6 +65,8 @@ func TestAProbeThatRanAndFailedIsNoInternetWithWgetsWords(t *testing.T) {
 }
 
 func TestAProbeTheEngineCouldNotRunIsNeverNoInternet(t *testing.T) {
+	t.Parallel()
+
 	cases := []struct {
 		name string
 		res  execx.Result
@@ -83,6 +89,8 @@ func TestAProbeTheEngineCouldNotRunIsNeverNoInternet(t *testing.T) {
 }
 
 func TestCheckNetworkRefusesWhatItCannotRun(t *testing.T) {
+	t.Parallel()
+
 	r := newRun(install(t), checkNetworkFlag, "lxc", "appnet")
 	said(t, r, term.ExitFailure, "could not be checked", "lxc")
 	if len(r.runner.Calls()) != 0 {
@@ -97,6 +105,8 @@ func TestCheckNetworkRefusesWhatItCannotRun(t *testing.T) {
 }
 
 func TestCheckNetworkIsAnsweredUnderLegacy(t *testing.T) {
+	t.Parallel()
+
 	r := netRun(t, execx.Result{}, nil).env(LegacyEnv + "=1")
 	said(t, r, term.ExitOK)
 }
@@ -117,6 +127,8 @@ var (
 )
 
 func TestBothVersionsKnownArePrintedInstalledThenLatest(t *testing.T) {
+	t.Parallel()
+
 	r := versionsRun(t, imageSays, registrySays, nil)
 	if code := r.start(t); code != term.ExitOK || r.stdout.String() != "2.0.0 2.1.3\n" || r.stderr.Len() != 0 {
 		t.Fatalf("exit %d, stdout %q, stderr %q", code, r.stdout, r.stderr)
@@ -133,6 +145,8 @@ func TestBothVersionsKnownArePrintedInstalledThenLatest(t *testing.T) {
 // An image whose Claude Code is newer than every screen capture is said on stderr, and the
 // answer on stdout is unchanged (fedora-desktop#397): a report, never a failure.
 func TestAnImageNewerThanTheScreenCapturesIsReported(t *testing.T) {
+	t.Parallel()
+
 	r := versionsRun(t, execx.Result{Stdout: []byte("999.0.0 (Claude Code)\n")}, registrySays, nil)
 	if code := r.start(t); code != term.ExitOK || r.stdout.String() != "999.0.0 2.1.3\n" {
 		t.Fatalf("exit %d, stdout %q, stderr %q", code, r.stdout, r.stderr)
@@ -145,6 +159,8 @@ func TestAnImageNewerThanTheScreenCapturesIsReported(t *testing.T) {
 }
 
 func TestAVersionThatCouldNotBeReadSaysWhy(t *testing.T) {
+	t.Parallel()
+
 	cases := []struct {
 		name            string
 		image, registry execx.Result
@@ -172,6 +188,8 @@ func TestAVersionThatCouldNotBeReadSaysWhy(t *testing.T) {
 }
 
 func TestClaudeVersionsRefusesWhatItCannotRun(t *testing.T) {
+	t.Parallel()
+
 	r := newRun(install(t), claudeVersionsFlag, "lxc", "img")
 	said(t, r, term.ExitFailure, "could not be read", "lxc")
 	for _, args := range [][]string{{claudeVersionsFlag}, {claudeVersionsFlag, "podman"}, {claudeVersionsFlag, "podman", "img", "x"}} {

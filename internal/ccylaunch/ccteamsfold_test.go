@@ -26,6 +26,8 @@ func (w *ccWorld) lines(name string) []string {
 }
 
 func TestPrepareStopsBeforeAnythingIsMadeWhenTheStartIsRefused(t *testing.T) {
+	t.Parallel()
+
 	w := newCcWorld(t)
 	repo, tmp := w.repoDir("repo"), w.privateDir()
 

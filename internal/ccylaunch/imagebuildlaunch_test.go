@@ -22,6 +22,8 @@ import (
 // run the launcher's own functions, cut out of it, beside the real libraries.
 
 func TestImageBuildLockTheLauncherCallsTheLockInSixForms(t *testing.T) {
+	t.Parallel()
+
 	launcher := fileText(t, filepath.Join(launcherDir(t), "claude-yolo"))
 
 	for _, call := range []string{
@@ -47,6 +49,8 @@ func TestImageBuildLockTheLauncherCallsTheLockInSixForms(t *testing.T) {
 }
 
 func TestImageBuildLockAVersionBumpMakesTwoLaunchesAtOnceRebuildOnce(t *testing.T) {
+	t.Parallel()
+
 	w := newIblWorld(t)
 	want := newWant(t)
 
@@ -63,6 +67,8 @@ func TestImageBuildLockAVersionBumpMakesTwoLaunchesAtOnceRebuildOnce(t *testing.
 }
 
 func TestImageBuildLockRebuildClaudeWithNoImageMakesTwoLaunchesAtOnceBuildItOnce(t *testing.T) {
+	t.Parallel()
+
 	w := newIblWorld(t)
 	want := newWant(t)
 	a, b := w.race("base.bash", []string{iblSlowBuild}, "missing-for-claude")
@@ -88,6 +94,8 @@ func builtWorld(t *testing.T) *iblWorld {
 }
 
 func TestImageBuildLockTwoInPlaceUpdatesAtOnceCommitOnceAndBothUseItsImage(t *testing.T) {
+	t.Parallel()
+
 	w := builtWorld(t)
 	want := newWant(t)
 	a, b := w.race("update-launch.bash", []string{iblSlowBuild}, "restart")
@@ -98,6 +106,8 @@ func TestImageBuildLockTwoInPlaceUpdatesAtOnceCommitOnceAndBothUseItsImage(t *te
 }
 
 func TestImageBuildLockTwoDailyUpdatesAtOnceCommitOnceJudgedByTheClaudeCodeVersion(t *testing.T) {
+	t.Parallel()
+
 	w := builtWorld(t)
 	want := newWant(t)
 	a, b := w.race("update-launch.bash", []string{iblSlowBuild}, "daily")
@@ -113,6 +123,8 @@ func TestImageBuildLockTwoDailyUpdatesAtOnceCommitOnceJudgedByTheClaudeCodeVersi
 }
 
 func TestImageBuildLockTwoProjectLaunchesAtOnceBuildTheProjectImageOnce(t *testing.T) {
+	t.Parallel()
+
 	w := newIblWorld(t)
 	want := newWant(t)
 	a, b := w.race("project.bash", []string{iblSlowBuild})
@@ -153,6 +165,8 @@ func (w *iblWorld) removed() []string {
 }
 
 func TestImageBuildLockARebuildRemovesTheImagesItReplacedAndSaysSo(t *testing.T) {
+	t.Parallel()
+
 	w := newIblWorld(t)
 	want := newWant(t)
 
@@ -182,6 +196,8 @@ func TestImageBuildLockARebuildRemovesTheImagesItReplacedAndSaysSo(t *testing.T)
 }
 
 func TestImageBuildLockEveryBuildAndInPlaceUpdateLabelsItsImageWithTheCcyVersion(t *testing.T) {
+	t.Parallel()
+
 	w := newIblWorld(t)
 	want := newWant(t)
 
@@ -205,6 +221,8 @@ func TestImageBuildLockEveryBuildAndInPlaceUpdateLabelsItsImageWithTheCcyVersion
 }
 
 func TestImageBuildLockAFailedRebuildRemovesNothing(t *testing.T) {
+	t.Parallel()
+
 	w := builtWorld(t)
 	want := newWant(t)
 
@@ -220,6 +238,8 @@ func TestImageBuildLockAFailedRebuildRemovesNothing(t *testing.T) {
 }
 
 func TestImageBuildLockASelfPruneThatFailsAfterTheBuildDoesNotFailTheLaunch(t *testing.T) {
+	t.Parallel()
+
 	w := builtWorld(t)
 	want := newWant(t)
 
@@ -242,6 +262,8 @@ func TestImageBuildLockASelfPruneThatFailsAfterTheBuildDoesNotFailTheLaunch(t *t
 }
 
 func TestImageBuildLockALaunchThatCannotRecordTheImagesBeforeItsBuildDoesNotBuildAndFreesTheLock(t *testing.T) {
+	t.Parallel()
+
 	w := newIblWorld(t)
 	want := newWant(t)
 	refused := w.launch("base.bash", []string{"TEST_BUILD_SLEEP=0", "CCY_CONTAINER_IMAGES=" + filepath.Join(w.scratch, "no-such-command")}, "force")
@@ -256,6 +278,8 @@ func TestImageBuildLockALaunchThatCannotRecordTheImagesBeforeItsBuildDoesNotBuil
 }
 
 func TestImageBuildLockBothBuildsAreGivenTheSourceCommitOfTheContext(t *testing.T) {
+	t.Parallel()
+
 	w := newIblWorld(t)
 	want := newWant(t)
 
@@ -264,6 +288,8 @@ func TestImageBuildLockBothBuildsAreGivenTheSourceCommitOfTheContext(t *testing.
 }
 
 func TestImageBuildLockWithNoSourceCommitTheLaunchFailsNamesTheFileAndBuildsNothing(t *testing.T) {
+	t.Parallel()
+
 	w := newIblWorld(t)
 	want := newWant(t)
 	missing := filepath.Join(w.context, "source-commit")
@@ -308,6 +334,8 @@ func stageOf(t *testing.T, dockerfile, name string) string {
 }
 
 func TestImageBuildLockTheImageCarriesItsImageSourceCommitUnderNoNameThatReadsAsTheCheckoutsCommit(t *testing.T) {
+	t.Parallel()
+
 	full := stageOf(t, fileText(t, filepath.Join(launcherDir(t), "Dockerfile")), "full")
 	ok := newWantTrue(t)
 
@@ -316,6 +344,8 @@ func TestImageBuildLockTheImageCarriesItsImageSourceCommitUnderNoNameThatReadsAs
 }
 
 func TestImageBuildLockTheBuilderChecksTheTeamchatBinaryAgainstThePinOfItsArchitecture(t *testing.T) {
+	t.Parallel()
+
 	builder := stageOf(t, fileText(t, filepath.Join(launcherDir(t), "Dockerfile")), "ccy-builder")
 	ok := newWantTrue(t)
 	download := strings.Index(builder, `-o /out/optional/teamchat/bin/teamchat`)

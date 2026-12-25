@@ -15,6 +15,8 @@ import (
 // A launch that already says which token, key, network or token action it wants never enters Quick
 // Launch: the saved choices are not offered, not taken, and not asked about, interactive or not.
 func TestALaunchThatAlreadyChoosesNeverEntersQuickLaunch(t *testing.T) {
+	t.Parallel()
+
 	w := newQlWorld(t)
 
 	for _, c := range []struct {
@@ -41,6 +43,8 @@ func TestALaunchThatAlreadyChoosesNeverEntersQuickLaunch(t *testing.T) {
 
 // What a taken saved network is marked as, so the launch knows the person did not name it.
 func TestASavedNetworkTakenByQuickLaunchIsMarkedAsFromTheConfig(t *testing.T) {
+	t.Parallel()
+
 	w := newQlWorld(t)
 
 	if res := w.run(true); !res.netFromConfig {
@@ -61,6 +65,8 @@ func TestASavedNetworkTakenByQuickLaunchIsMarkedAsFromTheConfig(t *testing.T) {
 // A saved file missing any key of the format is not taken: an empty value is a choice, a missing
 // line is a file ccy did not write.
 func TestASavedFileMissingAKeyOfTheFormatIsNotTaken(t *testing.T) {
+	t.Parallel()
+
 	w := newQlWorld(t)
 
 	full := qlSaveText("proj_net", "")
@@ -88,6 +94,8 @@ func TestASavedFileMissingAKeyOfTheFormatIsNotTaken(t *testing.T) {
 // The front is told whether anybody can be asked about changed choices: a headless launch, a
 // restore and a launch with no terminal say unattended, an ordinary one attended.
 func TestTheFrontIsToldWhetherTheLaunchIsAttended(t *testing.T) {
+	t.Parallel()
+
 	w := newQlWorld(t)
 	asked := filepath.Join(w.root, "front-asked.log")
 
@@ -116,6 +124,8 @@ func TestTheFrontIsToldWhetherTheLaunchIsAttended(t *testing.T) {
 
 // The roles saved with the team come back with the team, for the summary to show and change.
 func TestTheSavedRolesAreReadBackWithTheSavedTeam(t *testing.T) {
+	t.Parallel()
+
 	w := newQlWorld(t)
 
 	w.writeThroughFront(qlSaveText("proj_net", "1@dev-team") + "LAST_TEAM_ROLES=\"dev-team=worker\"\n")

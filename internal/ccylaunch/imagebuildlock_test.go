@@ -44,6 +44,8 @@ func raceForTheMissingImage(t *testing.T) iblRace {
 }
 
 func TestImageBuildLockTwoLaunchesAtOnceBuildTheMissingImageOnce(t *testing.T) {
+	t.Parallel()
+
 	r := raceForTheMissingImage(t)
 	want := newWant(t)
 
@@ -54,6 +56,8 @@ func TestImageBuildLockTwoLaunchesAtOnceBuildTheMissingImageOnce(t *testing.T) {
 }
 
 func TestImageBuildLockTheWaiterSaysWhoseBuildItWaitsForAndHowToStopIt(t *testing.T) {
+	t.Parallel()
+
 	r := raceForTheMissingImage(t)
 	ok := newWantTrue(t)
 	said := r.a.stderr() + r.b.stderr()
@@ -73,6 +77,8 @@ func TestImageBuildLockTheWaiterSaysWhoseBuildItWaitsForAndHowToStopIt(t *testin
 }
 
 func TestImageBuildLockTheRecordIsEmptiedAndTheLockIsPrivate(t *testing.T) {
+	t.Parallel()
+
 	r := raceForTheMissingImage(t)
 	want := newWant(t)
 
@@ -90,6 +96,8 @@ func TestImageBuildLockTheRecordIsEmptiedAndTheLockIsPrivate(t *testing.T) {
 }
 
 func TestImageBuildLockALaunchThatFindsTheImageCurrentBuildsNothingAndWaitsForNothing(t *testing.T) {
+	t.Parallel()
+
 	w := newIblWorld(t)
 	want := newWant(t)
 
@@ -105,6 +113,8 @@ func TestImageBuildLockALaunchThatFindsTheImageCurrentBuildsNothingAndWaitsForNo
 }
 
 func TestImageBuildLockAForcedRebuildWaitsForTheBuildBeforeItThenBuildsItsOwn(t *testing.T) {
+	t.Parallel()
+
 	w := newIblWorld(t)
 	want := newWant(t)
 	first := w.start("base.bash", []string{iblSlowBuild}, "force")
@@ -125,6 +135,8 @@ func TestImageBuildLockAForcedRebuildWaitsForTheBuildBeforeItThenBuildsItsOwn(t 
 }
 
 func TestImageBuildLockBuildsOfDifferentImagesDoNotWaitForEachOther(t *testing.T) {
+	t.Parallel()
+
 	w := newIblWorld(t)
 	want := newWant(t)
 	base := w.start("base.bash", []string{"TEST_BUILD_SLEEP=3"})
@@ -140,6 +152,8 @@ func TestImageBuildLockBuildsOfDifferentImagesDoNotWaitForEachOther(t *testing.T
 }
 
 func TestImageBuildLockAChildTheBuildLeavesBehindDoesNotHoldTheLock(t *testing.T) {
+	t.Parallel()
+
 	w := newIblWorld(t)
 	want := newWant(t)
 	build := w.launch("base.bash", []string{"TEST_BUILD_LINGER=1", "TEST_BUILD_SLEEP=0"}, "force")
@@ -150,6 +164,8 @@ func TestImageBuildLockAChildTheBuildLeavesBehindDoesNotHoldTheLock(t *testing.T
 }
 
 func TestImageBuildLockAFailedBuildFailsTheLaunchFreesTheLockAndEmptiesTheRecord(t *testing.T) {
+	t.Parallel()
+
 	w := newIblWorld(t)
 	want := newWant(t)
 
@@ -176,6 +192,8 @@ func theHolderRecord(t *testing.T) (*iblWorld, *iblLaunch, int) {
 }
 
 func TestImageBuildLockTheLiveRecordIsHolderPidStartEpochImage(t *testing.T) {
+	t.Parallel()
+
 	w, holder, victim := theHolderRecord(t)
 
 	// The record's readers are the plan library and ccy --build-lock: the second field is the build's
@@ -193,6 +211,8 @@ func TestImageBuildLockTheLiveRecordIsHolderPidStartEpochImage(t *testing.T) {
 }
 
 func TestImageBuildLockAHolderKilledMidBuildLeavesTheWaiterToBuildTheImageItself(t *testing.T) {
+	t.Parallel()
+
 	w, _, victim := theHolderRecord(t)
 	want := newWant(t)
 	waiter := w.start("base.bash", []string{"TEST_BUILD_SLEEP=0"})
@@ -216,6 +236,8 @@ func lastLine(text string) string {
 }
 
 func TestImageBuildLockARecordWhoseProcessHasGoneIsNamedStaleByTheWaiterAndIgnored(t *testing.T) {
+	t.Parallel()
+
 	w := newIblWorld(t)
 	want := newWant(t)
 
@@ -254,6 +276,8 @@ func TestImageBuildLockARecordWhoseProcessHasGoneIsNamedStaleByTheWaiterAndIgnor
 }
 
 func TestImageBuildLockRefusesADirectoryThatIsNotTheUsersOwn(t *testing.T) {
+	t.Parallel()
+
 	w := newIblWorld(t)
 	want := newWant(t)
 	elsewhere := filepath.Join(w.scratch, "elsewhere")

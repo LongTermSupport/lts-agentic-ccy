@@ -55,6 +55,8 @@ printf '%s\n' "${CCY_SEAT_RUN_ARGS[@]}"`
 // membership (the read-only mount and PINGBUS_MEMBERSHIP=/run/ccy/membership) is refused at
 // start. It must pass PINGBUS_MEMBERSHIP=off, whether ccy's tmux named the session or not.
 func TestALaunchOnNoTeamPassesMembershipOffNamedOrNot(t *testing.T) {
+	t.Parallel()
+
 	for name, tc := range map[string]struct{ session, canonical, noBus string }{
 		"named, no team":       {"ccy-project-B", "", "false"},
 		"plain terminal":       {"", "", "false"},

@@ -152,6 +152,8 @@ func (a *askpassWorld) path(name string) string {
 }
 
 func TestTheAskpassSupply(t *testing.T) {
+	t.Parallel()
+
 	a := newAskpassWorld(t)
 
 	for _, c := range []supplyCase{

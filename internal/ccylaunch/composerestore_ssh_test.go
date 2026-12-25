@@ -16,6 +16,8 @@ import (
 // its one safe answer where nobody can answer, and a person on a terminal is asked.
 
 func TestComposeGithubOver443IsAnsweredYesUnaskedAndAPersonsNoIsNo(t *testing.T) {
+	t.Parallel()
+
 	for _, tc := range []struct {
 		name     string
 		terminal bool
@@ -73,6 +75,8 @@ echo launch-went-on
 `
 
 func TestComposeNoSSHKeyAtAllCarriesOnWithoutOneAndAsksNobodyWhereNobodyCanAnswer(t *testing.T) {
+	t.Parallel()
+
 	text := claudeYoloFile(t, "lib", "ssh-handling.bash")
 	start := "if ccy_launch_unattended; then\n            echo \"Nobody to ask (a restore, a restart or no terminal): continuing WITHOUT an SSH key.\""
 	block := start + launcherSpan(t, text, start, "\n        fi\n") + "\nfi\n"
@@ -123,6 +127,8 @@ func TestComposeNoSSHKeyAtAllCarriesOnWithoutOneAndAsksNobodyWhereNobodyCanAnswe
 }
 
 func TestComposeAPassphraseThatDidNotOpenTheKeyStopsAnUnattendedLaunchByName(t *testing.T) {
+	t.Parallel()
+
 	w := newComposeWorld(t)
 
 	if err := rootfs.WriteFile(filepath.Join(w.bin, "ssh-add"),

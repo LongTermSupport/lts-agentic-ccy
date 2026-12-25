@@ -14,6 +14,8 @@ import (
 // The launcher settles the limits as soon as it has loaded its libraries, before --version and
 // --help, so the front's refusals (F4) are the bash's at every answered flag.
 func TestTheLauncherSettlesTheLimitsFirst(t *testing.T) {
+	t.Parallel()
+
 	launcher := checkoutFile(t, launcherRel)
 	if !strings.Contains(launcher, "\nsource \"$SCRIPT_DIR/lib/container-limits.bash\"\nccy_container_limits || exit 1\n") {
 		t.Error("the launcher no longer settles the limits as soon as it is loaded, before --version and --help")
@@ -49,6 +51,8 @@ var warnedLimits = map[string][]string{
 }
 
 func TestTheWarnedLimits(t *testing.T) {
+	t.Parallel()
+
 	dir := install(t)
 	for kv := range warnedLimits {
 		r := newRun(dir, "--version").env(kv)
@@ -71,6 +75,8 @@ func TestTheWarnedLimits(t *testing.T) {
 // F4 and F8: limits the library refuses hand every answered flag over (the bash refuses them,
 // exit 1); ones it accepts are claude --help's container's.
 func TestTheLimits(t *testing.T) {
+	t.Parallel()
+
 	dir := install(t)
 	for _, kv := range refusedLimits {
 		for _, flag := range []string{"--version", "--help"} {
@@ -102,6 +108,8 @@ func TestTheLimits(t *testing.T) {
 // F4: a machine the library refuses (no slice unit, a slice with no MemoryMax, no meminfo), or
 // one it warns of (a slice over the RAM), hands over.
 func TestTheMachineTheLimitsNeed(t *testing.T) {
+	t.Parallel()
+
 	for name, spoil := range map[string]func(dir string) error{
 		"no slice": func(dir string) error { return os.Remove(filepath.Join(dir, machineSlice)) },
 		"no MemoryMax": func(dir string) error {
@@ -128,6 +136,8 @@ func TestTheMachineTheLimitsNeed(t *testing.T) {
 // the network check, the version probe) are started with the settled limit set; limits the
 // library refuses run nothing and are exit 1, naming the variable.
 func TestTheLauncherChecksRunUnderTheLimits(t *testing.T) {
+	t.Parallel()
+
 	checks := map[string]func(t *testing.T) *run{
 		checkTokenFlag: func(t *testing.T) *run {
 			t.Helper()

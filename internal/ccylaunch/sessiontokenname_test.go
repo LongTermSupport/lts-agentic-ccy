@@ -11,6 +11,8 @@ import (
 // The container is told the token's NAME, from the variable that is derived from the file name
 // minus its expiry and suffix, never from the file path or the token itself.
 func TestTheLauncherPassesTheTokenNameAndNeverTheFileOrValue(t *testing.T) {
+	t.Parallel()
+
 	launcher := fileText(t, filepath.Join(modroot.Dir(t), "files", "var", "local", "claude-yolo", "claude-yolo"))
 
 	if got := strings.Count(launcher, `-e "CCY_SESSION_TOKEN_NAME=${TOKEN_NAME_FOR_CONFIG:-}"`); got != 1 {

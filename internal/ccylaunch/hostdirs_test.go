@@ -25,6 +25,8 @@ func checkoutFile(t *testing.T, rel string) string {
 // The table is lib/host-paths.bash's three calls, in order, with the same defaults: a new
 // override there that the front did not check would let it answer where the bash refuses.
 func TestHostDirsAreTheLibrarysCalls(t *testing.T) {
+	t.Parallel()
+
 	text := checkoutFile(t, "files/var/local/claude-yolo/lib/host-paths.bash")
 	call := regexp.MustCompile(`(?m)^ccy_host_dir (\S+) (\S+) (\S+)( absent-ok)? \|\| exit 1$`)
 	found := call.FindAllStringSubmatch(text, -1)
@@ -43,6 +45,8 @@ func TestHostDirsAreTheLibrarysCalls(t *testing.T) {
 // resolution is the default or outside the system trees and is a directory (its parent, for
 // absent-ok).
 func TestHostDirOK(t *testing.T) {
+	t.Parallel()
+
 	tmp, err := filepath.EvalSymlinks(t.TempDir())
 	if err != nil {
 		t.Fatal(err)
@@ -90,6 +94,8 @@ func TestHostDirOK(t *testing.T) {
 // A directory the front cannot look at is not one it can say is absent: hostDirOK names the
 // failure, and the front's hand-over says why.
 func TestHostDirOKNamesAFailureToLook(t *testing.T) {
+	t.Parallel()
+
 	tmp, err := filepath.EvalSymlinks(t.TempDir())
 	if err != nil {
 		t.Fatal(err)
@@ -107,6 +113,8 @@ func TestHostDirOKNamesAFailureToLook(t *testing.T) {
 // realpathM resolves as `realpath -m` does: every symbolic link in the part that exists, the
 // rest lexically. The real realpath is the oracle.
 func TestRealpathMIsRealpath(t *testing.T) {
+	t.Parallel()
+
 	tmp, err := filepath.EvalSymlinks(t.TempDir())
 	if err != nil {
 		t.Fatal(err)
@@ -142,6 +150,8 @@ func TestRealpathMIsRealpath(t *testing.T) {
 }
 
 func TestRealpathMRefusesALinkLoop(t *testing.T) {
+	t.Parallel()
+
 	tmp := t.TempDir()
 	if err := os.Symlink("loop", filepath.Join(tmp, "loop")); err != nil {
 		t.Fatal(err)

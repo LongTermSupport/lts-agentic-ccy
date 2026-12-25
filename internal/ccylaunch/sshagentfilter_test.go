@@ -273,6 +273,8 @@ func (w *filterWorld) upstreamUnchanged() {
 }
 
 func TestTheFilterListsAndSignsWithOnlyTheAllowedKey(t *testing.T) {
+	t.Parallel()
+
 	w := newFilterWorld(t)
 	env := w.agentEnv(w.filtered)
 
@@ -328,6 +330,8 @@ func TestTheFilterListsAndSignsWithOnlyTheAllowedKey(t *testing.T) {
 }
 
 func TestTheFilterRefusesTheOtherKeyAndEveryChangeToTheAgent(t *testing.T) {
+	t.Parallel()
+
 	w := newFilterWorld(t)
 	env := w.agentEnv(w.filtered)
 
@@ -383,6 +387,8 @@ func TestTheFilterRefusesTheOtherKeyAndEveryChangeToTheAgent(t *testing.T) {
 }
 
 func TestTheFilterAnswersFailureToWhatItDoesNotRelay(t *testing.T) {
+	t.Parallel()
+
 	w := newFilterWorld(t)
 	failure := []byte{agentFailure}
 
@@ -407,6 +413,8 @@ func TestTheFilterAnswersFailureToWhatItDoesNotRelay(t *testing.T) {
 }
 
 func TestAnOversizedMessageClosesThatConnectionOnly(t *testing.T) {
+	t.Parallel()
+
 	w := newFilterWorld(t)
 	conn := dialAgent(t, w.filtered)
 
@@ -424,6 +432,8 @@ func TestAnOversizedMessageClosesThatConnectionOnly(t *testing.T) {
 }
 
 func TestClientsAreServedTogetherUpToTheCapAndTheCapFreesUp(t *testing.T) {
+	t.Parallel()
+
 	w := newFilterWorld(t)
 
 	var clients []net.Conn
@@ -496,6 +506,8 @@ func (w *filterWorld) holdClients(n int) []net.Conn {
 }
 
 func TestTheFilterSocketIsOwnerOnlyAndTheLogHoldsNoKeyMaterial(t *testing.T) {
+	t.Parallel()
+
 	w := newFilterWorld(t)
 
 	info, err := os.Stat(w.filtered)
@@ -528,6 +540,8 @@ func TestTheFilterSocketIsOwnerOnlyAndTheLogHoldsNoKeyMaterial(t *testing.T) {
 }
 
 func TestTheFilterEndsWhenToldOrWhenItsParentIsGone(t *testing.T) {
+	t.Parallel()
+
 	w := newFilterWorld(t)
 
 	term := filepath.Join(w.dir, "term.sock")
@@ -566,6 +580,8 @@ func TestTheFilterEndsWhenToldOrWhenItsParentIsGone(t *testing.T) {
 }
 
 func TestTheFilterRefusesWhatItCannotServeSafely(t *testing.T) {
+	t.Parallel()
+
 	w := newFilterWorld(t)
 
 	taken := filepath.Join(w.dir, "taken.sock")
@@ -596,6 +612,8 @@ func TestTheFilterRefusesWhatItCannotServeSafely(t *testing.T) {
 }
 
 func TestAnUnreachableUpstreamAnswersFailureAndIsLogged(t *testing.T) {
+	t.Parallel()
+
 	w := newFilterWorld(t)
 	listen := filepath.Join(w.dir, "dead-upstream.sock")
 	f := w.start(listen, []string{w.fpA}, filepath.Join(w.dir, "no-agent"))

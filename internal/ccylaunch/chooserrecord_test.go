@@ -19,6 +19,8 @@ import (
 // for the pane's own launcher (a --token launch holds the name already), and a record that fails
 // stops the start. Each is one `if` of exactly these lines, in this order.
 func TestTheHostLauncherRefusesTheChooserToACommandInAPaneAndRecordsAChoice(t *testing.T) {
+	t.Parallel()
+
 	text := fileText(t, filepath.Join(modroot.Dir(t), "files", "var", "local", "claude-code", "cc"))
 
 	var lines []string

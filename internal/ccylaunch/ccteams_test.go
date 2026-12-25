@@ -221,6 +221,8 @@ func rc(line string) string {
 }
 
 func TestCCTeamsTheArgumentsAreSplitAsCcyDoes(t *testing.T) {
+	t.Parallel()
+
 	w := newCctWorld(t)
 	want := newWant(t)
 
@@ -251,6 +253,8 @@ func TestCCTeamsTheArgumentsAreSplitAsCcyDoes(t *testing.T) {
 }
 
 func TestCCTeamsPlainCcJoinsTheOneTeamItsCheckoutHoldsAHostSeatOf(t *testing.T) {
+	t.Parallel()
+
 	w := newCctWorld(t)
 	want := newWant(t)
 
@@ -290,6 +294,8 @@ func (w *cctWorld) choose(extra []string, list string, bus bool) (scriptResult, 
 }
 
 func TestCCTeamsTheChooserIsAskedAsHostAndTheSeatCheckChecksTheList(t *testing.T) {
+	t.Parallel()
+
 	w := newCctWorld(t)
 	want := newWant(t)
 	wantTrue := newWantTrue(t)
@@ -333,6 +339,8 @@ func TestCCTeamsTheChooserIsAskedAsHostAndTheSeatCheckChecksTheList(t *testing.T
 }
 
 func TestCCTeamsBusAsksOnlyTheConsentAndMakesNoSeat(t *testing.T) {
+	t.Parallel()
+
 	w := newCctWorld(t)
 	want := newWant(t)
 
@@ -349,6 +357,8 @@ func TestCCTeamsBusAsksOnlyTheConsentAndMakesNoSeat(t *testing.T) {
 }
 
 func TestCCTeamsTheSeatsAreTakenAsHostAndTheBlockIsShownOnStderr(t *testing.T) {
+	t.Parallel()
+
 	w := newCctWorld(t)
 	want := newWant(t)
 	wantTrue := newWantTrue(t)
@@ -422,6 +432,8 @@ func expectedDeny(list clientList) []string {
 }
 
 func TestCCTeamsTheDenyFileDeniesEveryMatrixClientsFoldersAndTheKeyring(t *testing.T) {
+	t.Parallel()
+
 	wantTrue := newWantTrue(t)
 
 	var list clientList
@@ -448,6 +460,8 @@ func TestCCTeamsTheDenyFileDeniesEveryMatrixClientsFoldersAndTheKeyring(t *testi
 }
 
 func TestCCTeamsTheLibraryMakesNoDirectoryAndNamesTheConsentRecordTheChooserWrites(t *testing.T) {
+	t.Parallel()
+
 	w := newCctWorld(t)
 	want := newWant(t)
 
@@ -466,6 +480,8 @@ func TestCCTeamsTheLibraryMakesNoDirectoryAndNamesTheConsentRecordTheChooserWrit
 }
 
 func TestCCTeamsPlainCcStartsCcClaudeAndTeamsPutTheKitFirstOnPath(t *testing.T) {
+	t.Parallel()
+
 	cc := fileText(t, filepath.Join(modroot.Dir(t), "files", "var", "local", "claude-code", "cc"))
 	wantTrue := newWantTrue(t)
 
@@ -520,6 +536,8 @@ func (w *cctWorld) prepare(repo string, extra []string, args ...string) scriptRe
 }
 
 func TestCCTeamsPrepareRunsTheChooserTheTakeTheBlockThenBuildsTheCommand(t *testing.T) {
+	t.Parallel()
+
 	w := newCctWorld(t)
 	want := newWant(t)
 	wantTrue := newWantTrue(t)
@@ -548,6 +566,8 @@ func TestCCTeamsPrepareRunsTheChooserTheTakeTheBlockThenBuildsTheCommand(t *test
 }
 
 func TestCCTeamsADeclinedConsentStopsPrepareBeforeAnySeatOrDirectoryIsMade(t *testing.T) {
+	t.Parallel()
+
 	w := newCctWorld(t)
 	want := newWant(t)
 
@@ -563,6 +583,8 @@ func TestCCTeamsADeclinedConsentStopsPrepareBeforeAnySeatOrDirectoryIsMade(t *te
 }
 
 func TestCCTeamsBusPrepareAsksTheConsentAndTakesNoSeat(t *testing.T) {
+	t.Parallel()
+
 	w := newCctWorld(t)
 	want := newWant(t)
 

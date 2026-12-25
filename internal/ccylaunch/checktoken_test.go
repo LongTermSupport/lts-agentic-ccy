@@ -47,6 +47,8 @@ func checked(t *testing.T, r *run, want term.ExitCode, words ...string) {
 }
 
 func TestATokenTheAPIAcceptsIsExitZeroAndSilent(t *testing.T) {
+	t.Parallel()
+
 	for _, code := range []string{"200", "429"} {
 		r := checkRun(t, checkValue).answer(execx.Result{Stdout: []byte(code)}, nil)
 		checked(t, r, term.ExitOK)
@@ -67,6 +69,8 @@ func TestATokenTheAPIAcceptsIsExitZeroAndSilent(t *testing.T) {
 }
 
 func TestATokenTheAPIRefusesIsTheRecoveryExit(t *testing.T) {
+	t.Parallel()
+
 	for _, code := range []string{"401", "403"} {
 		r := checkRun(t, checkValue).answer(execx.Result{Stdout: []byte(code)}, nil)
 		checked(t, r, ExitTokenRejected, "refused the token", "HTTP "+code)
@@ -74,6 +78,8 @@ func TestATokenTheAPIRefusesIsTheRecoveryExit(t *testing.T) {
 }
 
 func TestATokenNoTokenCouldBeIsRejectedWithoutARun(t *testing.T) {
+	t.Parallel()
+
 	r := checkRun(t, `placeholder-a"b`)
 	checked(t, r, ExitTokenRejected, "not a token")
 	if len(r.runner.Calls()) != 0 {
@@ -82,6 +88,8 @@ func TestATokenNoTokenCouldBeIsRejectedWithoutARun(t *testing.T) {
 }
 
 func TestACheckThatCouldNotRunIsNeverAnInvalidToken(t *testing.T) {
+	t.Parallel()
+
 	cases := []struct {
 		name  string
 		res   execx.Result
@@ -107,6 +115,8 @@ func TestACheckThatCouldNotRunIsNeverAnInvalidToken(t *testing.T) {
 }
 
 func TestACheckWithNothingToCheckWithIsRefused(t *testing.T) {
+	t.Parallel()
+
 	r := newRun(install(t), checkTokenFlag, "podman", "img")
 	checked(t, r, term.ExitFailure, "could not be checked", checkEnvName)
 
@@ -122,6 +132,8 @@ func TestACheckWithNothingToCheckWithIsRefused(t *testing.T) {
 }
 
 func TestCheckTokenArgumentCountIsUsage(t *testing.T) {
+	t.Parallel()
+
 	for _, args := range [][]string{{checkTokenFlag}, {checkTokenFlag, "podman"}, {checkTokenFlag, "podman", "img", "x"}} {
 		r := newRun(install(t), args...)
 		if code := r.start(t); code != term.ExitUsage || !strings.Contains(r.stderr.String(), "usage:") {
@@ -131,6 +143,8 @@ func TestCheckTokenArgumentCountIsUsage(t *testing.T) {
 }
 
 func TestCheckTokenIsAnsweredUnderLegacy(t *testing.T) {
+	t.Parallel()
+
 	r := checkRun(t, checkValue, LegacyEnv+"=1").answer(execx.Result{Stdout: []byte("200")}, nil)
 	checked(t, r, term.ExitOK)
 	if len(r.execer.Execs()) != 0 {

@@ -49,6 +49,8 @@ func unclassified(dirs, human, machine []string) []string {
 }
 
 func TestUnclassifiedNamesACommandInNeitherClassAndOneInBoth(t *testing.T) {
+	t.Parallel()
+
 	got := unclassified([]string{"ccy-new", "ccy-a"}, []string{"ccy-a"}, []string{"ccy-a", "ccy-b"})
 
 	want := []string{"ccy-a is in both classes", "ccy-new is in neither class"}
@@ -58,12 +60,16 @@ func TestUnclassifiedNamesACommandInNeitherClassAndOneInBoth(t *testing.T) {
 }
 
 func TestUnclassifiedIsQuietForAFullyClassifiedSet(t *testing.T) {
+	t.Parallel()
+
 	if got := unclassified([]string{"ccy-a", "ccy-b"}, []string{"ccy-a"}, []string{"ccy-b"}); len(got) != 0 {
 		t.Fatalf("got %v", got)
 	}
 }
 
 func TestEveryCcyCommandOfTheReleaseIsHumanOrMachine(t *testing.T) {
+	t.Parallel()
+
 	entries, err := os.ReadDir(filepath.Join(modroot.Dir(t), "cmd"))
 	if err != nil {
 		t.Fatal(err)
@@ -95,6 +101,8 @@ func TestEveryCcyCommandOfTheReleaseIsHumanOrMachine(t *testing.T) {
 // A machine command is documented under its installed name, so the name a person reads in the
 // changelog is the one on PATH.
 func TestEveryMachineCommandIsNamedWithItsUnderscoreInTheDocs(t *testing.T) {
+	t.Parallel()
+
 	docs := fileText(t, filepath.Join(modroot.Dir(t), "docs", "ccy-changelog.md")) +
 		fileText(t, filepath.Join(modroot.Dir(t), "docs", "ccy.md"))
 

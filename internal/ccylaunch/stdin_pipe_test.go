@@ -53,6 +53,8 @@ func startPiped(t *testing.T, r *run) term.ExitCode {
 // Issue 260: a --build-lock answer that never comes on a pipe is said on stderr, then given up
 // on at the bound; nothing is stopped.
 func TestBuildLockGivesUpOnAPipedAnswerThatNeverComes(t *testing.T) {
+	t.Parallel()
+
 	r := liveBuild(t, "")
 	r.run.front.IsTerminal = func(any) bool { return false }
 	code := startPiped(t, r.run)
@@ -65,6 +67,8 @@ func TestBuildLockGivesUpOnAPipedAnswerThatNeverComes(t *testing.T) {
 // Issue 260: the Enter that clears the exported token, piped from a pipe nothing writes to, is
 // given up on at the bound, and the screen is left all the same.
 func TestExportTokenGivesUpOnAPipedEnterThatNeverComes(t *testing.T) {
+	t.Parallel()
+
 	r := repoRun(t, []string{"work.2030-06-01.token"}, "--export-token", "work")
 	stdout := r.stdout
 	r.front.IsTerminal = func(v any) bool { return v == stdout }
@@ -80,6 +84,8 @@ func TestExportTokenGivesUpOnAPipedEnterThatNeverComes(t *testing.T) {
 // grep, a vault decrypt), is never given up on: only the notice is armed (stdinread's Copy tests
 // prove it is said), and text that comes long after is shown and cleared on Enter.
 func TestSecretScreenSaysItIsWaitingButWaitsForALateText(t *testing.T) {
+	t.Parallel()
+
 	r := screenRun(t, "", true, strings.NewReader("\n"))
 	stdout := r.stdout
 	r.front.IsTerminal = func(v any) bool { return v == stdout }
@@ -119,6 +125,8 @@ func TestSecretScreenSaysItIsWaitingButWaitsForALateText(t *testing.T) {
 
 // A piped end of input clears the exported token as an Enter does.
 func TestExportTokenClearsOnTheEndOfInput(t *testing.T) {
+	t.Parallel()
+
 	r := repoRun(t, []string{"work.2030-06-01.token"}, "--export-token", "work")
 	stdout := r.stdout
 	r.front.IsTerminal = func(v any) bool { return v == stdout }
