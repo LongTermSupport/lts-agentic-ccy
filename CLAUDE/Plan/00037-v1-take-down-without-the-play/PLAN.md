@@ -113,6 +113,11 @@ Stops it coming back: a test that runs the board and `ccy-teams remove` on a che
 - [x] ✅ **Task 2.1**: A approved by the team's coordinator (not the owner)
 - [x] ✅ **Task 2.2**: The red test, then the design of A, the version and the changelog
 
+### Phase 3: the dormant instances
+
+- [ ] ⬜ **Task 3.1**: the dormant instances are deleted with the rest of v1, or left by the
+  owner's decision
+
 ## Success Criteria
 
 - [x] Targeted tests and the Go gate pass
@@ -121,5 +126,4 @@ Stops it coming back: a test that runs the board and `ccy-teams remove` on a che
 ## Delivery & Milestones
 
 - Parts 1 and 2 delivered in 87fabf67a (v0.1.84); review fixes in 8b03f0e0c.
-- Open: the dormant instances above, which are to be deleted with the rest of v1 or left by the
-  owner's decision.
+- Open: Task 3.1.
