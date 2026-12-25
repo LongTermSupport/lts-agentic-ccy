@@ -33,6 +33,7 @@ import (
 	"strings"
 	"syscall"
 
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/flock"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/sessprobe"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/teams/host"
 	"github.com/LongTermSupport/lts-agentic-go-kit/fsx"
@@ -323,16 +324,11 @@ func lock(path string) (func() error, error) {
 	if err != nil {
 		return nil, fmt.Errorf("could not open the lock %s: %w", path, err)
 	}
-	if err := syscall.Flock(int(f.Fd()), syscall.LOCK_EX); err != nil {
-		return nil, errors.Join(fmt.Errorf("could not lock %s: %w", path, err), f.Close())
+	held, err := flock.Take(f, syscall.LOCK_EX)
+	if err != nil {
+		return nil, errors.Join(err, f.Close())
 	}
-	return func() error {
-		unlockErr := syscall.Flock(int(f.Fd()), syscall.LOCK_UN)
-		if unlockErr != nil {
-			unlockErr = fmt.Errorf("could not unlock %s: %w", path, unlockErr)
-		}
-		return errors.Join(unlockErr, f.Close())
-	}, nil
+	return held.Release, nil
 }
 
 func (c *Claim) say(msg string) { c.Host.Print(c.Host.Stderr, msg+"\n") }

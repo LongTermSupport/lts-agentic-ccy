@@ -9,6 +9,7 @@ import (
 	"syscall"
 	"testing"
 
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/flock"
 	"github.com/LongTermSupport/lts-agentic-go-kit/term"
 )
 
@@ -337,12 +338,8 @@ func TestL19CopyLookSkipsAnOpenInstance(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	t.Cleanup(func() {
-		if err := held.Close(); err != nil {
-			t.Error(err)
-		}
-	})
-	if err := syscall.Flock(int(held.Fd()), syscall.LOCK_EX); err != nil {
+	lock, err := flock.Take(held, syscall.LOCK_EX)
+	if err != nil {
 		t.Fatal(err)
 	}
 	r := w.copyLook("team-a", "team-b")
@@ -352,7 +349,7 @@ func TestL19CopyLookSkipsAnOpenInstance(t *testing.T) {
 	if w.read(w.settingsOf("team-b")) != teamB {
 		t.Fatal("an open instance's file was changed")
 	}
-	if err := syscall.Flock(int(held.Fd()), syscall.LOCK_UN); err != nil {
+	if err := lock.Release(); err != nil {
 		t.Fatal(err)
 	}
 	if r := w.copyLook("team-a", "team-b"); r.code != term.ExitOK || !strings.HasPrefix(r.out, "CHANGED\t") {

@@ -10,6 +10,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/flock"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/registry"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/restore"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/screen"
@@ -830,14 +831,15 @@ func TestSetGoingWaitsForAnotherSetGoingAndGivesUpAtItsDeadline(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	t.Cleanup(func() {
-		if closeErr := lock.Close(); closeErr != nil {
-			t.Error(closeErr)
-		}
-	})
-	if err = syscall.Flock(int(lock.Fd()), syscall.LOCK_EX); err != nil {
+	held, err := flock.Take(lock, syscall.LOCK_EX)
+	if err != nil {
 		t.Fatal(err)
 	}
+	t.Cleanup(func() {
+		if releaseErr := held.Release(); releaseErr != nil {
+			t.Error(releaseErr)
+		}
+	})
 	exitCodeIs(t, h.run("set-going"), 1, h)
 	contains(t, "lock", h.stderr(), "another set-going still holds", "nothing was set going by this one")
 }

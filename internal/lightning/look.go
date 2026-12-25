@@ -11,6 +11,7 @@ import (
 	"strings"
 	"syscall"
 
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/flock"
 	"github.com/LongTermSupport/lts-agentic-ccy/matrixclients"
 	"github.com/LongTermSupport/lts-agentic-go-kit/term"
 )
@@ -330,7 +331,7 @@ func (a App) copyLook(list matrixclients.List, home, from, to string) term.ExitC
 	}
 	code := a.writeLook(target, lookFrom(source), info.Mode().Perm())
 	if lock != nil {
-		if err := lock.Close(); err != nil {
+		if err := lock.Release(); err != nil {
 			return a.fail(term.ExitFailure, "releasing "+to+"'s instance lock: "+err.Error())
 		}
 	}
@@ -371,7 +372,7 @@ func (a App) say(line string) term.ExitCode {
 // lockInstance takes the lock Lightning holds while a team's instance runs, as Lightning's own
 // probe does (O_RDWR|O_CREAT, mode 0600, flock(2) LOCK_EX|LOCK_NB). It is the open lock, or
 // open true when Lightning holds it. An instance never started has no data root and no lock.
-func lockInstance(team string) (*os.File, bool, error) {
+func lockInstance(team string) (*flock.Lock, bool, error) {
 	path := filepath.Join(team, lockIn)
 	info, err := os.Lstat(filepath.Dir(path))
 	switch {
@@ -386,17 +387,12 @@ func lockInstance(team string) (*os.File, bool, error) {
 	if err != nil {
 		return nil, false, fmt.Errorf("opening %s: %w", path, err)
 	}
-	for {
-		err = syscall.Flock(int(f.Fd()), syscall.LOCK_EX|syscall.LOCK_NB)
-		if !errors.Is(err, syscall.EINTR) {
-			break
-		}
-	}
+	lock, err := flock.Take(f, syscall.LOCK_EX|syscall.LOCK_NB)
 	switch {
 	case errors.Is(err, syscall.EWOULDBLOCK):
 		return nil, true, f.Close()
 	case err != nil:
-		return nil, false, errors.Join(fmt.Errorf("locking %s: %w", path, err), f.Close())
+		return nil, false, errors.Join(err, f.Close())
 	}
-	return f, false, nil
+	return lock, false, nil
 }

@@ -4,10 +4,10 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"syscall"
 	"testing"
 
-	"golang.org/x/sys/unix"
-
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/flock"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/teams/teamtest"
 	"github.com/LongTermSupport/lts-agentic-teamchat/paths"
 	"github.com/LongTermSupport/lts-agentic-teamchat/status"
@@ -89,14 +89,15 @@ func keepSeatLock(t *testing.T, h rig, session string) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	lock, err := flock.Take(f, syscall.LOCK_EX)
+	if err != nil {
+		t.Fatal(err)
+	}
 	t.Cleanup(func() {
-		if err := f.Close(); err != nil {
+		if err := lock.Release(); err != nil {
 			t.Error(err)
 		}
 	})
-	if err = unix.Flock(int(f.Fd()), unix.LOCK_EX); err != nil {
-		t.Fatal(err)
-	}
 }
 
 // endedSeatLock is the free seat lock a keeper's end leaves.

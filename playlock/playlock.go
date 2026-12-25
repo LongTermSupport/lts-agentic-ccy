@@ -25,6 +25,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/flock"
 	"github.com/LongTermSupport/lts-agentic-go-kit/fsx"
 )
 
@@ -185,7 +186,11 @@ func sleep(ctx context.Context, d time.Duration) error {
 }
 
 // Lock is the held lock.
-type Lock struct{ f *os.File }
+type Lock struct {
+	f         *os.File
+	held      *flock.Lock
+	delegated bool
+}
 
 // Delegate is what a child needs to run inside the hold: the descriptor, as its first extra
 // file, and the variable naming it. A released lock delegates nothing.
@@ -193,6 +198,7 @@ func (l *Lock) Delegate() ([]*os.File, []string) {
 	if l == nil || l.f == nil {
 		return nil, nil
 	}
+	l.delegated = true
 	return []*os.File{l.f}, []string{FDEnv + "=" + strconv.Itoa(childFD)}
 }
 
@@ -203,7 +209,12 @@ func (l *Lock) Release() error {
 	}
 	f := l.f
 	l.f = nil
-	if err := f.Close(); err != nil {
+	// A delegated hold is only closed: whatever the child left running keeps it.
+	release := l.held.Release
+	if l.delegated {
+		release = f.Close
+	}
+	if err := release(); err != nil {
 		return fmt.Errorf("could not release the play lock: %w", err)
 	}
 	return nil
@@ -218,8 +229,9 @@ func (w *Waiter) Take(ctx context.Context, what string, bound time.Duration, bus
 		return nil, err
 	}
 	began := w.Now()
+	var held *flock.Lock
 	for {
-		err := syscall.Flock(int(f.Fd()), syscall.LOCK_EX|syscall.LOCK_NB)
+		held, err = flock.Take(f, syscall.LOCK_EX|syscall.LOCK_NB)
 		if err == nil {
 			break
 		}
@@ -238,7 +250,7 @@ func (w *Waiter) Take(ctx context.Context, what string, bound time.Duration, bus
 			return nil, errors.Join(err, f.Close())
 		}
 	}
-	lock := &Lock{f: f}
+	lock := &Lock{f: f, held: held}
 	note := "pid=" + strconv.Itoa(w.PID) + " what=" + what + " since=" + w.Now().UTC().Format(stampLayout) + "\n"
 	if err := f.Truncate(0); err != nil {
 		return nil, errors.Join(fmt.Errorf("could not write the holder into %s: %w", f.Name(), err), lock.Release())

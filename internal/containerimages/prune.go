@@ -136,6 +136,7 @@ import (
 	"time"
 
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/engine"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/flock"
 	"github.com/LongTermSupport/lts-agentic-ccy/playlock"
 	"github.com/LongTermSupport/lts-agentic-go-kit/execx"
 	"github.com/LongTermSupport/lts-agentic-go-kit/term"
@@ -865,18 +866,18 @@ func (a App) takeRunLock() (func(), error) {
 	if err != nil {
 		return nil, fmt.Errorf("cannot open the run lock %s: %w", path, err)
 	}
-	if err := syscall.Flock(int(fh.Fd()), syscall.LOCK_EX|syscall.LOCK_NB); err != nil {
+	lock, err := flock.Take(fh, syscall.LOCK_EX|syscall.LOCK_NB)
+	if err != nil {
 		msg := fmt.Errorf("cannot take the run lock %s: %w", path, err)
 		if errors.Is(err, syscall.EWOULDBLOCK) {
 			msg = fmt.Errorf("another container-images prune --yes is running (%s is held); this run removes nothing", path)
 		}
 		return nil, errors.Join(msg, fh.Close())
 	}
-	// Closing the descriptor lets the lock go; a close that fails after the run has nothing
-	// left to protect.
+	// A release that fails after the run has nothing left to protect.
 	return func() {
-		if err := fh.Close(); err != nil {
-			a.fail(fmt.Errorf("close the run lock %s: %w", path, err))
+		if err := lock.Release(); err != nil {
+			a.fail(fmt.Errorf("release the run lock %s: %w", path, err))
 		}
 	}, nil
 }
@@ -966,9 +967,8 @@ func lockHeld(path string) (bool, error) {
 	if err != nil {
 		return false, fmt.Errorf("cannot open the ccy image build lock %s: %w", path, err)
 	}
-	flockErr := syscall.Flock(int(fh.Fd()), syscall.LOCK_SH|syscall.LOCK_NB)
-	held := errors.Is(flockErr, syscall.EWOULDBLOCK)
-	if flockErr != nil && !held {
+	held, flockErr := flock.Busy(fh, syscall.LOCK_SH)
+	if flockErr != nil {
 		return false, errors.Join(fmt.Errorf("cannot probe the ccy image build lock %s: %w", path, flockErr), fh.Close())
 	}
 	if err := fh.Close(); err != nil {
