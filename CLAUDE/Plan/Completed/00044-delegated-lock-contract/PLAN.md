@@ -1,6 +1,6 @@
 # Plan 00044: delegated lock contract
 
-**Status**: In Progress
+**Status**: Complete (delivered in f017dc2a5)
 **Created**: 2026-12-25
 **Owner**: dev
 **Priority**: Medium
@@ -46,8 +46,8 @@ contract of `Delegate`, not an exception to the flock rule, which judges direct 
 ## Success Criteria
 
 - [x] The test fails when `Release` unlocks a delegated hold
-- [ ] The gate is green
+- [x] The gate is green
 
 ## Delivery & Milestones
 
-- Design recorded above
+- Contract, test and rule text: f017dc2a5 (issue 324)
