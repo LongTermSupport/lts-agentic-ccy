@@ -241,7 +241,8 @@ func (e *Engine) probe(ctx context.Context, argv ...string) (string, bool, error
 	if err == nil {
 		return string(res.Stdout), true, nil
 	}
-	// sudo's own failures share the command's status and are prefixed with its name
+	// sudo's own failures share the command's status and are prefixed with its name; so are its
+	// warnings, which therefore fail a plain no loudly rather than let a failure read as one
 	if execx.ExitedNonZero(err) && !errors.Is(err, sudo.ErrNeedsPassword) && !bytes.HasPrefix(res.Stderr, []byte("sudo: ")) {
 		return "", false, nil
 	}

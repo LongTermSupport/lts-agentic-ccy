@@ -17,6 +17,13 @@ Two version numbers move independently — see
 
 ---
 
+## 0.1.89 — container 2.84.746
+
+- A command that is stopped before it answers is reported as that, never as its "no".
+- `ccy-sessions set-going <name>...` fails when a named session was never set going, its closing
+  line speaks of the named sessions, and a restore that could not write its record names no
+  `set-going` command (issue 223).
+
 ## 0.1.88 — container 2.84.745
 
 - A process that has gone is read as gone whichever way the process table says so, in the
