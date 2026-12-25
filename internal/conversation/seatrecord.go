@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"github.com/LongTermSupport/lts-agentic-ccy/ccyenv"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/flock"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/registry"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/teams/membership"
 	"github.com/LongTermSupport/lts-agentic-go-kit/fsx"
@@ -275,16 +276,16 @@ func (realLockClock) Sleep(d time.Duration) { time.Sleep(d) }
 
 // withSeatRecordLock runs fn holding flock(2) on lock, the checkout's seat-record lock (the old
 // #417 branch's lock, 4001e4789): every writer of seat records takes it, so a launch's seats are
-// written together and a team's removal never lands between them. lock is closed, which releases
-// it.
+// written together and a team's removal never lands between them. lock is closed.
 func withSeatRecordLock(lock *os.File, fn func() error) error {
-	if err := takeSeatRecordLock(lock); err != nil {
+	held, err := takeSeatRecordLock(lock)
+	if err != nil {
 		return errors.Join(err, lock.Close())
 	}
 	if seatRecordsLocked != nil {
 		seatRecordsLocked(lock.Name())
 	}
-	return errors.Join(fn(), lock.Close())
+	return errors.Join(fn(), held.Release())
 }
 
 // openSeatRecordLock opens the checkout's seat-record lock inside root, refusing a lock that is
@@ -316,17 +317,17 @@ func openSeatRecordLock(root *os.Root, checkout string) (*os.File, error) {
 
 // takeSeatRecordLock takes flock(2) on lock without blocking, trying again every
 // seatRecordLockPoll; a lock still held after seatRecordLockWait is an error naming it.
-func takeSeatRecordLock(lock *os.File) error {
+func takeSeatRecordLock(lock *os.File) (*flock.Lock, error) {
 	deadline := lockClock.Now().Add(seatRecordLockWait)
 	for {
-		err := syscall.Flock(int(lock.Fd()), syscall.LOCK_EX|syscall.LOCK_NB)
+		held, err := flock.Take(lock, syscall.LOCK_EX|syscall.LOCK_NB)
 		switch {
 		case err == nil:
-			return nil
-		case !errors.Is(err, syscall.EWOULDBLOCK) && !errors.Is(err, syscall.EINTR):
-			return fmt.Errorf("could not lock %s: %w", lock.Name(), err)
+			return held, nil
+		case !errors.Is(err, syscall.EWOULDBLOCK):
+			return nil, fmt.Errorf("could not lock %s: %w", lock.Name(), err)
 		case !lockClock.Now().Before(deadline):
-			return fmt.Errorf("the seat-record lock %s is still held after %s, so nothing was written: another launch or ccy-teams remove "+
+			return nil, fmt.Errorf("the seat-record lock %s is still held after %s, so nothing was written: another launch or ccy-teams remove "+
 				"in this checkout is stuck holding it; end it, then try again", lock.Name(), seatRecordLockWait)
 		}
 		lockClock.Sleep(seatRecordLockPoll)

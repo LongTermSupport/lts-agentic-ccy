@@ -10,6 +10,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/flock"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/rootfs"
 )
 
@@ -59,14 +60,15 @@ func (r *rig) holdElsewhere(t *testing.T, note string) func() {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := syscall.Flock(int(f.Fd()), syscall.LOCK_EX|syscall.LOCK_NB); err != nil {
+	lock, err := flock.Take(f, syscall.LOCK_EX|syscall.LOCK_NB)
+	if err != nil {
 		t.Fatal(err)
 	}
 	if _, err := f.WriteAt([]byte(note), 0); err != nil {
 		t.Fatal(err)
 	}
 	return func() {
-		if err := f.Close(); err != nil {
+		if err := lock.Release(); err != nil {
 			t.Error(err)
 		}
 	}

@@ -8,9 +8,10 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+	"syscall"
 
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/flock"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/rootfs"
-	"golang.org/x/sys/unix"
 )
 
 // defaultHold is how long a used-up token with no reset time is noted out of usage.
@@ -36,7 +37,7 @@ func (s state) ensure() error {
 }
 
 // heldLock is the run's exclusive lock.
-type heldLock struct{ file *os.File }
+type heldLock struct{ lock *flock.Lock }
 
 // lock takes the lock file with flock, so the older tool and this one cannot run at once (E6).
 func (s state) lock() (*heldLock, error) {
@@ -45,16 +46,17 @@ func (s state) lock() (*heldLock, error) {
 		return nil, fmt.Errorf("cannot open the lock %s: %w", s.path("lock"), err)
 	}
 
-	if err := unix.Flock(int(file.Fd()), unix.LOCK_EX|unix.LOCK_NB); err != nil {
+	held, err := flock.Take(file, syscall.LOCK_EX|syscall.LOCK_NB)
+	if err != nil {
 		return nil, errors.Join(fmt.Errorf("another run holds the lock %s: %w", s.path("lock"), err), file.Close())
 	}
 
-	return &heldLock{file: file}, nil
+	return &heldLock{lock: held}, nil
 }
 
 // release gives the lock up.
 func (l *heldLock) release() error {
-	return l.file.Close()
+	return l.lock.Release()
 }
 
 func (s state) read(path string) ([]byte, bool, error) {

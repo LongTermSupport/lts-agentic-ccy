@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/boottime"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/flock"
 	"github.com/LongTermSupport/lts-agentic-ccy/playlock"
 	"github.com/LongTermSupport/lts-agentic-go-kit/term"
 	"github.com/LongTermSupport/lts-agentic-go-kit/ui"
@@ -488,9 +489,8 @@ func probeLock(path string) (bool, string, error) {
 	if err != nil {
 		return false, "", fmt.Errorf("could not open the image build lock %s: %w", path, err)
 	}
-	flockErr := syscall.Flock(int(fh.Fd()), syscall.LOCK_SH|syscall.LOCK_NB)
-	held := errors.Is(flockErr, syscall.EWOULDBLOCK)
-	if flockErr != nil && !held {
+	held, flockErr := flock.Busy(fh, syscall.LOCK_SH)
+	if flockErr != nil {
 		return false, "", errors.Join(fmt.Errorf("could not probe the image build lock %s: %w", path, flockErr), fh.Close())
 	}
 	text, readErr := os.ReadFile(filepath.Clean(path))

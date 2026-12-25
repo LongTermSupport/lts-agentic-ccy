@@ -20,6 +20,7 @@ import (
 
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/agentbus"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/declare"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/flock"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/hostcheckout"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/teams/config"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/teams/host"
@@ -67,7 +68,7 @@ type World struct {
 	counted int
 
 	seatMu    sync.Mutex
-	seatLocks map[string]*os.File
+	seatLocks map[string]*flock.Lock
 }
 
 // New is a Host over a scratch root with an installed ccy lib and an empty host_vars, so the
@@ -370,7 +371,8 @@ func (w *World) HoldPlayLock(t *testing.T) func() {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := syscall.Flock(int(f.Fd()), syscall.LOCK_EX|syscall.LOCK_NB); err != nil {
+	lock, err := flock.Take(f, syscall.LOCK_EX|syscall.LOCK_NB)
+	if err != nil {
 		t.Fatal(err)
 	}
 	if _, err := f.WriteAt([]byte(HoldPlayNote), 0); err != nil {
@@ -379,7 +381,7 @@ func (w *World) HoldPlayLock(t *testing.T) func() {
 	var once sync.Once
 	release := func() {
 		once.Do(func() {
-			if err := f.Close(); err != nil {
+			if err := lock.Release(); err != nil {
 				t.Error(err)
 			}
 		})
@@ -439,15 +441,15 @@ func (w *World) HoldSeat(t *testing.T, checkout, team, seat string, held bool) {
 	w.seatMu.Lock()
 	defer w.seatMu.Unlock()
 	if w.seatLocks == nil {
-		w.seatLocks = map[string]*os.File{}
+		w.seatLocks = map[string]*flock.Lock{}
 	}
-	f, holding := w.seatLocks[path]
+	lock, holding := w.seatLocks[path]
 	switch {
 	case held == holding:
 		return
 	case !held:
 		delete(w.seatLocks, path)
-		if err := f.Close(); err != nil {
+		if err := lock.Release(); err != nil {
 			t.Fatal(err)
 		}
 		return
@@ -456,10 +458,11 @@ func (w *World) HoldSeat(t *testing.T, checkout, team, seat string, held bool) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := syscall.Flock(int(f.Fd()), syscall.LOCK_EX|syscall.LOCK_NB); err != nil {
+	lock, err = flock.Take(f, syscall.LOCK_EX|syscall.LOCK_NB)
+	if err != nil {
 		t.Fatal(err)
 	}
-	w.seatLocks[path] = f
+	w.seatLocks[path] = lock
 	t.Cleanup(func() { w.HoldSeat(t, checkout, team, seat, false) })
 }
 

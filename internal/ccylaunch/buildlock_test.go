@@ -12,6 +12,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/flock"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/rootfs"
 	"github.com/LongTermSupport/lts-agentic-go-kit/term"
 	"github.com/LongTermSupport/lts-agentic-go-kit/testkit/fifotest"
@@ -31,8 +32,8 @@ type lockRig struct {
 	run    *run
 	runDir string
 	proc   string
-	held   map[string]*os.File // lock file name -> the descriptor holding it
-	sent   []string            // "<pid> <signal>", in order
+	held   map[string]*flock.Lock // lock file name -> the lock held on it
+	sent   []string               // "<pid> <signal>", in order
 	dies   map[syscall.Signal]bool
 	onTerm func(pid int) // runs when a pid is sent SIGTERM, before it would die of it
 	pauses int
@@ -40,7 +41,7 @@ type lockRig struct {
 
 func newLockRig(t *testing.T, answer string, args ...string) *lockRig {
 	t.Helper()
-	r := &lockRig{runDir: t.TempDir(), proc: t.TempDir(), held: map[string]*os.File{}, dies: map[syscall.Signal]bool{syscall.SIGTERM: true}}
+	r := &lockRig{runDir: t.TempDir(), proc: t.TempDir(), held: map[string]*flock.Lock{}, dies: map[syscall.Signal]bool{syscall.SIGTERM: true}}
 	if len(args) == 0 {
 		args = []string{"--build-lock"}
 	}
@@ -54,7 +55,7 @@ func newLockRig(t *testing.T, answer string, args ...string) *lockRig {
 	writeTree(t, r.proc, map[string]string{"stat": "cpu 1 2 3\nbtime " + strconv.Itoa(bootTime) + "\nprocesses 9\n"})
 	t.Cleanup(func() {
 		for _, h := range r.held {
-			if err := h.Close(); err != nil {
+			if err := h.Release(); err != nil {
 				t.Error(err)
 			}
 		}
@@ -86,10 +87,11 @@ func (r *lockRig) lock(t *testing.T, name, record string, held bool) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := syscall.Flock(int(h.Fd()), syscall.LOCK_EX); err != nil {
+	l, err := flock.Take(h, syscall.LOCK_EX)
+	if err != nil {
 		t.Fatal(err)
 	}
-	r.held[name] = h
+	r.held[name] = l
 }
 
 // signal is the fake kill: it records the signal, and a signal the process dies of removes it;
@@ -108,7 +110,7 @@ func (r *lockRig) signal(pid int, sig syscall.Signal) error {
 	if pid == holderPID {
 		for name, h := range r.held {
 			delete(r.held, name)
-			if err := h.Close(); err != nil {
+			if err := h.Release(); err != nil {
 				return err
 			}
 		}
@@ -303,7 +305,7 @@ func TestBuildLockStopsNothingWhenTheBuildEndedWhileAsking(t *testing.T) {
 		{"the lock was let go", func(_ *testing.T, r *lockRig) error {
 			h := r.held["claude-yolo_latest.lock"]
 			delete(r.held, "claude-yolo_latest.lock")
-			return h.Close()
+			return h.Release()
 		}},
 		{"another build took the lock", func(_ *testing.T, r *lockRig) error {
 			return os.WriteFile(filepath.Join(r.runDir, "ccy", "image-builds", "claude-yolo_latest.lock"), []byte("4243 1650 claude-yolo:latest\n"), 0o600)

@@ -15,6 +15,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/flock"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/modroot"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/rootfs"
 )
@@ -614,17 +615,17 @@ func (w *iblWorld) lockFree() bool {
 		w.t.Fatal(err)
 	}
 
-	flockErr := syscall.Flock(int(held.Fd()), syscall.LOCK_EX|syscall.LOCK_NB)
+	busy, flockErr := flock.Busy(held, syscall.LOCK_EX)
 
 	if err := held.Close(); err != nil {
 		w.t.Fatal(err)
 	}
 
-	if flockErr != nil && !errors.Is(flockErr, syscall.EWOULDBLOCK) {
+	if flockErr != nil {
 		w.t.Fatal(flockErr)
 	}
 
-	return flockErr == nil
+	return !busy
 }
 
 // alive is whether the process still runs.

@@ -11,6 +11,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/flock"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/registry"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/teams/membership"
 	"github.com/LongTermSupport/lts-agentic-teamchat/member/state"
@@ -683,17 +684,11 @@ func heldElsewhere(t *testing.T, path string) bool {
 			t.Error(err)
 		}
 	}()
-	err = syscall.Flock(int(f.Fd()), syscall.LOCK_EX|syscall.LOCK_NB)
-	if err == nil {
-		if err := syscall.Flock(int(f.Fd()), syscall.LOCK_UN); err != nil {
-			t.Fatal(err)
-		}
-		return false
-	}
-	if !errors.Is(err, syscall.EWOULDBLOCK) {
+	busy, err := flock.Busy(f, syscall.LOCK_EX)
+	if err != nil {
 		t.Fatalf("flock %s: %v", path, err)
 	}
-	return true
+	return busy
 }
 
 // lockedDuring runs write and reports, for every time a seat-record writer took the checkout's
@@ -756,14 +751,15 @@ func holdSeatRecordLock(t *testing.T, checkout string) string {
 	if err != nil {
 		t.Fatal(err)
 	}
+	lock, err := flock.Take(f, syscall.LOCK_EX|syscall.LOCK_NB)
+	if err != nil {
+		t.Fatal(err)
+	}
 	t.Cleanup(func() {
-		if err := f.Close(); err != nil {
+		if err := lock.Release(); err != nil {
 			t.Error(err)
 		}
 	})
-	if err := syscall.Flock(int(f.Fd()), syscall.LOCK_EX|syscall.LOCK_NB); err != nil {
-		t.Fatal(err)
-	}
 	return path
 }
 

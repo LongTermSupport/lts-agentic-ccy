@@ -8,10 +8,10 @@ import (
 	"slices"
 	"strings"
 	"sync"
+	"syscall"
 	"testing"
 
-	"golang.org/x/sys/unix"
-
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/flock"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/teams/teamtest"
 	"github.com/LongTermSupport/lts-agentic-go-kit/execx"
 	"github.com/LongTermSupport/lts-agentic-go-kit/term"
@@ -69,18 +69,19 @@ func (m *machine) keepSeatLock(session string) (release func()) {
 	if err != nil {
 		m.t.Fatal(err)
 	}
+	lock, err := flock.Take(f, syscall.LOCK_EX)
+	if err != nil {
+		m.t.Fatal(err)
+	}
 	var once sync.Once
 	release = func() {
 		once.Do(func() {
-			if err := f.Close(); err != nil {
+			if err := lock.Release(); err != nil {
 				m.t.Error(err)
 			}
 		})
 	}
 	m.t.Cleanup(release)
-	if err = unix.Flock(int(f.Fd()), unix.LOCK_EX); err != nil {
-		m.t.Fatal(err)
-	}
 	return release
 }
 
