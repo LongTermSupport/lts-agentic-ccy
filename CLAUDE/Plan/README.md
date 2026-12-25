@@ -48,11 +48,11 @@ folder (e.g. `00001-feature-name/`) with a `PLAN.md` file.
 
 - [00040: ccylaunch tests run in parallel](00040-ccylaunch-tests-run-in-parallel/PLAN.md) - In Progress: the launcher tests that share nothing run at the same time, held by a rule (issue 315)
 
-- [00042: a released lock is unlocked](00042-a-released-lock-is-unlocked/PLAN.md) - In Progress: every lock the Go code takes is let go by unlocking it, not by closing alone, held by a rule
-
-- [00043: a process gone is either answer](00043-a-process-gone-is-either-answer/PLAN.md) - In Progress: every per-process read takes both "file not found" and "no such process" as the process being gone (issue 326)
-
 ## Completed Plans
+
+- [00043: a process gone is either answer](Completed/00043-a-process-gone-is-either-answer/PLAN.md) - Complete: every per-process read takes both "file not found" and "no such process" as the process being gone (issue 326), delivered in d1cac2acc and released as v0.1.88
+
+- [00042: a released lock is unlocked](Completed/00042-a-released-lock-is-unlocked/PLAN.md) - Complete: every lock the Go code takes is let go by unlocking it, held by a rule, delivered in 531e9e6fe and released as v0.1.87
 
 - [00041: clear callers git variables](Completed/00041-clear-callers-git-variables/PLAN.md) - Complete: the launcher and entrypoint clear inherited repository variables before asking git (issue 318), delivered in 30afac9de and released as v0.1.86
 
@@ -99,6 +99,6 @@ folder (e.g. `00001-feature-name/`) with a `PLAN.md` file.
 ## Statistics
 
 - **Total**: 41
-- **Active**: 21
-- **Completed**: 19
+- **Active**: 19
+- **Completed**: 21
 - **Cancelled**: 1

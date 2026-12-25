@@ -1,6 +1,6 @@
 # Plan 00043: a process gone is either answer
 
-**Status**: In Progress
+**Status**: Complete (d1cac2acc)
 **Created**: 2026-12-25
 **Owner**: dev
 **Priority**: Medium
@@ -39,9 +39,9 @@ gone. A reader that takes only the first treats a process that has just ended as
 
 ## Success Criteria
 
-- [ ] The test of task 1.1 is green, the check is blocking, and the gate and CI pass
-- [ ] An independent reader has read the change
+- [x] The test of task 1.1 is green, the check is blocking, and the gate and CI pass
+- [x] An independent reader has read the change
 
 ## Delivery & Milestones
 
-- Not delivered yet.
+- Landed in d1cac2acc (pull request 328), released in v0.1.88.
