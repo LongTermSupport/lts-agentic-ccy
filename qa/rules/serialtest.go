@@ -7,33 +7,31 @@ import (
 	"golang.org/x/tools/go/analysis"
 )
 
-// guardRefusedParallel is why a test whose file the comment-size guard refused the change on is
-// still serial.
-const guardRefusedParallel = "refused by the comment-size guard on the change, reported to the daemon owner " +
-	"(claude-code-hooks-daemon#1159)"
+// awaitingDaemonFix is why the tests of three files are still serial.
+const awaitingDaemonFix = "awaiting a fix in the hooks daemon (claude-code-hooks-daemon#1159)"
 
 // serialLauncherTests is the launcher tests that run alone, each by name with its reason.
 var serialLauncherTests = map[string]string{
 	"TestUsableRelativePath": "changes the process's working directory",
 
-	"TestDisconnectDetachesTheNamedNetworkFromEveryContainerThatHasIt":                              guardRefusedParallel,
-	"TestDisconnectRefusesWhatItMustAndLeavesTheSavedDefaultAlone":                                  guardRefusedParallel,
-	"TestDisconnectNeverDetachesAContainersLastNetwork":                                             guardRefusedParallel,
-	"TestDisconnectPickerAnswersAreReadStrictly":                                                    guardRefusedParallel,
-	"TestDisconnectWithNoRunningContainerClearsWhatIsSavedOnlyWhenTheUserSaidSo":                    guardRefusedParallel,
-	"TestConnectSavesTheDefaultAndSaysHowToUndoItAndNeverMistakesAnEngineFailureForAMissingNetwork": guardRefusedParallel,
-	"TestConnectNeverJoinsASessionThatWasStartedWithoutANetwork":                                    guardRefusedParallel,
-	"TestDisconnectClearsTheQuickLaunchNetworkOnlyWhenItNamesTheDetachedOne":                        guardRefusedParallel,
-	"TestDisconnectRemovesOnlyThePairFromThisProjectsCcyRestoreRecords":                             guardRefusedParallel,
-	"TestDisconnectWithAnUnreadableRecordFailsNamesItAndStillFixesTheReadableOne":                   guardRefusedParallel,
-	"TestDisconnectWithNoNameAndTheEngineUnableToListContainersFailsAndKeepsTheDefault":             guardRefusedParallel,
-	"TestDisconnectPassesTheQuickLaunchFrontsWordsOnAndNeverClaimsAForgetItFailed":                  guardRefusedParallel,
-	"TestTheSummaryLoopAsksOneQuestionAtATimeAndShowsItAgain":                                       guardRefusedParallel,
-	"TestATokenNotChosenLeavesTheSavedOne":                                                          guardRefusedParallel,
-	"TestThePicksLeaveNothingSelectedAndAFailedStepEndsTheLaunch":                                   guardRefusedParallel,
-	"TestQuickSummaryIsALoopAroundCcyTeams":                                                         guardRefusedParallel,
-	"TestQuickSummaryATokenRenewedOrCreatedThereIsMadeAfterTheGitHubStep":                           guardRefusedParallel,
-	"TestQuickTheLaunchMakesTheRecordedTokenAfterTheGitHubStep":                                     guardRefusedParallel,
+	"TestDisconnectDetachesTheNamedNetworkFromEveryContainerThatHasIt":                              awaitingDaemonFix,
+	"TestDisconnectRefusesWhatItMustAndLeavesTheSavedDefaultAlone":                                  awaitingDaemonFix,
+	"TestDisconnectNeverDetachesAContainersLastNetwork":                                             awaitingDaemonFix,
+	"TestDisconnectPickerAnswersAreReadStrictly":                                                    awaitingDaemonFix,
+	"TestDisconnectWithNoRunningContainerClearsWhatIsSavedOnlyWhenTheUserSaidSo":                    awaitingDaemonFix,
+	"TestConnectSavesTheDefaultAndSaysHowToUndoItAndNeverMistakesAnEngineFailureForAMissingNetwork": awaitingDaemonFix,
+	"TestConnectNeverJoinsASessionThatWasStartedWithoutANetwork":                                    awaitingDaemonFix,
+	"TestDisconnectClearsTheQuickLaunchNetworkOnlyWhenItNamesTheDetachedOne":                        awaitingDaemonFix,
+	"TestDisconnectRemovesOnlyThePairFromThisProjectsCcyRestoreRecords":                             awaitingDaemonFix,
+	"TestDisconnectWithAnUnreadableRecordFailsNamesItAndStillFixesTheReadableOne":                   awaitingDaemonFix,
+	"TestDisconnectWithNoNameAndTheEngineUnableToListContainersFailsAndKeepsTheDefault":             awaitingDaemonFix,
+	"TestDisconnectPassesTheQuickLaunchFrontsWordsOnAndNeverClaimsAForgetItFailed":                  awaitingDaemonFix,
+	"TestTheSummaryLoopAsksOneQuestionAtATimeAndShowsItAgain":                                       awaitingDaemonFix,
+	"TestATokenNotChosenLeavesTheSavedOne":                                                          awaitingDaemonFix,
+	"TestThePicksLeaveNothingSelectedAndAFailedStepEndsTheLaunch":                                   awaitingDaemonFix,
+	"TestQuickSummaryIsALoopAroundCcyTeams":                                                         awaitingDaemonFix,
+	"TestQuickSummaryATokenRenewedOrCreatedThereIsMadeAfterTheGitHubStep":                           awaitingDaemonFix,
+	"TestQuickTheLaunchMakesTheRecordedTokenAfterTheGitHubStep":                                     awaitingDaemonFix,
 }
 
 // LauncherSerialTest keeps every test of the launcher package running beside the others.

@@ -38,19 +38,22 @@ has to come from running tests that share nothing at the same time.
 - [x] ✅ **Task 2.2**: add `t.Parallel`; serial tests carry their reason
 - [x] ✅ **Task 2.3**: the project rule, red before the change and green after; each serial test
   is named in it with its reason
-- [ ] ⬜ **Task 2.4**: cap parallelism if memory is the limit, with the number and why
-- [ ] 🚫 **Task 2.5**: the 18 tests of three files the comment-size guard refused the change on;
-  blocked on claude-code-hooks-daemon#1159
+- [x] ✅ **Task 2.4**: cap parallelism if memory is the limit, with the number and why. No cap:
+  memory was not the limit (16 cores, 27 GB available)
+- [ ] 🚫 **Task 2.5**: the 18 tests of three files, awaiting a fix in the hooks daemon
+  (claude-code-hooks-daemon#1159)
 
 ### Phase 3: proof
 
-- [ ] ⬜ **Task 3.1**: same names and count, green under `-race` five times
-- [ ] ⬜ **Task 3.2**: one broken expectation still fails the package
-- [ ] ⬜ **Task 3.3**: package time before and after at host load under 30, with the load
+- [x] ✅ **Task 3.1**: same names and count, green under `-race` five times
+- [x] ✅ **Task 3.2**: one broken expectation still fails the package
+- [x] ✅ **Task 3.3**: package time before and after at host load under 30, with the load.
+  `go test -race`, 16 cores: before 610 s (load 22.0 to 8.1); after 103, 83, 87, 80 and 86 s
+  (load 10.9 to 20.8)
 
 ## Success Criteria
 
-- [ ] The package time under `-race` falls, measured as Task 3.3 says
+- [x] The package time under `-race` falls, measured as Task 3.3 says
 - [ ] The full gate and CI pass, and an independent reader agrees
 
 ## Delivery & Milestones
