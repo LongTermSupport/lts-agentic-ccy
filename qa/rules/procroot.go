@@ -5,6 +5,7 @@ import (
 	"go/token"
 	"slices"
 	"strconv"
+	"strings"
 
 	"golang.org/x/tools/go/analysis"
 )
@@ -14,13 +15,15 @@ const procOwner = "internal/procfs"
 // ProcRoot keeps the process table behind the package that reads a gone process as one answer.
 var ProcRoot = &analysis.Analyzer{
 	Name: "project_proc_root",
-	Doc: `project_proc_root flags the literal "/proc" or "/proc/" outside internal/procfs.
+	Doc: `project_proc_root flags the literal "/proc" or "/proc/", and a literal starting "/proc/%",
+outside internal/procfs. An element of a composite literal is a list of names, such as the trees a
+mount is refused under, and is not flagged.
 
 A process that has gone answers a read "file not found" or "no such process", and code testing for
 the first alone fails on the second. Through procfs.Dir both are fs.ErrNotExist.
 
-Not caught: a root that arrives from a flag, the environment or a list of directory names and is
-then read with os, and a read by a language other than Go.
+Not caught: a root that arrives from a flag, the environment or a list and is then read with os, a
+path written out for one numbered process, and a read by a language other than Go.
 
 How to fix: read through procfs.Dir("").`,
 	Run:        perPass(runProcRoot),
@@ -54,5 +57,8 @@ func isProcRoot(lit *ast.BasicLit) bool {
 		return false
 	}
 	value, err := strconv.Unquote(lit.Value)
-	return err == nil && slices.Contains([]string{"/proc", "/proc/"}, value)
+	// The second list opens a path formatted around a process id.
+	roots, formats := []string{"/proc", "/proc/"}, []string{"/proc/%"}
+	return err == nil && (slices.Contains(roots, value) ||
+		slices.ContainsFunc(formats, func(prefix string) bool { return strings.HasPrefix(value, prefix) }))
 }

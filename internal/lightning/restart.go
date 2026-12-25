@@ -16,6 +16,7 @@ import (
 
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/desktopenv"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/lightning/watch"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/procfs"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/rootfs"
 	"github.com/LongTermSupport/lts-agentic-ccy/matrixclients"
 	"github.com/LongTermSupport/lts-agentic-go-kit/execx"
@@ -360,12 +361,12 @@ func procUID(proc fs.FS, pid string) (int, error) {
 		if v, ok := strings.CutPrefix(line, "Uid:"); ok {
 			var uid int
 			if _, err := fmt.Sscan(v, &uid); err != nil {
-				return 0, fmt.Errorf("the Uid line of /proc/%s/status: %w", pid, err)
+				return 0, fmt.Errorf("the Uid line of %s: %w", procfs.Shown(pid+"/status"), err)
 			}
 			return uid, nil
 		}
 	}
-	return 0, fmt.Errorf("/proc/%s/status has no Uid line", pid)
+	return 0, fmt.Errorf("%s has no Uid line", procfs.Shown(pid+"/status"))
 }
 
 // procStart is the process's start time, field 22 of its stat line.
@@ -378,7 +379,7 @@ func procStart(proc fs.FS, pid string) (string, error) {
 	fields := strings.Fields(line[strings.LastIndex(line, ")")+1:])
 	const startField = 22 - 3
 	if len(fields) <= startField {
-		return "", fmt.Errorf("/proc/%s/stat is short", pid)
+		return "", fmt.Errorf("%s is short", procfs.Shown(pid+"/stat"))
 	}
 	return fields[startField], nil
 }
@@ -631,14 +632,14 @@ func sandboxCommit(proc fs.FS, pid string) (string, error) {
 func procFile(proc fs.FS, name string) ([]byte, error) {
 	info, err := fs.Stat(proc, name)
 	if err != nil {
-		return nil, fmt.Errorf("/proc/%s: %w", name, err)
+		return nil, fmt.Errorf("%s: %w", procfs.Shown(name), err)
 	}
 	if !info.Mode().IsRegular() {
-		return nil, fmt.Errorf("/proc/%s: not a regular file", name)
+		return nil, fmt.Errorf("%s: not a regular file", procfs.Shown(name))
 	}
 	data, err := fs.ReadFile(proc, name)
 	if err != nil {
-		return nil, fmt.Errorf("/proc/%s: %w", name, err)
+		return nil, fmt.Errorf("%s: %w", procfs.Shown(name), err)
 	}
 	return data, nil
 }
