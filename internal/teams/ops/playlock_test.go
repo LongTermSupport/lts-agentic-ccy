@@ -310,13 +310,30 @@ func (r *opsRig) waitScreen() *blockingFzf {
 func (b *blockingFzf) hold() {
 	b.mu.Lock()
 	defer b.mu.Unlock()
-	close(b.held)
+	select {
+	case <-b.held: // already held
+	default:
+		close(b.held)
+	}
 }
 
 func (b *blockingFzf) resume() {
 	b.mu.Lock()
 	defer b.mu.Unlock()
 	b.held = make(chan struct{})
+}
+
+// A clock held for good is held again by every sleep that starts on it.
+func TestAHeldClockCanBeHeldAgain(t *testing.T) {
+	screen := (&opsRig{}).waitScreen()
+	screen.hold()
+	screen.hold()
+
+	select {
+	case <-screen.held:
+	default:
+		t.Error("the clock is not held after being held twice")
+	}
 }
 
 // await holds the clock until n screens have been drawn. Call it from the clock (onNap).
