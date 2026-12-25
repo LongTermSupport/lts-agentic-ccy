@@ -570,8 +570,7 @@ func (w *rrHandlerWorld) status(name, want string, c rrCase) rrOutcome {
 	got := w.run(c)
 
 	if got.status != want {
-		said := strings.ReplaceAll(w.said(name, ".err"), w.token, "<token>")
-		w.t.Errorf("%s: %q, want %q; the handler said %q", name, got.status, want, said)
+		w.t.Errorf("%s: %q, want %q; the handler said %q", name, got.status, want, w.said(name, ".err"))
 	}
 
 	return got
