@@ -18,6 +18,7 @@ import (
 	"slices"
 	"strings"
 
+	kitrules "github.com/LongTermSupport/lts-agentic-go-kit/qa/rules"
 	"golang.org/x/tools/go/analysis"
 )
 
@@ -46,6 +47,8 @@ func All() []*analysis.Analyzer {
 		PythonBytecode, StatErrorIsAbsence, UnitNameLiteral, TeamchatClaudeRun, ExitFoldedToAbsence, VerdictInChildStatus,
 		LauncherBareName, RunCutShort, QAGitTree, LauncherSerialTest,
 		GitCallerEnv, FlockOwner, ProcRoot,
+		// The kit's own rule for the kit's exit status, run here rather than written twice.
+		kitrules.ExitAnswer,
 	}
 }
 
