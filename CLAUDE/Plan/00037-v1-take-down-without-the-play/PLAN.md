@@ -115,8 +115,9 @@ Stops it coming back: a test that runs the board and `ccy-teams remove` on a che
 
 ### Phase 3: the dormant instances
 
-- [ ] ⬜ **Task 3.1**: the dormant instances are deleted with the rest of v1, or left by the
-  owner's decision
+- [ ] ⬜ **Task 3.1**: the dormant instances are deleted in the unit that removes v1. Left for now
+  (the team's coordinator, not the owner): the v1 take-down is not yet accepted and the code is
+  still deployed.
 
 ## Success Criteria
 
