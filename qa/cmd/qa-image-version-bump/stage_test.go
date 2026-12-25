@@ -2,14 +2,17 @@ package main
 
 import (
 	"os"
+	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/LongTermSupport/lts-agentic-ccy/qa/internal/reporoot"
 )
 
 // A change that needs a version bump reaches main through diff-mode runs, so a stage that only
 // full runs carry never judges it.
 func TestTheVersionStageRunsInDiffModeRunsToo(t *testing.T) {
-	raw, err := os.ReadFile("../../go-qa.toml")
+	raw, err := os.ReadFile(filepath.Join(reporoot.Dir(t), "qa", "go-qa.toml"))
 	if err != nil {
 		t.Fatal(err)
 	}
