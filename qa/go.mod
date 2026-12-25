@@ -9,7 +9,7 @@ tool (
 
 require (
 	github.com/LongTermSupport/go-qa-ci v0.11.0
-	github.com/LongTermSupport/lts-agentic-go-kit v0.13.0
+	github.com/LongTermSupport/lts-agentic-go-kit v0.15.0
 	github.com/pelletier/go-toml/v2 v2.4.3
 	go.yaml.in/yaml/v3 v3.0.5
 	golang.org/x/tools v0.53.0
