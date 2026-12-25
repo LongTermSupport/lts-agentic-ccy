@@ -291,6 +291,9 @@ source "$HC_WORK/update-stub.bash"
 if [ -n "${HC_BUILDER_FAILS:-}" ]; then
     ccy_restart_relaunch_args() { printf '%s\0' --no-ssh; return 1; }
 fi
+if [ -n "${HC_NO_CHOICES:-}" ]; then
+    ccy_restart_choice_args() { :; }
+fi
 cd "$HC_PROJ"
 SELECTED_TOKEN="$HC_TOKEN"
 GITHUB_SSH_443="$HC_443"
@@ -660,6 +663,13 @@ func TestRestartHandlerRefusesWhatItMustAndSaysWhy(t *testing.T) {
 
 	status("nohist", "rc=1 update=0 exec=no request=gone", rrCase{body: good, historyDir: filepath.Join(open, "history")})
 	status("updfail", "rc=1 update=1 exec=no request=gone", rrCase{body: good, updateRC: "1"})
+
+	// A builder that succeeds and gives nothing is refused too, and the two numbers say which it was.
+	status("nochoices", "rc=1 update=0 exec=no request=gone", rrCase{body: good, env: []string{"HC_NO_CHOICES=1"}})
+
+	if said := w.said("nochoices", ".err"); !strings.Contains(said, "status 0, 0 options") {
+		t.Errorf("a launch-choices builder that gives nothing is refused and says so: %q", said)
+	}
 
 	status("builderfail", "rc=1 update=0 exec=no request=gone", rrCase{body: good, builderFail: true})
 
