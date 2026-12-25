@@ -5,6 +5,7 @@
 package lxcfreeze
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"fmt"
@@ -240,7 +241,8 @@ func (e *Engine) probe(ctx context.Context, argv ...string) (string, bool, error
 	if err == nil {
 		return string(res.Stdout), true, nil
 	}
-	if exit, exited := errors.AsType[*execx.ExitError](err); exited && exit != nil && !errors.Is(err, sudo.ErrNeedsPassword) {
+	// sudo's own failures share the command's status and are prefixed with its name
+	if execx.ExitedNonZero(err) && !errors.Is(err, sudo.ErrNeedsPassword) && !bytes.HasPrefix(res.Stderr, []byte("sudo: ")) {
 		return "", false, nil
 	}
 	return "", false, e.fatal(argv[0]+" could not be run", res, err)

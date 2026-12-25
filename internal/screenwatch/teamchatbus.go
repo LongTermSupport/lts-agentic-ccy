@@ -43,7 +43,10 @@ func (b *TeamchatBus) Notify(ctx context.Context, n Notice) error {
 		return nil
 	}
 	if exit, isExit := errors.AsType[*execx.ExitError](err); isExit {
-		return fmt.Errorf("teamchat notice %s: %s: %s", kind, exitMeaning(exit.Code), strings.TrimSpace(exit.Stderr))
+		if execx.ExitedNonZero(err) {
+			return fmt.Errorf("teamchat notice %s: %s: %s", kind, exitMeaning(exit.Code), strings.TrimSpace(exit.Stderr))
+		}
+		return fmt.Errorf("teamchat notice %s: %w", kind, err)
 	}
 	return fmt.Errorf("teamchat notice %s was not run: %w", kind, err)
 }

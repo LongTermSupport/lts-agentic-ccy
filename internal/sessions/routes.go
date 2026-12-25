@@ -154,7 +154,7 @@ func (a *App) sidecarProjects(kind string, projects []projectInfo, told map[stri
 // signalFailure is why a project's signal command failed: its exit, its output having been
 // streamed above, or the error that kept it from running.
 func signalFailure(err error) string {
-	if exitErr, ok := errors.AsType[*execx.ExitError](err); ok {
+	if exitErr, ok := errors.AsType[*execx.ExitError](err); ok && execx.ExitedNonZero(err) {
 		return "exit " + strconv.Itoa(exitErr.Code)
 	}
 	return err.Error()
