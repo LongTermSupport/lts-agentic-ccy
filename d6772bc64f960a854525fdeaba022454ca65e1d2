@@ -1,0 +1,4 @@
+Kept-Reason: landed in PR 336; checkout waits for its quiet period, then reaped
+Kept-Branch: ci/plan-tidy-32
+Kept-By: dev
+Kept-At: 2026-12-25T15:54:55Z
