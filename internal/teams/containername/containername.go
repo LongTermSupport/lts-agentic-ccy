@@ -34,6 +34,7 @@ import (
 	"syscall"
 
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/flock"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/procfs"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/sessprobe"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/teams/host"
 	"github.com/LongTermSupport/lts-agentic-go-kit/fsx"
@@ -69,7 +70,7 @@ type Claim struct {
 }
 
 // New is the command over a host and the real /proc.
-func New(h *host.Host) *Claim { return &Claim{Host: h, ProcRoot: "/proc"} }
+func New(h *host.Host) *Claim { return &Claim{Host: h} }
 
 // owner is the process a claim belongs to: its pid and its start time, so a pid used again by
 // another process does not hold the claim.
@@ -259,9 +260,10 @@ func (c *Claim) deadOwner(path, text string) error {
 // process is pid's start time from /proc/<pid>/stat (field 22, counted after the command
 // name's closing bracket), or not alive.
 func (c *Claim) process(pid int) (owner, bool, error) {
-	path := filepath.Join(c.ProcRoot, strconv.Itoa(pid), "stat")
-	raw, err := os.ReadFile(filepath.Clean(path))
-	if errors.Is(err, fs.ErrNotExist) || errors.Is(err, syscall.ESRCH) {
+	entry := strconv.Itoa(pid) + "/stat"
+	path := procfs.ShownIn(c.ProcRoot, entry)
+	raw, err := fs.ReadFile(procfs.Dir(c.ProcRoot), entry)
+	if errors.Is(err, fs.ErrNotExist) {
 		return owner{}, false, nil
 	}
 	if err != nil {

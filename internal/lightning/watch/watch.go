@@ -114,6 +114,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/procfs"
 	"github.com/LongTermSupport/lts-agentic-go-kit/execx"
 )
 
@@ -386,7 +387,7 @@ func (w *Watcher) stat(file string) (statFields, error) {
 // blocks until something writes to it. /proc's own files are regular, so the check refuses only
 // what a real /proc never holds.
 func (w *Watcher) readProc(name string) ([]byte, error) {
-	return readRegular(w.Proc, name, "/proc/")
+	return readRegular(w.Proc, name, procfs.Shown("")+"/")
 }
 
 // gone is whether err is a process (or thread) that ended between two reads.

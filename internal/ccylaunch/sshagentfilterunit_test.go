@@ -62,6 +62,12 @@ def identities(*pairs):
 if name == "fingerprint":
     check(f.fingerprint(blob(pub_a)) == fp_a, "fingerprint of key a")
     check(f.fingerprint(blob(pub_b)) == fp_b, "fingerprint of key b")
+elif name == "process-gone-either-answer":
+    for error in (FileNotFoundError, ProcessLookupError):
+        def opener(*args, **kwargs):
+            raise error(error.__name__)
+        f.open = opener
+        check(f.process_start_time(1) is None, f"{error.__name__} is the process being gone")
 elif name == "identities-keeps-allowed":
     answer = identities((blob(pub_a), b"comment-a"), (blob(pub_b), b"comment-b"))
     check(f.filter_identities(answer, {fp_a}) == identities((blob(pub_a), b"comment-a")), "only key a kept, with its comment")
@@ -265,6 +271,7 @@ func TestTheFilterProtocolFunctionsDoWhatTheAgentProtocolSays(t *testing.T) {
 	for _, name := range []string{
 		"fingerprint", "identities-keeps-allowed", "identities-none-allowed", "identities-malformed", "sign-request",
 		"classify", "constants", "unfinished-message", "message-ends", "process-identity", "parse-fingerprint",
+		"process-gone-either-answer",
 	} {
 		t.Run(name, func(t *testing.T) {
 			newFilterUnitOn(t, u).check(name)

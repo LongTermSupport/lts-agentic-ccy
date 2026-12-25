@@ -45,7 +45,7 @@ func All() []*analysis.Analyzer {
 		OldSourceDir, CIPathNoPrompt, ToolMissingSkip, PaneTextMatched, UnitLocalBinPath,
 		PythonBytecode, StatErrorIsAbsence, UnitNameLiteral, TeamchatClaudeRun, ExitFoldedToAbsence, VerdictInChildStatus,
 		LauncherBareName, RunCutShort, QAGitTree, LauncherSerialTest,
-		GitCallerEnv, FlockOwner,
+		GitCallerEnv, FlockOwner, ProcRoot,
 	}
 }
 

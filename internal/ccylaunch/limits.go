@@ -1,10 +1,10 @@
 package ccylaunch
 
 import (
-	"os"
-	"path/filepath"
+	"io/fs"
 
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/ccylimits"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/procfs"
 )
 
 // limits is the limit set of every container ccy runs, as lib/container-limits.bash settles it
@@ -14,7 +14,7 @@ import (
 // refuses: then the front hands over and the bash prints its own refusal.
 func (f Front) limits() (ccylimits.Limits, string) {
 	// A meminfo that cannot be read is one with no MemTotal: warned of, never refused (#524).
-	meminfo, err := os.ReadFile(filepath.Join(f.procRoot(), "meminfo"))
+	meminfo, err := fs.ReadFile(procfs.Dir(f.ProcRoot), "meminfo")
 	if err != nil {
 		meminfo = nil
 	}
