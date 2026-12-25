@@ -1,6 +1,6 @@
 # Plan 00032: probe failure read as absence in launcher shell
 
-**Status**: In Progress
+**Status**: Complete (delivered in bc20536c5)
 **Created**: 2026-12-22
 **Owner**: dev
 **Priority**: Medium
