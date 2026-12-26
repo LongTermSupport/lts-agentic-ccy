@@ -12,10 +12,6 @@ import (
 func TestARefusedTokenNameIsNeverRepeated(t *testing.T) {
 	t.Parallel()
 	m := loadMatrix(t)
-	paths := map[string]string{"bash": installBash(t, nil)}
-	if os.Getenv("LAUNCHER") == "" {
-		paths["front"] = installFront(t, nil)
-	}
 	words := map[string]string{
 		"prefixed":   tokenValue("canary"),
 		"unprefixed": "canary" + strings.Repeat("Q", tokenLen-len("canary")),
@@ -27,46 +23,62 @@ func TestARefusedTokenNameIsNeverRepeated(t *testing.T) {
 		"export-token": func(w string) []string { return []string{"--export-token", w} },
 		"update-token": func(w string) []string { return []string{"--update-token=" + w} },
 	}
-	// A file whose own name is no token name: the glob finds it, and the refusal still does not
-	// repeat the word.
-	odd := fileSpec{
-		Path: "home/.claude-tokens/ccy/tokens/canary.x.2030-06-01.token", Content: "{token:work}", Mode: "0600",
-	}
-	for path, at := range paths {
-		t.Run(path+"/export-token/a file of the word", func(t *testing.T) {
-			t.Parallel()
-			got := runScenario(t, m, launcher{path: at}, scenario{
-				Name: "refused-name-file", Args: []string{"--export-token", "canary.x"},
-				Worlds: []string{"common", "podman", "token"}, Files: []fileSpec{odd},
-			})
-			if got.exit == 0 {
-				t.Errorf("exit 0 for a word that is no token's name")
-			}
-			// The listing names the files of the pool, this one among them; the refusal may not.
-			if strings.Contains(got.stderr, "canary") {
-				t.Errorf("the refused word was repeated (exit %d)", got.exit)
-			}
-		})
+	for path, at := range refusingLaunchers(t) {
 		for flag, args := range flags {
 			for shape, word := range words {
 				t.Run(path+"/"+flag+"/"+shape, func(t *testing.T) {
 					t.Parallel()
-					got := runScenario(t, m, launcher{path: at}, scenario{
-						Name: "refused-name", Args: args(word), Worlds: []string{"common", "podman", "token"},
-					})
-					if got.exit == 0 {
-						t.Errorf("exit 0 for a word that is no token's name")
-					}
-					if strings.Contains(got.stdout+got.stderr, "canary") {
-						t.Errorf("the refused word was repeated (exit %d)", got.exit)
-					}
-					for _, f := range got.files {
-						if strings.Contains(f, "canary") {
-							t.Errorf("a file was written for the refused word")
-						}
-					}
+					got := refused(t, m, at, scenario{Args: args(word)})
+					repeats(t, got.stdout+got.stderr)
+					repeats(t, strings.Join(got.files, "\n"))
 				})
 			}
 		}
+	}
+}
+
+// A file whose own name is no token name: the glob finds it, and the refusal still does not
+// repeat the word. The listing names the files of the pool, so only stderr is judged.
+func TestAFileNamedByARefusedWordIsNotNamedByTheRefusal(t *testing.T) {
+	t.Parallel()
+	m := loadMatrix(t)
+	odd := fileSpec{
+		Path: "home/.claude-tokens/ccy/tokens/canary.x.2030-06-01.token", Content: "{token:work}", Mode: "0600",
+	}
+	for path, at := range refusingLaunchers(t) {
+		t.Run(path, func(t *testing.T) {
+			t.Parallel()
+			got := refused(t, m, at, scenario{Args: []string{"--export-token", "canary.x"}, Files: []fileSpec{odd}})
+			repeats(t, got.stderr)
+		})
+	}
+}
+
+// refusingLaunchers are the bash launcher and, unless LAUNCHER names another program, the front.
+func refusingLaunchers(t *testing.T) map[string]string {
+	t.Helper()
+	launchers := map[string]string{"bash": installBash(t, nil)}
+	if os.Getenv("LAUNCHER") == "" {
+		launchers["front"] = installFront(t, nil)
+	}
+	return launchers
+}
+
+// refused runs sc where one stored token exists, and requires it to fail.
+func refused(t *testing.T, m matrix, at string, sc scenario) outcome {
+	t.Helper()
+	sc.Name, sc.Worlds = "refused-name", []string{"common", "podman", "token"}
+	got := runScenario(t, m, launcher{path: at}, sc)
+	if got.exit == 0 {
+		t.Errorf("exit 0 for a word that is no token's name")
+	}
+	return got
+}
+
+// repeats fails the test when text holds the refused word, without printing the text.
+func repeats(t *testing.T, text string) {
+	t.Helper()
+	if strings.Contains(text, "canary") {
+		t.Errorf("the refused word was repeated")
 	}
 }
