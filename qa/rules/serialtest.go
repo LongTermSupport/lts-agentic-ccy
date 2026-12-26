@@ -7,31 +7,9 @@ import (
 	"golang.org/x/tools/go/analysis"
 )
 
-// awaitingDaemonFix is why the tests of three files are still serial.
-const awaitingDaemonFix = "awaiting a fix in the hooks daemon (claude-code-hooks-daemon#1159)"
-
 // serialLauncherTests is the launcher tests that run alone, each by name with its reason.
 var serialLauncherTests = map[string]string{
 	"TestUsableRelativePath": "changes the process's working directory",
-
-	"TestDisconnectDetachesTheNamedNetworkFromEveryContainerThatHasIt":                              awaitingDaemonFix,
-	"TestDisconnectRefusesWhatItMustAndLeavesTheSavedDefaultAlone":                                  awaitingDaemonFix,
-	"TestDisconnectNeverDetachesAContainersLastNetwork":                                             awaitingDaemonFix,
-	"TestDisconnectPickerAnswersAreReadStrictly":                                                    awaitingDaemonFix,
-	"TestDisconnectWithNoRunningContainerClearsWhatIsSavedOnlyWhenTheUserSaidSo":                    awaitingDaemonFix,
-	"TestConnectSavesTheDefaultAndSaysHowToUndoItAndNeverMistakesAnEngineFailureForAMissingNetwork": awaitingDaemonFix,
-	"TestConnectNeverJoinsASessionThatWasStartedWithoutANetwork":                                    awaitingDaemonFix,
-	"TestDisconnectClearsTheQuickLaunchNetworkOnlyWhenItNamesTheDetachedOne":                        awaitingDaemonFix,
-	"TestDisconnectRemovesOnlyThePairFromThisProjectsCcyRestoreRecords":                             awaitingDaemonFix,
-	"TestDisconnectWithAnUnreadableRecordFailsNamesItAndStillFixesTheReadableOne":                   awaitingDaemonFix,
-	"TestDisconnectWithNoNameAndTheEngineUnableToListContainersFailsAndKeepsTheDefault":             awaitingDaemonFix,
-	"TestDisconnectPassesTheQuickLaunchFrontsWordsOnAndNeverClaimsAForgetItFailed":                  awaitingDaemonFix,
-	"TestTheSummaryLoopAsksOneQuestionAtATimeAndShowsItAgain":                                       awaitingDaemonFix,
-	"TestATokenNotChosenLeavesTheSavedOne":                                                          awaitingDaemonFix,
-	"TestThePicksLeaveNothingSelectedAndAFailedStepEndsTheLaunch":                                   awaitingDaemonFix,
-	"TestQuickSummaryIsALoopAroundCcyTeams":                                                         awaitingDaemonFix,
-	"TestQuickSummaryATokenRenewedOrCreatedThereIsMadeAfterTheGitHubStep":                           awaitingDaemonFix,
-	"TestQuickTheLaunchMakesTheRecordedTokenAfterTheGitHubStep":                                     awaitingDaemonFix,
 }
 
 // LauncherSerialTest keeps every test of the launcher package running beside the others.
