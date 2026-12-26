@@ -133,6 +133,8 @@ const (
 	noteEndedBefore  = "it had already ended (its launcher reported an error), so the window was closed"
 	noteKilledSuffix = ", so its tmux session was killed"
 	noteKept         = "record kept"
+	// noteMarked promises nothing: a pane whose trampoline predates the mark ignores it.
+	noteMarked       = "record marked to be kept (a session started before ccy 0.1.96 still loses it)"
 	noteNoRecord     = "it had no session record to keep"
 	noteRetired      = "record removed (retired)"
 	noteCompacted    = "compacted first"
@@ -428,6 +430,8 @@ type job struct {
 	compacted   bool
 	// record is the session's record as read before the close, nil when it had none (C11).
 	record *registry.Record
+	// marked is a record marked to be kept past an answer still owed (leftAtCompose).
+	marked bool
 
 	// stay is a wind-down (W1): compacted and left running, its deadline the wind-down's. busy
 	// is a turn seen running before the /compact; last the box as last seen before it.
@@ -726,6 +730,7 @@ func (c *Closer) leftAtCompose(j *job) {
 			j.done(Failed, "it was left at the compose question and its session record could not be marked to be kept: "+err.Error())
 			return
 		}
+		j.marked = true
 	}
 	c.settle(j, Exited, noteCompose)
 }
@@ -1054,6 +1059,9 @@ func (c *Closer) settle(j *job, result Outcome, note string) {
 		said = noteNoRecord
 	default:
 		err = c.keep(*j.record)
+		if j.marked {
+			said = noteMarked
+		}
 	}
 	if err != nil {
 		j.done(Failed, join(note, "it has ended, but its session record could not be "+verb+": "+err.Error()))

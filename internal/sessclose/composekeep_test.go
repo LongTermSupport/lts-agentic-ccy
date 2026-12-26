@@ -57,6 +57,18 @@ func (w *world) startPane(name, file string) (answer func()) {
 	}
 }
 
+// A pane whose trampoline predates the mark loses the record at the answer: the note the close
+// gave for it must not have said the record is kept.
+func TestTheNoteOfACloseAtTheComposeQuestionPromisesNoKeptRecord(t *testing.T) {
+	w := newWorld(t, "ccy-proj")
+	w.record("ccy-proj", "--teams", "1@beta")
+	w.find("ccy-proj").pane = "\nStop compose services?"
+	r := one(t, w.close(Target{Name: "ccy-proj"}))
+	if r.Outcome != Exited || strings.Contains(r.Note, noteKept) || !strings.Contains(r.Note, "before ccy 0.1.96 still loses it") {
+		t.Fatalf("result %+v", r)
+	}
+}
+
 // issue 104: a close that leaves the pane at "Stop compose services?" keeps the session's record
 // when that question is answered later, unless the close was asked to retire the session.
 func TestTheComposeQuestionAnsweredAfterACloseLeavesTheRecordUnlessRetired(t *testing.T) {
@@ -71,8 +83,13 @@ func TestTheComposeQuestionAnsweredAfterACloseLeavesTheRecordUnlessRetired(t *te
 			answer := w.startPane("ccy-proj", file)
 			w.find("ccy-proj").pane = "\nStop compose services?"
 			r := one(t, w.close(Target{Name: "ccy-proj", Retire: retire}))
-			if r.Outcome != Exited || !strings.HasPrefix(r.Note, noteCompose) {
-				t.Fatalf("result %+v", r)
+			// The note promises no kept record: a pane started before 0.1.96 ignores the mark.
+			want := noteCompose + "; record marked to be kept (a session started before ccy 0.1.96 still loses it)"
+			if retire {
+				want = noteCompose + "; record removed (retired)"
+			}
+			if r.Outcome != Exited || r.Note != want {
+				t.Fatalf("result %+v, want note %q", r, want)
 			}
 			answer()
 			after, kept := w.recorded("ccy-proj")

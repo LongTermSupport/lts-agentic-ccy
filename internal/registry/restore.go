@@ -593,8 +593,9 @@ func keptPath(recordPath, name string) string {
 }
 
 // MarkKept tells the trampoline of the session named name to leave its record when its launcher
-// returns: for a close that ended the session while its pane still waits for an answer. The next
-// start of the session clears it.
+// returns: for a close that ended the session while its pane still waits for an answer. The mark
+// is an empty file the next start of the name clears, so one left behind by a record removed
+// some other way changes nothing.
 func (s *Store) MarkKept(name string) error {
 	if err := validName(name); err != nil {
 		return err
@@ -610,7 +611,8 @@ func (s *Store) MarkKept(name string) error {
 // runs (a restore's start, a restart's relaunch), the session named name and its record the file
 // at recordPath. It clears the session's stop file, runs the launcher (the pane's remaining
 // arguments) with StopEnv naming it, and removes the record only when the launcher returns
-// success and no close marked it kept (MarkKept). Any failure keeps the record and holds the window saying so: nobody may be watching,
+// success and no close marked it kept (MarkKept). Any failure keeps the record and holds the
+// window saying so: nobody may be watching,
 // and the record is what starts the session next time. The last line is what reads a held pane
 // (screen.EndedText), kept short so it does not wrap; ExitUnattendedStop has its own
 // (screen.UnattendedStopText). A session killed, as a reboot kills it, never gets here, so its
