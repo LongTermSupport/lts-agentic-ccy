@@ -46,7 +46,8 @@
 //     its trampoline or the bus removed is written back as it was, so ccy-sessions restore resumes
 //     the session by its recorded conversation. The note ends "record kept". With Target.Retire
 //     the record is removed instead, as End removes it, and the note ends "record removed
-//     (retired)". A session in a container has no record here (G1).
+//     (retired)". A session in a container has no record here (G1). A session left at its
+//     compose question has its record marked kept, so answering it later leaves the record.
 //
 // A session in an LXC container (a Target with a Guest; Plan 00257 SPEC-team-close.md TC2, TC9)
 // is closed the same way on the tmux server it is on there:
@@ -132,6 +133,8 @@ const (
 	noteEndedBefore  = "it had already ended (its launcher reported an error), so the window was closed"
 	noteKilledSuffix = ", so its tmux session was killed"
 	noteKept         = "record kept"
+	// noteMarked promises nothing: a pane whose trampoline predates the mark ignores it.
+	noteMarked       = "record marked to be kept (a session started before ccy 0.1.96 still loses it)"
 	noteNoRecord     = "it had no session record to keep"
 	noteRetired      = "record removed (retired)"
 	noteCompacted    = "compacted first"
@@ -427,6 +430,8 @@ type job struct {
 	compacted   bool
 	// record is the session's record as read before the close, nil when it had none (C11).
 	record *registry.Record
+	// marked is a record marked to be kept past an answer still owed (leftAtCompose).
+	marked bool
 
 	// stay is a wind-down (W1): compacted and left running, its deadline the wind-down's. busy
 	// is a turn seen running before the /compact; last the box as last seen before it.
@@ -705,11 +710,29 @@ func (c *Closer) notClaude(ctx context.Context, j *job, verdict restore.Verdict)
 	case verdict.State != restore.StateWaitingAtPrompt:
 		c.closeWindow(ctx, j, verdict)
 	case verdict.Detail == composeStop:
-		j.done(Exited, noteCompose)
+		c.leftAtCompose(j)
 	default:
 		c.hardStop(ctx, j, "it was at the launcher's "+verdict.Detail+" question, so claude was not running; its tmux session was killed")
 	}
 	return true
+}
+
+// leftAtCompose ends the job of a session whose pane is left at the compose question. Its
+// record is marked kept first, so the answer, which ends the launcher, does not remove it
+// (C11); with Retire it is removed now.
+func (c *Closer) leftAtCompose(j *job) {
+	if !j.Retire && j.record != nil {
+		store, err := c.Registry()
+		if err == nil {
+			err = store.MarkKept(j.Name)
+		}
+		if err != nil {
+			j.done(Failed, "it was left at the compose question and its session record could not be marked to be kept: "+err.Error())
+			return
+		}
+		j.marked = true
+	}
+	c.settle(j, Exited, noteCompose)
 }
 
 // guestNotClaude is a session in a container whose pane shows no claude running: after /exit
@@ -1036,6 +1059,9 @@ func (c *Closer) settle(j *job, result Outcome, note string) {
 		said = noteNoRecord
 	default:
 		err = c.keep(*j.record)
+		if j.marked {
+			said = noteMarked
+		}
 	}
 	if err != nil {
 		j.done(Failed, join(note, "it has ended, but its session record could not be "+verb+": "+err.Error()))

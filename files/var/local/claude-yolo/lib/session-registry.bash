@@ -575,7 +575,8 @@ CCY_SESSION_ENDED_TEXT="Press Enter to close this session."
 # ccy_registry_trampoline <record-path> <session-name> <prefix> — the `bash -c` string a
 # session's tmux pane runs, printed. It runs the launcher (the pane's remaining arguments), removes the
 # record the moment the launcher RETURNS — a returned launcher is an ended session, whatever
-# its status — and on a non-zero status holds the window so the error can be read.
+# its status — and on a non-zero status holds the window so the error can be read. A record a
+# close marked kept (registry.MarkKept) stays.
 #
 # The removal is here and nowhere else, because this is the one place that runs after the
 # session's command and does not run when the session is killed. That asymmetry is the
@@ -594,8 +595,10 @@ CCY_SESSION_ENDED_TEXT="Press Enter to close this session."
 ccy_registry_trampoline() {
     local record="${1:?ccy_registry_trampoline requires a record path}" name="${2:?ccy_registry_trampoline requires a session name}"
     local prefix="${3:?ccy_registry_trampoline requires a prefix}" quoted
-    printf -v quoted '%q\n%q' "$record" "${record%/*}/../stopped/${name}"
-    printf '%s' "rm -f -- ${quoted#*$'\n'}; CCY_UNATTENDED_STOP_FILE=${quoted#*$'\n'} \"\$@\"; rc=\$?; if [ \"\$rc\" -eq 88 ]; then printf '\\n${prefix}: nobody was there to answer, so its record is kept for the next restore.\\n${prefix} did not start: unattended. ${CCY_SESSION_ENDED_TEXT}\\n'; read -r; exit \"\$rc\"; fi; rm -f -- ${quoted%%$'\n'*}; if [ \"\$rc\" -ne 0 ]; then printf '\\n${prefix} exited with status %s. ${CCY_SESSION_ENDED_TEXT}\\n' \"\$rc\"; read -r; fi; exit \"\$rc\""
+    printf -v quoted '%q\n%q\n%q' "$record" "${record%/*}/../stopped/${name}" "${record%/*}/../kept/${name}"
+    local stop="${quoted#*$'\n'}" mark="${quoted##*$'\n'}"
+    stop="${stop%$'\n'*}"
+    printf '%s' "rm -f -- ${stop} ${mark}; CCY_UNATTENDED_STOP_FILE=${stop} \"\$@\"; rc=\$?; if [ \"\$rc\" -eq 88 ]; then printf '\\n${prefix}: nobody was there to answer, so its record is kept for the next restore.\\n${prefix} did not start: unattended. ${CCY_SESSION_ENDED_TEXT}\\n'; read -r; exit \"\$rc\"; fi; [ -e ${mark} ] || rm -f -- ${quoted%%$'\n'*}; if [ \"\$rc\" -ne 0 ]; then printf '\\n${prefix} exited with status %s. ${CCY_SESSION_ENDED_TEXT}\\n' \"\$rc\"; read -r; fi; exit \"\$rc\""
 }
 
 # ccy_restore_passphrase_check <file> — is this a usable SSH key passphrase file for a
