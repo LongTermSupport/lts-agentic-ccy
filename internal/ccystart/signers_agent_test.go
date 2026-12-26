@@ -117,8 +117,8 @@ func TestAnAgentWithoutTheSigningKeyWritesNoSigner(t *testing.T) {
 	if _, err := rootfs.Stat(signersFile(home)); err == nil {
 		t.Error("a signer was written from a key that does not sign")
 	}
-	if !strings.Contains(stderr, "cannot verify commit signatures") {
-		t.Errorf("stderr %q does not say commit signatures cannot be verified", stderr)
+	if !strings.Contains(stderr, "the ssh-agent does not offer this key") {
+		t.Errorf("stderr %q does not say the agent does not offer the key", stderr)
 	}
 }
 
@@ -177,8 +177,8 @@ func TestALockedPemKeyIsSaidSoAndTheStartGoesOn(t *testing.T) {
 
 	_, stderr := signingWith(t, f, key, agentHolding(t, key))
 
-	if !strings.Contains(stderr, "cannot verify commit signatures") {
-		t.Errorf("stderr %q does not say commit signatures cannot be verified", stderr)
+	if !strings.Contains(stderr, "its fingerprint cannot be read") {
+		t.Errorf("stderr %q does not say the fingerprint cannot be read", stderr)
 	}
 }
 

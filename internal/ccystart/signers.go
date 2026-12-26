@@ -97,7 +97,7 @@ func (s *start) gitValue(ctx context.Context, config, name string) (string, bool
 // publicKey is "<type> <blob>" of the signing key: the inline public half, or the public half
 // ssh-keygen derives from the key file. A key file that needs a passphrase gets no prompt: its
 // public half is the one the agent offers, since that is what signs with it. A locked key file in
-// the PEM format gives no fingerprint to find it by, and is said so.
+// the PEM format gives no fingerprint to find it by, and is said so; neither call may ask.
 func (s *start) publicKey(ctx context.Context, key string) (string, error) {
 	if inline, ok := strings.CutPrefix(key, inlineKeyPrefix); ok {
 		return typeAndBlob(inline)
@@ -123,7 +123,7 @@ func (s *start) publicKey(ctx context.Context, key string) (string, error) {
 // agentKey is the key the agent offers under the fingerprint of the key file, which ssh-keygen
 // reads without the passphrase.
 func (s *start) agentKey(ctx context.Context, key string) (string, error) {
-	res, err := s.Runner.Run(ctx, execx.Cmd{Name: "ssh-keygen", Args: []string{"-l", "-E", "sha256", "-f", key}})
+	res, err := s.Runner.Run(ctx, execx.Cmd{Name: "ssh-keygen", Args: []string{"-l", "-P", "", "-E", "sha256", "-f", key}})
 	if err != nil {
 		return "", fmt.Errorf("its fingerprint cannot be read: %w", err)
 	}
