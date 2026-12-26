@@ -1,15 +1,11 @@
 package ccyguards
 
 import (
-	"context"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"testing"
 	"time"
 
-	"github.com/LongTermSupport/lts-agentic-ccy/internal/modroot"
-	"github.com/LongTermSupport/lts-agentic-go-kit/execx"
 	"github.com/LongTermSupport/lts-agentic-teamchat/transcript"
 )
 
@@ -36,32 +32,13 @@ func write(t *testing.T, path, text string) {
 	}
 }
 
-// The transcript package's functions answer what ccy's bash library (with jq) answers on the same
-// files.
-func TestTranscriptAgreesWithTheBashLibrary(t *testing.T) {
-	if _, err := exec.LookPath("jq"); err != nil {
-		t.Fatalf("jq is required, it is the bash answer this test compares with: %v", err)
-	}
-	root := modroot.Dir(t)
+// The transcript package's answers on a transcript with a compaction, a sidechain, a synthetic
+// message and a line cut short.
+func TestTranscriptAnswers(t *testing.T) {
 	f := filepath.Join(t.TempDir(), "t.jsonl")
 	write(t, f, sample+"\n"+
 		`{"type":"user","timestamp":"2026-10-08T10:05:00.120Z","message":{"content":"continue"}}`+"\n"+
 		`{"type":"system","subtype":"compact_boundary","timestamp":"2026-10-08T10:06:30.500Z","compactMetadata":{"postTokens":9000}}`+"\n")
-	lib := filepath.Join(root, "files/var/local/claude-yolo/lib/session-registry.bash")
-	res, err := execx.OS{}.Run(context.Background(), execx.Cmd{
-		Name: "bash",
-		Args: []string{"-c", `set -euo pipefail; print_error() { printf 'ERROR: %s\n' "$*" >&2; }; source "$1"
-ccy_transcript_context_tokens "$2"; ccy_transcript_took_input_since "$2" 1791453900; ccy_transcript_compacted_since "$2" 1791453990
-ccy_transcript_took_input_since "$2" 1791453901; ccy_transcript_compacted_since "$2" 1791453991
-ccy_transcript_dir cc "/p/my proj/v1.2" /h`, "bash", lib, f},
-	})
-	if err != nil {
-		t.Fatalf("bash: %v\n%s", err, res.Stderr)
-	}
-	want := "9000\nyes\nyes\nno\nno\n/h/projects/-p-my-proj-v1-2\n"
-	if string(res.Stdout) != want {
-		t.Fatalf("bash said %q", res.Stdout)
-	}
 	if got, err := transcript.ContextTokens(f); err != nil || got != 9000 {
 		t.Fatalf("got %d, %v", got, err)
 	}

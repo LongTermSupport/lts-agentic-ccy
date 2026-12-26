@@ -329,12 +329,7 @@ func TestResumeIDAndSupervisedGolden(t *testing.T) {
 	for _, c := range idCases {
 		if got := ResumeID(c.args); got != c.want {
 			t.Errorf("%v: got %q, want %q", c.args, got, c.want)
-		}
-		out := strings.TrimSpace(bashWithArgs(t, `ccy_registry_resume_id "$@"`, c.args...))
-		if out != c.want {
-			t.Errorf("%v: bash %q, want %q", c.args, out, c.want)
-		}
-	}
+		}	}
 	opencodeCases := []struct {
 		prefix string
 		args   []string

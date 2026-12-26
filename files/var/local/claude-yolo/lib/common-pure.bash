@@ -36,66 +36,34 @@ print_error() {
 #
 # Not here: prompts a restored launch cannot reach (the --debug layer menu, --custom, token
 # create/renew modes, `ccy --top`), and the sub-prompts of a menu that is itself listed.
-CCY_PROMPT_MIGRATION="Remove old session directories? [y/N]"
-CCY_PROMPT_QUICK_LAUNCH="Use same configuration? [Y/n]"
-CCY_PROMPT_SSH_KEY="Select SSH key"
-CCY_PROMPT_SSH_NO_KEY="Press Enter to continue WITHOUT SSH key, or Ctrl+C to cancel:"
+export CCY_PROMPT_MIGRATION="Remove old session directories? [y/N]"
+export CCY_PROMPT_QUICK_LAUNCH="Use same configuration? [Y/n]"
+export CCY_PROMPT_SSH_KEY="Select SSH key"
+export CCY_PROMPT_SSH_NO_KEY="Press Enter to continue WITHOUT SSH key, or Ctrl+C to cancel:"
 # ssh-add's own wording, not text ccy prints: it is the one prompt here that ccy cannot
 # supply, so it is spelled once, from what ssh-add prints.
-CCY_PROMPT_SSH_PASSPHRASE="Enter passphrase for"
-CCY_PROMPT_SSH_PASSPHRASE_RETRY="Hit return to try the passphrase again"
-CCY_PROMPT_GITHUB_443="Enable GitHub SSH over 443 for this session? [Y/n]"
-CCY_PROMPT_TOKEN_EXPIRED="Create a new token now? (Y/n):"
-CCY_PROMPT_TOKEN_NONE="Create a token now? (Y/n):"
-CCY_PROMPT_TOKEN_REPLACE="Create a new token? (Y/n):"
-CCY_PROMPT_TOKEN_SELECT="Select token"
-CCY_PROMPT_TOKEN_RECOVERY="Select option [1-3]:"
-CCY_PROMPT_ZOMBIE_MENU="Choice [a/s/i/q]:"
-CCY_PROMPT_EXISTING_CONTAINERS="Choice [c/s/m/q]:"
-CCY_PROMPT_NETWORK_CONTINUE="Continue without network connection? [Y/n]"
-CCY_PROMPT_NETWORK_CONNECT="Connect to this network?"
-CCY_PROMPT_NETWORK_PICK="Select [0-"
-CCY_PROMPT_NETWORK_SELECT="Select network ["
-CCY_PROMPT_NETWORK_CONTAINER="Select container ["
-CCY_PROMPT_NETWORK_ENGINE_CONFLICT="Select option [1-4]:"
-CCY_PROMPT_RELABEL_FIX="Give them to you now? sudo asks for your password. [y/N]"
-CCY_PROMPT_NETWORK_PRUNE="Choose cleanup method [a/b]:"
-CCY_PROMPT_COMPOSE_START="Start services with"
-CCY_PROMPT_COMPOSE_START_SAVED="Start compose services?"
-CCY_PROMPT_COMPOSE_STOP="Stop compose services?"
-CCY_PROMPT_TOKEN_SETUP="Press Enter to start the token setup container:"
-
-# ccy_known_prompts — "<name><TAB><text>" for every prompt above, one per line. The name is
-# what verify-restore reports a session as waiting at.
-ccy_known_prompts() {
-    printf '%s\t%s\n' \
-        migration "$CCY_PROMPT_MIGRATION" \
-        quick-launch "$CCY_PROMPT_QUICK_LAUNCH" \
-        ssh-key "$CCY_PROMPT_SSH_KEY" \
-        ssh-no-key "$CCY_PROMPT_SSH_NO_KEY" \
-        ssh-passphrase "$CCY_PROMPT_SSH_PASSPHRASE" \
-        ssh-passphrase-retry "$CCY_PROMPT_SSH_PASSPHRASE_RETRY" \
-        github-443 "$CCY_PROMPT_GITHUB_443" \
-        token-expired "$CCY_PROMPT_TOKEN_EXPIRED" \
-        token-none "$CCY_PROMPT_TOKEN_NONE" \
-        token-replace "$CCY_PROMPT_TOKEN_REPLACE" \
-        token-select "$CCY_PROMPT_TOKEN_SELECT" \
-        token-recovery "$CCY_PROMPT_TOKEN_RECOVERY" \
-        zombie-containers "$CCY_PROMPT_ZOMBIE_MENU" \
-        existing-containers "$CCY_PROMPT_EXISTING_CONTAINERS" \
-        network-continue "$CCY_PROMPT_NETWORK_CONTINUE" \
-        network-connect "$CCY_PROMPT_NETWORK_CONNECT" \
-        network-pick "$CCY_PROMPT_NETWORK_PICK" \
-        network-select "$CCY_PROMPT_NETWORK_SELECT" \
-        network-container "$CCY_PROMPT_NETWORK_CONTAINER" \
-        network-engine-conflict "$CCY_PROMPT_NETWORK_ENGINE_CONFLICT" \
-        relabel-fix "$CCY_PROMPT_RELABEL_FIX" \
-        network-prune "$CCY_PROMPT_NETWORK_PRUNE" \
-        compose-start "$CCY_PROMPT_COMPOSE_START" \
-        compose-start-saved "$CCY_PROMPT_COMPOSE_START_SAVED" \
-        compose-stop "$CCY_PROMPT_COMPOSE_STOP" \
-        token-setup "$CCY_PROMPT_TOKEN_SETUP"
-}
+export CCY_PROMPT_SSH_PASSPHRASE="Enter passphrase for"
+export CCY_PROMPT_SSH_PASSPHRASE_RETRY="Hit return to try the passphrase again"
+export CCY_PROMPT_GITHUB_443="Enable GitHub SSH over 443 for this session? [Y/n]"
+export CCY_PROMPT_TOKEN_EXPIRED="Create a new token now? (Y/n):"
+export CCY_PROMPT_TOKEN_NONE="Create a token now? (Y/n):"
+export CCY_PROMPT_TOKEN_REPLACE="Create a new token? (Y/n):"
+export CCY_PROMPT_TOKEN_SELECT="Select token"
+export CCY_PROMPT_TOKEN_RECOVERY="Select option [1-3]:"
+export CCY_PROMPT_ZOMBIE_MENU="Choice [a/s/i/q]:"
+export CCY_PROMPT_EXISTING_CONTAINERS="Choice [c/s/m/q]:"
+export CCY_PROMPT_NETWORK_CONTINUE="Continue without network connection? [Y/n]"
+export CCY_PROMPT_NETWORK_CONNECT="Connect to this network?"
+export CCY_PROMPT_NETWORK_PICK="Select [0-"
+export CCY_PROMPT_NETWORK_SELECT="Select network ["
+export CCY_PROMPT_NETWORK_CONTAINER="Select container ["
+export CCY_PROMPT_NETWORK_ENGINE_CONFLICT="Select option [1-4]:"
+export CCY_PROMPT_RELABEL_FIX="Give them to you now? sudo asks for your password. [y/N]"
+export CCY_PROMPT_NETWORK_PRUNE="Choose cleanup method [a/b]:"
+export CCY_PROMPT_COMPOSE_START="Start services with"
+export CCY_PROMPT_COMPOSE_START_SAVED="Start compose services?"
+export CCY_PROMPT_COMPOSE_STOP="Stop compose services?"
+export CCY_PROMPT_TOKEN_SETUP="Press Enter to start the token setup container:"
 
 # ── a prompt nobody can answer ────────────────────────────────────────────────────────────
 #

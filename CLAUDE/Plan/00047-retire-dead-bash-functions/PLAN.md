@@ -45,16 +45,16 @@ against, so removing it moves that contract to Go first.
 
 ### Phase 1: the check
 
-- [ ] ⬜ **Task 1.1**: tests for the check on fixture text, seen red
-- [ ] ⬜ **Task 1.2**: the check, seen red on the repository; it also names helpers that only a
+- [x] ✅ **Task 1.1**: tests for the check on fixture text, seen red
+- [x] ✅ **Task 1.2**: the check, seen red on the repository; it also names helpers that only a
   dead function calls
 
 ### Phase 2: the removal
 
-- [ ] ⬜ **Task 2.1**: for each removed test case, name the Go test that holds the behaviour, or
+- [x] ✅ **Task 2.1**: for each removed test case, name the Go test that holds the behaviour, or
   write it
-- [ ] ⬜ **Task 2.2**: remove the functions and their tests; correct the comments that name them
-- [ ] ⬜ **Task 2.3**: move the prompt contract to Go and remove `ccy_known_prompts`
+- [x] ✅ **Task 2.2**: remove the functions and their tests; correct the comments that name them
+- [x] ✅ **Task 2.3**: move the prompt contract to Go and remove `ccy_known_prompts`
 
 ## Before a push
 

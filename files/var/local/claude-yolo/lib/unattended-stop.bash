@@ -15,7 +15,7 @@ CCY_EXIT_UNATTENDED_STOP=88
 
 # ccy_unattended_stop <reason> <sentence> [<restart-session-id>] — end the launch with
 # CCY_EXIT_UNATTENDED_STOP. <reason> is one word (lower case, digits, hyphens: a launch
-# question's ccy_known_prompts name, or token-used-up, restart-budget-spent, ...), <sentence>
+# question's screen.KnownPrompts name, or token-used-up, restart-budget-spent, ...), <sentence>
 # what a person must do. Both go on one line into CCY_UNATTENDED_STOP_FILE, which the trampoline
 # names and clears when the session is next started, for verify-restore to read. A restart (the
 # session id given, or CCY_RESTART_RELAUNCH_SESSION) also says how to resume it by hand.
