@@ -15,6 +15,7 @@ import (
 
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/modroot"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/rootfs"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/testbound"
 )
 
 // The second half of the port of scripts/test-ccy-restart-request.bash: whether a restart may run with
@@ -55,7 +56,7 @@ func rrAgent(t *testing.T, dir string) string {
 		}
 	})
 
-	for range 100 {
+	for polling := testbound.Polling(); polling(); {
 		if _, err := os.Stat(sock); err == nil {
 			return sock
 		}
@@ -245,7 +246,7 @@ func newRRHandlerWorld(t *testing.T) *rrHandlerWorld {
 		}
 	}
 
-	ctx, cancel := context.WithTimeout(t.Context(), allowedBuildTimeout)
+	ctx, cancel := context.WithTimeout(t.Context(), testbound.Build)
 	defer cancel()
 
 	build := exec.CommandContext(ctx, "go", "build", "-trimpath", "-buildvcs=false", "-o", filepath.Join(w.front, "claude-yolo"), "./cmd/claude-yolo")
@@ -372,7 +373,7 @@ func (w *rrHandlerWorld) run(c rrCase) rrOutcome {
 		builder = "1"
 	}
 
-	ctx, cancel := context.WithTimeout(w.t.Context(), 60*time.Second)
+	ctx, cancel := context.WithTimeout(w.t.Context(), testbound.Wait)
 	defer cancel()
 
 	cmd := exec.CommandContext(ctx, "bash", append([]string{filepath.Join(w.work, "driver.bash")}, c.args...)...)

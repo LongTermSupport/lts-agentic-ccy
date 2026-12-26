@@ -10,9 +10,9 @@ import (
 	"strconv"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/rootfs"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/testbound"
 )
 
 // Ports the saved-file layer of scripts/test-ccy-teams.bash of fedora-desktop: a token mode that makes
@@ -29,7 +29,7 @@ echo ok
 func (w *launcherWorld) saveChoices(token, keys, network string, teams ...string) {
 	w.t.Helper()
 
-	ctx, cancel := context.WithTimeout(w.t.Context(), 30*time.Second)
+	ctx, cancel := context.WithTimeout(w.t.Context(), testbound.Wait)
 	defer cancel()
 
 	cmd := exec.CommandContext(ctx, filepath.Join(w.installed, "claude-yolo"), "--write-launch-config", w.project)
@@ -134,7 +134,7 @@ func (w *quickWorld) saveAs(format, version, hash, omit string) {
 		}
 	}
 
-	ctx, cancel := context.WithTimeout(w.t.Context(), 30*time.Second)
+	ctx, cancel := context.WithTimeout(w.t.Context(), testbound.Wait)
 	defer cancel()
 
 	cmd := exec.CommandContext(ctx, filepath.Join(w.front, "claude-yolo"), "--write-launch-config", w.proj)
@@ -270,7 +270,7 @@ func TestQuickHeadlessRefusesAKeyThatNeedsAPassphraseBeforeLaunch(t *testing.T) 
 	open, locked := filepath.Join(w.scratch, "open_key"), filepath.Join(w.scratch, "locked_key")
 
 	for key, passphrase := range map[string]string{open: "", locked: "example-passphrase"} {
-		ctx, cancel := context.WithTimeout(t.Context(), 60*time.Second)
+		ctx, cancel := context.WithTimeout(t.Context(), testbound.Wait)
 		raw, err := exec.CommandContext(ctx, "ssh-keygen", "-q", "-t", "ed25519", "-N", passphrase, "-C", "t", "-f", key).CombinedOutput()
 
 		cancel()
@@ -284,7 +284,7 @@ func TestQuickHeadlessRefusesAKeyThatNeedsAPassphraseBeforeLaunch(t *testing.T) 
 	keys := func(headless, key string) keyRun {
 		t.Helper()
 
-		ctx, cancel := context.WithTimeout(t.Context(), 60*time.Second)
+		ctx, cancel := context.WithTimeout(t.Context(), testbound.Wait)
 		defer cancel()
 
 		cmd := exec.CommandContext(ctx, "bash", scriptPath, filepath.Join(w.lib, "lib"), headless, key)

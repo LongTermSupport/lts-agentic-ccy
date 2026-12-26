@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/rootfs"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/testbound"
 )
 
 // Ports the library layer of scripts/test-ccy-teams.bash of fedora-desktop: lib/agent-bus-seats.bash
@@ -280,7 +281,7 @@ func (w *seatsWorld) runIn(own bool, env []string, args ...string) string {
 		w.t.Fatal(err)
 	}
 
-	ctx, cancel := context.WithTimeout(w.t.Context(), 60*time.Second)
+	ctx, cancel := context.WithTimeout(w.t.Context(), testbound.Wait)
 	defer cancel()
 
 	cmd := exec.CommandContext(ctx, "bash", append([]string{filepath.Join(w.scratch, "lib-run.bash")}, args...)...)
@@ -701,11 +702,11 @@ func removeIfPresent(t *testing.T, path string) {
 	}
 }
 
-// waitUntil polls done for up to ten seconds.
+// waitUntil polls until done holds.
 func waitUntil(t *testing.T, what string, done func() bool) {
 	t.Helper()
 
-	for range 100 {
+	for polling := testbound.Polling(); polling(); {
 		if done() {
 			return
 		}

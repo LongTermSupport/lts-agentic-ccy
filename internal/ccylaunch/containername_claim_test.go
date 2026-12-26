@@ -10,17 +10,13 @@ import (
 	"strings"
 	"sync"
 	"testing"
-	"time"
 
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/modroot"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/rootfs"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/testbound"
 )
 
-const (
-	claimBuildTimeout = 10 * time.Minute
-	claimRunTimeout   = time.Minute
-	launcherNoClaim   = 91
-)
+const launcherNoClaim = 91
 
 // claimEngine is podman and docker as the launch sees them: containers are directories in
 // $TEST_STATE/containers. ps lists them after $TEST_PS_SLEEP seconds, or fails when
@@ -85,7 +81,7 @@ func newClaimWorld(t *testing.T) *claimWorld {
 		}
 	}
 
-	ctx, cancel := context.WithTimeout(t.Context(), claimBuildTimeout)
+	ctx, cancel := context.WithTimeout(t.Context(), testbound.Build)
 	defer cancel()
 
 	build := exec.CommandContext(ctx, "go", "build", "-tags", "ccyteamstest", "-trimpath", "-buildvcs=false",
@@ -131,7 +127,7 @@ func (w *claimWorld) container(name string) {
 func (w *claimWorld) run(script string, extra []string, args ...string) (stdout string, code int, stderr string) {
 	w.t.Helper()
 
-	ctx, cancel := context.WithTimeout(w.t.Context(), claimRunTimeout)
+	ctx, cancel := context.WithTimeout(w.t.Context(), testbound.Wait)
 	defer cancel()
 
 	cmd := exec.CommandContext(ctx, "bash", append([]string{"-s", "--"}, args...)...)

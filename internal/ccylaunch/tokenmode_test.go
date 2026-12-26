@@ -12,13 +12,11 @@ import (
 	"strconv"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/modroot"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/rootfs"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/testbound"
 )
-
-const tokenRunTimeout = 30 * time.Second
 
 // libraryPrelude sources the real libraries a token mode runs on. The bash child's reads are
 // invisible to Go's test cache, so newTokenWorld registers each file with it.
@@ -99,7 +97,7 @@ func (w *tokenWorld) run(script, stdin string, env []string, args ...string) bas
 		w.t.Fatal(err)
 	}
 
-	ctx, cancel := context.WithTimeout(w.t.Context(), tokenRunTimeout)
+	ctx, cancel := context.WithTimeout(w.t.Context(), testbound.Wait)
 	defer cancel()
 
 	cmd := exec.CommandContext(ctx, "bash", append([]string{file}, args...)...)
@@ -118,7 +116,7 @@ func (w *tokenWorld) run(script, stdin string, env []string, args ...string) bas
 		}
 
 		if ctx.Err() != nil {
-			w.t.Fatalf("the run did not end in %s: an unbounded loop\nstdout %q", tokenRunTimeout, out.String())
+			w.t.Fatalf("the run did not end in %s: an unbounded loop\nstdout %q", testbound.Wait, out.String())
 		}
 
 		res.code = exit.ExitCode()
@@ -578,7 +576,7 @@ func newCheckWorld(t *testing.T) *checkWorld {
 		t.Fatal(err)
 	}
 
-	ctx, cancel := context.WithTimeout(t.Context(), allowedBuildTimeout)
+	ctx, cancel := context.WithTimeout(t.Context(), testbound.Build)
 	defer cancel()
 
 	build := exec.CommandContext(ctx, "go", "build", "-trimpath", "-buildvcs=false",

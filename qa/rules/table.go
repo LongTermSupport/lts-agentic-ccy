@@ -46,7 +46,7 @@ func All() []*analysis.Analyzer {
 		OldSourceDir, CIPathNoPrompt, ToolMissingSkip, PaneTextMatched, UnitLocalBinPath,
 		PythonBytecode, StatErrorIsAbsence, UnitNameLiteral, TeamchatClaudeRun, VerdictInChildStatus,
 		LauncherBareName, RunCutShort, QAGitTree, LauncherSerialTest,
-		GitCallerEnv, FlockOwner, ProcRoot,
+		GitCallerEnv, FlockOwner, ProcRoot, TestDeadline,
 		// The kit's own rules for the kit's exit status, run here rather than written twice.
 		kitrules.ExitAnswer, kitrules.ExitFoldedToAbsence,
 	}

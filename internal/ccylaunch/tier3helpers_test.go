@@ -14,10 +14,10 @@ import (
 	"regexp"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/modroot"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/rootfs"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/testbound"
 )
 
 // restartStandIn is the launcher the handler execs: the front's own questions go to the real front.
@@ -111,7 +111,7 @@ func newHandlerWorld(t *testing.T) *handlerWorld {
 
 	w.front = filepath.Join(w.root, "front", "claude-yolo")
 
-	ctx, cancel := context.WithTimeout(t.Context(), allowedBuildTimeout)
+	ctx, cancel := context.WithTimeout(t.Context(), testbound.Build)
 	defer cancel()
 
 	build := exec.CommandContext(ctx, "go", "build", "-trimpath", "-buildvcs=false", "-o", w.front, "./cmd/claude-yolo")
@@ -221,7 +221,7 @@ func (w *handlerWorld) run(c handlerCase, inherited ...string) handlerResult {
 		w.t.Fatal(err)
 	}
 
-	ctx, cancel := context.WithTimeout(w.t.Context(), 60*time.Second)
+	ctx, cancel := context.WithTimeout(w.t.Context(), testbound.Wait)
 	defer cancel()
 
 	cmd := exec.CommandContext(ctx, "bash", append([]string{filepath.Join(w.root, "driver.bash")}, c.args...)...)
@@ -422,7 +422,7 @@ func (w *ccWorld) run(dir string, env []string, body string) ccRun {
 		w.t.Fatal(err)
 	}
 
-	ctx, cancel := context.WithTimeout(w.t.Context(), tokenRunTimeout)
+	ctx, cancel := context.WithTimeout(w.t.Context(), testbound.Wait)
 	defer cancel()
 
 	cmd := exec.CommandContext(ctx, "bash", file)
@@ -498,7 +498,7 @@ func runLibStdin(t *testing.T, dir string, env []string, libs []string, script, 
 		t.Fatal(err)
 	}
 
-	ctx, cancel := context.WithTimeout(t.Context(), tokenRunTimeout)
+	ctx, cancel := context.WithTimeout(t.Context(), testbound.Wait)
 	defer cancel()
 
 	cmd := exec.CommandContext(ctx, "bash", append([]string{file}, args...)...)
@@ -567,7 +567,7 @@ func newQlWorld(t *testing.T) *qlWorld {
 		}
 	}
 
-	ctx, cancel := context.WithTimeout(t.Context(), allowedBuildTimeout)
+	ctx, cancel := context.WithTimeout(t.Context(), testbound.Build)
 	defer cancel()
 
 	build := exec.CommandContext(ctx, "go", "build", "-trimpath", "-buildvcs=false", "-o", filepath.Join(w.front, "claude-yolo"), "./cmd/claude-yolo")
@@ -624,7 +624,7 @@ func qlSaveText(network, team string) string {
 func (w *qlWorld) writeThroughFront(text string) {
 	w.t.Helper()
 
-	ctx, cancel := context.WithTimeout(w.t.Context(), tokenRunTimeout)
+	ctx, cancel := context.WithTimeout(w.t.Context(), testbound.Wait)
 	defer cancel()
 
 	cmd := exec.CommandContext(ctx, filepath.Join(w.front, "claude-yolo"), "--write-launch-config", w.proj)

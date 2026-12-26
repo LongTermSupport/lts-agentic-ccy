@@ -12,17 +12,13 @@ import (
 	"strings"
 	"syscall"
 	"testing"
-	"time"
 
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/modroot"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/rootfs"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/testbound"
 )
 
-const (
-	allowedBuildTimeout = 10 * time.Minute
-	allowedRunTimeout   = time.Minute
-	nobody              = "65534"
-)
+const nobody = "65534"
 
 // allowedLaunch is the launcher's own call, check_allowed_hostname || exit 1, in the project
 // folder the process runs in.
@@ -90,7 +86,7 @@ func newAllowedWorld(t *testing.T) *allowedWorld {
 	front := filepath.Join(dir, "front")
 	publicDir(t, front)
 
-	ctx, cancel := context.WithTimeout(t.Context(), allowedBuildTimeout)
+	ctx, cancel := context.WithTimeout(t.Context(), testbound.Build)
 	defer cancel()
 
 	build := exec.CommandContext(ctx, "go", "build", "-trimpath", "-buildvcs=false",
@@ -151,7 +147,7 @@ func (w *allowedWorld) verdict(dir string, asUnprivileged bool) (code int, said 
 func (w *allowedWorld) launch(script, dir string, asUnprivileged bool) (code int, said string) {
 	w.t.Helper()
 
-	ctx, cancel := context.WithTimeout(w.t.Context(), allowedRunTimeout)
+	ctx, cancel := context.WithTimeout(w.t.Context(), testbound.Wait)
 	defer cancel()
 
 	args := []string{"bash", "-s", "--", filepath.Join(w.lib, "common.bash"), w.front}

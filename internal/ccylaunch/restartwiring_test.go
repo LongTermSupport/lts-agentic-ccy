@@ -10,6 +10,7 @@ import (
 	"testing"
 
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/rootfs"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/testbound"
 )
 
 // The parser and its defaults are lifted out of the launcher and fed the argv a relaunch is given;
@@ -69,7 +70,7 @@ func TestARelaunchMeetsNoPromptInTheLaunchersOwnParserAndGates(t *testing.T) {
 	}
 
 	gates := func(args ...string) string {
-		ctx, cancel := context.WithTimeout(t.Context(), tokenRunTimeout)
+		ctx, cancel := context.WithTimeout(t.Context(), testbound.Wait)
 		defer cancel()
 
 		var out, errOut bytes.Buffer

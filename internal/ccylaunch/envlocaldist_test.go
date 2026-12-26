@@ -11,6 +11,8 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/testbound"
 )
 
 const (
@@ -41,7 +43,7 @@ type ranOut struct {
 func (w *allowedWorld) run(script, dir string, extra []string, args ...string) ranOut {
 	w.t.Helper()
 
-	ctx, cancel := context.WithTimeout(w.t.Context(), allowedRunTimeout)
+	ctx, cancel := context.WithTimeout(w.t.Context(), testbound.Wait)
 	defer cancel()
 
 	cmd := exec.CommandContext(ctx, "bash", append([]string{"-s", "--", filepath.Join(w.lib, "common.bash")}, args...)...)

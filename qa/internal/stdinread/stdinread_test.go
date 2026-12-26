@@ -9,9 +9,9 @@ import (
 	"strings"
 	"sync"
 	"testing"
-	"time"
 
 	"github.com/LongTermSupport/lts-agentic-ccy/qa/internal/stdinread/stdinreadtest"
+	"github.com/LongTermSupport/lts-agentic-ccy/qa/internal/testbound"
 )
 
 // syncBuffer is a stderr the reader and the test both touch.
@@ -70,7 +70,7 @@ func start(r io.Reader, o Options) <-chan answer {
 // armed waits until the read's notice hold is armed, which it is after the give-up's.
 func armed(t *testing.T, c *stdinreadtest.Clock) {
 	t.Helper()
-	ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
+	ctx, cancel := context.WithTimeout(context.Background(), testbound.Wait)
 	defer cancel()
 	if err := c.Await(ctx, NoticeAfter); err != nil {
 		t.Fatal(err)

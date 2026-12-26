@@ -15,6 +15,7 @@ import (
 	"testing"
 
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/rootfs"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/testbound"
 )
 
 // A restored session on a headless server unlocks its passphrase-protected SSH key through
@@ -213,7 +214,7 @@ func (w *raWorld) key(name string) string { return filepath.Join(w.keys, name) }
 func (w *raWorld) run(extra []string, argv ...string) int {
 	w.t.Helper()
 
-	ctx, cancel := context.WithTimeout(w.t.Context(), tokenRunTimeout)
+	ctx, cancel := context.WithTimeout(w.t.Context(), testbound.Wait)
 	defer cancel()
 
 	for _, f := range []string{w.shimLog, w.agentList} {

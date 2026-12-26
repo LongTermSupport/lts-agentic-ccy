@@ -20,6 +20,7 @@ import (
 	"time"
 
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/freeze"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/testbound"
 	"github.com/LongTermSupport/lts-agentic-go-kit/execx"
 	"github.com/LongTermSupport/lts-agentic-go-kit/term"
 )
@@ -839,7 +840,7 @@ func TestCtrlCAtANumberedPromptExits130(t *testing.T) {
 		cancel()
 	case code := <-done:
 		t.Fatalf("exit %d before the prompt read a reply; stderr %q", code, h.errb)
-	case <-time.After(5 * time.Second):
+	case <-time.After(testbound.Wait):
 		t.Fatal("the prompt never read a reply")
 	}
 	select {
@@ -847,7 +848,7 @@ func TestCtrlCAtANumberedPromptExits130(t *testing.T) {
 		if code != 130 {
 			t.Fatalf("exit %d, want 130; stderr %q", code, h.errb)
 		}
-	case <-time.After(5 * time.Second):
+	case <-time.After(testbound.Wait):
 		t.Fatal("Ctrl-C did not reach the prompt")
 	}
 }

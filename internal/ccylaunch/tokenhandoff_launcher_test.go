@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/rootfs"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/testbound"
 )
 
 // Ports scripts/test-ccy-token-handoff.bash, second batch: how the real launcher uses the
@@ -174,7 +175,7 @@ func TestTheDebugLogHoldsNoTokenAndOnlyItsOwnerCanReadIt(t *testing.T) {
 	var log string
 
 	// The log is written by a process the launcher does not wait for.
-	for range 50 {
+	for polling := testbound.Polling(); polling(); {
 		raw, readErr := rootfs.ReadFile(logPath)
 		if readErr == nil && strings.Contains(string(raw), "DEBUG-DRIVER-END") {
 			log = string(raw)

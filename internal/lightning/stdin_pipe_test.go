@@ -9,6 +9,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/testbound"
 	"github.com/LongTermSupport/lts-agentic-go-kit/clock"
 	"github.com/LongTermSupport/lts-agentic-go-kit/stdinread"
 	"github.com/LongTermSupport/lts-agentic-go-kit/term"
@@ -35,7 +36,7 @@ func TestATeamListThatNeverComesFailsNamingTheBound(t *testing.T) {
 	a.Stdin, a.Clock = r, f
 	done := make(chan term.ExitCode, 1)
 	go func() { done <- a.Run() }()
-	ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
+	ctx, cancel := context.WithTimeout(context.Background(), testbound.Wait)
 	defer cancel()
 	for _, d := range []time.Duration{stdinread.NoticeAfter, stdinread.PipedGiveUp - stdinread.NoticeAfter} {
 		if err := f.AwaitDue(ctx, d); err != nil {

@@ -12,6 +12,7 @@ import (
 	"testing"
 
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/rootfs"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/testbound"
 )
 
 // Ports scripts/test-ccy-token-handoff.bash, third batch: the launcher's terminal-insulation entry
@@ -217,7 +218,7 @@ func (w *paneWorld) run(env []string, name string, args ...string) (string, int)
 		w.t.Fatal(err)
 	}
 
-	ctx, cancel := context.WithTimeout(w.t.Context(), tokenRunTimeout)
+	ctx, cancel := context.WithTimeout(w.t.Context(), testbound.Wait)
 	defer cancel()
 
 	cmd := exec.CommandContext(ctx, name, args...)

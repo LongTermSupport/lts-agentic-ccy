@@ -10,10 +10,10 @@ import (
 	"strings"
 	"syscall"
 	"testing"
-	"time"
 
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/modroot"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/rootfs"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/testbound"
 )
 
 // ccy mounts the project with SELinux's shared relabel, and rootless podman relabels every entry
@@ -27,8 +27,6 @@ import (
 // answers the prompt.
 
 const (
-	relabelRunTimeout = time.Minute
-
 	stubPodman = `#!/usr/bin/env bash
 # Only the two calls the preflight makes; anything else is a test defect.
 printf '%s\n' "$*" >>"$STUB_PODMAN_LOG"
@@ -150,7 +148,7 @@ func newRelabelWorld(t *testing.T) *relabelWorld {
 		}
 	}
 
-	ctx, cancel := context.WithTimeout(t.Context(), claimBuildTimeout)
+	ctx, cancel := context.WithTimeout(t.Context(), testbound.Build)
 	defer cancel()
 
 	// The preflight's predicates come from the real ccy-teams.
@@ -320,7 +318,7 @@ func (w *relabelWorld) run(dir string, c relabelCase) preflightOutput {
 func (w *relabelWorld) onATerminal(driver, typed string, env []string) preflightOutput {
 	w.t.Helper()
 
-	ctx, cancel := context.WithTimeout(w.t.Context(), relabelRunTimeout)
+	ctx, cancel := context.WithTimeout(w.t.Context(), testbound.Wait)
 	defer cancel()
 
 	cmd := exec.CommandContext(ctx, "script", "-qec", "bash "+driver, "/dev/null")

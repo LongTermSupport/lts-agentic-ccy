@@ -19,6 +19,7 @@ import (
 
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/modroot"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/rootfs"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/testbound"
 )
 
 // lifecyclePrelude gives every script a clean slate (nothing inherited from the shell running the
@@ -71,7 +72,7 @@ func newLifeWorld(t *testing.T) *lifeWorld {
 	w.supervisor("_PLUGIN_API_MAJOR = 1\n")
 
 	// The library reads the supervisor only through the Go front beside the launcher.
-	ctx, cancel := context.WithTimeout(t.Context(), allowedBuildTimeout)
+	ctx, cancel := context.WithTimeout(t.Context(), testbound.Build)
 	defer cancel()
 
 	build := exec.CommandContext(ctx, "go", "build", "-trimpath", "-buildvcs=false", "-o", filepath.Join(w.front, "claude-yolo"), "./cmd/claude-yolo")

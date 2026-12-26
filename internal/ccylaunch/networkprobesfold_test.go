@@ -19,6 +19,7 @@ import (
 
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/modroot"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/rootfs"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/testbound"
 )
 
 // A `--version` run answers as FAKE_IMAGE_*, a `--network` run (the wget probe) as FAKE_NET_*.
@@ -87,7 +88,7 @@ func npNewProbeWorld(t *testing.T) *npProbeWorld {
 		}
 	}
 
-	ctx, cancel := context.WithTimeout(t.Context(), allowedBuildTimeout)
+	ctx, cancel := context.WithTimeout(t.Context(), testbound.Build)
 	defer cancel()
 
 	build := exec.CommandContext(ctx, "go", "build", "-trimpath", "-buildvcs=false", "-o", filepath.Join(root, "claude-yolo"), "./cmd/claude-yolo")

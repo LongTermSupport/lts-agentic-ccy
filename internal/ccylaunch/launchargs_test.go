@@ -25,6 +25,7 @@ import (
 
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/modroot"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/rootfs"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/testbound"
 )
 
 // shownArgs is the count and each argument bracketed, so an empty one is visible.
@@ -238,7 +239,7 @@ func (w *insulateWorld) run(args ...string) (replay, launch string) {
 	out := filepath.Join(dir, "out")
 	command := shellQuote(append([]string{"bash", w.driver, out, filepath.Join(launcherDir(w.t), "lib")}, args...)...)
 
-	ctx, cancel := context.WithTimeout(w.t.Context(), tokenRunTimeout)
+	ctx, cancel := context.WithTimeout(w.t.Context(), testbound.Wait)
 	defer cancel()
 
 	cmd := exec.CommandContext(ctx, "script", "-qec", command, filepath.Join(dir, "terminal"))

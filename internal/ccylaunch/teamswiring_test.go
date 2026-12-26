@@ -9,9 +9,9 @@ import (
 	"strconv"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/rootfs"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/testbound"
 )
 
 // Ports the wiring layer of scripts/test-ccy-teams.bash of fedora-desktop: how the launcher is joined
@@ -120,7 +120,7 @@ func needsChooser(t *testing.T, condition, list, attended string) string {
 		t.Fatal(err)
 	}
 
-	ctx, cancel := context.WithTimeout(t.Context(), 30*time.Second)
+	ctx, cancel := context.WithTimeout(t.Context(), testbound.Wait)
 	defer cancel()
 
 	out, err := exec.CommandContext(ctx, "bash", path, list, attended).Output()

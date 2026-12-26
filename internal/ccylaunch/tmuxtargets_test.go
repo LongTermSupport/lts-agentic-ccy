@@ -23,6 +23,7 @@ import (
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/modroot"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/restore"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/rootfs"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/testbound"
 	"github.com/LongTermSupport/lts-agentic-go-kit/term"
 	"github.com/LongTermSupport/lts-agentic-teamchat/transcript"
 )
@@ -60,7 +61,7 @@ func newTmuxWorld(t *testing.T) *tmuxWorld {
 
 	t.Cleanup(func() {
 		// The test's own context is over by now.
-		ctx, cancel := context.WithTimeout(context.WithoutCancel(t.Context()), allowedRunTimeout)
+		ctx, cancel := context.WithTimeout(context.WithoutCancel(t.Context()), testbound.Wait)
 		defer cancel()
 
 		kill := exec.CommandContext(ctx, "tmux", "-L", "ccy", "kill-server")
@@ -415,7 +416,7 @@ func sessionsTool(t *testing.T) string {
 
 	tool := filepath.Join(t.TempDir(), "ccy-sessions")
 
-	ctx, cancel := context.WithTimeout(t.Context(), allowedBuildTimeout)
+	ctx, cancel := context.WithTimeout(t.Context(), testbound.Build)
 	defer cancel()
 
 	build := exec.CommandContext(ctx, "go", "build", "-trimpath", "-buildvcs=false", "-o", tool, "./cmd/ccy-sessions")
@@ -432,7 +433,7 @@ func sessionsTool(t *testing.T) string {
 func (w *tmuxWorld) sessionsRun(tool string, extra []string, args ...string) bashResult {
 	w.t.Helper()
 
-	ctx, cancel := context.WithTimeout(w.t.Context(), allowedRunTimeout)
+	ctx, cancel := context.WithTimeout(w.t.Context(), testbound.Wait)
 	defer cancel()
 
 	cmd := exec.CommandContext(ctx, tool, args...)

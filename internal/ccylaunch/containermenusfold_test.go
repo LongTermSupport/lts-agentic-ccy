@@ -22,6 +22,7 @@ import (
 
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/modroot"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/rootfs"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/testbound"
 )
 
 const menuFakePodman = `#!/usr/bin/env bash
@@ -110,7 +111,7 @@ func cmnNewMenuWorld(t *testing.T) *cmnMenuWorld {
 
 	scratch := t.TempDir()
 
-	ctx, cancel := context.WithTimeout(t.Context(), allowedBuildTimeout)
+	ctx, cancel := context.WithTimeout(t.Context(), testbound.Build)
 	defer cancel()
 
 	build := exec.CommandContext(ctx, "go", "build", "-trimpath", "-buildvcs=false", "-o", filepath.Join(scratch, "claude-yolo"), "./cmd/claude-yolo")

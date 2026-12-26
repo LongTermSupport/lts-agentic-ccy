@@ -14,6 +14,7 @@ import (
 	"testing"
 
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/rootfs"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/testbound"
 )
 
 // A supervisor inside the container can ask for a restart: it writes a JSON request file and exits
@@ -59,7 +60,7 @@ func (w *restartWorld) run(script string, env []string, args ...string) bashResu
 		w.t.Fatal(err)
 	}
 
-	ctx, cancel := context.WithTimeout(w.t.Context(), tokenRunTimeout)
+	ctx, cancel := context.WithTimeout(w.t.Context(), testbound.Wait)
 	defer cancel()
 
 	cmd := exec.CommandContext(ctx, "bash", append([]string{file}, args...)...)
@@ -84,7 +85,7 @@ func (w *restartWorld) run(script string, env []string, args ...string) bashResu
 		}
 
 		if ctx.Err() != nil {
-			w.t.Fatalf("the run did not end in %s: something waited for input\nstdout %q", tokenRunTimeout, out.String())
+			w.t.Fatalf("the run did not end in %s: something waited for input\nstdout %q", testbound.Wait, out.String())
 		}
 
 		res.code = exit.ExitCode()

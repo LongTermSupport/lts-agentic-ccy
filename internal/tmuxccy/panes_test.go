@@ -8,6 +8,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/testbound"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/tmuxccy"
 	"github.com/LongTermSupport/lts-agentic-go-kit/execx"
 )
@@ -170,7 +171,7 @@ func typeAndSee(t *testing.T, tm *tmuxccy.Tmux, name, text string) {
 		t.Fatal(err)
 	}
 	var screen string
-	for range 50 {
+	for polling := testbound.Polling(); polling(); {
 		var err error
 		if screen, err = tm.CapturePane(ctx, name, true); err != nil {
 			t.Fatal(err)
@@ -187,7 +188,7 @@ func typeAndSee(t *testing.T, tm *tmuxccy.Tmux, name, text string) {
 func waitForServerExit(t *testing.T, tm *tmuxccy.Tmux) {
 	t.Helper()
 	var err error
-	for range 100 {
+	for polling := testbound.Polling(); polling(); {
 		if _, err = tm.Run(context.Background(), "list-sessions"); err != nil && strings.Contains(err.Error(), "no server running") {
 			return
 		}

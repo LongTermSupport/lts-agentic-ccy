@@ -13,6 +13,7 @@ import (
 	"testing"
 
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/rootfs"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/testbound"
 )
 
 // menuPrelude sources the libraries the two container menus and the cross-engine cleanup need, then
@@ -130,7 +131,7 @@ func (w *dockerMenuWorld) run(t *testing.T, script, input string, env ...string)
 		t.Fatal(err)
 	}
 
-	ctx, cancel := context.WithTimeout(t.Context(), allowedRunTimeout)
+	ctx, cancel := context.WithTimeout(t.Context(), testbound.Wait)
 	defer cancel()
 
 	// Bash reads the script from a file and stdin stays the menu's answers, so the script is never a
