@@ -46,9 +46,9 @@ folder (e.g. `00001-feature-name/`) with a `PLAN.md` file.
 
 - [00045: failed command read as an answer](00045-failed-command-read-as-an-answer/PLAN.md) - In Progress: a run that gave no answer of its own is reported as itself, held by the kit's exit status rule
 
-- [00047: retire dead bash functions](00047-retire-dead-bash-functions/PLAN.md) - In Progress: every bash function has a caller outside tests, held by a check
-
 ## Completed Plans
+
+- [00047: retire dead bash functions](Completed/00047-retire-dead-bash-functions/PLAN.md) - Complete: every bash function has a caller outside tests, held by a check, delivered in b39539831 (v0.1.92) and 78bd25569
 
 - [00046: build steps stop on a failed download](Completed/00046-build-steps-stop-on-a-failed-download/PLAN.md) - Complete: every download in a Dockerfile step or documented example stops the build when it fails, held by a check, delivered in 02e3dad0a and released as v0.1.91
 
@@ -107,6 +107,6 @@ folder (e.g. `00001-feature-name/`) with a `PLAN.md` file.
 ## Statistics
 
 - **Total**: 45
-- **Active**: 19
-- **Completed**: 25
+- **Active**: 18
+- **Completed**: 26
 - **Cancelled**: 1
