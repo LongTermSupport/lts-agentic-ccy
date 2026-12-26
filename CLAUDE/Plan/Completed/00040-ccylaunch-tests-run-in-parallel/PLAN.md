@@ -1,6 +1,6 @@
 # Plan 00040: ccylaunch tests run in parallel
 
-**Status**: In Progress
+**Status**: Complete (delivered in b26d0eb23)
 **Created**: 2026-12-25
 **Owner**: dev
 **Priority**: Medium
@@ -40,8 +40,8 @@ has to come from running tests that share nothing at the same time.
   is named in it with its reason
 - [x] ✅ **Task 2.4**: cap parallelism if memory is the limit, with the number and why. No cap:
   memory was not the limit (16 cores, 27 GB available)
-- [ ] 🚫 **Task 2.5**: the 18 tests of three files, awaiting a fix in the hooks daemon
-  (claude-code-hooks-daemon#1159)
+- [x] ✅ **Task 2.5**: the 18 tests of three files, once the hooks daemon allowed the edit
+  (claude-code-hooks-daemon#1159); the rule was red on all 18, and they pass under `-race`
 
 ### Phase 3: proof
 
@@ -59,4 +59,4 @@ has to come from running tests that share nothing at the same time.
 ## Delivery & Milestones
 
 - Baseline in issue 315: 510 s without `-race`, 959 s with it.
-- Delivered in 7f36d2c6e (PR 320). Task 2.5 keeps the plan open.
+- Delivered in 7f36d2c6e (PR 320); Task 2.5 in b26d0eb23.
