@@ -1,6 +1,6 @@
 # Plan 00046: build steps stop on a failed download
 
-**Status**: In Progress
+**Status**: Complete (02e3dad0a)
 **Created**: 2026-12-26
 **Owner**: dev
 **Priority**: Medium
@@ -35,13 +35,13 @@ documentation with the shell parser the QA module already uses, and holds both p
 
 ### Phase 1: the check
 
-- [ ] ⬜ **Task 1.1**: tests for the check on fixture text, seen red
-- [ ] ⬜ **Task 1.2**: the check, and its run over the repository seen red
+- [x] ✅ **Task 1.1**: tests for the check on fixture text, seen red
+- [x] ✅ **Task 1.2**: the check, and its run over the repository seen red
 
 ### Phase 2: the fixes
 
-- [ ] ⬜ **Task 2.1**: fix every step and example the check names
-- [ ] ⬜ **Task 2.2**: image version bump and changelog entry
+- [x] ✅ **Task 2.1**: fix every step and example the check names
+- [x] ✅ **Task 2.2**: image version bump and changelog entry
 
 ## Before a push
 
@@ -50,9 +50,11 @@ Every stage CI's go-qa job runs, from the repository root:
 
 ## Success Criteria
 
-- [ ] The check is green on the repository and red on a step without either property.
-- [ ] The gate passes.
+- [x] The check is green on the repository and red on a step without either property.
+- [x] The gate passes.
 
 ## Delivery & Milestones
 
 - Plan created.
+- Delivered in 02e3dad0a (PR #347), released as v0.1.91. No image build from the changed steps
+  has been run; the first one on a host is the test of that.
