@@ -21,22 +21,36 @@ func TestOnlyAPanesOwnLauncherGetsTheTokenChooserInARealTmux(t *testing.T) {
 	t.Parallel()
 
 	// An agent's command stands at least one process further down than the launcher.
-	deeper := func(script string) []string {
+	deeper := func(_ *testing.T, script string) []string {
 		return []string{"bash", "-c", `bash -c 'bash "$0"; :' "$0"; :`, script}
 	}
 
 	for _, c := range []struct {
 		name            string
 		ccySocket       string
-		pane            func(script string) []string
+		pane            func(t *testing.T, script string) []string
 		status, chooser string
 	}{
-		{"the pane's own launcher", paneSocket, func(script string) []string { return []string{"bash", script} }, "0", "shown"},
+		{"the pane's own launcher", paneSocket, func(_ *testing.T, script string) []string { return []string{"bash", script} }, "0", "shown"},
 		// A session's pane runs a shell that starts the launcher, so the pane's direct child
 		// counts as its own. Each ":" keeps a shell from replacing itself with its last command.
-		{"the launcher the pane's shell starts", paneSocket, func(script string) []string {
+		{"the launcher the pane's shell starts", paneSocket, func(_ *testing.T, script string) []string {
 			return []string{"bash", "-c", `bash "$0"; :`, script}
 		}, "0", "shown"},
+		{"the launcher a session's trampoline starts", paneSocket, func(t *testing.T, script string) []string {
+			t.Helper()
+
+			return sessionPane(t, script)
+		}, "0", "shown"},
+		{"an agent's command in a session the trampoline started", paneSocket, func(t *testing.T, script string) []string {
+			t.Helper()
+
+			// The launcher waits on its agent, and the agent's tool shell is given the one
+			// command, which it runs in its own place.
+			agent := writeScript(t, script+".agent", "bash -c 'bash "+script+"'\n:\n")
+
+			return sessionPane(t, writeScript(t, script+".launcher", "bash "+agent+"\n:\n"))
+		}, "78", ""},
 		{"a command started deeper in the pane", paneSocket, deeper, "78", ""},
 		{"a command deeper in a pane of another tmux", "not-" + paneSocket, deeper, "0", "shown"},
 	} {
@@ -57,7 +71,7 @@ const paneSocket = "ccy-under-test"
 // runRefusalInAPane runs cc's refusal, taking ccySocket for ccy's, in a new pane started by the
 // words pane gives for the script. It returns the script's exit status and what stood in for the
 // chooser wrote.
-func runRefusalInAPane(t *testing.T, ccySocket string, pane func(script string) []string) (status, chooser string) {
+func runRefusalInAPane(t *testing.T, ccySocket string, pane func(t *testing.T, script string) []string) (status, chooser string) {
 	t.Helper()
 
 	// A socket's path has a short limit, which a test's own temporary directory can pass.
@@ -111,7 +125,7 @@ func runRefusalInAPane(t *testing.T, ccySocket string, pane func(script string) 
 		}
 	})
 
-	if err := tmux(ctx, append([]string{"new-session", "-d", "-s", "cc-under-test"}, pane(script)...)...); err != nil {
+	if err := tmux(ctx, append([]string{"new-session", "-d", "-s", "cc-under-test"}, pane(t, script)...)...); err != nil {
 		t.Fatal(err)
 	}
 	if err := tmux(ctx, "wait-for", "ended"); err != nil {
@@ -131,6 +145,38 @@ func runRefusalInAPane(t *testing.T, ccySocket string, pane func(script string) 
 	}
 
 	return read("status"), read("chooser")
+}
+
+// sessionPane is the words a session's pane runs: the library's own trampoline, starting the
+// script as the session's launcher, as ccy_tmux_start_detached does.
+func sessionPane(t *testing.T, script string) []string {
+	t.Helper()
+
+	ctx, cancel := context.WithTimeout(t.Context(), testbound.Wait)
+	defer cancel()
+
+	library := filepath.Join(modroot.Dir(t), "files", "var", "local", "claude-yolo", "lib", "session-registry.bash")
+	record := filepath.Join(filepath.Dir(script), "records", "cc-under-test")
+	printer := writeScript(t, script+".trampoline", "set -euo pipefail\nsource \"$1\"\nccy_registry_trampoline \"$2\" cc-under-test cc\n")
+	cmd := exec.CommandContext(ctx, "bash", printer, library, record)
+	cmd.Env = []string{"PATH=" + os.Getenv("PATH"), "HOME=" + filepath.Dir(script)}
+	trampoline, err := cmd.Output()
+	if err != nil {
+		t.Fatalf("the library printed no trampoline: %v", err)
+	}
+
+	return []string{"bash", "-c", string(trampoline), "ccy-tmux", "bash", script}
+}
+
+// writeScript writes a bash script for a pane to run and returns its path.
+func writeScript(t *testing.T, path, body string) string {
+	t.Helper()
+
+	if err := os.WriteFile(path, []byte(body), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	return path
 }
 
 // refusalLines is the launcher's `if` that refuses the chooser, through the `fi` indented as it is.
