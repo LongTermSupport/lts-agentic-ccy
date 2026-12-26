@@ -18,8 +18,31 @@ import (
 
 const testPassphrase = "a throwaway passphrase"
 
-// agentHolding starts an ssh-agent for the test, adds the key file to it and returns its socket.
-func agentHolding(t *testing.T, key string) string {
+// lockedKey makes a key file that needs the passphrase, alone as the container mounts it, and
+// returns its path and "<type> <blob>".
+func lockedKey(t *testing.T, dir, name string) (path, public string) {
+	t.Helper()
+
+	path = filepath.Join(dir, name)
+	if out, err := exec.CommandContext(t.Context(), "ssh-keygen", "-q", "-t", "ed25519", "-N", testPassphrase, "-f", path).CombinedOutput(); err != nil {
+		t.Fatalf("ssh-keygen: %v: %s", err, out)
+	}
+
+	line, err := rootfs.ReadFile(path + ".pub")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Remove(path + ".pub"); err != nil {
+		t.Fatal(err)
+	}
+	fields := strings.Fields(string(line))
+
+	return path, fields[0] + " " + fields[1]
+}
+
+// agentHolding starts an ssh-agent for the test, adds the key files to it in order and returns its
+// socket.
+func agentHolding(t *testing.T, keys ...string) string {
 	t.Helper()
 
 	dir, err := os.MkdirTemp("", "agent")
@@ -59,37 +82,87 @@ func agentHolding(t *testing.T, key string) string {
 		t.Fatal(err)
 	}
 
-	add := exec.CommandContext(t.Context(), "ssh-add", key)
-	add.Env = append(os.Environ(), "SSH_ASKPASS="+askpass, "SSH_ASKPASS_REQUIRE=force")
-	if out, err := add.CombinedOutput(); err != nil {
-		t.Fatalf("ssh-add: %v: %s", err, out)
+	for _, key := range keys {
+		add := exec.CommandContext(t.Context(), "ssh-add", key)
+		add.Env = append(os.Environ(), "SSH_ASKPASS="+askpass, "SSH_ASKPASS_REQUIRE=force")
+		if out, err := add.CombinedOutput(); err != nil {
+			t.Fatalf("ssh-add: %v: %s", err, out)
+		}
 	}
 
 	return sock
 }
 
-func TestASignedCommitVerifiesWithAPassphraseKeyHeldByTheAgent(t *testing.T) {
-	f := newFixture(t)
-	key := filepath.Join(f.dir, "id_locked")
+// signingWith runs the start in a home that signs with the key file, through the agent.
+func signingWith(t *testing.T, f fixture, key, sock string) (home, stderr string) {
+	t.Helper()
 
-	if out, err := exec.CommandContext(t.Context(), "ssh-keygen", "-q", "-t", "ed25519", "-N", testPassphrase, "-f", key).CombinedOutput(); err != nil {
-		t.Fatalf("ssh-keygen: %v: %s", err, out)
-	}
-	// The container mounts the private key file alone.
-	if err := os.Remove(key + ".pub"); err != nil {
-		t.Fatal(err)
-	}
-	sock := agentHolding(t, key)
-
-	home := signingHome(t, f, "[user]\n\tname = t\n\temail = t@example.invalid\n\tsigningkey = "+key+"\n[gpg]\n\tformat = ssh\n")
+	home = signingHome(t, f, "[user]\n\tname = t\n\temail = t@example.invalid\n\tsigningkey = "+key+"\n[gpg]\n\tformat = ssh\n")
 
 	got := f.goRun(t, v2(envNoSup, "1", "HOME", home, "SSH_AUTH_SOCK", sock), []string{"claude"})
 	if got.code != int(term.ExitOK) {
 		t.Fatalf("the start failed: %+v", got)
 	}
 
+	return home, got.stderr
+}
+
+func TestAnAgentWithoutTheSigningKeyWritesNoSigner(t *testing.T) {
+	f := newFixture(t)
+	key, _ := lockedKey(t, f.dir, "id_signing")
+	other, _ := lockedKey(t, f.dir, "id_other")
+
+	home, stderr := signingWith(t, f, key, agentHolding(t, other))
+
+	if _, err := rootfs.Stat(signersFile(home)); err == nil {
+		t.Error("a signer was written from a key that does not sign")
+	}
+	if !strings.Contains(stderr, "cannot verify commit signatures") {
+		t.Errorf("stderr %q does not say commit signatures cannot be verified", stderr)
+	}
+}
+
+func TestTheSignerIsTheSigningKeyAmongThoseTheAgentHolds(t *testing.T) {
+	f := newFixture(t)
+	other, _ := lockedKey(t, f.dir, "id_other")
+	key, public := lockedKey(t, f.dir, "id_signing")
+
+	home, _ := signingWith(t, f, key, agentHolding(t, other, key))
+
+	text, err := rootfs.ReadFile(signersFile(home))
+	if err != nil {
+		t.Fatalf("no allowed signers file: %v", err)
+	}
+	if string(text) != "* "+public+"\n" {
+		t.Error("the signer written is not the signing key")
+	}
+}
+
+// A key file in the PEM format gives no fingerprint without the passphrase.
+func TestALockedPemKeyIsSaidSoAndTheStartGoesOn(t *testing.T) {
+	f := newFixture(t)
+	key := filepath.Join(f.dir, "id_pem")
+	if out, err := exec.CommandContext(t.Context(), "ssh-keygen", "-q", "-t", "rsa", "-b", "2048", "-m", "PEM", "-N", testPassphrase, "-f", key).CombinedOutput(); err != nil {
+		t.Fatalf("ssh-keygen: %v: %s", err, out)
+	}
+	if err := os.Remove(key + ".pub"); err != nil {
+		t.Fatal(err)
+	}
+
+	_, stderr := signingWith(t, f, key, agentHolding(t, key))
+
+	if !strings.Contains(stderr, "cannot verify commit signatures") {
+		t.Errorf("stderr %q does not say commit signatures cannot be verified", stderr)
+	}
+}
+
+func TestASignedCommitVerifiesWithAPassphraseKeyHeldByTheAgent(t *testing.T) {
+	f := newFixture(t)
+	key, _ := lockedKey(t, f.dir, "id_locked")
+
+	home, stderr := signingWith(t, f, key, agentHolding(t, key))
 	if _, err := rootfs.Stat(signersFile(home)); err != nil {
-		t.Fatalf("no allowed signers file: %v; stderr: %s", err, got.stderr)
+		t.Fatalf("no allowed signers file: %v; stderr: %s", err, stderr)
 	}
 
 	repo := filepath.Join(f.dir, "repo")
