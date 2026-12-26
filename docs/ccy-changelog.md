@@ -17,6 +17,11 @@ Two version numbers move independently — see
 
 ---
 
+## 0.1.91 — container 2.84.747
+
+- An image build step stops when a download or any command of its pipeline fails, and so do the
+  Dockerfile examples in the custom Dockerfile guide.
+
 ## 0.1.90 — container 2.84.746
 
 - A restart that is refused because its launch options could not be gathered says the status of
