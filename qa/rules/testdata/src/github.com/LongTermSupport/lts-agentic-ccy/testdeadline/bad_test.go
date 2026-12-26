@@ -92,6 +92,10 @@ func TestCountedPolls(t *testing.T) {
 		time.Sleep(time.Millisecond)
 		got = append(got, 1)
 	}
+	// Not caught: a count that runs downwards.
+	for i := 100; i > 0; i-- {
+		time.Sleep(time.Millisecond)
+	}
 	// Not caught: a pause inside a nested statement.
 	for range 100 {
 		if !ready {
