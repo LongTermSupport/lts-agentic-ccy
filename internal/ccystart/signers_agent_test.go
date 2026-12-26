@@ -6,6 +6,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"regexp"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -77,16 +78,20 @@ func agentHolding(t *testing.T, keys ...string) string {
 		}
 	})
 
-	askpass := filepath.Join(dir, "askpass")
-	if err := os.WriteFile(askpass, []byte("#!/bin/sh\necho '"+testPassphrase+"'\n"), 0o700); err != nil {
-		t.Fatal(err)
-	}
-
-	for _, key := range keys {
-		add := exec.CommandContext(t.Context(), "ssh-add", key)
-		add.Env = append(os.Environ(), "SSH_ASKPASS="+askpass, "SSH_ASKPASS_REQUIRE=force")
-		if out, err := add.CombinedOutput(); err != nil {
-			t.Fatalf("ssh-add: %v: %s", err, out)
+	for i, key := range keys {
+		// The agent gets the key from a copy without the passphrase, so nothing is asked.
+		locked, err := rootfs.ReadFile(key)
+		if err != nil {
+			t.Fatal(err)
+		}
+		open := filepath.Join(dir, "open"+strconv.Itoa(i))
+		if err := os.WriteFile(open, locked, 0o600); err != nil {
+			t.Fatal(err)
+		}
+		for _, call := range [][]string{{"ssh-keygen", "-q", "-p", "-P", testPassphrase, "-N", "", "-f", open}, {"ssh-add", "-q", open}} {
+			if out, err := exec.CommandContext(t.Context(), call[0], call[1:]...).CombinedOutput(); err != nil {
+				t.Fatalf("%s: %v: %s", call[0], err, out)
+			}
 		}
 	}
 
@@ -143,7 +148,11 @@ func TestAnAgentThatCannotGiveTheKeyWritesNoSigner(t *testing.T) {
 		name string
 		sock func(t *testing.T) string
 	}{
-		{"holds nothing", func(t *testing.T) string { return agentHolding(t) }},
+		{"holds nothing", func(t *testing.T) string {
+			t.Helper()
+
+			return agentHolding(t)
+		}},
 		{"is not there", func(*testing.T) string { return "" }},
 	} {
 		t.Run(row.name, func(t *testing.T) {
