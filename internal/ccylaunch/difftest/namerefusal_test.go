@@ -68,6 +68,8 @@ func refusingLaunchers(t *testing.T) map[string]string {
 func refused(t *testing.T, m matrix, at string, sc scenario) outcome {
 	t.Helper()
 	sc.Name, sc.Worlds = "refused-name", []string{"common", "podman", "token"}
+	// The answers a renewal asks for, so one that is not refused gets as far as writing its file.
+	sc.Stdin = "\n" + tokenValue("new") + "\n"
 	got := runScenario(t, m, launcher{path: at}, sc)
 	if got.exit == 0 {
 		t.Errorf("exit 0 for a word that is no token's name")
