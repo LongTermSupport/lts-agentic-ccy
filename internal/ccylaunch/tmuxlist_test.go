@@ -109,12 +109,14 @@ func TestTheRegistrysTrampolineClearsAStaleStopFileAndNamesItBeforeRunningTheLau
 	t.Parallel()
 
 	w := newSSHWorld(t)
-	stop := filepath.Join(w.scratch, "records") + "/../stopped/ccy-a"
+	records := filepath.Join(w.scratch, "records")
+	stop, mark := records+"/../stopped/ccy-a", records+"/../kept/ccy-a"
 
 	res := w.run(trampolineCall, nil, w.scratch)
 	if res.code != 0 {
 		t.Fatalf("the call failed: rc %d: %s%s", res.code, res.stdout, res.stderr)
 	}
 
-	expectText(t, res.stdout, []string{"rm -f -- " + stop + "; CCY_UNATTENDED_STOP_FILE=" + stop + " \"$@\";"}, nil)
+	// The kept mark of an earlier start is cleared with the stop file, before the launcher runs.
+	expectText(t, res.stdout, []string{"rm -f -- " + stop + " " + mark + "; CCY_UNATTENDED_STOP_FILE=" + stop + " \"$@\";"}, nil)
 }
