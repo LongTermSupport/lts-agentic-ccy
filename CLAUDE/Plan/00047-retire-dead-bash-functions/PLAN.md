@@ -58,9 +58,13 @@ against, so removing it moves that contract to Go first.
 
 ### Phase 3: the gate names a missing tool
 
-- [ ] ⬜ **Task 3.1**: the gate checks that the tools the tests need are on PATH before the test
-  stage and fails at once naming the missing one. Without `tmux` it now reports only a list of test
-  failures at the end of the test stage
+- [x] ✅ **Task 3.1**: the gate checks that the tools the tests need are on PATH before the test
+  stage and fails at once naming the missing one
+
+## Notes
+
+- The `CCY_PROMPT_*` constants are exported because other files read them, so shellcheck reports
+  them as unused in the file that defines them.
 
 ## Before a push
 

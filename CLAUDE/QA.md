@@ -21,6 +21,11 @@ that came from fedora-desktop (Plan 00001, HANDOVER.md). A test is imported only
 the bash-limits above; one that is over them is ported to Go as a test of its own, proven against
 its bash original, and its bash copy is then not imported at all.
 
+## test-tools
+
+The `test-tools` stage (`detectors` phase) fails when a program the tests run is not on PATH, and
+names every missing one.
+
 ## qa-tests
 
 The `qa-tests` stage (`runners` phase) runs `go -C qa test ./...` uncached. The `test` step runs

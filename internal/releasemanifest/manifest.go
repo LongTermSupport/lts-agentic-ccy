@@ -96,6 +96,7 @@ var installs = map[string]Command{
 	"qa-image-version-bump":      {Name: "qa-image-version-bump", Class: None},
 	"qa-lxc-attach-streams":      {Name: "qa-lxc-attach-streams", Class: Gate},
 	"qa-nokill-containerwatch":   {Name: "qa-nokill-containerwatch", Class: Gate},
+	"qa-test-tools":              {Name: "qa-test-tools", Class: None},
 	"teamchat-lightning":         {Name: "teamchat-lightning", Class: None},
 }
 
