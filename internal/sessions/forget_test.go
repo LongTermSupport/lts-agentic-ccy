@@ -54,6 +54,41 @@ func TestForgetRefusesALiveSession(t *testing.T) {
 	}
 }
 
+// A session that holds only a failed start's pane is not running (issue 102): forget closes it,
+// saying its last lines, and removes the record.
+func TestForgetClosesAFailedStartsSessionAndRemovesTheRecord(t *testing.T) {
+	h := staleHost(t)
+	h.sessions("ccy-stale 0 " + h.root)
+	h.deadPanes = "ccy-stale 1\n"
+	h.tmuxOut("kill-session", "")
+	h.tmuxOut("capture-pane", "ccy: launch failed: helper missing\n")
+	exitCodeIs(t, h.run("forget", "ccy-stale"), 0, h)
+	contains(t, "closed", h.stderr(), "closed ccy-stale:", "helper missing")
+	if h.stdout() != "ccy-stale FORGOTTEN\n" {
+		t.Fatalf("stdout %q", h.stdout())
+	}
+	if h.count("tmux -L ccy kill-session -t =ccy-stale") != 1 {
+		t.Fatalf("the held session is closed once: %v", h.ran())
+	}
+	if _, err := os.Stat(recordFile(t, h, "ccy-stale")); !errors.Is(err, os.ErrNotExist) {
+		t.Fatalf("the record is removed: %v", err)
+	}
+}
+
+// Whether the session is only held cannot be read: nothing is closed and nothing forgotten.
+func TestForgetKeepsTheRecordWhenTheHeldPanesCannotBeRead(t *testing.T) {
+	h := staleHost(t)
+	h.sessions("ccy-stale 0 " + h.root)
+	h.deadPanes = "ccy-stale maybe\n"
+	exitCodeIs(t, h.run("forget", "ccy-stale"), 1, h)
+	if h.count("tmux -L ccy kill-session") != 0 {
+		t.Fatalf("a session was closed: %v", h.ran())
+	}
+	if _, err := os.Stat(recordFile(t, h, "ccy-stale")); err != nil {
+		t.Fatalf("the record is kept: %v", err)
+	}
+}
+
 // A live set that cannot be read forgets nothing: the record might be a running session's.
 func TestForgetWithAnUnreadableLiveSetForgetsNothing(t *testing.T) {
 	h := staleHost(t)
