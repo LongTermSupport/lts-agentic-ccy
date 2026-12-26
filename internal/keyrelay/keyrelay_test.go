@@ -7,7 +7,8 @@ import (
 	"os"
 	"strings"
 	"testing"
-	"time"
+
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/testbound"
 )
 
 // pipe is a pair of pipe ends both closed when the test ends.
@@ -30,7 +31,7 @@ func pipe(t *testing.T) (*os.File, *os.File) {
 // ended waits for the relay to end, failing the test if it has not within the bound.
 func ended(t *testing.T, r *Relay) {
 	t.Helper()
-	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), testbound.Wait)
 	defer cancel()
 	select {
 	case <-r.done:

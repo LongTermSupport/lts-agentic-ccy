@@ -16,6 +16,8 @@ import (
 	"syscall"
 	"testing"
 	"time"
+
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/testbound"
 )
 
 // The protocol functions of ccy's one-key agent (lib/ssh_agent_filter.py), called on their own as
@@ -251,7 +253,7 @@ func newFilterUnit(t *testing.T) *filterUnit {
 func (u *filterUnit) check(name string) {
 	u.t.Helper()
 
-	ctx, cancel := context.WithTimeout(u.t.Context(), tokenRunTimeout)
+	ctx, cancel := context.WithTimeout(u.t.Context(), testbound.Wait)
 	defer cancel()
 
 	cmd := exec.CommandContext(ctx, "python3", "-I", "-B", "-", u.helper, name, u.pubA, u.pubB, u.fpA, u.fpB)
@@ -294,7 +296,7 @@ func newFilterUnitOn(t *testing.T, u *filterUnit) *filterUnit {
 func (u *filterUnit) run(args ...string) (code int, log string) {
 	u.t.Helper()
 
-	ctx, cancel := context.WithTimeout(u.t.Context(), tokenRunTimeout)
+	ctx, cancel := context.WithTimeout(u.t.Context(), testbound.Wait)
 	defer cancel()
 
 	var out bytes.Buffer
@@ -380,7 +382,7 @@ func (s *servingNotice) waitFor(t *testing.T) {
 
 	select {
 	case <-s.seen:
-	case <-time.After(signingAgentPoll * time.Duration(signingAgentPolls)):
+	case <-time.After(testbound.Wait):
 		t.Fatal("the filter never logged that it was serving")
 	}
 }

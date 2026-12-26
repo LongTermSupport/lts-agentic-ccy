@@ -17,6 +17,7 @@ import (
 	"time"
 
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/rootfs"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/testbound"
 )
 
 // ccy's one-key agent (lib/ssh_agent_filter.py) run against a real ssh-agent holding keys a and b,
@@ -29,7 +30,6 @@ const (
 	agentExtension         = 27
 	filterMaxClients       = 16
 	filterMaxMessage       = 256 * 1024
-	filterWait             = 10 * time.Second
 )
 
 type filterWorld struct {
@@ -185,7 +185,7 @@ func (f *runningFilter) exitCode(t *testing.T, stop bool) int {
 		}
 
 		return 0
-	case <-time.After(filterWait):
+	case <-time.After(testbound.Wait):
 		t.Fatal("the filter did not end")
 
 		return -1
@@ -203,7 +203,7 @@ func message(t *testing.T, body []byte) []byte {
 func readAnswer(t *testing.T, conn net.Conn) []byte {
 	t.Helper()
 
-	watchdog := time.AfterFunc(filterWait, func() {
+	watchdog := time.AfterFunc(testbound.Wait, func() {
 		if err := conn.Close(); err != nil && !errors.Is(err, net.ErrClosed) {
 			t.Error(err)
 		}

@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/rootfs"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/testbound"
 )
 
 // Ports the library layer of scripts/test-ccy-teams.bash of fedora-desktop: lib/agent-bus-seats.bash
@@ -280,7 +281,7 @@ func (w *seatsWorld) runIn(own bool, env []string, args ...string) string {
 		w.t.Fatal(err)
 	}
 
-	ctx, cancel := context.WithTimeout(w.t.Context(), 60*time.Second)
+	ctx, cancel := context.WithTimeout(w.t.Context(), testbound.Wait)
 	defer cancel()
 
 	cmd := exec.CommandContext(ctx, "bash", append([]string{filepath.Join(w.scratch, "lib-run.bash")}, args...)...)

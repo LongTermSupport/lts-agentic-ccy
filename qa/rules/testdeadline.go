@@ -57,7 +57,7 @@ func runTestDeadline(pass *analysis.Pass) {
 		ast.Inspect(f, func(n ast.Node) bool {
 			for _, d := range durationsSet(pass, n) {
 				if ownDeadline(pass, d) {
-					pass.Reportf(d.Pos(), "test deadline written here: use testbound.Wait")
+					pass.Reportf(d.Pos(), "test deadline written here: a wait takes testbound.Wait, a time that is only data a fixed time")
 				}
 			}
 			return true

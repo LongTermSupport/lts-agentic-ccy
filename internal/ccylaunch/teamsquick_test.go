@@ -11,10 +11,10 @@ import (
 	"strconv"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/modroot"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/rootfs"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/testbound"
 )
 
 // Ports the headless Quick Launch layer of scripts/test-ccy-teams.bash of fedora-desktop: the Quick
@@ -109,7 +109,7 @@ func newQuickWorld(t *testing.T) *quickWorld {
 func buildFront(t *testing.T, path string) {
 	t.Helper()
 
-	ctx, cancel := context.WithTimeout(t.Context(), allowedBuildTimeout)
+	ctx, cancel := context.WithTimeout(t.Context(), testbound.Wait)
 	defer cancel()
 
 	build := exec.CommandContext(ctx, "go", "build", "-trimpath", "-buildvcs=false", "-o", path, "./cmd/claude-yolo")
@@ -173,7 +173,7 @@ func (w *quickWorld) env(extra ...string) []string {
 func (w *quickWorld) save(token, keys, network string, teams ...string) {
 	w.t.Helper()
 
-	ctx, cancel := context.WithTimeout(w.t.Context(), 30*time.Second)
+	ctx, cancel := context.WithTimeout(w.t.Context(), testbound.Wait)
 	defer cancel()
 
 	cmd := exec.CommandContext(ctx, filepath.Join(w.front, "claude-yolo"), "--write-launch-config", w.proj)
@@ -202,7 +202,7 @@ func (w *quickWorld) quick(env []string, headless bool, flags ...string) string 
 		}
 	}
 
-	ctx, cancel := context.WithTimeout(w.t.Context(), 60*time.Second)
+	ctx, cancel := context.WithTimeout(w.t.Context(), testbound.Wait)
 	defer cancel()
 
 	cmd := exec.CommandContext(ctx, "bash", append([]string{w.driver, strconv.FormatBool(headless)}, flags...)...)

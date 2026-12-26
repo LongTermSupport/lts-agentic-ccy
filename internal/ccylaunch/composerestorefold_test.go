@@ -26,6 +26,7 @@ import (
 
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/modroot"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/rootfs"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/testbound"
 )
 
 const composeDriver = `set -uo pipefail
@@ -111,7 +112,7 @@ func crNewComposeWorld(t *testing.T) *crComposeWorld {
 		t.Fatal(err)
 	}
 
-	ctx, cancel := context.WithTimeout(t.Context(), allowedBuildTimeout)
+	ctx, cancel := context.WithTimeout(t.Context(), testbound.Wait)
 	defer cancel()
 
 	build := exec.CommandContext(ctx, "go", "build", "-tags", "ccyteamstest", "-trimpath", "-buildvcs=false", "-o", filepath.Join(w.bin, "ccy-teams"), "./cmd/ccy-teams")
@@ -144,7 +145,7 @@ func (w *crComposeWorld) env(extra ...string) []string {
 func (w *crComposeWorld) terminalRun(command, typed string, env []string) string {
 	w.t.Helper()
 
-	ctx, cancel := context.WithTimeout(w.t.Context(), tokenRunTimeout)
+	ctx, cancel := context.WithTimeout(w.t.Context(), testbound.Wait)
 	defer cancel()
 
 	cmd := exec.CommandContext(ctx, "script", "-qec", command, "/dev/null")
@@ -186,7 +187,7 @@ func (w *crComposeWorld) run(terminal bool, typed, settings, call string) string
 		return w.terminalRun("bash "+shellQuote(driver), typed, w.env())
 	}
 
-	ctx, cancel := context.WithTimeout(w.t.Context(), tokenRunTimeout)
+	ctx, cancel := context.WithTimeout(w.t.Context(), testbound.Wait)
 	defer cancel()
 
 	cmd := exec.CommandContext(ctx, "bash", driver)

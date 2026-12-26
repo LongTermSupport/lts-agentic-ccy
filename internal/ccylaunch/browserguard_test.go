@@ -12,6 +12,7 @@ import (
 	"testing"
 
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/rootfs"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/testbound"
 )
 
 // Every agent-browser session name is its own daemon and its own browser, so an agent that starts a
@@ -158,7 +159,7 @@ func (w *guardWorld) run(env []string, args ...string) guardRun {
 func (w *guardWorld) runAs(wrapper string, wrapperFlags, env []string, args ...string) guardRun {
 	w.t.Helper()
 
-	ctx, cancel := context.WithTimeout(w.t.Context(), tokenRunTimeout)
+	ctx, cancel := context.WithTimeout(w.t.Context(), testbound.Wait)
 	defer cancel()
 
 	argv := append([]string{w.guard, wrapper, w.fake}, wrapperFlags...)
@@ -572,7 +573,7 @@ func TestTheGuardRefusesACallThatIsNotShapedLikeTheWrappers(t *testing.T) {
 		{"one argument", []string{"agent-browser-headless"}, "usage: agent-browser-session-guard"},
 		{"no -- before the caller's arguments", []string{"agent-browser-headless", w.fake, "--namespace", "headless"}, "internal: no -- between the wrapper flags and the caller's arguments"},
 	} {
-		ctx, cancel := context.WithTimeout(t.Context(), tokenRunTimeout)
+		ctx, cancel := context.WithTimeout(t.Context(), testbound.Wait)
 
 		cmd := exec.CommandContext(ctx, "bash", append([]string{w.guard}, c.argv...)...)
 		cmd.Env = os.Environ()

@@ -13,11 +13,11 @@ import (
 	"strings"
 	"syscall"
 	"testing"
-	"time"
 
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/flock"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/modroot"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/rootfs"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/testbound"
 )
 
 // The world of the image build lock suite (ported from scripts/test-ccy-image-build-lock.bash of
@@ -197,7 +197,6 @@ const (
 	// iblStoreClean is what play-podman.yml writes once root's probe finds the store clean; without
 	// it the self-prune removes nothing.
 	iblStoreClean = "2026-01-01T00:00:00Z\n"
-	iblLaunchWait = 60 * time.Second
 )
 
 var iblCcyVersion = regexp.MustCompile(`(?m)^CCY_VERSION="([^"]+)"`)
@@ -278,7 +277,7 @@ func newIblWorld(t *testing.T) *iblWorld {
 func (w *iblWorld) build(command string) {
 	w.t.Helper()
 
-	ctx, cancel := context.WithTimeout(w.t.Context(), allowedBuildTimeout)
+	ctx, cancel := context.WithTimeout(w.t.Context(), testbound.Wait)
 	defer cancel()
 
 	build := exec.CommandContext(ctx, "go", "build", "-trimpath", "-buildvcs=false", "-o", filepath.Join(w.bin, command), "./cmd/"+command)
@@ -298,7 +297,7 @@ func (w *iblWorld) buildLock(answer string) (int, string) {
 		w.build("claude-yolo")
 	}
 
-	ctx, cancel := context.WithTimeout(w.t.Context(), iblLaunchWait)
+	ctx, cancel := context.WithTimeout(w.t.Context(), testbound.Wait)
 	defer cancel()
 
 	front := exec.CommandContext(ctx, filepath.Join(w.bin, "claude-yolo"), "--build-lock")
@@ -404,7 +403,7 @@ func (w *iblWorld) start(script string, env []string, args ...string) *iblLaunch
 		w.t.Fatal(err)
 	}
 
-	ctx, cancel := context.WithTimeout(w.t.Context(), iblLaunchWait)
+	ctx, cancel := context.WithTimeout(w.t.Context(), testbound.Wait)
 	cmd := exec.CommandContext(ctx, "bash", append([]string{filepath.Join(w.scratch, script)}, args...)...)
 	cmd.Env = w.env(env...)
 	cmd.Dir = w.scratch

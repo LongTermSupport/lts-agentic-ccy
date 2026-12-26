@@ -13,6 +13,7 @@ import (
 
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/modroot"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/rootfs"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/testbound"
 )
 
 // A session can be attached from one terminal only, so a terminal that dropped without letting go
@@ -194,7 +195,7 @@ func newTakeWorld(t *testing.T) *takeWorld {
 func (w *takeWorld) buildTool() {
 	w.t.Helper()
 
-	ctx, cancel := context.WithTimeout(w.t.Context(), allowedBuildTimeout)
+	ctx, cancel := context.WithTimeout(w.t.Context(), testbound.Wait)
 	defer cancel()
 
 	build := exec.CommandContext(ctx, "go", "build", "-trimpath", "-buildvcs=false", "-o", w.tool, "./cmd/ccy-sessions")
@@ -262,7 +263,7 @@ func (w *takeWorld) picker(extra []string, answers ...string) (string, int) {
 
 	w.write("answers", strings.Join(answers, "\n")+"\n")
 
-	ctx, cancel := context.WithTimeout(w.t.Context(), tokenRunTimeout)
+	ctx, cancel := context.WithTimeout(w.t.Context(), testbound.Wait)
 	defer cancel()
 
 	cmd := exec.CommandContext(ctx, "script", "-qec", w.tool, "/dev/null")

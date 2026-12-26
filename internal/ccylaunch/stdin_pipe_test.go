@@ -8,6 +8,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/testbound"
 	"github.com/LongTermSupport/lts-agentic-go-kit/clock"
 	"github.com/LongTermSupport/lts-agentic-go-kit/stdinread"
 	"github.com/LongTermSupport/lts-agentic-go-kit/term"
@@ -39,7 +40,7 @@ func startPiped(t *testing.T, r *run) term.ExitCode {
 	r.front.Stdin, r.front.InputClock = openPipe(t), f
 	done := make(chan term.ExitCode, 1)
 	go func() { done <- r.front.Run(context.Background()) }()
-	ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
+	ctx, cancel := context.WithTimeout(context.Background(), testbound.Wait)
 	defer cancel()
 	for _, d := range []time.Duration{stdinread.NoticeAfter, stdinread.PipedGiveUp - stdinread.NoticeAfter} {
 		if err := f.AwaitDue(ctx, d); err != nil {
@@ -102,7 +103,7 @@ func TestSecretScreenSaysItIsWaitingButWaitsForALateText(t *testing.T) {
 	r.front.Stdin, r.front.InputClock = stdin, f
 	done := make(chan term.ExitCode, 1)
 	go func() { done <- r.front.Run(context.Background()) }()
-	ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
+	ctx, cancel := context.WithTimeout(context.Background(), testbound.Wait)
 	defer cancel()
 	if err := f.AwaitDue(ctx, stdinread.NoticeAfter); err != nil {
 		t.Fatal(err)

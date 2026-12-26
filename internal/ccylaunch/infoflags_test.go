@@ -13,6 +13,7 @@ import (
 
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/modroot"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/rootfs"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/testbound"
 )
 
 // infoWorld is the real launcher run from a folder that is no repository, with HOME at a scratch
@@ -96,7 +97,7 @@ func (w *infoWorld) buildFront() {
 
 	w.frontPath = filepath.Join(w.frontDir, "claude-yolo")
 
-	ctx, cancel := context.WithTimeout(w.t.Context(), allowedBuildTimeout)
+	ctx, cancel := context.WithTimeout(w.t.Context(), testbound.Wait)
 	defer cancel()
 
 	build := exec.CommandContext(ctx, "go", "build", "-trimpath", "-buildvcs=false",
@@ -118,7 +119,7 @@ type infoRun struct {
 func (w *infoWorld) ccy(extraEnv []string, argv ...string) infoRun {
 	w.t.Helper()
 
-	ctx, cancel := context.WithTimeout(w.t.Context(), tokenRunTimeout)
+	ctx, cancel := context.WithTimeout(w.t.Context(), testbound.Wait)
 	defer cancel()
 
 	cmd := exec.CommandContext(ctx, argv[0], argv[1:]...)

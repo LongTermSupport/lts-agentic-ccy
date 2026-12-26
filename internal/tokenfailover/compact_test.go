@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/sessclose"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/testbound"
 )
 
 // fakeCompactor stands in for the host's wind-down: it records each call and answers from results,
@@ -37,7 +38,7 @@ func (f *fakeCompactor) CompactAll(ctx context.Context, names []string, by time.
 		select {
 		case <-ctx.Done():
 			f.cancelled = true
-		case <-time.After(5 * time.Second):
+		case <-time.After(testbound.Wait):
 		}
 	}
 

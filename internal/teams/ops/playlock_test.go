@@ -15,6 +15,7 @@ import (
 
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/declare"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/flock"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/testbound"
 	"github.com/LongTermSupport/lts-agentic-ccy/playlock"
 	"github.com/LongTermSupport/lts-agentic-go-kit/execx"
 	"github.com/LongTermSupport/lts-agentic-go-kit/term"
@@ -343,7 +344,7 @@ func (b *blockingFzf) await(t *testing.T, n int) {
 	t.Helper()
 	b.hold()
 	defer b.resume()
-	deadline := time.After(time.Minute)
+	deadline := time.After(testbound.Wait)
 	for len(b.shown()) < n {
 		select {
 		case <-b.drawn:

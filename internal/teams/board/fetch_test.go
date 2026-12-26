@@ -14,6 +14,7 @@ import (
 
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/bus/seat"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/teams/teamtest"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/testbound"
 	"github.com/LongTermSupport/lts-agentic-go-kit/execx"
 )
 
@@ -35,10 +36,6 @@ type held struct {
 	peak    int
 }
 
-// stuck is how long a held call waits before it is let go: only a pass that makes the calls
-// one after another ever waits that long, and the test then fails there instead of hanging.
-const stuck = 20 * time.Second
-
 func commandKey(c execx.Cmd) string { return c.Line() + "|" + c.Dir }
 
 // seatsKey is the key of the in-process seat read of a checkout top.
@@ -59,8 +56,8 @@ func (h *held) pass(key string, answer func()) {
 	if ready := h.wait(key); ready != nil {
 		select {
 		case <-ready:
-		case <-time.After(stuck):
-			h.t.Errorf("%s was held %v: the calls it waits for did not run together", key, stuck)
+		case <-time.After(testbound.Wait):
+			h.t.Errorf("%s was held %v: the calls it waits for did not run together", key, testbound.Wait)
 		}
 	}
 	answer()

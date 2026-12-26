@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/rootfs"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/testbound"
 )
 
 // A ccy session is in an agent team only when its launch names it. lib/agent-bus-seats.bash asks
@@ -324,7 +325,7 @@ func TestAClosedTerminalStopsTheContainerBeforePingbusIsRun(t *testing.T) {
 
 	w.write("bus.log", "")
 
-	ctx, cancel := context.WithTimeout(t.Context(), tokenRunTimeout)
+	ctx, cancel := context.WithTimeout(t.Context(), testbound.Wait)
 	defer cancel()
 
 	cmd := exec.CommandContext(ctx, "bash", w.drv, "launch_then_wait_on_the_container", "dev1@team-a", "false", "false", "yolo-1")

@@ -8,9 +8,9 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/modroot"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/testbound"
 )
 
 // membershipArgs sources the launcher's membership library with the named session ccy's tmux
@@ -18,7 +18,7 @@ import (
 func membershipArgs(t *testing.T, session, canonical, noBus string) []string {
 	t.Helper()
 
-	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), testbound.Wait)
 	defer cancel()
 
 	lib := filepath.Join(modroot.Dir(t), "files", "var", "local", "claude-yolo", "lib", "agent-bus-membership.bash")

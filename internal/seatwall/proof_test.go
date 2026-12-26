@@ -8,10 +8,10 @@ import (
 	"strconv"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/ccylimits"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/seatwall"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/testbound"
 	"github.com/LongTermSupport/lts-agentic-go-kit/execx"
 	"github.com/LongTermSupport/lts-agentic-teamchat/paths"
 )
@@ -32,7 +32,7 @@ const (
 // image's own (a shell, to probe the mounts alone); empty runs the image's real entrypoint.
 func run(t *testing.T, engine, image, entrypoint string, opts []string) string {
 	t.Helper()
-	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
+	ctx, cancel := context.WithTimeout(context.Background(), testbound.Wait)
 	defer cancel()
 	limits := ccylimits.Limits{Pids: strconv.Itoa(ccylimits.PidsDefault), MemoryMiB: probeMemoryMiB}
 	command := []string{"sh", "-c", probeScript}

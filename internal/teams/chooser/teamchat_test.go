@@ -9,6 +9,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/testbound"
 	"github.com/LongTermSupport/lts-agentic-go-kit/term"
 	"github.com/LongTermSupport/lts-agentic-teamchat/seatchoice"
 )
@@ -567,7 +568,7 @@ func TestEveryTeamsBusIsAskedAtOnce(t *testing.T) {
 		case <-allAsked:
 		case <-ctx.Done():
 			return "", ctx.Err()
-		case <-time.After(10 * time.Second):
+		case <-time.After(testbound.Wait):
 			return "", errors.New("team " + team + " was asked alone: the probes did not run at once")
 		}
 		if team == v2Team {

@@ -11,6 +11,7 @@ import (
 	"testing"
 
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/rootfs"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/testbound"
 	"github.com/LongTermSupport/lts-agentic-go-kit/term"
 )
 
@@ -99,7 +100,7 @@ type imported struct {
 func runImport(t *testing.T, script, home, choice string, answer *string) imported {
 	t.Helper()
 
-	ctx, cancel := context.WithTimeout(t.Context(), tokenRunTimeout)
+	ctx, cancel := context.WithTimeout(t.Context(), testbound.Wait)
 	defer cancel()
 
 	cmd := exec.CommandContext(ctx, "bash", script)

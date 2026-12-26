@@ -14,6 +14,7 @@ import (
 
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/registry"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/rootfs"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/testbound"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/tmuxccy"
 	"github.com/LongTermSupport/lts-agentic-go-kit/execx"
 )
@@ -248,7 +249,7 @@ func realStartRig(t *testing.T, socket string) *tmuxccy.Tmux {
 	tm.Runner = scopeless{}
 	tm.Socket = socket
 	t.Cleanup(func() {
-		ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+		ctx, cancel := context.WithTimeout(context.Background(), testbound.Wait)
 		defer cancel()
 		if _, err := tm.Run(ctx, "kill-server"); err != nil && !strings.Contains(err.Error(), "no server running") {
 			t.Logf("kill-server: %v", err)
@@ -263,7 +264,7 @@ func realStartRig(t *testing.T, socket string) *tmuxccy.Tmux {
 // runs as a command.
 func TestStartDetachedWithRealTmuxHandsEveryWordOverVerbatim(t *testing.T) {
 	tm := realStartRig(t, "ccy-word-start")
-	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), testbound.Wait)
 	defer cancel()
 	base := t.TempDir()
 	dir := filepath.Join(base, "dir;")
@@ -318,7 +319,7 @@ func TestStartDetachedWithRealTmuxHandsEveryWordOverVerbatim(t *testing.T) {
 // tmux, and the command after it does not run.
 func TestRunWithRealTmuxKeepsAWordEndingInASemicolon(t *testing.T) {
 	tm := realStartRig(t, "ccy-word-run")
-	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), testbound.Wait)
 	defer cancel()
 	if _, err := tm.Run(ctx, "-f", "/dev/null", "new-session", "-d", "-s", "held", "sleep", "60"); err != nil {
 		t.Fatal(err)
