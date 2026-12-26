@@ -60,6 +60,14 @@ for arch in amd64 arm64; do
 done
 ''']
 
+# A missing program would otherwise show only as test failures at the end of the test stage.
+[[stage]]
+name = "test-tools"
+phase = "detectors"
+says = "every program the tests run is on PATH"
+fix = "Install the program the finding names (CI's list is apt-packages and setup-python in .github/workflows/ci.yml)"
+command = ["bash", "-c", 'set -euo pipefail; go -C qa run ./cmd/qa-test-tools']
+
 # Files behind a build tag are invisible to the untagged build, so each tag has a stage of its own:
 # the tests and vet over the packages that carry it, then the project rules (qa/rules) over the
 # same pairs, because the analyzers stage judges the untagged build only. Full runs only: the
