@@ -142,7 +142,8 @@ func (s *start) agentKey(ctx context.Context, key string) (string, error) {
 	for line := range strings.Lines(string(res.Stdout)) {
 		public, err := typeAndBlob(line)
 		if err != nil {
-			return "", err
+			// The line is not repeated: what an agent lists carries comments of its owner's.
+			return "", errors.New("the ssh-agent listed a line that is not a public key")
 		}
 
 		blob, err := base64.StdEncoding.DecodeString(strings.Fields(public)[1])

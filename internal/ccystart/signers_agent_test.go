@@ -138,6 +138,32 @@ func TestTheSignerIsTheSigningKeyAmongThoseTheAgentHolds(t *testing.T) {
 	}
 }
 
+func TestAnAgentThatCannotGiveTheKeyWritesNoSigner(t *testing.T) {
+	for _, row := range []struct {
+		name string
+		sock func(t *testing.T) string
+	}{
+		{"holds nothing", func(t *testing.T) string { return agentHolding(t) }},
+		{"is not there", func(*testing.T) string { return "" }},
+	} {
+		t.Run(row.name, func(t *testing.T) {
+			f := newFixture(t)
+			key, _ := lockedKey(t, f.dir, "id_signing")
+			sock := row.sock(t)
+			t.Setenv("SSH_AUTH_SOCK", sock)
+
+			home, stderr := signingWith(t, f, key, sock)
+
+			if _, err := rootfs.Stat(signersFile(home)); err == nil {
+				t.Error("a signer was written though no agent gives the key")
+			}
+			if !strings.Contains(stderr, "the ssh-agent offers no key") {
+				t.Errorf("stderr %q does not say the agent offers no key", stderr)
+			}
+		})
+	}
+}
+
 // A key file in the PEM format gives no fingerprint without the passphrase.
 func TestALockedPemKeyIsSaidSoAndTheStartGoesOn(t *testing.T) {
 	f := newFixture(t)
