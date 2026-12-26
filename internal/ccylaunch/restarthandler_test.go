@@ -283,7 +283,7 @@ cleanup() { echo cleaned >>"$STUB_CLEANUPS"; }
 		// The driver runs the lifted function the way the launcher does: under set -e, in the project
 		// directory, holding the launch state a launcher that got this far would hold.
 		"driver.bash": `set -e
-for lib in common-pure ssh-handling session-registry restart-request unattended-stop; do
+for lib in reader-status common-pure ssh-handling session-registry restart-request unattended-stop; do
     source "$HC_LIB_DIR/lib/$lib.bash"
 done
 source "$HC_WORK/handler.bash"

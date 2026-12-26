@@ -25,7 +25,7 @@ import (
 // $1 is the folder holding lib/, $2 the front's folder.
 const lcPrelude = `LCDIR="$1"; SCRIPT_DIR="$2"; shift 2
 print_error() { printf 'ERROR: %s\n' "$*" >&2; }
-for lib in session-registry restart-request session-lifecycle; do
+for lib in reader-status session-registry restart-request session-lifecycle; do
     source "$LCDIR/lib/$lib.bash" || exit 90
 done
 reset_env() {

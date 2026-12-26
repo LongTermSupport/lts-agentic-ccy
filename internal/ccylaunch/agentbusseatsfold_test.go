@@ -140,6 +140,7 @@ esac
 // seatsDriver is what every case runs: the libraries, the launcher's debug and cleanup cut out of
 // it, stubs for the steps that need keys, and the helper functions the cases call.
 const seatsDriver = `. "$LIB_DIR/common-pure.bash"
+. "$LIB_DIR/reader-status.bash"
 . "$LIB_DIR/agent-bus-membership.bash"
 . "$LIB_DIR/agent-bus-seats.bash"
 ccy_tmux_current_session() { [ "${FAKE_SESSION_RC:-0}" -eq 0 ] || return 1; printf '%s' "${FAKE_SESSION-ccy-proj-1}"; }
