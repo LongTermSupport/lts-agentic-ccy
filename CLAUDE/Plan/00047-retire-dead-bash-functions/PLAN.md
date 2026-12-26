@@ -56,6 +56,12 @@ against, so removing it moves that contract to Go first.
 - [x] ✅ **Task 2.2**: remove the functions and their tests; correct the comments that name them
 - [x] ✅ **Task 2.3**: move the prompt contract to Go and remove `ccy_known_prompts`
 
+### Phase 3: the gate names a missing tool
+
+- [ ] ⬜ **Task 3.1**: the gate checks that the tools the tests need are on PATH before the test
+  stage and fails at once naming the missing one. Without `tmux` it now reports only a list of test
+  failures at the end of the test stage
+
 ## Before a push
 
 Every stage CI's go-qa job runs, from the repository root:
