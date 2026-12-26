@@ -44,11 +44,11 @@ func All() []*analysis.Analyzer {
 		CheckoutConfigPin, RecordLauncherExec, PinRecordUnconfirmed, CheckoutPathSeam,
 		TranscriptLauncher, RecordRemovedOffEnd, CheckoutRootClimb,
 		OldSourceDir, CIPathNoPrompt, ToolMissingSkip, PaneTextMatched, UnitLocalBinPath,
-		PythonBytecode, StatErrorIsAbsence, UnitNameLiteral, TeamchatClaudeRun, ExitFoldedToAbsence, VerdictInChildStatus,
+		PythonBytecode, StatErrorIsAbsence, UnitNameLiteral, TeamchatClaudeRun, VerdictInChildStatus,
 		LauncherBareName, RunCutShort, QAGitTree, LauncherSerialTest,
 		GitCallerEnv, FlockOwner, ProcRoot,
-		// The kit's own rule for the kit's exit status, run here rather than written twice.
-		kitrules.ExitAnswer,
+		// The kit's own rules for the kit's exit status, run here rather than written twice.
+		kitrules.ExitAnswer, kitrules.ExitFoldedToAbsence,
 	}
 }
 

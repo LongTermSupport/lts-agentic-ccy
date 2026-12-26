@@ -2,8 +2,8 @@ github.com/LongTermSupport/go-qa-ci v0.14.0 h1:HOBz5SEjl9drmMpt4YQD8EGrlitHmkVDB
 github.com/LongTermSupport/go-qa-ci v0.14.0/go.mod h1:sVPOGZMqYI0D7rPxKBetdHGQq6GpCCIU679Dz7UeKJ0=
 github.com/LongTermSupport/lts-agentic-go-kit v0.15.0 h1:Gkxd7zypkiDVnTQSeTfrcMoOFNZgFR7a1z8bLFsKPkw=
 github.com/LongTermSupport/lts-agentic-go-kit v0.15.0/go.mod h1:lSttpH8TiQ6WFseqZGHCSxpenG+IqYoguE4/5r5uJXM=
-github.com/LongTermSupport/lts-agentic-go-kit/qa v0.0.0-20261225155045-f20c16cd71d3 h1:doDxxmLiPdZ4tPOso5dgUmgZuh5cQNG8ZcOPQy/8u/E=
-github.com/LongTermSupport/lts-agentic-go-kit/qa v0.0.0-20261225155045-f20c16cd71d3/go.mod h1:eHXScQYdrwJ5nNLBEtH/8IpEl2f1kEsIxfdllKtAVTA=
+github.com/LongTermSupport/lts-agentic-go-kit/qa v0.18.0 h1:0a52Tof49OXjOo/U7GAJO823/Zl58/XU/66NHf14+ms=
+github.com/LongTermSupport/lts-agentic-go-kit/qa v0.18.0/go.mod h1:eHXScQYdrwJ5nNLBEtH/8IpEl2f1kEsIxfdllKtAVTA=
 github.com/go-quicktest/qt v1.102.0 h1:HSQxCeh5YZH3EL3W39ixjtyaEhcWSXQHtHnMBzSs474=
 github.com/go-quicktest/qt v1.102.0/go.mod h1:p4lGIVX+8Wa6ZPNDvqcxq36XpUDLh42FLetFU7odllI=
 github.com/google/go-cmdtest v0.4.1-0.20220921163831-55ab3332a786 h1:rcv+Ippz6RAtvaGgKxc+8FQIpxHgsF+HBzPyYL2cyVU=
