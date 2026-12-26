@@ -17,6 +17,12 @@ Two version numbers move independently — see
 
 ---
 
+## 0.1.97 — container 2.84.751
+
+- A refusal about a token name (`--token`, `--export-token`, `--update-token`) no longer repeats
+  the word it was given. `--update-token` and the name asked for a new token take at most 64
+  characters.
+
 ## 0.1.96 — container 2.84.750
 
 - A close that leaves a session at the "Stop compose services?" question keeps its restore record

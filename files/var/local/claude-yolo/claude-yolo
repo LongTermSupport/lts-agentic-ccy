@@ -13,7 +13,7 @@
 # the rebuild banner prints it verbatim to the user. Release notes go in
 # docs/ccy-changelog.md; per-change detail is in git.
 #
-CCY_VERSION="0.1.96"  # Container 2.84.750: a close keeps the record past the compose question; see docs/ccy-changelog.md
+CCY_VERSION="0.1.97"  # Container 2.84.751: a token name refusal never repeats the word; see docs/ccy-changelog.md
 
 # Secrets are never exported for the whole script: every program it starts (getenforce, curl,
 # timedatectl, tmux, whose server would give them to every pane) would get them. A token the
@@ -112,7 +112,7 @@ ccy_container_limits || exit 1
 # ⚠️  THIS VALUE MUST MATCH the "claude-yolo-version" LABEL in Dockerfile!
 #     If they don't match, users get infinite rebuild loops.
 #     Update BOTH files together: Dockerfile label AND this variable.
-REQUIRED_CONTAINER_VERSION="2.84.750"
+REQUIRED_CONTAINER_VERSION="2.84.751"
 
 set -e
 
@@ -1512,7 +1512,7 @@ if [ -n "$SPECIFIED_TOKEN" ]; then
             SELECTED_TOKEN="${matching_tokens[0]}"
             token_shadow_warning "$SELECTED_TOKEN"
         else
-            print_error "No token found with name: $SPECIFIED_TOKEN"
+            print_error "No token found with that name"
             echo ""
             echo "Available tokens:"
             list_tokens "$TOKEN_DIR" "ccy"
@@ -1521,7 +1521,7 @@ if [ -n "$SPECIFIED_TOKEN" ]; then
     fi
 
     if [ ! -f "$SELECTED_TOKEN" ]; then
-        print_error "Token file not found: $SELECTED_TOKEN"
+        print_error "Token file not found at the path given to --token"
         echo ""
         echo "Available tokens:"
         list_tokens "$TOKEN_DIR" "ccy"
