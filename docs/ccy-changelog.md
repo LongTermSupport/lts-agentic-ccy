@@ -21,7 +21,8 @@ Two version numbers move independently — see
 
 - A session held at a failed start's "Press Enter to close this session." pane counts as not
   running: `ccy-sessions restore` closes it and starts the session, `forget` closes it and removes
-  the record, and the list says "not started". A pane held by an earlier version still needs Enter.
+  the record, and the list says "not started". A pane held by an earlier version still needs Enter,
+  and a pane the wrapper does not own is left alone.
 
 ## 0.1.97 — container 2.84.751
 

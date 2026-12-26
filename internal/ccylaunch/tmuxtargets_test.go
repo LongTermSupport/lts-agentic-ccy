@@ -410,6 +410,43 @@ func TestWordsEndingInASemicolonReachTmuxAsWordsNeverAsACommandSeparator(t *test
 	}
 }
 
+// The wrapper marks only a pane whose own process it is, so the launcher's own way of starting a
+// session must make it that process: started any other way the mark would never be set.
+func TestTheLaunchersOwnStartMarksAFailedStartsPane(t *testing.T) {
+	t.Parallel()
+
+	w := newTmuxWorld(t)
+	shim := filepath.Join(w.sock, "shim")
+	state := filepath.Join(w.sock, "state")
+
+	for _, d := range []string{shim, state} {
+		if err := os.MkdirAll(d, 0o750); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	for _, f := range []struct{ name, text string }{{"systemd-run", semicolonShimSystemdRun}, {"systemd-escape", semicolonShimEscape}} {
+		if err := rootfs.WriteFile(filepath.Join(shim, f.name), []byte(f.text), 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	env := w.env("PATH="+shim+":"+os.Getenv("PATH"), "CCY_STATE_DIR="+state)
+
+	if got := runLibIn(t, w.work, env, []string{"common-pure", "tmux-session", "session-registry"},
+		`ccy_tmux_start_detached ccy-held "$1" sh -c 'exit 7'`, w.work); got.code != 0 {
+		t.Fatalf("ccy_tmux_start_detached did not start the session: %d %s%s", got.code, got.stdout, got.stderr)
+	}
+
+	if !w.seen("=ccy-held:", "Press Enter to close this session.") {
+		t.Fatal("the failed start's pane never showed its held line")
+	}
+
+	if got := strings.TrimSpace(w.must(`ccy_tmux display-message -p -t =ccy-held: '#{@ccy-ended}'`).stdout); got != "1" {
+		t.Errorf("the held pane is not marked as ended: %q", got)
+	}
+}
+
 // sessionsTool builds the real ccy-sessions.
 func sessionsTool(t *testing.T) string {
 	t.Helper()
