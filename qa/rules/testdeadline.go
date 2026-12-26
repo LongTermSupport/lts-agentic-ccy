@@ -50,7 +50,8 @@ Not caught: a duration held in a variable or computed at run time; a time built 
 and used as a deadline elsewhere; a loop that bounds itself with time.Since or time.Until; an
 assertion library's Eventually and Never; a Timeout field (http.Client, net.Dialer) and
 net.DialTimeout; a helper of this project that takes a duration; a deadline in a file that is
-not a _test.go file; a counted loop that pauses another way or inside a nested statement; and
+not a _test.go file; a counted loop that pauses another way or inside a nested statement, or that counts downwards;
+and
 time.Sleep outside such a loop, which is a pause and no deadline.
 
 How to fix: use testbound.Wait, or testbound.Build for a wait on a build (internal/testbound, or
