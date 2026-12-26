@@ -64,6 +64,24 @@ wrapper carries no mark and still needs Enter.
 - [x] ✅ **Task 3.2**: the wrappers set the mark; `forget` closes a held session and removes the
   record.
 
+The mark is a tmux pane option (tmux 3.0 or newer). An older tmux refuses it, the wrapper's
+refusal shows above the held lines, and the pane still needs Enter. The first test commit of
+phase 3 does not build (a wrong import), so a bisect stops on it; history is not rewritten.
+
+### Phase 4: the commands that go by session name
+
+"Is this session over" was decided three ways: a tmux query, the screen's text and the session's
+name alone. Phase 3 moves restore, `forget` and the list to the query; the screen readers already
+see a held pane. These go by name and still count a held session as there (issue 363):
+
+- [ ] ⬜ **Task 4.1**: the name a new session gets. A person meets this by starting again after a
+  failed start: the new session is numbered `-2`.
+- [ ] ⬜ **Task 4.2**: the attach choosers, which offer it; attaching shows the error and Enter
+  ends it.
+- [ ] ⬜ **Task 4.3**: adding a seat to a running session, retire, routes, declare, re-token,
+  end-stopped, set-going, wind-down and stop: what each does with a held session is not yet
+  judged.
+
 ## Success Criteria
 
 - [ ] A restore after a failed start starts the session with nobody pressing Enter.

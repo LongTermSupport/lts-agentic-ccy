@@ -23,7 +23,10 @@ import (
 const EndedText = "Press Enter to close this session."
 
 // EndedOption is the tmux pane option the trampoline sets before it holds the window on
-// EndedText: a pane's text can be quoted by a program still running, the option cannot.
+// EndedText, so that showing that text is not enough to read as ended. It is no stronger a
+// trust than the text: whatever in the pane can reach the tmux server can set it, and reading it
+// twice does not guard against that. Such a session harms only itself (restore closes it,
+// forget drops its record).
 const EndedOption = "@ccy-ended"
 
 // A held pane is read by its rows, and a long line wraps into several. So what a reader looks
