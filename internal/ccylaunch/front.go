@@ -89,7 +89,9 @@
 //     screen (term.SecretScreen) and cleared on Enter, so the token stays in no scrollback
 //     (issue 255); redirected or piped it is written plainly. Not found, expired, empty or holding a quote is the
 //     bash's error and exit 1, the pool listed after "not found"; a word that is no token name is
-//     not found either, and no refusal repeats the word, which may be a token's value. It hands
+//     not found either, and no refusal repeats the word, which may be a token's value. Where a
+//     file's name matches such a word the bash says the name is outside the grammar instead,
+//     with the same exit. It hands
 //     over for a file the bash's glob of the name matches that is not one of the name's dated
 //     files, or a chosen token unreadable or holding a NUL.
 //   - F14. `--build-lock` alone (buildlock.go, Plan 00216) reports the image builds in progress

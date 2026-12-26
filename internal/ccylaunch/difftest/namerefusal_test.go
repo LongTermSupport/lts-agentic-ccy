@@ -30,15 +30,15 @@ func TestARefusedTokenNameIsNeverRepeated(t *testing.T) {
 					t.Parallel()
 					got := refused(t, m, at, scenario{Args: args(word)})
 					repeats(t, got.stdout+got.stderr)
-					repeats(t, strings.Join(got.files, "\n"))
-				})
+					repeats(t, strings.Join(got.files, "\n"))				})
 			}
 		}
 	}
 }
 
 // A file whose own name is no token name: the glob finds it, and the refusal still does not
-// repeat the word. The listing names the files of the pool, so only stderr is judged.
+// repeat the word. The listing names the files of the pool, so only stderr is judged. The two
+// launchers say it differently (ccylaunch F13).
 func TestAFileNamedByARefusedWordIsNotNamedByTheRefusal(t *testing.T) {
 	t.Parallel()
 	m := loadMatrix(t)
@@ -50,6 +50,13 @@ func TestAFileNamedByARefusedWordIsNotNamedByTheRefusal(t *testing.T) {
 			t.Parallel()
 			got := refused(t, m, at, scenario{Args: []string{"--export-token", "canary.x"}, Files: []fileSpec{odd}})
 			repeats(t, got.stderr)
+			want := map[string]string{
+				"bash":  "That token name is not letters, digits, _ and - only",
+				"front": "No token found with that name",
+			}[path]
+			if !strings.Contains(got.stderr, want) {
+				t.Errorf("stderr %q, want it to say %q", got.stderr, want)
+			}
 		})
 	}
 }
@@ -70,6 +77,7 @@ func refused(t *testing.T, m matrix, at string, sc scenario) outcome {
 	sc.Name, sc.Worlds = "refused-name", []string{"common", "podman", "token"}
 	// The answers a renewal asks for, so one that is not refused gets as far as writing its file.
 	sc.Stdin = "\n" + tokenValue("new") + "\n"
+	sc.Rules = []rule{{Tool: "podman", Args: []string{"run", "-it"}}}
 	got := runScenario(t, m, launcher{path: at}, sc)
 	if got.exit == 0 {
 		t.Errorf("exit 0 for a word that is no token's name")
