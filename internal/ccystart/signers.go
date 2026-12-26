@@ -3,6 +3,8 @@ package ccystart
 import (
 	"bytes"
 	"context"
+	"crypto/sha256"
+	"encoding/base64"
 	"errors"
 	"fmt"
 	"os"
@@ -93,8 +95,9 @@ func (s *start) gitValue(ctx context.Context, config, name string) (string, bool
 }
 
 // publicKey is "<type> <blob>" of the signing key: the inline public half, or the public half
-// ssh-keygen derives from the key file. An encrypted key file gets no passphrase prompt: it
-// fails, as it is signed with from the agent.
+// ssh-keygen derives from the key file. A key file that needs a passphrase gets no prompt: its
+// public half is the one the agent offers, since that is what signs with it. A locked key file in
+// the PEM format gives no fingerprint to find it by, and is said so; neither call may ask.
 func (s *start) publicKey(ctx context.Context, key string) (string, error) {
 	if inline, ok := strings.CutPrefix(key, inlineKeyPrefix); ok {
 		return typeAndBlob(inline)
@@ -105,11 +108,56 @@ func (s *start) publicKey(ctx context.Context, key string) (string, error) {
 	}
 
 	res, err := s.Runner.Run(ctx, execx.Cmd{Name: "ssh-keygen", Args: []string{"-y", "-P", "", "-f", key}})
-	if err != nil {
-		return "", fmt.Errorf("the public half of %s cannot be read: %w", key, err)
+	if err == nil {
+		return typeAndBlob(string(bytes.TrimSpace(res.Stdout)))
 	}
 
-	return typeAndBlob(string(bytes.TrimSpace(res.Stdout)))
+	public, agentErr := s.agentKey(ctx, key)
+	if agentErr != nil {
+		return "", fmt.Errorf("the public half of %s cannot be read: %w", key, errors.Join(err, agentErr))
+	}
+
+	return public, nil
+}
+
+// agentKey is the key the agent offers under the fingerprint of the key file, which ssh-keygen
+// reads without the passphrase.
+func (s *start) agentKey(ctx context.Context, key string) (string, error) {
+	res, err := s.Runner.Run(ctx, execx.Cmd{Name: "ssh-keygen", Args: []string{"-l", "-P", "", "-E", "sha256", "-f", key}})
+	if err != nil {
+		return "", fmt.Errorf("its fingerprint cannot be read: %w", err)
+	}
+
+	fields := strings.Fields(string(res.Stdout))
+	if len(fields) < 2 {
+		return "", errors.New("ssh-keygen printed no fingerprint")
+	}
+	want := fields[1]
+
+	res, err = s.Runner.Run(ctx, execx.Cmd{Name: "ssh-add", Args: []string{"-L"}})
+	if err != nil {
+		return "", fmt.Errorf("the ssh-agent offers no key: %w", err)
+	}
+
+	for line := range strings.Lines(string(res.Stdout)) {
+		public, err := typeAndBlob(line)
+		if err != nil {
+			// The line is not repeated: what an agent lists carries comments of its owner's.
+			return "", errors.New("the ssh-agent listed a line that is not a public key")
+		}
+
+		blob, err := base64.StdEncoding.DecodeString(strings.Fields(public)[1])
+		if err != nil {
+			return "", fmt.Errorf("a key the ssh-agent offers is not base64: %w", err)
+		}
+
+		sum := sha256.Sum256(blob)
+		if "SHA256:"+base64.RawStdEncoding.EncodeToString(sum[:]) == want {
+			return public, nil
+		}
+	}
+
+	return "", errors.New("the ssh-agent does not offer this key")
 }
 
 // typeAndBlob is the first two fields of a public key line, the comment left out.
