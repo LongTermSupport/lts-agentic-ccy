@@ -209,7 +209,7 @@ RUN set -o pipefail \
 # The version and sums are read from fzf-pin.yml beside this file.
 COPY fzf-pin.yml /tmp/fzf-pin.yml
 RUN set -o pipefail \
-    && pin() { awk-F'"' -v k="$1:" 'index($1, k) == 1 { print $2 }' /tmp/fzf-pin.yml; } \
+    && pin() { awk -F'"' -v k="$1:" 'index($1, k) == 1 { print $2 }' /tmp/fzf-pin.yml; } \
     && arch="$(dpkg --print-architecture)" \
     && version="$(pin fzf_version)" \
     && sha="$(pin "fzf_sha256_${arch}")" \
