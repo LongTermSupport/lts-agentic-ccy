@@ -17,6 +17,11 @@ Two version numbers move independently — see
 
 ---
 
+## 0.1.96 — container 2.84.750
+
+- A close that leaves a session at the "Stop compose services?" question keeps its restore record
+  when the question is answered later. Applies to sessions started from this release on.
+
 ## 0.1.95 — container 2.84.749
 
 - git in a session verifies the commits it signs when the signing key file needs a passphrase and
