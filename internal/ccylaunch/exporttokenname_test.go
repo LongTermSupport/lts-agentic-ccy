@@ -15,6 +15,7 @@ func TestExportTokenNeverPrintsARefusedName(t *testing.T) {
 	for name, word := range map[string]string{
 		"too long to be a name": strings.Repeat("Q", 90),
 		"not a name's letters":  "Q7 pasted/word",
+		"a dot in the word":     "Q7.pasted",
 	} {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()

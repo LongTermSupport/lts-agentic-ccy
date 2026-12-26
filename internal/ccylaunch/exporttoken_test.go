@@ -121,7 +121,6 @@ func TestExportTokenHandsOver(t *testing.T) {
 		change func(t *testing.T, r *run)
 	}{
 		"the separator":                           {nil, "--", nil},
-		"a name outside the grammar":              {nil, "a.b", nil},
 		"a file the glob matches of another name": {[]string{"work.2030-06-01.token", "work.x.2030-01-01.token"}, "work", nil},
 		"an undated file the glob matches":        {[]string{"work.2030-06-01.token", "work.old.token"}, "work", nil},
 		"a token holding a NUL": {[]string{"work.2030-06-01.token"}, "work", func(t *testing.T, r *run) {
