@@ -13,7 +13,7 @@ import (
 // is live, however many dead ones sit beside it, so nothing running is ever called dead.
 func TestDeadSessionsAreThoseWhoseEveryPaneIsDead(t *testing.T) {
 	f := &execx.Fake{}
-	f.On([]string{"tmux", "-L", "ccy", "list-panes", "-a", "-F", "#{session_name} #{pane_dead}"},
+	f.On([]string{"tmux", "-L", "ccy", "list-panes", "-a", "-F", "#{session_name} #{?#{||:#{pane_dead},#{@ccy-ended}},1,0}"},
 		ok("ccy-dead 1\nccy-live 0\nccy-mixed 1\nccy-mixed 0\n\nccy-twodead 1\nccy-twodead 1\nmy dead session 1\n"))
 	got, err := newTmux(f).DeadSessions(context.Background())
 	if err != nil {

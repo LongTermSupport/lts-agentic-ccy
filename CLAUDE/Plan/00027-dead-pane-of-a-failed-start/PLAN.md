@@ -52,6 +52,18 @@ that came back to life is left alone.
   (remain-on-exit), and the `strconv.Atoi` list failure a peer reported from a dead pane, which is
   not reproduced here (no tmux on this seat). Waits on a tmux host.
 
+### Phase 3: a pane the wrapper holds
+
+The wrapper keeps a failed start's pane open with `read`, so tmux reads it as alive and the
+restore skipped it. The wrapper now sets a pane option before holding, and "over" is dead or
+marked, in one query that the restore, `forget` and the list share. A pane held by an earlier
+wrapper carries no mark and still needs Enter.
+
+- [x] ✅ **Task 3.1**: a real-tmux test over both wrappers, failed and unattended, red before the
+  fix; a live command showing the held line stays running.
+- [x] ✅ **Task 3.2**: the wrappers set the mark; `forget` closes a held session and removes the
+  record.
+
 ## Success Criteria
 
 - [ ] A restore after a failed start starts the session with nobody pressing Enter.

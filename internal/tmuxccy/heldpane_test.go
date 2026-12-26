@@ -30,6 +30,43 @@ func bashTrampoline(t *testing.T, record, name string) string {
 	return string(res.Stdout)
 }
 
+// startHeld starts, for each way a launch ends at a held pane, one session under each wrapper,
+// and names them.
+func startHeld(ctx context.Context, t *testing.T, tm *tmuxccy.Tmux, dir string) []string {
+	t.Helper()
+	var held []string
+	for _, end := range []struct{ kind, status string }{{"failed", "7"}, {"unattended", "88"}} {
+		goName, bashName := "ccy-go-"+end.kind, "ccy-bash-"+end.kind
+		spec := tmuxccy.StartSpec{
+			Name: goName, Dir: dir, RecordPath: filepath.Join(dir, goName), Prefix: "ccy",
+			Command: []string{"sh", "-c", "exit " + end.status},
+		}
+		if err := tm.StartDetached(ctx, spec); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := tm.Run(ctx, "new-session", "-d", "-s", bashName, "-c", dir, "--",
+			"bash", "-c", bashTrampoline(t, filepath.Join(dir, bashName), bashName), "ccy-tmux", "sh", "-c", "exit "+end.status); err != nil {
+			t.Fatal(err)
+		}
+		held = append(held, goName, bashName)
+	}
+	return held
+}
+
+// awaitHeldLine waits for the session's pane to show the wrapper's last line.
+func awaitHeldLine(ctx context.Context, t *testing.T, tm *tmuxccy.Tmux, name string) {
+	t.Helper()
+	var shown string
+	for polling := testbound.Polling(); polling(); {
+		var err error
+		if shown, err = tm.CapturePane(ctx, name, false); err == nil && strings.Contains(shown, screen.EndedText) {
+			return
+		}
+		time.Sleep(50 * time.Millisecond)
+	}
+	t.Fatalf("%s never showed the held line: %q", name, shown)
+}
+
 // A launch that is refused leaves its pane held at the wrapper's last line, waiting for Enter: the
 // launcher is gone, so the session is not running, whichever wrapper holds it. A pane that only
 // shows that line while its command still runs is running (issue 102).
@@ -51,38 +88,15 @@ func TestASessionHeldAtAFailedStartIsNotRunningWithRealTmux(t *testing.T) {
 	})
 	dir := t.TempDir()
 
-	held := []string{"ccy-go-failed", "ccy-go-unattended", "ccy-bash-failed", "ccy-bash-unattended"}
-	for i, status := range []string{"7", "88"} {
-		spec := tmuxccy.StartSpec{
-			Name: held[i], Dir: dir, RecordPath: filepath.Join(dir, held[i]), Prefix: "ccy",
-			Command: []string{"sh", "-c", "exit " + status},
-		}
-		if err := tm.StartDetached(ctx, spec); err != nil {
-			t.Fatal(err)
-		}
-		name := held[i+2]
-		if _, err := tm.Run(ctx, "new-session", "-d", "-s", name, "-c", dir, "--",
-			"bash", "-c", bashTrampoline(t, filepath.Join(dir, name), name), "ccy-tmux", "sh", "-c", "exit "+status); err != nil {
-			t.Fatal(err)
-		}
-	}
+	held := startHeld(ctx, t, tm, dir)
 	if _, err := tm.Run(ctx, "new-session", "-d", "-s", "ccy-live", "-c", dir, "--",
 		"sh", "-c", "echo '"+screen.EndedText+"'; exec sleep 600"); err != nil {
 		t.Fatal(err)
 	}
 
-	for _, name := range append([]string{"ccy-live"}, held...) {
-		var shown string
-		for polling := testbound.Polling(); polling(); {
-			var err error
-			if shown, err = tm.CapturePane(ctx, name, false); err == nil && strings.Contains(shown, screen.EndedText) {
-				break
-			}
-			time.Sleep(50 * time.Millisecond)
-		}
-		if !strings.Contains(shown, screen.EndedText) {
-			t.Fatalf("%s never showed the held line: %q", name, shown)
-		}
+	awaitHeldLine(ctx, t, tm, "ccy-live")
+	for _, name := range held {
+		awaitHeldLine(ctx, t, tm, name)
 	}
 
 	over, err := tm.DeadSessions(ctx)
