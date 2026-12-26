@@ -12,4 +12,6 @@ separated cannot be held in a variable: its reader carries its status in the str
 (`files/var/local/claude-yolo/lib/reader-status.bash`). A job started with `&` waits on its saved
 pid, which is not this class.
 
+**Not caught:** `$!` saved after another command has come between it and the process substitution.
+
 The rule is `qa/ast-grep/rules/ccy-bash-wait-on-last-background-status.yml`.
