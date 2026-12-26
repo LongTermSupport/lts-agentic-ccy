@@ -329,7 +329,8 @@ func TestResumeIDAndSupervisedGolden(t *testing.T) {
 	for _, c := range idCases {
 		if got := ResumeID(c.args); got != c.want {
 			t.Errorf("%v: got %q, want %q", c.args, got, c.want)
-		}	}
+		}
+	}
 	opencodeCases := []struct {
 		prefix string
 		args   []string

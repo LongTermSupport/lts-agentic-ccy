@@ -8,7 +8,6 @@ import (
 	"strings"
 	"testing"
 	"time"
-
 )
 
 // newStore is a Store in a temporary state directory with a boot id file holding boot-one.
