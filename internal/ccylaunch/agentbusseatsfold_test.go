@@ -300,11 +300,11 @@ func (w *seatWorld) seatsDir() {
 	}
 }
 
-// waitFor polls until cond holds or ten seconds pass.
+// waitFor polls until cond holds.
 func waitFor(t *testing.T, what string, cond func() bool) {
 	t.Helper()
 
-	for range 100 {
+	for polling := testbound.Polling(); polling(); {
 		if cond() {
 			return
 		}

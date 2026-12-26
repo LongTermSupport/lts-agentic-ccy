@@ -702,11 +702,11 @@ func removeIfPresent(t *testing.T, path string) {
 	}
 }
 
-// waitUntil polls done for up to ten seconds.
+// waitUntil polls until done holds.
 func waitUntil(t *testing.T, what string, done func() bool) {
 	t.Helper()
 
-	for range 100 {
+	for polling := testbound.Polling(); polling(); {
 		if done() {
 			return
 		}

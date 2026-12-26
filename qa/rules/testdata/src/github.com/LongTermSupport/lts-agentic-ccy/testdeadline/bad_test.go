@@ -55,6 +55,34 @@ func TestAllowedDeadlines(t *testing.T) {
 	_ = base.Add(20 * time.Second)
 }
 
+const attempts = 100
+
+// A poll that gives up after a count of pauses is a deadline written as a count.
+func TestCountedPolls(t *testing.T) {
+	var ready bool
+	for range 100 { // want `test deadline`
+		if ready {
+			return
+		}
+		time.Sleep(50 * time.Millisecond)
+	}
+	for range attempts { // want `test deadline`
+		time.Sleep(time.Millisecond)
+	}
+	for i := 0; i < attempts; i++ { // want `test deadline`
+		time.Sleep(time.Millisecond)
+	}
+	for polling := testbound.Polling(); polling(); {
+		time.Sleep(time.Millisecond)
+	}
+	for range 3 {
+		ready = !ready
+	}
+	for range len(t.Name()) {
+		time.Sleep(time.Millisecond)
+	}
+}
+
 // The same arithmetic is a deadline once the real clock is held against it.
 func TestSimulatedTimeUsedAsADeadline(t *testing.T) {
 	base := time.Unix(0, 0)

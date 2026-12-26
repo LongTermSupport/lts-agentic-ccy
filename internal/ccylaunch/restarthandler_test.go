@@ -56,7 +56,7 @@ func rrAgent(t *testing.T, dir string) string {
 		}
 	})
 
-	for range 100 {
+	for polling := testbound.Polling(); polling(); {
 		if _, err := os.Stat(sock); err == nil {
 			return sock
 		}

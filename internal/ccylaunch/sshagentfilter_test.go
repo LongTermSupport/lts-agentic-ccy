@@ -462,7 +462,7 @@ func TestClientsAreServedTogetherUpToTheCapAndTheCapFreesUp(t *testing.T) {
 
 	closeAll(t, held)
 
-	for range 100 {
+	for polling := testbound.Polling(); polling(); {
 		if _, err := signingExec(t, w.agentEnv(w.filtered), "ssh-add", "-l"); err == nil {
 			return
 		}

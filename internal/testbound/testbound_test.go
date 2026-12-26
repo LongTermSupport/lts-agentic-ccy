@@ -7,6 +7,14 @@ import (
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/testbound"
 )
 
+// A poll that has only just begun has time left.
+func TestPollingHoldsAtItsStart(t *testing.T) {
+	t.Parallel()
+	if polling := testbound.Polling(); !polling() || !polling() {
+		t.Fatal("a new poll has no time left")
+	}
+}
+
 // The bound outlasts a loaded host and ends a hung test inside the ten minutes a go test run
 // with no -timeout allows, so the test that hung is the one named.
 func TestWaitIsMinutesAndUnderTheGateTimeout(t *testing.T) {

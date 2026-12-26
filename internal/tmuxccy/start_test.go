@@ -217,7 +217,7 @@ func TestStartDetachedWithRealTmuxRunsTheTrampoline(t *testing.T) {
 		t.Fatal(err)
 	}
 	var screen string
-	for range 100 {
+	for polling := testbound.Polling(); polling(); {
 		var err error
 		if screen, err = tm.CapturePane(context.Background(), "ccy-real", false); err == nil && strings.Contains(screen, "Press Enter to close this session.") {
 			break
@@ -288,7 +288,7 @@ func TestStartDetachedWithRealTmuxHandsEveryWordOverVerbatim(t *testing.T) {
 		t.Fatal(err)
 	}
 	var got []byte
-	for range 200 {
+	for polling := testbound.Polling(); polling(); {
 		var err error
 		if got, err = rootfs.ReadFile(out); err == nil {
 			break

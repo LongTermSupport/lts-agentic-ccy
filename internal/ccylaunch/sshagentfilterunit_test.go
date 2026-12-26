@@ -555,7 +555,7 @@ func TestAnUpstreamThatHangsUpIsAnsweredWithFailureAndReconnected(t *testing.T) 
 func waitLog(t *testing.T, f *runningFilter, text string) string {
 	t.Helper()
 
-	for range 100 {
+	for polling := testbound.Polling(); polling(); {
 		if strings.Contains(f.log.String(), text) {
 			return f.log.String()
 		}

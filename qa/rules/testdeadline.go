@@ -4,6 +4,7 @@ import (
 	"go/ast"
 	"go/constant"
 	"go/types"
+	"slices"
 
 	"golang.org/x/tools/go/analysis"
 )
@@ -36,11 +37,15 @@ simulated clock or data, which nothing waits on, and is not flagged. time.Now().
 even where the time is only data: data comes from a fixed time, so that a test does not turn on
 when it runs.
 
+A loop over a constant count whose own statements call time.Sleep is a deadline written as a
+count, and is flagged: loop while testbound.Polling() holds instead.
+
 Not caught: a duration held in a variable or computed at run time; a time built from a variable
 and used as a deadline elsewhere; a loop that bounds itself with time.Since or time.Until; an
 assertion library's Eventually and Never; a Timeout field (http.Client, net.Dialer) and
 net.DialTimeout; a helper of this project that takes a duration; a deadline in a file that is
-not a _test.go file; and time.Sleep, which is a pause and no deadline.
+not a _test.go file; a counted loop that pauses another way or inside a nested statement; and
+time.Sleep outside such a loop, which is a pause and no deadline.
 
 How to fix: use testbound.Wait (internal/testbound, or qa/internal/testbound in the QA module);
 a time that is only data comes from a fixed time. A test that waits for something NOT to happen
@@ -55,6 +60,9 @@ func runTestDeadline(pass *analysis.Pass) {
 			continue
 		}
 		ast.Inspect(f, func(n ast.Node) bool {
+			if countedPoll(pass, n) {
+				pass.Reportf(n.Pos(), "test deadline written as a count of pauses: loop while testbound.Polling() holds")
+			}
 			for _, d := range durationsSet(pass, n) {
 				if ownDeadline(pass, d) {
 					pass.Reportf(d.Pos(), "test deadline written here: a wait takes testbound.Wait, a time that is only data a fixed time")
@@ -63,6 +71,36 @@ func runTestDeadline(pass *analysis.Pass) {
 			return true
 		})
 	}
+}
+
+// countedPoll is whether n is a loop over a constant count whose own statements sleep.
+func countedPoll(pass *analysis.Pass, n ast.Node) bool {
+	var count ast.Expr
+	var body *ast.BlockStmt
+	switch loop := n.(type) {
+	case *ast.RangeStmt:
+		count, body = loop.X, loop.Body
+	case *ast.ForStmt:
+		cond, ok := loop.Cond.(*ast.BinaryExpr)
+		if !ok {
+			return false
+		}
+		count, body = cond.Y, loop.Body
+	default:
+		return false
+	}
+	value := pass.TypesInfo.Types[count].Value
+	if value == nil || value.Kind() != constant.Int {
+		return false
+	}
+	return slices.ContainsFunc(body.List, func(stmt ast.Stmt) bool {
+		expr, ok := stmt.(*ast.ExprStmt)
+		if !ok {
+			return false
+		}
+		call, ok := expr.X.(*ast.CallExpr)
+		return ok && isCallOf(pass, call, "time.Sleep")
+	})
 }
 
 // durationsSet is each expression the node sets a deadline's duration with.

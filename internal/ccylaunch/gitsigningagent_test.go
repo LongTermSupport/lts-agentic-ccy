@@ -9,13 +9,13 @@ import (
 	"syscall"
 	"testing"
 	"time"
+
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/testbound"
 )
 
 const (
 	signingKeyPassphrase = "unit-test-only-passphrase"
-	// The agent opens its socket within a moment; ten seconds of polls is a hung agent.
-	signingAgentPolls = 500
-	signingAgentPoll  = 20 * time.Millisecond
+	signingAgentPoll     = 20 * time.Millisecond
 )
 
 // signingExec runs a program as a process of its own, in its own session so nothing can prompt on a
@@ -83,7 +83,7 @@ func startSigningAgent(t *testing.T) string {
 func waitForSigningSocket(t *testing.T, sock string) {
 	t.Helper()
 
-	for range signingAgentPolls {
+	for polling := testbound.Polling(); polling(); {
 		if info, err := os.Stat(sock); err == nil && info.Mode()&os.ModeSocket != 0 {
 			return
 		}

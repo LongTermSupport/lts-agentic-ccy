@@ -10,6 +10,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/testbound"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/tmuxccy"
 	"github.com/LongTermSupport/lts-agentic-go-kit/execx"
 )
@@ -178,7 +179,7 @@ func waitForClients(t *testing.T, tm *tmuxccy.Tmux, name string, want int) {
 
 	var got int
 
-	for range 100 {
+	for polling := testbound.Polling(); polling(); {
 		clients, err := tm.Clients(context.Background(), name)
 		if err != nil {
 			t.Fatal(err)

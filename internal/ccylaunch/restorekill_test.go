@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/procfs"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/testbound"
 )
 
 // Ports scripts/test-ccy-restore-askpass.bash, the probe killed mid-ssh-add: its own RETURN trap
@@ -158,7 +159,7 @@ func TestAProbeKilledWithoutTheGuardLeavesItsCopyAndItsAgent(t *testing.T) {
 func waitForTheSignalToLand(t *testing.T, cond func() bool, failure string) {
 	t.Helper()
 
-	for range 100 {
+	for polling := testbound.Polling(); polling(); {
 		if cond() {
 			return
 		}
