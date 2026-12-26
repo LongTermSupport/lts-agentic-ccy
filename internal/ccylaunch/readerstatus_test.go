@@ -35,6 +35,8 @@ func shellQuoted(text string) string {
 }
 
 func TestAReadersStatusArrivesWithItsOutput(t *testing.T) {
+	t.Parallel()
+
 	cases := []struct {
 		name, reader, want string
 	}{
@@ -49,6 +51,8 @@ func TestAReadersStatusArrivesWithItsOutput(t *testing.T) {
 
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
+			t.Parallel()
+
 			res := readWith(t, c.reader)
 			if got := strings.TrimSpace(res.stdout); got != c.want {
 				t.Fatalf("got %q, want %q; stderr %q", got, c.want, res.stderr)
@@ -58,6 +62,8 @@ func TestAReadersStatusArrivesWithItsOutput(t *testing.T) {
 }
 
 func TestAReaderThatEndsWithoutAStatusHasFailed(t *testing.T) {
+	t.Parallel()
+
 	cases := map[string]string{
 		"killed":                 `printf '%s\0' one; kill -KILL "$BASHPID"`,
 		"killed after a number":  `printf '%s\0' 0; kill -KILL "$BASHPID"`,
@@ -66,6 +72,8 @@ func TestAReaderThatEndsWithoutAStatusHasFailed(t *testing.T) {
 
 	for name, reader := range cases {
 		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
 			res := readWith(t, reader)
 			if !strings.HasPrefix(res.stdout, "rc=1 ") {
 				t.Fatalf("got %q, want rc=1; stderr %q", res.stdout, res.stderr)
@@ -79,6 +87,8 @@ func TestAReaderThatEndsWithoutAStatusHasFailed(t *testing.T) {
 }
 
 func TestAReaderStoppedByASignalHasNotSucceeded(t *testing.T) {
+	t.Parallel()
+
 	res := readWith(t, `printf '%s\0' one; kill -TERM "$BASHPID"; printf '%s\0' two`)
 	if strings.HasPrefix(res.stdout, "rc=0 ") {
 		t.Fatalf("a reader killed part way reads as success: %q; stderr %q", res.stdout, res.stderr)
