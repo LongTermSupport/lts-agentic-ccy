@@ -17,6 +17,11 @@ Two version numbers move independently — see
 
 ---
 
+## 0.1.94 — container 2.84.748
+
+- No change in behaviour. Test code waits under named time bounds; the image's build context holds
+  test files, so their change carries a new image version.
+
 ## 0.1.93 — container 2.84.747
 
 - The launcher reads the status of a helper with NUL separated output from that output, so a busy
