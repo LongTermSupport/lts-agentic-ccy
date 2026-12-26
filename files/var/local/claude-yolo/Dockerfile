@@ -43,7 +43,7 @@ FROM golang:1.26.12 AS ccy-builder
 RUN apt-get update && apt-get install -y --no-install-recommends git ca-certificates curl \
     && rm -rf /var/lib/apt/lists/*
 ARG CCY_SOURCE_COMMIT=""
-RUN set -eu; \
+RUN set -euo pipefail; \
     if [ -z "${CCY_SOURCE_COMMIT}" ]; then \
         echo "CCY_SOURCE_COMMIT is not set: pass --build-arg CCY_SOURCE_COMMIT=<the full 40-hex lts-agentic-ccy commit to build from>" >&2; exit 1; \
     fi; \
@@ -63,7 +63,7 @@ ARG TEAMCHAT_VERSION="v0.1.72"
 ARG TEAMCHAT_SHA256_AMD64="3445388339b7509c835ef7fdf2383ce1559b1897e79471fb726e5738b6521c30"
 ARG TEAMCHAT_SHA256_ARM64="44d1effea164c707237899789ddeefd3a965ff039c9033830326b70941058887"
 ARG TEAMCHAT_COMMIT="91967ba530f317acb0caf12265e2d513e9b713a1"
-RUN set -eu; \
+RUN set -euo pipefail; \
     pinned="$(awk '$1 == "toolchain" { print $2 }' go.mod)"; \
     have="$(go env GOVERSION)"; \
     if [ "${pinned}" != "${have}" ]; then \
@@ -111,7 +111,7 @@ ARG DOCKERFILE_HASH="unknown"
 # ⚠️  THIS VALUE MUST MATCH REQUIRED_CONTAINER_VERSION in claude-yolo script!
 #     If they don't match, users get infinite rebuild loops.
 #     Update BOTH files together: this label AND the script variable.
-LABEL claude-yolo-version="2.84.746"
+LABEL claude-yolo-version="2.84.747"
 LABEL description="Claude Code YOLO Mode - Isolated container for dangerously-skip-permissions"
 # NOTE: the claude-yolo-dockerfile-hash LABEL is set at the END of the final `full` stage
 # (PERF-02) so a Dockerfile edit — which changes DOCKERFILE_HASH — only invalidates that
@@ -188,7 +188,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 ARG GITLEAKS_VERSION=8.30.1
 ARG GITLEAKS_SHA256_AMD64=551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
 ARG GITLEAKS_SHA256_ARM64=e4a487ee7ccd7d3a7f7ec08657610aa3606637dab924210b3aee62570fb4b080
-RUN arch="$(dpkg --print-architecture)" \
+RUN set -o pipefail \
+    && arch="$(dpkg --print-architecture)" \
     && case "${arch}" in \
         amd64) asset=x64; sha="${GITLEAKS_SHA256_AMD64}" ;; \
         arm64) asset=arm64; sha="${GITLEAKS_SHA256_ARM64}" ;; \
@@ -207,7 +208,8 @@ RUN arch="$(dpkg --print-architecture)" \
 # fzf_<version>_checksums.txt for this exact asset, so a substituted tarball fails the build.
 # The version and sums are read from fzf-pin.yml beside this file.
 COPY fzf-pin.yml /tmp/fzf-pin.yml
-RUN pin() { awk -F'"' -v k="$1:" 'index($1, k) == 1 { print $2 }' /tmp/fzf-pin.yml; } \
+RUN set -o pipefail \
+    && pin() { awk-F'"' -v k="$1:" 'index($1, k) == 1 { print $2 }' /tmp/fzf-pin.yml; } \
     && arch="$(dpkg --print-architecture)" \
     && version="$(pin fzf_version)" \
     && sha="$(pin "fzf_sha256_${arch}")" \
@@ -262,7 +264,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends wl-clipboard \
     && test -x /usr/bin/wl-copy
 
 # Install GitHub CLI
-RUN curl -fsSL https://cli.github.com/packages/githubcli-archive-keyring.gpg | dd of=/usr/share/keyrings/githubcli-archive-keyring.gpg \
+RUN set -o pipefail \
+    && curl -fsSL https://cli.github.com/packages/githubcli-archive-keyring.gpg | dd of=/usr/share/keyrings/githubcli-archive-keyring.gpg \
     && chmod go+r /usr/share/keyrings/githubcli-archive-keyring.gpg \
     && echo "deb [arch=$(dpkg --print-architecture) signed-by=/usr/share/keyrings/githubcli-archive-keyring.gpg] https://cli.github.com/packages stable main" | tee /etc/apt/sources.list.d/github-cli.list > /dev/null \
     && apt-get update \
@@ -277,7 +280,8 @@ RUN curl -fsSL https://cli.github.com/packages/githubcli-archive-keyring.gpg | d
 ARG YQ_VERSION="4.54.3"
 ARG YQ_SHA256_AMD64="129534601871538efe0ba4c5e62a34fb1d5f469bcb975c4fddeb467d82974973"
 ARG YQ_SHA256_ARM64="89f69310b61b68d1245065a1241d1fc843f7a36cd6103ffd77ad987613bd1b67"
-RUN arch="$(dpkg --print-architecture)" \
+RUN set -o pipefail \
+    && arch="$(dpkg --print-architecture)" \
     && case "${arch}" in \
         amd64) yq_sha="${YQ_SHA256_AMD64}" ;; \
         arm64) yq_sha="${YQ_SHA256_ARM64}" ;; \
@@ -302,7 +306,8 @@ RUN arch="$(dpkg --print-architecture)" \
 ARG GO_VERSION="1.27.5"
 ARG GO_SHA256_AMD64="174b28eaedab04ef98bf14ee72d24122d14f66fcde618c76028b61d9f88fff91"
 ARG GO_SHA256_ARM64="6646f0fca41f88090aef3ebbfc2b93a80b33c329f16f8a140302809eea0ebbdb"
-RUN arch="$(dpkg --print-architecture)" \
+RUN set -o pipefail \
+    && arch="$(dpkg --print-architecture)" \
     && case "${arch}" in \
         amd64) go_sha="${GO_SHA256_AMD64}" ;; \
         arm64) go_sha="${GO_SHA256_ARM64}" ;; \
@@ -464,7 +469,8 @@ ENV AGENT_BROWSER_IDLE_TIMEOUT_MS=300000
 ARG LIGHTPANDA_VERSION="0.3.6"
 ARG LIGHTPANDA_SHA256_AMD64="e438c0ad44e0f6916c14cf13beb003512c60438d8fd200738d2e596e73f652d6"
 ARG LIGHTPANDA_SHA256_ARM64="29c059cd0755a195350cc79dbcf7ee9580fd575ec3eaa31db755dbada417e616"
-RUN arch="$(dpkg --print-architecture)" \
+RUN set -o pipefail \
+    && arch="$(dpkg --print-architecture)" \
     && case "${arch}" in \
         amd64) lp_asset=lightpanda-x86_64-linux; lp_sha="${LIGHTPANDA_SHA256_AMD64}" ;; \
         arm64) lp_asset=lightpanda-aarch64-linux; lp_sha="${LIGHTPANDA_SHA256_ARM64}" ;; \
@@ -592,7 +598,8 @@ ARG OPENCODE_VERSION="1.19.3"
 ARG OPENCODE_SHA256_AMD64="13a8fb2978302071b86f9d7e00da9c8895f9cd846978379c3bdc6a5333536c9b"
 ARG OPENCODE_SHA256_ARM64="7900818a6a98881edbbadab4b7525940eff3b9750040c200481f9f56cacee405"
 ENV OPENCODE_DISABLE_AUTOUPDATE=1 OPENCODE_TUI_CONFIG=/etc/opencode/tui.json
-RUN arch="$(dpkg --print-architecture)" \
+RUN set -o pipefail \
+    && arch="$(dpkg --print-architecture)" \
     && case "${arch}" in \
         amd64) oc_asset=opencode-linux-x64.tar.gz; oc_sha="${OPENCODE_SHA256_AMD64}" ;; \
         arm64) oc_asset=opencode-linux-arm64.tar.gz; oc_sha="${OPENCODE_SHA256_ARM64}" ;; \

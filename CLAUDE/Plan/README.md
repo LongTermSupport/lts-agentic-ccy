@@ -46,6 +46,8 @@ folder (e.g. `00001-feature-name/`) with a `PLAN.md` file.
 
 - [00045: failed command read as an answer](00045-failed-command-read-as-an-answer/PLAN.md) - In Progress: a run that gave no answer of its own is reported as itself, held by the kit's exit status rule
 
+- [00046: build steps stop on a failed download](00046-build-steps-stop-on-a-failed-download/PLAN.md) - In Progress: every download in a Dockerfile step or documented example stops the build when it fails, held by a check
+
 ## Completed Plans
 
 - [00040: ccylaunch tests run in parallel](Completed/00040-ccylaunch-tests-run-in-parallel/PLAN.md) - Complete: the launcher tests that share nothing run at the same time, held by a rule (issue 315), delivered in b26d0eb23
@@ -102,7 +104,7 @@ folder (e.g. `00001-feature-name/`) with a `PLAN.md` file.
 
 ## Statistics
 
-- **Total**: 43
-- **Active**: 18
+- **Total**: 44
+- **Active**: 19
 - **Completed**: 24
 - **Cancelled**: 1
