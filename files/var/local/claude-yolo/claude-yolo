@@ -13,7 +13,7 @@
 # the rebuild banner prints it verbatim to the user. Release notes go in
 # docs/ccy-changelog.md; per-change detail is in git.
 #
-CCY_VERSION="0.1.92"  # Container 2.84.747: bash functions nothing calls are removed; see docs/ccy-changelog.md
+CCY_VERSION="0.1.93"  # Container 2.84.747: a helper's status is read from its output; see docs/ccy-changelog.md
 
 # Secrets are never exported for the whole script: every program it starts (getenforce, curl,
 # timedatectl, tmux, whose server would give them to every pane) would get them. A token the
@@ -31,7 +31,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # from lib/ (see CCY_HASH), because a hand-written list of what the program
 # consists of is a list that goes stale — this one omitted common-pure.bash,
 # which common.bash sources, for two months.
-CCY_LIBS=(token-handoff common host-paths token-management unattended-stop token-usable ssh-handling ssh-alias network-management dockerfile-custom docker-health session-registry restart-request session-lifecycle tmux-session agent-bus-membership agent-bus-seats image-build-lock image-build-prune image-build network-policy agent-choice launch-summary container-limits)
+CCY_LIBS=(token-handoff common reader-status host-paths token-management unattended-stop token-usable ssh-handling ssh-alias network-management dockerfile-custom docker-health session-registry restart-request session-lifecycle tmux-session agent-bus-membership agent-bus-seats image-build-lock image-build-prune image-build network-policy agent-choice launch-summary container-limits)
 
 # First, before anything that can end this launch: a GitHub token handed on by the launch
 # that started this one is taken, and its file deleted, at once; and the Go front's path, when
@@ -57,6 +57,8 @@ for lib in "${CCY_LIBS[@]}"; do
     fi
 done
 
+# shellcheck source=lib/reader-status.bash
+source "$SCRIPT_DIR/lib/reader-status.bash"
 # shellcheck source=lib/host-paths.bash
 source "$SCRIPT_DIR/lib/host-paths.bash"
 # shellcheck source=lib/token-management.bash
@@ -918,10 +920,11 @@ ccy_launch_teams() {
 }
 if [ "$TEAMS_GIVEN" = true ]; then
     ccy_launch_teams "$@"
-    # NUL-separated, which a variable cannot hold, so it stays < <(...) with its wait (#322).
-    # mapfile empties the array first.
-    mapfile -d '' -t _ccy_teams_args < <(ccy_teams_canonical_args "$TEAMS_FLAG_POS" "$TEAMS_VALUE_POS" "$CCY_SEATS" "$@")
-    wait "$!" || exit 1
+    # NUL-separated, which a variable cannot hold, so the status travels in the stream
+    # (lib/reader-status.bash). mapfile empties the array first.
+    mapfile -d '' -t _ccy_teams_args < <(ccy_status_begin; ccy_teams_canonical_args "$TEAMS_FLAG_POS" "$TEAMS_VALUE_POS" "$CCY_SEATS" "$@")
+    ccy_take_status _ccy_teams_args _ccy_teams_rc
+    [ "$_ccy_teams_rc" -eq 0 ] || exit 1
     set -- "${_ccy_teams_args[@]}"
     CCY_ORIG_ARGS=("$@")
 fi
@@ -3658,13 +3661,13 @@ ccy_handle_restart_exit() {
     # The choices this session RAN with (a prompt's answer is in no argument), then the rest of
     # its arguments with those choices taken out. Built before anything is spent on the
     # restart. A process substitution's status is not seen by mapfile, so each builder's is
-    # read with `wait`: one that stopped part way could otherwise leave an argv that looks whole.
-    # Both are NUL-separated, which a variable cannot hold, so they cannot be captured first
-    # as the line-based readers are (#322).
+    # checked: one that stopped part way could otherwise leave an argv that looks whole.
+    # Both are NUL-separated, which a variable cannot hold, so the status travels in the stream
+    # (lib/reader-status.bash).
     local choice_args=() relaunch_args=() builder_rc=0 history_file
-    mapfile -d '' -t choice_args < <(ccy_restart_choice_args "$SELECTED_TOKEN" \
+    mapfile -d '' -t choice_args < <(ccy_status_begin; ccy_restart_choice_args "$SELECTED_TOKEN" \
         "${GITHUB_SSH_443:-0}" "$NO_NETWORK_MODE" "$AUTO_CONNECT_NETWORK" "${SSH_KEYS[@]}")
-    wait "$!" || builder_rc=$?
+    ccy_take_status choice_args builder_rc
     if [ "$builder_rc" -ne 0 ] || [ "${#choice_args[@]}" -eq 0 ]; then
         print_error "Not restarting session $session_id: could not work out the launch choices to relaunch with (status $builder_rc, ${#choice_args[@]} options; see above)."
         echo "  Resume it by hand when you are ready: ccy --resume $session_id" >&2
@@ -3673,10 +3676,10 @@ ccy_handle_restart_exit() {
     # The seats come from the session's record, which ccy-teams changes while it runs (Plan
     # 00203 H5): the first team join of a session launched on no team relaunches it this way.
     # The record is the one of the session this launcher named, never of the TMUX it inherited.
-    # pipefail: `wait` reads the pipeline's status, so a builder that fails is not masked.
-    mapfile -d '' -t relaunch_args < <(set -o pipefail; ccy_restart_relaunch_args "$session_id" "${CCY_ORIG_ARGS[@]}" \
+    # pipefail: the status is the pipeline's, so a builder that fails is not masked.
+    mapfile -d '' -t relaunch_args < <(ccy_status_begin; set -o pipefail; ccy_restart_relaunch_args "$session_id" "${CCY_ORIG_ARGS[@]}" \
         | ccy-teams internal restart-args "${CCY_SESSION_NAME:-}")
-    wait "$!" || builder_rc=$?
+    ccy_take_status relaunch_args builder_rc
     if [ "$builder_rc" -ne 0 ] || [ "${#relaunch_args[@]}" -eq 0 ]; then
         print_error "Not restarting session $session_id: could not build the relaunch arguments (status $builder_rc, ${#relaunch_args[@]} arguments; see above)."
         echo "  Resume it by hand when you are ready: ccy --resume $session_id" >&2

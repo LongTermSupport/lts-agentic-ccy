@@ -103,7 +103,7 @@ ccy_launch_unattended() {
 }
 
 # ccy_prompt_refuse <prompt-name> <remedy> — say, on stderr, that the launch question
-# <prompt-name> (a ccy_known_prompts name) cannot be asked, and what to launch with instead.
+# <prompt-name> (a CCY_PROMPT_* value) cannot be asked, and what to launch with instead.
 # The caller then exits non-zero: this only reports.
 ccy_prompt_refuse() {
     local name="${1:?ccy_prompt_refuse requires a prompt name}"

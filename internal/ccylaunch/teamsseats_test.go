@@ -133,6 +133,7 @@ esac
 `
 	// seatsRun is the script a case runs: the libraries, then the function named by its arguments.
 	seatsRun = `. "$LIB_DIR/lib/common-pure.bash"
+. "$LIB_DIR/lib/reader-status.bash"
 . "$LIB_DIR/lib/agent-bus-membership.bash"
 . "$LIB_DIR/lib/agent-bus-seats.bash"
 ccy_tmux_current_session() { [ "${FAKE_SESSION_RC:-0}" -eq 0 ] || return 1; printf '%s' "${FAKE_SESSION-ccy-proj-1}"; }

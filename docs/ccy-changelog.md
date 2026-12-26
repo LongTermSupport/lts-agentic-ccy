@@ -17,6 +17,11 @@ Two version numbers move independently — see
 
 ---
 
+## 0.1.93 — container 2.84.747
+
+- The launcher reads the status of a helper with NUL separated output from that output, so a busy
+  host no longer makes a launch or restart fail when the helper succeeded.
+
 ## 0.1.92 — container 2.84.747
 
 - Shell functions that nothing in ccy calls are removed from its libraries.
