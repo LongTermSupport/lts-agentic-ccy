@@ -14,8 +14,9 @@ import (
 )
 
 // The launcher's own refusal lines, cut from cc, run in a pane of a real tmux server on a private
-// socket that stands for ccy's. A command started inside a pane ends with 78 before the chooser;
-// the pane's own launcher gets to the chooser.
+// socket that stands for ccy's. A command started deeper in a pane ends with 78 before the
+// chooser; the pane's own launcher gets to the chooser. The rows rely on tmux running a command
+// given as several words directly, with no shell of its own between.
 func TestOnlyAPanesOwnLauncherGetsTheTokenChooserInARealTmux(t *testing.T) {
 	t.Parallel()
 
@@ -25,9 +26,13 @@ func TestOnlyAPanesOwnLauncherGetsTheTokenChooserInARealTmux(t *testing.T) {
 		status, chooser string
 	}{
 		{"the pane's own launcher", func(script string) []string { return []string{"bash", script} }, "0", "shown"},
-		{"a command started inside the pane", func(script string) []string {
-			// Two shells stand between the pane's process and the launcher; each ":" keeps its
-			// shell from replacing itself with its last command.
+		// A session's pane runs a shell that starts the launcher, so the pane's direct child
+		// counts as its own. Each ":" keeps a shell from replacing itself with its last command.
+		{"the launcher the pane's shell starts", func(script string) []string {
+			return []string{"bash", "-c", `bash "$0"; :`, script}
+		}, "0", "shown"},
+		{"a command started deeper in the pane", func(script string) []string {
+			// An agent's command stands at least one process further down than the launcher.
 			return []string{"bash", "-c", `bash -c 'bash "$0"; :' "$0"; :`, script}
 		}, "78", ""},
 	} {
