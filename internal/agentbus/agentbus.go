@@ -96,7 +96,7 @@ func classify(tool string, err error) error {
 	if err == nil {
 		return nil
 	}
-	if exit, ok := errors.AsType[*execx.ExitError](err); ok {
+	if exit, ok := errors.AsType[*execx.ExitError](err); ok && execx.ExitedNonZero(err) {
 		return &CommandError{Tool: tool, Code: exit.Code, Stderr: exit.Stderr, cause: err}
 	}
 	return fmt.Errorf("%s: %w", tool, err)

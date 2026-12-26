@@ -258,8 +258,7 @@ func (e Engine) Inspect(ctx context.Context, image string) error {
 // saysNoImage is whether the failed command is the engine saying it does not have the image,
 // apart from every other way it can fail.
 func saysNoImage(res execx.Result, err error) bool {
-	exit, ok := errors.AsType[*execx.ExitError](err)
-	return ok && exit != nil && missingImage(res.Stderr)
+	return execx.ExitedNonZero(err) && missingImage(res.Stderr)
 }
 
 // ClaudeHelp is `claude --help` run in the image under the limit set given, stdout and stderr
@@ -521,12 +520,12 @@ func getenforce(ctx context.Context, r execx.Runner) (string, error) {
 }
 
 // merged runs c with its output as one stream and gives that text and the exit status; the
-// error is only a command that could not be run at all.
+// error is a command that did not end by itself: not run at all, or ended by a signal.
 func merged(ctx context.Context, r execx.Runner, c execx.Cmd) (string, int, error) {
 	out, err := execx.Combined(ctx, r, c)
 	exit, exited := errors.AsType[*execx.ExitError](err)
 	switch {
-	case exited:
+	case exited && execx.ExitedNonZero(err):
 		return out, exit.Code, nil
 	case err != nil:
 		return "", 0, err

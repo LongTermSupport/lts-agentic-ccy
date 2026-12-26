@@ -216,7 +216,7 @@ func (a *App) systemctlReboot(ctx context.Context, run *rebootRun) term.ExitCode
 	}
 	run.failed = true
 	exit, ok := errors.AsType[*execx.ExitError](err)
-	if !ok {
+	if !ok || !execx.ExitedNonZero(err) {
 		a.fail("the reboot failed: " + err.Error() + ". The machine is staying up.")
 		return term.ExitFailure
 	}

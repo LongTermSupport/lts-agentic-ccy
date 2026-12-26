@@ -243,7 +243,7 @@ func (o *Ops) cancelled() term.ExitCode {
 // playStatus is the exit status a failed play gave, 1 if it never ran: said in a message and
 // compared with run.bash's 75, never the tool's own exit.
 func playStatus(err error) int {
-	if ee, ok := errors.AsType[*execx.ExitError](err); ok {
+	if ee, ok := errors.AsType[*execx.ExitError](err); ok && execx.ExitedNonZero(err) {
 		return ee.Code
 	}
 	return int(term.ExitFailure)
@@ -268,7 +268,7 @@ func (o *Ops) childExit(err error) term.ExitCode {
 	if ce, ok := errors.AsType[*agentbus.CommandError](err); ok {
 		return term.FromChild(ce.Code)
 	}
-	if ee, ok := errors.AsType[*execx.ExitError](err); ok {
+	if ee, ok := errors.AsType[*execx.ExitError](err); ok && execx.ExitedNonZero(err) {
 		return term.FromChild(ee.Code)
 	}
 	o.Term.PrintError(err.Error())
@@ -500,10 +500,13 @@ func (o *Ops) applyHeld(ctx context.Context, teams []string) error {
 			o.Term.PrintError("play-agent-bus.yml did not run: it was refused the play lock (exit 75, above), which another play run took. " +
 				"Once that run has finished, ccy-teams apply " + strings.Join(teams, " ") + " applies it.")
 		} else {
-			if exit, ran := errors.AsType[*execx.ExitError](err); !ran || exit == nil {
-				o.Term.PrintError(err.Error()) // it never ran, so nothing above says why
+			if !execx.ExitedNonZero(err) {
+				o.Term.PrintError(err.Error()) // no status of its own, and nothing above says why
 			}
-			o.Term.PrintError(fmt.Sprintf("play-agent-bus.yml failed (exit %d, above).", code))
+			// a signalled play has no status to quote
+			if ee, ran := errors.AsType[*execx.ExitError](err); !ran || ee.Signal == 0 {
+				o.Term.PrintError(fmt.Sprintf("play-agent-bus.yml failed (exit %d, above).", code))
+			}
 		}
 		return errOpFailed
 	}

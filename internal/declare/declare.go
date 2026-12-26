@@ -395,7 +395,7 @@ func (c *Client) run(ctx context.Context, sub string, args ...string) (string, e
 	res, err := c.Runner.Run(ctx, execx.Cmd{Name: "env", Args: slices.Concat(
 		[]string{"PYTHONPATH=" + c.Root, systemPython, "-P", "-m", "helpers.agent_bus.declare", sub}, args)})
 	if err != nil {
-		if exit, ok := errors.AsType[*execx.ExitError](err); ok {
+		if exit, ok := errors.AsType[*execx.ExitError](err); ok && execx.ExitedNonZero(err) {
 			return "", &Error{Code: exit.Code, Stderr: strings.TrimSpace(exit.Stderr), cause: err}
 		}
 		return "", fmt.Errorf("declare %s: %w", sub, err)

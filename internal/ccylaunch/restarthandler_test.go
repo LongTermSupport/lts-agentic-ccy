@@ -291,6 +291,9 @@ source "$HC_WORK/update-stub.bash"
 if [ -n "${HC_BUILDER_FAILS:-}" ]; then
     ccy_restart_relaunch_args() { printf '%s\0' --no-ssh; return 1; }
 fi
+if [ -n "${HC_NO_CHOICES:-}" ]; then
+    ccy_restart_choice_args() { :; }
+fi
 cd "$HC_PROJ"
 SELECTED_TOKEN="$HC_TOKEN"
 GITHUB_SSH_443="$HC_443"
@@ -618,6 +621,11 @@ func TestRestartHandlerRefusesWhatItMustAndSaysWhy(t *testing.T) {
 	status("notoken", "rc=1 update=0 exec=no request=gone", rrCase{body: good, token: "-"})
 	saysResume("notoken")
 
+	// The status and the count say what stopped, where the builder itself printed nothing.
+	if said := w.said("notoken", ".err"); !strings.Contains(said, "status 1, 0 options") {
+		t.Errorf("a launch-choices builder that stops the restart says how it ended: %q", said)
+	}
+
 	status("nofile", "rc=0 update=0 exec=no request=gone", rrCase{})
 
 	if said := w.said("nofile", ".err"); !strings.Contains(said, "not a restart") {
@@ -656,9 +664,16 @@ func TestRestartHandlerRefusesWhatItMustAndSaysWhy(t *testing.T) {
 	status("nohist", "rc=1 update=0 exec=no request=gone", rrCase{body: good, historyDir: filepath.Join(open, "history")})
 	status("updfail", "rc=1 update=1 exec=no request=gone", rrCase{body: good, updateRC: "1"})
 
+	// A builder that succeeds and gives nothing is refused too, and the two numbers say which it was.
+	status("nochoices", "rc=1 update=0 exec=no request=gone", rrCase{body: good, env: []string{"HC_NO_CHOICES=1"}})
+
+	if said := w.said("nochoices", ".err"); !strings.Contains(said, "status 0, 0 options") {
+		t.Errorf("a launch-choices builder that gives nothing is refused and says so: %q", said)
+	}
+
 	status("builderfail", "rc=1 update=0 exec=no request=gone", rrCase{body: good, builderFail: true})
 
-	if said := w.said("builderfail", ".err"); !strings.Contains(said, "could not build the relaunch arguments") {
+	if said := w.said("builderfail", ".err"); !strings.Contains(said, "could not build the relaunch arguments (status 1,") {
 		t.Errorf("a relaunch-args builder that fails part way stops the restart and says so: %q", said)
 	}
 }

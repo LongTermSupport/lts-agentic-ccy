@@ -384,7 +384,7 @@ func (r *runner) tellCoordinator(v *view, earliest int64) error {
 	_, err = r.deps.Runner.Run(r.ctx, execx.Cmd{Name: "teamchat", Args: []string{"say", "--to-coordinator"}, Stdin: strings.NewReader(text)})
 	if err != nil {
 		var exit *execx.ExitError
-		if errors.As(err, &exit) {
+		if errors.As(err, &exit) && execx.ExitedNonZero(err) {
 			return fmt.Errorf("cannot tell the coordinator: %w: %s", err, strings.TrimSpace(exit.Stderr))
 		}
 
