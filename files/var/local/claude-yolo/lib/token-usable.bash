@@ -47,6 +47,10 @@ ccy_token_mode_check() {
     elif [ "$2" = true ] && [ -z "$3" ]; then
         print_error "--update-token requires a token name (e.g. --update-token=personal)"
         exit 1
+    elif [ "$2" = true ] && { [[ ! "$3" =~ ^[a-zA-Z0-9_-]{1,64}$ ]] || [[ "$3" == sk-ant-* ]]; }; then
+        # The word may be a token's value: it is neither repeated nor made a file's name.
+        print_error "--update-token takes a token name: letters, digits, _ and - only, at most 64"
+        exit 64
     fi
     local what="Creating a token"
     [ -z "$3" ] || what="Renewing token $3"

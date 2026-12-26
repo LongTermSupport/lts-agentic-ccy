@@ -37,11 +37,8 @@ type export struct {
 // readExport reads the pool for name: the export, or why the bash could read it otherwise.
 func (f Front) readExport(name string) (export, string) {
 	e := export{name: name}
-	if tokens.ValidName(name) != nil {
-		return e, "the export's name is not a token name"
-	}
 	files, why := poolWhy(f.tokenDir())
-	if why != "" {
+	if why != "" || tokens.ValidName(name) != nil {
 		return e, why
 	}
 	// The bash's glob "$dir/NAME".*.token; each match must be a dated file of the name, so the
@@ -100,7 +97,7 @@ func (f Front) exportToken(ctx context.Context) (term.ExitCode, string) {
 func (f Front) printExport(ctx context.Context, p *term.Printer, e export) (term.ExitCode, error) {
 	switch {
 	case !e.found:
-		f.printError(p, "No token found with name: "+e.name)
+		f.printError(p, "No token found with that name")
 		p.Print(f.Stdout, "\nAvailable tokens:\n")
 		pool, err := tokens.ReadPool(f.tokenDir())
 		if err == nil {

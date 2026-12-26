@@ -24,7 +24,7 @@ func TestExportTokenNeverPrintsARefusedName(t *testing.T) {
 			if strings.Contains(printed, word) {
 				t.Fatalf("the refused word was printed: %q", printed)
 			}
-			mustContain(t, "stderr", r.stderr.String(), "the export's name is not a token name")
+			mustContain(t, "stderr", r.stderr.String(), "No token found with that name")
 		})
 	}
 }
