@@ -97,7 +97,7 @@ func (w *infoWorld) buildFront() {
 
 	w.frontPath = filepath.Join(w.frontDir, "claude-yolo")
 
-	ctx, cancel := context.WithTimeout(w.t.Context(), testbound.Wait)
+	ctx, cancel := context.WithTimeout(w.t.Context(), testbound.Build)
 	defer cancel()
 
 	build := exec.CommandContext(ctx, "go", "build", "-trimpath", "-buildvcs=false",

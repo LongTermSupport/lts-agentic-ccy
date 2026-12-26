@@ -246,7 +246,7 @@ func newRRHandlerWorld(t *testing.T) *rrHandlerWorld {
 		}
 	}
 
-	ctx, cancel := context.WithTimeout(t.Context(), testbound.Wait)
+	ctx, cancel := context.WithTimeout(t.Context(), testbound.Build)
 	defer cancel()
 
 	build := exec.CommandContext(ctx, "go", "build", "-trimpath", "-buildvcs=false", "-o", filepath.Join(w.front, "claude-yolo"), "./cmd/claude-yolo")

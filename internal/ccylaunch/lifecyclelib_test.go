@@ -72,7 +72,7 @@ func newLifeWorld(t *testing.T) *lifeWorld {
 	w.supervisor("_PLUGIN_API_MAJOR = 1\n")
 
 	// The library reads the supervisor only through the Go front beside the launcher.
-	ctx, cancel := context.WithTimeout(t.Context(), testbound.Wait)
+	ctx, cancel := context.WithTimeout(t.Context(), testbound.Build)
 	defer cancel()
 
 	build := exec.CommandContext(ctx, "go", "build", "-trimpath", "-buildvcs=false", "-o", filepath.Join(w.front, "claude-yolo"), "./cmd/claude-yolo")

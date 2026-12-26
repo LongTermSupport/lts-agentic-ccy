@@ -86,7 +86,7 @@ func newAllowedWorld(t *testing.T) *allowedWorld {
 	front := filepath.Join(dir, "front")
 	publicDir(t, front)
 
-	ctx, cancel := context.WithTimeout(t.Context(), testbound.Wait)
+	ctx, cancel := context.WithTimeout(t.Context(), testbound.Build)
 	defer cancel()
 
 	build := exec.CommandContext(ctx, "go", "build", "-trimpath", "-buildvcs=false",

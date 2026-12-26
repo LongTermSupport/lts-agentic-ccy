@@ -416,7 +416,7 @@ func sessionsTool(t *testing.T) string {
 
 	tool := filepath.Join(t.TempDir(), "ccy-sessions")
 
-	ctx, cancel := context.WithTimeout(t.Context(), testbound.Wait)
+	ctx, cancel := context.WithTimeout(t.Context(), testbound.Build)
 	defer cancel()
 
 	build := exec.CommandContext(ctx, "go", "build", "-trimpath", "-buildvcs=false", "-o", tool, "./cmd/ccy-sessions")

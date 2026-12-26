@@ -112,7 +112,7 @@ func crNewComposeWorld(t *testing.T) *crComposeWorld {
 		t.Fatal(err)
 	}
 
-	ctx, cancel := context.WithTimeout(t.Context(), testbound.Wait)
+	ctx, cancel := context.WithTimeout(t.Context(), testbound.Build)
 	defer cancel()
 
 	build := exec.CommandContext(ctx, "go", "build", "-tags", "ccyteamstest", "-trimpath", "-buildvcs=false", "-o", filepath.Join(w.bin, "ccy-teams"), "./cmd/ccy-teams")

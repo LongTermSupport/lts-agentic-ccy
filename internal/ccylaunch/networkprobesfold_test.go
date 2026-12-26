@@ -88,7 +88,7 @@ func npNewProbeWorld(t *testing.T) *npProbeWorld {
 		}
 	}
 
-	ctx, cancel := context.WithTimeout(t.Context(), testbound.Wait)
+	ctx, cancel := context.WithTimeout(t.Context(), testbound.Build)
 	defer cancel()
 
 	build := exec.CommandContext(ctx, "go", "build", "-trimpath", "-buildvcs=false", "-o", filepath.Join(root, "claude-yolo"), "./cmd/claude-yolo")

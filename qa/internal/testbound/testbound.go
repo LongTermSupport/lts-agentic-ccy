@@ -6,3 +6,6 @@ import "time"
 
 // Wait ends a test that hangs. It is no measure of how long anything takes.
 const Wait = 5 * time.Minute
+
+// Build ends a hung wait on a build.
+const Build = 10 * time.Minute

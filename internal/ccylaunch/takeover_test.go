@@ -195,7 +195,7 @@ func newTakeWorld(t *testing.T) *takeWorld {
 func (w *takeWorld) buildTool() {
 	w.t.Helper()
 
-	ctx, cancel := context.WithTimeout(w.t.Context(), testbound.Wait)
+	ctx, cancel := context.WithTimeout(w.t.Context(), testbound.Build)
 	defer cancel()
 
 	build := exec.CommandContext(ctx, "go", "build", "-trimpath", "-buildvcs=false", "-o", w.tool, "./cmd/ccy-sessions")

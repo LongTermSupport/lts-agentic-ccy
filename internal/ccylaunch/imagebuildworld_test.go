@@ -277,7 +277,7 @@ func newIblWorld(t *testing.T) *iblWorld {
 func (w *iblWorld) build(command string) {
 	w.t.Helper()
 
-	ctx, cancel := context.WithTimeout(w.t.Context(), testbound.Wait)
+	ctx, cancel := context.WithTimeout(w.t.Context(), testbound.Build)
 	defer cancel()
 
 	build := exec.CommandContext(ctx, "go", "build", "-trimpath", "-buildvcs=false", "-o", filepath.Join(w.bin, command), "./cmd/"+command)

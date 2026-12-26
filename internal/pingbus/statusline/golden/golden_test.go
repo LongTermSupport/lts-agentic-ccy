@@ -374,6 +374,7 @@ func startedOrDone(root string, done <-chan struct{}) bool {
 		case <-deadline.C:
 			return false
 		default:
+			// A poll tick is a pause and no deadline; the deadline is the timer above.
 			time.Sleep(pollEvery)
 		}
 	}

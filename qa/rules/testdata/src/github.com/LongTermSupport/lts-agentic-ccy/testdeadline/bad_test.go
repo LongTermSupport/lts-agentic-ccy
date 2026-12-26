@@ -45,6 +45,8 @@ func TestLiteralDeadlines(t *testing.T) {
 func TestAllowedDeadlines(t *testing.T) {
 	_, cancel := context.WithTimeout(t.Context(), testbound.Wait)
 	cancel()
+	_, cancel = context.WithTimeout(t.Context(), testbound.Build)
+	cancel()
 	_, cancel = context.WithDeadline(t.Context(), time.Now().Add(testbound.Wait))
 	cancel()
 	_, cancel = context.WithTimeout(t.Context(), 0)
@@ -80,6 +82,21 @@ func TestCountedPolls(t *testing.T) {
 	}
 	for range len(t.Name()) {
 		time.Sleep(time.Millisecond)
+	}
+	for i := 0; i <= 3; i += 1 { // want `test deadline`
+		time.Sleep(time.Millisecond)
+	}
+	// A wait for so many things is no count of pauses: nothing steps towards the number.
+	var got []int
+	for len(got) < 3 {
+		time.Sleep(time.Millisecond)
+		got = append(got, 1)
+	}
+	// Not caught: a pause inside a nested statement.
+	for range 100 {
+		if !ready {
+			time.Sleep(time.Millisecond)
+		}
 	}
 }
 

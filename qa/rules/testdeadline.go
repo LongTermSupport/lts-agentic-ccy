@@ -3,14 +3,18 @@ package rules
 import (
 	"go/ast"
 	"go/constant"
+	"go/token"
 	"go/types"
 	"slices"
 
 	"golang.org/x/tools/go/analysis"
 )
 
-// boundPackage holds the one bound a test waits under, one copy in each module.
+// boundPackage holds the bounds a test waits under, one copy in each module.
 const boundPackage = "internal/testbound"
+
+// boundNames are the bounds of boundPackage.
+var boundNames = []string{"Wait", "Build"}
 
 // deadlineArgs is, for each function that sets a deadline, the position of its duration.
 var deadlineArgs = map[string]int{
@@ -38,7 +42,9 @@ even where the time is only data: data comes from a fixed time, so that a test d
 when it runs.
 
 A loop over a constant count whose own statements call time.Sleep is a deadline written as a
-count, and is flagged: loop while testbound.Polling() holds instead.
+count, and is flagged: loop while testbound.Polling() holds instead (a test of the QA module adds
+Polling to qa/internal/testbound first). A repeat of an action is not a poll: it loops over its
+cases or on a condition of its own, not on a count with a pause.
 
 Not caught: a duration held in a variable or computed at run time; a time built from a variable
 and used as a deadline elsewhere; a loop that bounds itself with time.Since or time.Until; an
@@ -47,7 +53,8 @@ net.DialTimeout; a helper of this project that takes a duration; a deadline in a
 not a _test.go file; a counted loop that pauses another way or inside a nested statement; and
 time.Sleep outside such a loop, which is a pause and no deadline.
 
-How to fix: use testbound.Wait (internal/testbound, or qa/internal/testbound in the QA module);
+How to fix: use testbound.Wait, or testbound.Build for a wait on a build (internal/testbound, or
+qa/internal/testbound in the QA module);
 a time that is only data comes from a fixed time. A test that waits for something NOT to happen
 ends on an event instead of a clock.`,
 	Run:        perPass(runTestDeadline),
@@ -61,7 +68,7 @@ func runTestDeadline(pass *analysis.Pass) {
 		}
 		ast.Inspect(f, func(n ast.Node) bool {
 			if countedPoll(pass, n) {
-				pass.Reportf(n.Pos(), "test deadline written as a count of pauses: loop while testbound.Polling() holds")
+				pass.Reportf(n.Pos(), "test deadline: a loop that pauses a counted number of times; poll while testbound.Polling() holds")
 			}
 			for _, d := range durationsSet(pass, n) {
 				if ownDeadline(pass, d) {
@@ -81,12 +88,11 @@ func countedPoll(pass *analysis.Pass, n ast.Node) bool {
 	case *ast.RangeStmt:
 		count, body = loop.X, loop.Body
 	case *ast.ForStmt:
-		cond, ok := loop.Cond.(*ast.BinaryExpr)
-		if !ok {
-			return false
-		}
-		count, body = cond.Y, loop.Body
+		count, body = stepsTo(loop), loop.Body
 	default:
+		return false
+	}
+	if count == nil {
 		return false
 	}
 	value := pass.TypesInfo.Types[count].Value
@@ -101,6 +107,16 @@ func countedPoll(pass *analysis.Pass, n ast.Node) bool {
 		call, ok := expr.X.(*ast.CallExpr)
 		return ok && isCallOf(pass, call, "time.Sleep")
 	})
+}
+
+// stepsTo is the number a loop's own step counts towards, nil where the loop has no step or
+// compares nothing with it.
+func stepsTo(loop *ast.ForStmt) ast.Expr {
+	cond, ok := loop.Cond.(*ast.BinaryExpr)
+	if !ok || loop.Post == nil || (cond.Op != token.LSS && cond.Op != token.LEQ) {
+		return nil
+	}
+	return cond.Y
 }
 
 // durationsSet is each expression the node sets a deadline's duration with.
@@ -213,5 +229,5 @@ func ownDeadline(pass *analysis.Pass, d ast.Expr) bool {
 		return true
 	}
 	obj := pass.TypesInfo.Uses[id]
-	return obj == nil || obj.Pkg() == nil || obj.Name() != "Wait" || !ownedBy(obj.Pkg().Path(), boundPackage)
+	return obj == nil || obj.Pkg() == nil || !slices.Contains(boundNames, obj.Name()) || !ownedBy(obj.Pkg().Path(), boundPackage)
 }

@@ -109,7 +109,7 @@ func newQuickWorld(t *testing.T) *quickWorld {
 func buildFront(t *testing.T, path string) {
 	t.Helper()
 
-	ctx, cancel := context.WithTimeout(t.Context(), testbound.Wait)
+	ctx, cancel := context.WithTimeout(t.Context(), testbound.Build)
 	defer cancel()
 
 	build := exec.CommandContext(ctx, "go", "build", "-trimpath", "-buildvcs=false", "-o", path, "./cmd/claude-yolo")

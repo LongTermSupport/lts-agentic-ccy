@@ -91,7 +91,7 @@ func newLauncherWorld(t *testing.T) *launcherWorld {
 func (w *launcherWorld) layOut() {
 	w.t.Helper()
 
-	ctx, cancel := context.WithTimeout(w.t.Context(), testbound.Wait)
+	ctx, cancel := context.WithTimeout(w.t.Context(), testbound.Build)
 	defer cancel()
 
 	build := exec.CommandContext(ctx, "go", "build", "-trimpath", "-buildvcs=false",

@@ -30,7 +30,7 @@ func TestEveryCommandAnswersVersionWithItsRelease(t *testing.T) {
 	}
 
 	out := t.TempDir()
-	ctx, cancel := context.WithTimeout(context.Background(), testbound.Wait)
+	ctx, cancel := context.WithTimeout(context.Background(), testbound.Build)
 	defer cancel()
 
 	build := exec.CommandContext(ctx, "go", "build", "-trimpath",

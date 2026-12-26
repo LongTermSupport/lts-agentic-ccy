@@ -148,7 +148,7 @@ func newRelabelWorld(t *testing.T) *relabelWorld {
 		}
 	}
 
-	ctx, cancel := context.WithTimeout(t.Context(), testbound.Wait)
+	ctx, cancel := context.WithTimeout(t.Context(), testbound.Build)
 	defer cancel()
 
 	// The preflight's predicates come from the real ccy-teams.

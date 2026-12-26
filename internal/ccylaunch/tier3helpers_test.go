@@ -111,7 +111,7 @@ func newHandlerWorld(t *testing.T) *handlerWorld {
 
 	w.front = filepath.Join(w.root, "front", "claude-yolo")
 
-	ctx, cancel := context.WithTimeout(t.Context(), testbound.Wait)
+	ctx, cancel := context.WithTimeout(t.Context(), testbound.Build)
 	defer cancel()
 
 	build := exec.CommandContext(ctx, "go", "build", "-trimpath", "-buildvcs=false", "-o", w.front, "./cmd/claude-yolo")
@@ -567,7 +567,7 @@ func newQlWorld(t *testing.T) *qlWorld {
 		}
 	}
 
-	ctx, cancel := context.WithTimeout(t.Context(), testbound.Wait)
+	ctx, cancel := context.WithTimeout(t.Context(), testbound.Build)
 	defer cancel()
 
 	build := exec.CommandContext(ctx, "go", "build", "-trimpath", "-buildvcs=false", "-o", filepath.Join(w.front, "claude-yolo"), "./cmd/claude-yolo")
