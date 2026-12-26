@@ -355,5 +355,5 @@ func TestImageBuildLockTheBuilderChecksTheTeamchatBinaryAgainstThePinOfItsArchit
 	ok("its checksum is checked after the download", download >= 0 && check > download)
 	ok("amd64 takes the amd64 pin", strings.Contains(builder, `amd64) teamchat_sha="${TEAMCHAT_SHA256_AMD64}"`))
 	ok("arm64 takes the arm64 pin", strings.Contains(builder, `arm64) teamchat_sha="${TEAMCHAT_SHA256_ARM64}"`))
-	ok("a failed check fails the build", strings.Contains(builder, "RUN set -eu;") && check >= 0 && !strings.Contains(builder[check:], "||"))
+	ok("a failed check fails the build", strings.Contains(builder, "RUN set -euo pipefail;") && check >= 0 && !strings.Contains(builder[check:], "||"))
 }

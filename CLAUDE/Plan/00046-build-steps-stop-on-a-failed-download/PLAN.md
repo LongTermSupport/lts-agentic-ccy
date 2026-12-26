@@ -43,6 +43,11 @@ documentation with the shell parser the QA module already uses, and holds both p
 - [ ] ⬜ **Task 2.1**: fix every step and example the check names
 - [ ] ⬜ **Task 2.2**: image version bump and changelog entry
 
+## Before a push
+
+Every stage CI's go-qa job runs, from the repository root:
+`GOFLAGS=-p=4 go -C qa tool go-qa --root .. run --no-fix`
+
 ## Success Criteria
 
 - [ ] The check is green on the repository and red on a step without either property.
