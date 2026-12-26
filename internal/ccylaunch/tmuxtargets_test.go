@@ -21,8 +21,10 @@ import (
 	"testing"
 
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/modroot"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/restore"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/rootfs"
 	"github.com/LongTermSupport/lts-agentic-go-kit/term"
+	"github.com/LongTermSupport/lts-agentic-teamchat/transcript"
 )
 
 const (
@@ -501,8 +503,11 @@ ccy_tmux new-session -d -s "$NAME-go" -c "$WORK" -x 80 -y 24 bash -c "printf '%s
 		t.Fatal("the prompt session did not draw its input box")
 	}
 
-	conv := strings.TrimSpace(runLibIn(t, w.work, w.env(), []string{"session-registry"},
-		`ccy_transcript_dir cc "$WORK" "$1"`, filepath.Join(home, ".claude")).stdout) + "/conversation.jsonl"
+	dir, err := transcript.Dir("cc", w.work, filepath.Join(home, ".claude"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	conv := filepath.Join(dir, "conversation.jsonl")
 
 	if err := os.MkdirAll(filepath.Dir(conv), 0o750); err != nil {
 		t.Fatal(err)
@@ -513,10 +518,12 @@ ccy_tmux new-session -d -s "$NAME-go" -c "$WORK" -x 80 -y 24 bash -c "printf '%s
 		t.Fatal(err)
 	}
 
-	manifestEnv := w.env("CCY_STATE_DIR="+filepath.Join(w.sock, "state"), "CCY_BOOT_ID_FILE="+filepath.Join(w.sock, "boot_id"))
-	if got := runLibIn(t, w.work, manifestEnv, []string{"session-registry"},
-		`ccy_restore_manifest_write "$NAME" cc "$WORK" "" no none "" "" "" "$NAME-go" cc "$WORK" "" no pending "" "" ""`); got.code != 0 {
-		t.Fatalf("the restore manifest was not written: %d %s%s", got.code, got.stdout, got.stderr)
+	store := restore.NewStore(filepath.Join(w.sock, "state", "sessions"), filepath.Join(w.sock, "boot_id"))
+	if err := store.Write([]restore.Entry{
+		{Name: tmuxName, Prefix: "cc", Dir: w.work, Going: restore.GoingNone},
+		{Name: tmuxName + "-go", Prefix: "cc", Dir: w.work, Going: restore.GoingPending},
+	}); err != nil {
+		t.Fatalf("the restore manifest was not written: %v", err)
 	}
 
 	report := w.sessionsRun(tool, nil, "verify-restore")

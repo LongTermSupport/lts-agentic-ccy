@@ -58,9 +58,9 @@ type Prompt struct {
 	Text string
 }
 
-// KnownPrompts is every prompt a ccy or cc launch can wait at for a person, in the order the
-// bash table lists them; the first prefix match wins. A test compares it with
-// ccy_known_prompts in lib/common-pure.bash.
+// KnownPrompts is every prompt a ccy or cc launch can wait at for a person; the first prefix
+// match wins. A test holds its texts to the CCY_PROMPT_ constants in lib/common-pure.bash, which
+// the launcher prints.
 func KnownPrompts() []Prompt {
 	return []Prompt{
 		{"migration", "Remove old session directories? [y/N]"},

@@ -599,19 +599,11 @@ printf '%s|%s|%s|%s|%s|%s|%s\n' "$REC_NAME" "$REC_DIR" "$REC_LAUNCHER" "$REC_PRE
 	}
 }
 
-func TestBashSetRestoreOnGoRecordAndGoSetRestoreOnBashRecord(t *testing.T) {
+func TestGoSetRestoreOnABashRecord(t *testing.T) {
 	state := t.TempDir()
 	s, err := Locate(env(map[string]string{"CCY_STATE_DIR": state}))
 	if err != nil {
 		t.Fatal(err)
-	}
-	if err = s.Write(sample()); err != nil {
-		t.Fatal(err)
-	}
-	bash(t, state, `ccy_registry_set_restore ccy-proj no`)
-	got, err := s.Get("ccy-proj")
-	if err != nil || got.Restore || !slices.Equal(got.Args, sample().Args) {
-		t.Fatalf("%+v, %v", got, err)
 	}
 	bash(t, state, `ccy_registry_write --compose declined other /d /l ccy no --teams 2@alpha`)
 	if err = s.SetRestore("other", true); err != nil {
@@ -628,7 +620,7 @@ func TestBashSetRestoreOnGoRecordAndGoSetRestoreOnBashRecord(t *testing.T) {
 }
 
 // Plan 00135 Phase 13: a record provisioning marked to start fresh is read by the launcher's
-// library, and every rewrite it makes (the restore mark, the compose outcome, the SSH key, a
+// library, and every rewrite it makes (the compose outcome, the SSH key, a
 // network taken out) keeps the mark; a record the library writes with --fresh is Go's too.
 func TestTheFreshMarkSurvivesEveryBashRewrite(t *testing.T) {
 	state := t.TempDir()
@@ -644,7 +636,6 @@ func TestTheFreshMarkSurvivesEveryBashRewrite(t *testing.T) {
 		t.Fatal(err)
 	}
 	out := bash(t, state, `ccy_registry_read "$(ccy_registry_dir)/ccy-new"; printf '%s\n' "$REC_FRESH"
-ccy_registry_set_restore ccy-new no 2>/dev/null
 ccy_registry_record_compose ccy-new declined 2>/dev/null
 ccy_registry_record_ssh_key ccy-new /k 2>/dev/null
 ccy_registry_forget_network /srv/new n >/dev/null`)
@@ -652,7 +643,7 @@ ccy_registry_forget_network /srv/new n >/dev/null`)
 		t.Fatalf("bash saw %q", out)
 	}
 	got, err := s.Get("ccy-new")
-	if err != nil || !got.FreshIfNoConversation || got.Restore || got.Compose != "declined" ||
+	if err != nil || !got.FreshIfNoConversation || !got.Restore || got.Compose != "declined" ||
 		!slices.Equal(got.Args, []string{"--token", "t", "--ssh-key", "/k"}) {
 		t.Fatalf("%+v, %v", got, err)
 	}

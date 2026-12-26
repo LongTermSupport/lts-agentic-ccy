@@ -17,6 +17,10 @@ Two version numbers move independently — see
 
 ---
 
+## 0.1.92 — container 2.84.747
+
+- Shell functions that nothing in ccy calls are removed from its libraries.
+
 ## 0.1.91 — container 2.84.747
 
 - An image build step stops when a download or any command of its pipeline fails, and so do the

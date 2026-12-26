@@ -1,7 +1,6 @@
 package restore
 
 import (
-	"context"
 	"errors"
 	"os"
 	"path/filepath"
@@ -9,9 +8,6 @@ import (
 	"strings"
 	"testing"
 	"time"
-
-	"github.com/LongTermSupport/lts-agentic-ccy/internal/modroot"
-	"github.com/LongTermSupport/lts-agentic-go-kit/execx"
 )
 
 // newStore is a Store in a temporary state directory with a boot id file holding boot-one.
@@ -272,8 +268,7 @@ func TestMergeDoesNotKeepANotStartedEntryForASessionNowRunning(t *testing.T) {
 	}
 }
 
-// A not-started entry round-trips, and the bash library reads it too: the format is shared.
-func TestANotStartedEntryRoundTripsAndBashReadsIt(t *testing.T) {
+func TestANotStartedEntryRoundTrips(t *testing.T) {
 	s := newStore(t)
 	failed := Entry{Name: "ccy-gone", Prefix: "ccy", Dir: "/g", Going: GoingNotStarted, Detail: "directory-gone"}
 	if err := s.Write([]Entry{failed}); err != nil {
@@ -282,9 +277,6 @@ func TestANotStartedEntryRoundTripsAndBashReadsIt(t *testing.T) {
 	got, err := s.Read()
 	if err != nil || !slices.Equal(got.Entries, []Entry{failed}) {
 		t.Fatalf("got %+v, %v", got, err)
-	}
-	if out := bash(t, s, `ccy_restore_manifest_read; printf '%s|%s\n' "${RM_GOING[0]}" "${RM_DETAIL[0]}"`); out != "not-started|directory-gone\n" {
-		t.Fatalf("bash saw %q", out)
 	}
 }
 
@@ -627,26 +619,39 @@ func TestATimeTooLargeForSecondsIsNotRead(t *testing.T) {
 	}
 }
 
-// --- format compatibility with the bash library, both directions ---
+// --- the format older versions of ccy wrote from bash ---
 
-// bash runs a snippet with the real registry library sourced against the Store's state.
-func bash(t *testing.T, s *Store, snippet string) string {
-	t.Helper()
-	lib := filepath.Join(modroot.Dir(t), "files/var/local/claude-yolo/lib/session-registry.bash")
-	script := "set -euo pipefail\nprint_error() { printf 'ERROR: %s\\n' \"$*\" >&2; }\nsource \"$2\"\nsource \"$1\"\n" + snippet
-	res, err := execx.OS{}.Run(context.Background(), execx.Cmd{
-		Name: "bash", Args: []string{"-c", script, "bash", lib, filepath.Join(modroot.Dir(t), "files/var/local/claude-yolo/lib/common-pure.bash")},
-		Env: []string{"CCY_STATE_DIR=" + filepath.Dir(s.Path), "CCY_BOOT_ID_FILE=" + s.BootIDFile},
-	})
-	if err != nil {
-		t.Fatalf("bash: %v\nstderr: %s", err, res.Stderr)
-	}
-	return string(res.Stdout)
-}
+// A host that restores after an upgrade can hold a manifest in these bytes.
+const writtenByBash = `ccy-restore-manifest 2
+boot=boot-one
+name=ccy-odd
+prefix=ccy
+dir=/odd dir=x
+resume=
+supervised=yes
+going=compact
+at=1700000000
+detail=250000
+transcript=/t x.jsonl
+name=cc-two
+prefix=cc
+dir=/d2
+resume=0a1b
+supervised=no
+going=pending
+at=
+detail=
+transcript=
+`
 
-func TestBashWritesGoReads(t *testing.T) {
+func TestAManifestTheBashLibraryWroteIsRead(t *testing.T) {
 	s := newStore(t)
-	bash(t, s, `ccy_restore_manifest_write "ccy-odd" ccy "/odd dir=x" "" yes compact 1700000000 250000 "/t x.jsonl" "cc-two" cc /d2 0a1b no pending "" "" ""`)
+	if err := os.MkdirAll(filepath.Dir(s.Path), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(s.Path, []byte(writtenByBash), 0o600); err != nil {
+		t.Fatal(err)
+	}
 	got, err := s.Read()
 	if err != nil {
 		t.Fatal(err)
@@ -657,42 +662,5 @@ func TestBashWritesGoReads(t *testing.T) {
 	}
 	if got.Boot != "boot-one" || !slices.Equal(got.Entries, want) {
 		t.Fatalf("got %+v", got)
-	}
-}
-
-func TestGoWritesBashReadsAndUpdates(t *testing.T) {
-	s := newStore(t)
-	if err := s.Write([]Entry{entryA(), entryB()}); err != nil {
-		t.Fatal(err)
-	}
-	out := bash(t, s, `ccy_restore_manifest_read
-printf '%s|%s|%s|%s|%s|%s\n' "$RM_BOOT" "${RM_NAMES[*]}" "${RM_DIRS[0]}" "${RM_GOING[0]}" "${RM_SUPERVISED[*]}" "${RM_TRANSCRIPT[0]}"
-ccy_restore_manifest_update boot-one cc-b pending continue 1700000001 4000 /t/c.jsonl`)
-	if out != "boot-one|ccy-a cc-b|/p/odd dir=x|compact|yes no|/t x.jsonl\n" {
-		t.Fatalf("bash saw %q", out)
-	}
-	got, err := s.Read()
-	if err != nil || got.Entries[1].Going != GoingContinue || !got.Entries[1].At.Equal(time.Unix(1700000001, 0)) {
-		t.Fatalf("go saw %+v, %v", got, err)
-	}
-	if err = s.Update("boot-one", "cc-b", GoingContinue, Change{Going: GoingUntouched, Detail: "x"}); err != nil {
-		t.Fatal(err)
-	}
-	out = bash(t, s, `ccy_restore_manifest_read; printf '%s|%s\n' "${RM_GOING[1]}" "${RM_DETAIL[1]}"`)
-	if out != "untouched|x\n" {
-		t.Fatalf("bash saw %q", out)
-	}
-}
-
-func TestGoingStateAgreesWithBash(t *testing.T) {
-	s := newStore(t)
-	out := bash(t, s, `ccy_restore_going_state compacting 100 5 220 120 no
-ccy_restore_going_state untouched "" "" 1 1 -`)
-	want := "failed:compact-not-started\nfailed:no-reason-recorded\n"
-	if out != want {
-		t.Fatalf("bash said %q", out)
-	}
-	if got := GoingState(GoingCompacting, 100, "5", 220, 120, TookNo); got.String() != "failed:compact-not-started" {
-		t.Fatalf("got %q", got)
 	}
 }
