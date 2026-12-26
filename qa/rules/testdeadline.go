@@ -4,7 +4,6 @@ import (
 	"go/ast"
 	"go/constant"
 	"go/types"
-	"strings"
 
 	"golang.org/x/tools/go/analysis"
 )
@@ -22,30 +21,37 @@ var deadlineArgs = map[string]int{
 	"(*time.Timer).Reset":      0,
 }
 
-// TestDeadline keeps every deadline of test code at the one named bound.
+// TestDeadline keeps the deadlines a test file sets through the standard library at the one
+// named bound.
 var TestDeadline = &analysis.Analyzer{
 	Name: "project_test_deadline",
-	Doc: `project_test_deadline flags a deadline that test code writes itself: a constant positive
+	Doc: `project_test_deadline flags a deadline a _test.go file writes itself: a constant positive
 duration given to context.WithTimeout or WithTimeoutCause, time.After, AfterFunc or NewTimer,
 Timer.Reset, or set as exec.Cmd.WaitDelay. A bound of a few seconds that a quiet host never
 reaches fails a test on a loaded one, and the failure reads as a defect of the code.
 
 A Time.Add is a deadline by its use: added to time.Now(), given to context.WithDeadline or a
 Set...Deadline method, or compared with time.Now(). Other arithmetic on times is a test's own
-simulated clock or data, which nothing waits on, and is not flagged.
+simulated clock or data, which nothing waits on, and is not flagged. time.Now().Add is flagged
+even where the time is only data: data comes from a fixed time, so that a test does not turn on
+when it runs.
 
-Not caught: a duration held in a variable or computed at run time, a time built from a variable
-and used as a deadline elsewhere, and time.Sleep, which is a pause and no deadline.
+Not caught: a duration held in a variable or computed at run time; a time built from a variable
+and used as a deadline elsewhere; a loop that bounds itself with time.Since or time.Until; an
+assertion library's Eventually and Never; a Timeout field (http.Client, net.Dialer) and
+net.DialTimeout; a helper of this project that takes a duration; a deadline in a file that is
+not a _test.go file; and time.Sleep, which is a pause and no deadline.
 
-How to fix: use testbound.Wait (internal/testbound, or qa/internal/testbound in the QA module).
-A test that waits for something NOT to happen ends on an event instead of a clock.`,
+How to fix: use testbound.Wait (internal/testbound, or qa/internal/testbound in the QA module);
+a time that is only data comes from a fixed time. A test that waits for something NOT to happen
+ends on an event instead of a clock.`,
 	Run:        perPass(runTestDeadline),
 	ResultType: noResultType,
 }
 
 func runTestDeadline(pass *analysis.Pass) {
 	for _, f := range pass.Files {
-		if !isTestFile(pass, f) && !strings.HasSuffix(f.Name.Name, "test") {
+		if !isTestFile(pass, f) {
 			continue
 		}
 		ast.Inspect(f, func(n ast.Node) bool {

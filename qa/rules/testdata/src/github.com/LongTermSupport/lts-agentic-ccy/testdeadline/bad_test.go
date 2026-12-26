@@ -12,6 +12,9 @@ import (
 
 const patience = 5 * time.Second
 
+// Wait has the bound's name and is not the bound.
+const Wait = 5 * time.Second
+
 func TestLiteralDeadlines(t *testing.T) {
 	_, cancel := context.WithTimeout(t.Context(), 5*time.Second) // want `test deadline`
 	cancel()
@@ -25,8 +28,18 @@ func TestLiteralDeadlines(t *testing.T) {
 	time.NewTimer(patience).Reset(time.Second) // want `test deadline` `test deadline`
 	time.AfterFunc(time.Second, cancel)        // want `test deadline`
 	cmd := exec.Command("true")
-	cmd.WaitDelay = time.Second       // want `test deadline`
-	_ = exec.Cmd{WaitDelay: patience} // want `test deadline`
+	cmd.WaitDelay = time.Second                        // want `test deadline`
+	_ = exec.Cmd{WaitDelay: patience}                  // want `test deadline`
+	_, cancel = context.WithTimeout(t.Context(), Wait) // want `test deadline`
+	cancel()
+	_, cancel = context.WithTimeout(t.Context(), testbound.Wait*2) // want `test deadline`
+	cancel()
+	_, cancel = context.WithDeadlineCause(t.Context(), time.Now().Add(time.Minute), nil) // want `test deadline`
+	cancel()
+	// Meant to be flagged though nothing waits on it: a time that is only data comes from a
+	// fixed time, so that a test does not turn on when it runs.
+	lease := time.Now().Add(time.Hour) // want `test deadline`
+	_ = lease
 }
 
 func TestAllowedDeadlines(t *testing.T) {
@@ -50,9 +63,11 @@ func TestSimulatedTimeUsedAsADeadline(t *testing.T) {
 	_, cancel = context.WithDeadlineCause(t.Context(), base.Add(time.Minute), nil) // want `test deadline`
 	cancel()
 	var conn net.Conn
-	_ = conn.SetReadDeadline(base.Add(time.Second)) // want `test deadline`
-	_ = time.Now().Before(base.Add(time.Second))    // want `test deadline`
-	_ = time.Now().After(base.Add(time.Second))     // want `test deadline`
+	_ = conn.SetReadDeadline(base.Add(time.Second))  // want `test deadline`
+	_ = conn.SetWriteDeadline(base.Add(time.Second)) // want `test deadline`
+	_ = conn.SetDeadline(base.Add(time.Second))      // want `test deadline`
+	_ = time.Now().Before(base.Add(time.Second))     // want `test deadline`
+	_ = time.Now().After(base.Add(time.Second))      // want `test deadline`
 	_ = base.Before(base.Add(time.Second))
 	time.Sleep(time.Millisecond)
 	computed := time.Duration(len(t.Name())) * time.Second
