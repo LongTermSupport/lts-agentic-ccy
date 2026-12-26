@@ -1,6 +1,12 @@
 id: ccy-bash-wait-on-last-background-status
 valid:
   - wait "$pid" || exit 1
+  - |
+    agent --listen "$sock" &
+    AGENT_PID=$!
+  - |
+    ( work ) &
+    pids+=("$!")
   - wait
   - |
     mapfile -d '' -t list < <(ccy_status_begin; reader)
@@ -16,3 +22,11 @@ invalid:
     mapfile -t list < <(reader)
     wait "$!" || return
   - wait -n "$!"
+  - |
+    mapfile -t list < <(reader)
+    pid=$!
+    wait "$pid"
+  - |
+    exec 3< <(reader)
+    # its status, for later
+    local reader_pid="$!"

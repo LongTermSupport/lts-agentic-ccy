@@ -9,5 +9,19 @@ note: |
   (files/var/local/claude-yolo/lib/reader-status.bash). A background job waits on a saved pid.
   See docs/defences/ccy-bash-wait-on-last-background-status.md.
 rule:
-  kind: command
-  regex: '^wait\b.*\$\{?!'
+  any:
+    - kind: command
+      regex: '^wait\b.*\$\{?!'
+    # pid=$! after a process substitution, for a later wait "$pid": the same lost status. A
+    # background job's saved pid follows its `&`, not a redirect.
+    - any:
+        - kind: variable_assignment
+        - kind: declaration_command
+      regex: '\$\{?!'
+      follows:
+        stopBy:
+          not:
+            kind: comment
+        has:
+          kind: process_substitution
+          stopBy: end

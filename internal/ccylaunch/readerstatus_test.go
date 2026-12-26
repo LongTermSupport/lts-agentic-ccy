@@ -45,6 +45,7 @@ func TestAReadersStatusArrivesWithItsOutput(t *testing.T) {
 		{"a returned status", `printf '%s\0' one; return 3`, "rc=3 n=1 [one]"},
 		{"set -e stops it part way", `printf '%s\0' one; false; printf '%s\0' two`, "rc=1 n=1 [one]"},
 		{"an exit", `exit 4`, "rc=4 n=0"},
+		{"a failed first stage of a pipeline", `set -o pipefail; false | cat`, "rc=1 n=0"},
 		{"an empty last record", `printf '%s\0' one ''`, "rc=0 n=2 [one] []"},
 		{"an open last record", `printf 'one\0half'`, "rc=0 n=2 [one] [half]"},
 	}
@@ -65,9 +66,10 @@ func TestAReaderThatEndsWithoutAStatusHasFailed(t *testing.T) {
 	t.Parallel()
 
 	cases := map[string]string{
-		"killed":                 `printf '%s\0' one; kill -KILL "$BASHPID"`,
-		"killed after a number":  `printf '%s\0' 0; kill -KILL "$BASHPID"`,
-		"half a record, no trap": `trap - EXIT; printf half`,
+		"killed":                         `printf '%s\0' one; kill -KILL "$BASHPID"`,
+		"killed after a number":          `printf '%s\0' 0; kill -KILL "$BASHPID"`,
+		"half a record, no trap":         `trap - EXIT; printf half`,
+		"killed after a mark of its own": `printf '%s\0' ccy-status:0; kill -KILL "$BASHPID"`,
 	}
 
 	for name, reader := range cases {

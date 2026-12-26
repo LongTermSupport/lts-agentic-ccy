@@ -10,10 +10,13 @@
 
 # ccy_status_begin — inside the substitution, before the reader: its exit writes the status. A
 # signal is turned into an exit, since bash's EXIT trap on its own reads a killed reader as 0.
+
+# Picked at load time, so no argument a reader prints can be written to look like its status.
+CCY_STATUS_MARK="ccy-status-${RANDOM}${RANDOM}${RANDOM}:"
+
 ccy_status_begin() {
-    # The leading NUL ends a last record the reader left open; the mark keeps a reader's own
-    # number from being read as its status.
-    trap 'printf "\0ccy-status:%s\0" "$?"' EXIT
+    # The leading NUL ends a last record the reader left open.
+    trap 'printf "\0%s%s\0" "$CCY_STATUS_MARK" "$?"' EXIT
     trap 'exit 129' HUP
     trap 'exit 130' INT
     trap 'exit 143' TERM
@@ -28,7 +31,7 @@ ccy_take_status() {
     if [ "${#ccy_status_list[@]}" -gt 0 ]; then
         ccy_status_last="${ccy_status_list[-1]}"
     fi
-    if [[ ! "$ccy_status_last" =~ ^ccy-status:[0-9]+$ ]]; then
+    if [[ ! "$ccy_status_last" =~ ^"$CCY_STATUS_MARK"[0-9]+$ ]]; then
         printf 'ccy_take_status: the reader of %s ended without a status.\n' "$1" >&2
         printf -v "$ccy_status_name" '%s' 1
         return 0
@@ -38,5 +41,5 @@ ccy_take_status() {
     if [ "${#ccy_status_list[@]}" -gt 0 ] && [ -z "${ccy_status_list[-1]}" ]; then
         unset 'ccy_status_list[-1]'
     fi
-    printf -v "$ccy_status_name" '%s' "${ccy_status_last#ccy-status:}"
+    printf -v "$ccy_status_name" '%s' "${ccy_status_last#"$CCY_STATUS_MARK"}"
 }
