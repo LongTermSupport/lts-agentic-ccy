@@ -1,0 +1,142 @@
+package ccylaunch
+
+import (
+	"context"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/modroot"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/rootfs"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/testbound"
+)
+
+// The launcher's own refusal lines, cut from cc, run in a pane of a real tmux server on a private
+// socket that stands for ccy's. A command started inside a pane ends with 78 before the chooser;
+// the pane's own launcher gets to the chooser.
+func TestOnlyAPanesOwnLauncherGetsTheTokenChooserInARealTmux(t *testing.T) {
+	t.Parallel()
+
+	for _, c := range []struct {
+		name            string
+		pane            func(script string) []string
+		status, chooser string
+	}{
+		{"the pane's own launcher", func(script string) []string { return []string{"bash", script} }, "0", "shown"},
+		{"a command started inside the pane", func(script string) []string {
+			// Two shells stand between the pane's process and the launcher; each ":" keeps its
+			// shell from replacing itself with its last command.
+			return []string{"bash", "-c", `bash -c 'bash "$0"; :' "$0"; :`, script}
+		}, "78", ""},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			t.Parallel()
+
+			status, chooser := runRefusalInAPane(t, c.pane)
+			if status != c.status || chooser != c.chooser {
+				t.Errorf("status %q and chooser %q, want %q and %q", status, chooser, c.status, c.chooser)
+			}
+		})
+	}
+}
+
+// runRefusalInAPane runs cc's refusal in a new pane, started by the words pane gives for the
+// script, and returns the script's exit status and what stood in for the chooser wrote.
+func runRefusalInAPane(t *testing.T, pane func(script string) []string) (status, chooser string) {
+	t.Helper()
+
+	// A socket's path has a short limit, which a test's own temporary directory can pass.
+	dir, err := os.MkdirTemp("", "cc")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		if err := os.RemoveAll(dir); err != nil {
+			t.Error(err)
+		}
+	})
+
+	const socket = "ccy-under-test"
+	ctx, cancel := context.WithTimeout(t.Context(), testbound.Wait)
+	t.Cleanup(cancel)
+
+	tmux := func(ctx context.Context, args ...string) error {
+		cmd := exec.CommandContext(ctx, "tmux", append([]string{"-f", "/dev/null", "-L", socket}, args...)...)
+		cmd.Env = []string{"PATH=" + os.Getenv("PATH"), "TMUX_TMPDIR=" + dir, "SHELL=/bin/sh"}
+		if out, err := cmd.CombinedOutput(); err != nil {
+			t.Logf("tmux %s: %s", args[0], out)
+
+			return err
+		}
+
+		return nil
+	}
+
+	root := modroot.Dir(t)
+	script := filepath.Join(dir, "refusal.sh")
+	body := strings.Join([]string{
+		"set -euo pipefail",
+		"trap 'echo $? > " + dir + "/status; tmux wait-for -S ended' EXIT",
+		"source " + filepath.Join(root, "files", "var", "local", "claude-yolo", "lib", "tmux-session.bash"),
+		"CCY_TMUX_SOCKET=" + socket,
+		"print_error() { echo \"$1\" >&2; }",
+		refusalLines(t, filepath.Join(root, "files", "var", "local", "claude-code", "cc")),
+		"echo shown > " + dir + "/chooser",
+	}, "\n") + "\n"
+	if err := os.WriteFile(script, []byte(body), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	// The first session keeps the server, and the signal it holds, after the pane under test ends.
+	if err := tmux(ctx, "new-session", "-d", "-s", "holder", "sleep", "600"); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		if err := tmux(context.WithoutCancel(ctx), "kill-server"); err != nil {
+			t.Error(err)
+		}
+	})
+
+	if err := tmux(ctx, append([]string{"new-session", "-d", "-s", "cc-under-test"}, pane(script)...)...); err != nil {
+		t.Fatal(err)
+	}
+	if err := tmux(ctx, "wait-for", "ended"); err != nil {
+		t.Fatalf("the pane did not say it had ended: %v", err)
+	}
+
+	read := func(name string) string {
+		text, err := rootfs.ReadFile(filepath.Join(dir, name))
+		if os.IsNotExist(err) {
+			return ""
+		}
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		return strings.TrimSpace(string(text))
+	}
+
+	return read("status"), read("chooser")
+}
+
+// refusalLines is the launcher's `if` that refuses the chooser, through its `fi`.
+func refusalLines(t *testing.T, launcher string) string {
+	t.Helper()
+
+	lines := strings.Split(fileText(t, launcher), "\n")
+	for i, line := range lines {
+		if !strings.HasPrefix(strings.TrimSpace(line), `if [[ "${TMUX%%,*}" == */"$CCY_TMUX_SOCKET" ]]`) {
+			continue
+		}
+		for j := i + 1; j < len(lines); j++ {
+			if strings.TrimSpace(lines[j]) == "fi" {
+				return strings.Join(lines[i:j+1], "\n")
+			}
+		}
+	}
+	t.Fatalf("%s has no refusal of the token chooser", launcher)
+
+	return ""
+}
