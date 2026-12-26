@@ -294,6 +294,9 @@ fi
 if [ -n "${HC_NO_CHOICES:-}" ]; then
     ccy_restart_choice_args() { :; }
 fi
+if [ -n "${HC_WAIT_LOSES_STATUS:-}" ]; then
+    wait() { return 255; }
+fi
 cd "$HC_PROJ"
 SELECTED_TOKEN="$HC_TOKEN"
 GITHUB_SSH_443="$HC_443"
@@ -522,6 +525,12 @@ func TestRestartHandlerRelaunchesOnlyWhatItMayAndSaysWhyNot(t *testing.T) {
 	if entries, err := os.ReadDir(filepath.Join(w.work, "history-ok")); err != nil || len(entries) != 1 {
 		t.Errorf("the budget history is created in its own directory: %v, %v", entries, err)
 	}
+
+	// bash can lose the status of a process substitution on a busy host, so the handler must get a
+	// builder's status from somewhere other than wait.
+	status("lostwait", "rc=0 update=1 exec=yes request=gone", rrCase{
+		body: good, args: []string{"--token", "work", "-c"}, env: []string{"HC_WAIT_LOSES_STATUS=1"},
+	})
 
 	// exec hands the relaunch this launch's exported state. The key staging directory names a
 	// directory the cleanup just removed, and the token values are re-derived from the --token file,
