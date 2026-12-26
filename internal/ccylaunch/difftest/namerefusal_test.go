@@ -27,7 +27,26 @@ func TestARefusedTokenNameIsNeverRepeated(t *testing.T) {
 		"export-token": func(w string) []string { return []string{"--export-token", w} },
 		"update-token": func(w string) []string { return []string{"--update-token=" + w} },
 	}
+	// A file whose own name is no token name: the glob finds it, and the refusal still does not
+	// repeat the word.
+	odd := fileSpec{
+		Path: "home/.claude-tokens/ccy/tokens/canary.x.2030-06-01.token", Content: "{token:work}", Mode: "0600",
+	}
 	for path, at := range paths {
+		t.Run(path+"/export-token/a file of the word", func(t *testing.T) {
+			t.Parallel()
+			got := runScenario(t, m, launcher{path: at}, scenario{
+				Name: "refused-name-file", Args: []string{"--export-token", "canary.x"},
+				Worlds: []string{"common", "podman", "token"}, Files: []fileSpec{odd},
+			})
+			if got.exit == 0 {
+				t.Errorf("exit 0 for a word that is no token's name")
+			}
+			// The listing names the files of the pool, this one among them; the refusal may not.
+			if strings.Contains(got.stderr, "canary") {
+				t.Errorf("the refused word was repeated (exit %d)", got.exit)
+			}
+		})
 		for flag, args := range flags {
 			for shape, word := range words {
 				t.Run(path+"/"+flag+"/"+shape, func(t *testing.T) {
