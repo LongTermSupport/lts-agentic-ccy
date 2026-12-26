@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/modroot"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/registry"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/screen"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/testbound"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/tmuxccy"
@@ -53,18 +54,63 @@ func startHeld(ctx context.Context, t *testing.T, tm *tmuxccy.Tmux, dir string) 
 	return held
 }
 
-// awaitHeldLine waits for the session's pane to show the wrapper's last line.
-func awaitHeldLine(ctx context.Context, t *testing.T, tm *tmuxccy.Tmux, name string) {
+// awaitShown waits for the session's pane to show the words.
+func awaitShown(ctx context.Context, t *testing.T, tm *tmuxccy.Tmux, name, words string) {
 	t.Helper()
 	var shown string
 	for polling := testbound.Polling(); polling(); {
 		var err error
-		if shown, err = tm.CapturePane(ctx, name, false); err == nil && strings.Contains(shown, screen.EndedText) {
+		if shown, err = tm.CapturePane(ctx, name, false); err == nil && strings.Contains(shown, words) {
 			return
 		}
 		time.Sleep(50 * time.Millisecond)
 	}
-	t.Fatalf("%s never showed the held line: %q", name, shown)
+	t.Fatalf("%s never showed %q: %q", name, words, shown)
+}
+
+// A wrapper that is not the pane's own process, as one run by a test or a script from a person's
+// pane is not, leaves that pane unmarked: marked, the person's session would read as over and a
+// restore would close it.
+func TestAWrapperRunFromInsideAPaneLeavesItUnmarkedWithRealTmux(t *testing.T) {
+	if _, err := exec.LookPath("tmux"); err != nil {
+		t.Fatalf("tmux is required, a real server is what this test proves against: %v", err)
+	}
+	t.Setenv("TMUX_TMPDIR", t.TempDir())
+	t.Setenv("TMUX", "")
+	t.Setenv("TMUX_PANE", "")
+	tm := startRig(&execx.Fake{})
+	tm.Runner = scopeless{}
+	tm.Socket = "ccy-own-pane"
+	ctx := context.Background()
+	t.Cleanup(func() {
+		if _, err := tm.Run(context.Background(), "kill-server"); err != nil && !strings.Contains(err.Error(), "no server running") {
+			t.Logf("kill-server: %v", err)
+		}
+	})
+	dir := t.TempDir()
+	wrappers := map[string]string{
+		"ccy-runs-go":   registry.Trampoline(filepath.Join(dir, "go"), "go", "ccy"),
+		"ccy-runs-bash": bashTrampoline(t, filepath.Join(dir, "bash"), "bash"),
+	}
+	for name, wrapper := range wrappers {
+		if _, err := tm.Run(ctx, "new-session", "-d", "-s", name, "-c", dir, "--",
+			"sh", "-c", `bash -c "$1" ccy-tmux sh -c 'exit 7' </dev/null; echo the wrapper returned; exec sleep 600`, "sh", wrapper); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for name := range wrappers {
+		awaitShown(ctx, t, tm, name, "the wrapper returned")
+	}
+
+	over, err := tm.DeadSessions(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for name := range wrappers {
+		if over[name] {
+			t.Errorf("%s still runs its own command and reads as not running", name)
+		}
+	}
 }
 
 // A launch that is refused leaves its pane held at the wrapper's last line, waiting for Enter: the
@@ -94,9 +140,8 @@ func TestASessionHeldAtAFailedStartIsNotRunningWithRealTmux(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	awaitHeldLine(ctx, t, tm, "ccy-live")
-	for _, name := range held {
-		awaitHeldLine(ctx, t, tm, name)
+	for _, name := range append(held, "ccy-live") {
+		awaitShown(ctx, t, tm, name, screen.EndedText)
 	}
 
 	over, err := tm.DeadSessions(ctx)
