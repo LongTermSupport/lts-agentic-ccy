@@ -8,12 +8,11 @@
 #   mapfile -d '' -t list < <(ccy_status_begin; reader ...)
 #   ccy_take_status list rc
 
-# ccy_status_begin — inside the substitution, before the reader: its exit writes the status. A
-# signal is turned into an exit, since bash's EXIT trap on its own reads a killed reader as 0.
-
 # Picked at load time, so no argument a reader prints can be written to look like its status.
 CCY_STATUS_MARK="ccy-status-${RANDOM}${RANDOM}${RANDOM}:"
 
+# ccy_status_begin — inside the substitution, before the reader: its exit writes the status. A
+# signal is turned into an exit, since bash's EXIT trap on its own reads a killed reader as 0.
 ccy_status_begin() {
     # The leading NUL ends a last record the reader left open.
     trap 'printf "\0%s%s\0" "$CCY_STATUS_MARK" "$?"' EXIT

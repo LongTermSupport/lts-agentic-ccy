@@ -6,7 +6,7 @@ severity: error
 message: the status read by wait "$!" can be lost and fail falsely
 note: |
   Capture the output first, or for NUL separated output carry the status in the stream
-  (files/var/local/claude-yolo/lib/reader-status.bash). A background job waits on a saved pid.
+  (files/var/local/claude-yolo/lib/reader-status.bash). A job started with & waits on its saved pid.
   See docs/defences/ccy-bash-wait-on-last-background-status.md.
 rule:
   any:

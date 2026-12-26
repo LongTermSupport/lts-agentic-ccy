@@ -14,4 +14,7 @@ pid, which is not this class.
 
 **Not caught:** `$!` saved after another command has come between it and the process substitution.
 
+**Caught though not the class:** the saved pid of a `&` job whose own command holds a process
+substitution.
+
 The rule is `qa/ast-grep/rules/ccy-bash-wait-on-last-background-status.yml`.
