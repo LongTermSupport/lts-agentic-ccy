@@ -24,7 +24,8 @@ its bash original, and its bash copy is then not imported at all.
 ## test-tools
 
 The `test-tools` stage (`detectors` phase) fails when a program the tests run is not on PATH, and
-names every missing one.
+names every missing one. It checks only what CI installs for the tests; a program CI always has
+(`git`, `bash`) is not listed.
 
 ## qa-tests
 

@@ -1,6 +1,6 @@
 # Plan 00047: retire dead bash functions
 
-**Status**: In Progress
+**Status**: Complete
 **Created**: 2026-12-26
 **Owner**: dev
 **Priority**: Medium
@@ -59,12 +59,15 @@ against, so removing it moves that contract to Go first.
 ### Phase 3: the gate names a missing tool
 
 - [x] ✅ **Task 3.1**: the gate checks that the tools the tests need are on PATH before the test
-  stage and fails at once naming the missing one
+  stage and fails at once naming the missing one. Its two repository tests were each seen red on a
+  planted fault: a tool dropped from the list, and a run condition on the stage.
 
 ## Notes
 
 - The `CCY_PROMPT_*` constants are exported because other files read them, so shellcheck reports
   them as unused in the file that defines them.
+- One comment in `lib/common-pure.bash` above `ccy_prompt_refuse` still names
+  `ccy_known_prompts`. It is corrected with the next change to that library, which needs a release.
 
 ## Before a push
 
@@ -73,9 +76,10 @@ Every stage CI's go-qa job runs, from the repository root:
 
 ## Success Criteria
 
-- [ ] The check is green on the repository and red on a function nothing calls.
-- [ ] The gate passes.
+- [x] The check is green on the repository and red on a function nothing calls.
+- [x] The gate passes.
 
 ## Delivery & Milestones
 
-- Plan created.
+- Phases 1 and 2 delivered in b39539831 (v0.1.92).
+- Phase 3 delivered in 78bd25569.
