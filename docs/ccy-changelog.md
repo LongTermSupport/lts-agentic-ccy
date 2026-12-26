@@ -17,6 +17,11 @@ Two version numbers move independently — see
 
 ---
 
+## 0.1.95 — container 2.84.749
+
+- git in a session verifies the commits it signs when the signing key file needs a passphrase and
+  an ssh-agent holds the key.
+
 ## 0.1.94 — container 2.84.748
 
 - No change in behaviour. Test code waits under named time bounds; the image's build context holds
