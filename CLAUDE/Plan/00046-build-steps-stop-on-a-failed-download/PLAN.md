@@ -20,6 +20,12 @@ documentation with the shell parser the QA module already uses, and holds both p
 - A `RUN` step with a pipeline sets `pipefail`.
 - QA fails on a step that does neither.
 
+## Reach of the check
+
+- It reads the tracked Dockerfiles and `.md` and `.txt` files outside `qa/` and `CLAUDE/`.
+- Any short option cluster holding `f` counts as `--fail`; a value written into a cluster (after
+  `-o`, say) is not told apart.
+
 ## Non-Goals
 
 - Linting Dockerfiles for anything else.
