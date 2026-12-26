@@ -20,26 +20,30 @@ import (
 func TestOnlyAPanesOwnLauncherGetsTheTokenChooserInARealTmux(t *testing.T) {
 	t.Parallel()
 
+	// An agent's command stands at least one process further down than the launcher.
+	deeper := func(script string) []string {
+		return []string{"bash", "-c", `bash -c 'bash "$0"; :' "$0"; :`, script}
+	}
+
 	for _, c := range []struct {
 		name            string
+		ccySocket       string
 		pane            func(script string) []string
 		status, chooser string
 	}{
-		{"the pane's own launcher", func(script string) []string { return []string{"bash", script} }, "0", "shown"},
+		{"the pane's own launcher", paneSocket, func(script string) []string { return []string{"bash", script} }, "0", "shown"},
 		// A session's pane runs a shell that starts the launcher, so the pane's direct child
 		// counts as its own. Each ":" keeps a shell from replacing itself with its last command.
-		{"the launcher the pane's shell starts", func(script string) []string {
+		{"the launcher the pane's shell starts", paneSocket, func(script string) []string {
 			return []string{"bash", "-c", `bash "$0"; :`, script}
 		}, "0", "shown"},
-		{"a command started deeper in the pane", func(script string) []string {
-			// An agent's command stands at least one process further down than the launcher.
-			return []string{"bash", "-c", `bash -c 'bash "$0"; :' "$0"; :`, script}
-		}, "78", ""},
+		{"a command started deeper in the pane", paneSocket, deeper, "78", ""},
+		{"a command deeper in a pane of another tmux", "not-" + paneSocket, deeper, "0", "shown"},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			t.Parallel()
 
-			status, chooser := runRefusalInAPane(t, c.pane)
+			status, chooser := runRefusalInAPane(t, c.ccySocket, c.pane)
 			if status != c.status || chooser != c.chooser {
 				t.Errorf("status %q and chooser %q, want %q and %q", status, chooser, c.status, c.chooser)
 			}
@@ -47,9 +51,13 @@ func TestOnlyAPanesOwnLauncherGetsTheTokenChooserInARealTmux(t *testing.T) {
 	}
 }
 
-// runRefusalInAPane runs cc's refusal in a new pane, started by the words pane gives for the
-// script, and returns the script's exit status and what stood in for the chooser wrote.
-func runRefusalInAPane(t *testing.T, pane func(script string) []string) (status, chooser string) {
+// paneSocket names the socket of the tmux server the panes run on.
+const paneSocket = "ccy-under-test"
+
+// runRefusalInAPane runs cc's refusal, taking ccySocket for ccy's, in a new pane started by the
+// words pane gives for the script. It returns the script's exit status and what stood in for the
+// chooser wrote.
+func runRefusalInAPane(t *testing.T, ccySocket string, pane func(script string) []string) (status, chooser string) {
 	t.Helper()
 
 	// A socket's path has a short limit, which a test's own temporary directory can pass.
@@ -63,12 +71,11 @@ func runRefusalInAPane(t *testing.T, pane func(script string) []string) (status,
 		}
 	})
 
-	const socket = "ccy-under-test"
 	ctx, cancel := context.WithTimeout(t.Context(), testbound.Wait)
 	t.Cleanup(cancel)
 
 	tmux := func(ctx context.Context, args ...string) error {
-		cmd := exec.CommandContext(ctx, "tmux", append([]string{"-f", "/dev/null", "-L", socket}, args...)...)
+		cmd := exec.CommandContext(ctx, "tmux", append([]string{"-f", "/dev/null", "-L", paneSocket}, args...)...)
 		cmd.Env = []string{"PATH=" + os.Getenv("PATH"), "TMUX_TMPDIR=" + dir, "SHELL=/bin/sh"}
 		if out, err := cmd.CombinedOutput(); err != nil {
 			t.Logf("tmux %s: %s", args[0], out)
@@ -85,7 +92,7 @@ func runRefusalInAPane(t *testing.T, pane func(script string) []string) (status,
 		"set -euo pipefail",
 		"trap 'echo $? > " + dir + "/status; tmux wait-for -S ended' EXIT",
 		"source " + filepath.Join(root, "files", "var", "local", "claude-yolo", "lib", "tmux-session.bash"),
-		"CCY_TMUX_SOCKET=" + socket,
+		"CCY_TMUX_SOCKET=" + ccySocket,
 		"print_error() { echo \"$1\" >&2; }",
 		refusalLines(t, filepath.Join(root, "files", "var", "local", "claude-code", "cc")),
 		"echo shown > " + dir + "/chooser",
@@ -126,7 +133,7 @@ func runRefusalInAPane(t *testing.T, pane func(script string) []string) (status,
 	return read("status"), read("chooser")
 }
 
-// refusalLines is the launcher's `if` that refuses the chooser, through its `fi`.
+// refusalLines is the launcher's `if` that refuses the chooser, through the `fi` indented as it is.
 func refusalLines(t *testing.T, launcher string) string {
 	t.Helper()
 
@@ -135,8 +142,9 @@ func refusalLines(t *testing.T, launcher string) string {
 		if !strings.HasPrefix(strings.TrimSpace(line), `if [[ "${TMUX%%,*}" == */"$CCY_TMUX_SOCKET" ]]`) {
 			continue
 		}
+		end := line[:len(line)-len(strings.TrimLeft(line, " \t"))] + "fi"
 		for j := i + 1; j < len(lines); j++ {
-			if strings.TrimSpace(lines[j]) == "fi" {
+			if lines[j] == end {
 				return strings.Join(lines[i:j+1], "\n")
 			}
 		}
