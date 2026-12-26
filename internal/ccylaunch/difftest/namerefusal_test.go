@@ -30,7 +30,8 @@ func TestARefusedTokenNameIsNeverRepeated(t *testing.T) {
 					t.Parallel()
 					got := refused(t, m, at, scenario{Args: args(word)})
 					repeats(t, got.stdout+got.stderr)
-					repeats(t, strings.Join(got.files, "\n"))				})
+					repeats(t, strings.Join(got.files, "\n"))
+				})
 			}
 		}
 	}
@@ -77,7 +78,10 @@ func refused(t *testing.T, m matrix, at string, sc scenario) outcome {
 	sc.Name, sc.Worlds = "refused-name", []string{"common", "podman", "token"}
 	// The answers a renewal asks for, so one that is not refused gets as far as writing its file.
 	sc.Stdin = "\n" + tokenValue("new") + "\n"
-	sc.Rules = []rule{{Tool: "podman", Args: []string{"run", "-it"}}}
+	sc.Rules = []rule{{Tool: "podman", Args: []string{
+		"run", "-it", "--rm", "--cgroup-parent", "agents.slice", "--pids-limit", "16384",
+		"--memory", "8192m", "--memory-reservation", "6144m",
+	}}}
 	got := runScenario(t, m, launcher{path: at}, sc)
 	if got.exit == 0 {
 		t.Errorf("exit 0 for a word that is no token's name")
