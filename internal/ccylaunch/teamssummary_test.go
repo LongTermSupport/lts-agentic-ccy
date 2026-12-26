@@ -156,6 +156,7 @@ func (w *summaryWorld) tokenPick(answer, githubDone string) scriptResult {
 }
 
 func TestQuickSummaryIsALoopAroundCcyTeams(t *testing.T) {
+	t.Parallel()
 	w := newSummaryWorld(t)
 	want := newWant(t)
 	wantTrue := newWantTrue(t)
@@ -186,6 +187,7 @@ func TestQuickSummaryIsALoopAroundCcyTeams(t *testing.T) {
 }
 
 func TestQuickSummaryATokenRenewedOrCreatedThereIsMadeAfterTheGitHubStep(t *testing.T) {
+	t.Parallel()
 	w := newSummaryWorld(t)
 	want := newWant(t)
 	wantTrue := newWantTrue(t)
@@ -212,6 +214,7 @@ func TestQuickSummaryATokenRenewedOrCreatedThereIsMadeAfterTheGitHubStep(t *test
 }
 
 func TestQuickTheLaunchMakesTheRecordedTokenAfterTheGitHubStep(t *testing.T) {
+	t.Parallel()
 	w := newSummaryWorld(t)
 	want := newWant(t)
 	wantTrue := newWantTrue(t)

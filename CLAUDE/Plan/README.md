@@ -44,11 +44,11 @@ folder (e.g. `00001-feature-name/`) with a `PLAN.md` file.
 
 - [00037: v1 take down without the play](00037-v1-take-down-without-the-play/PLAN.md) - In Progress: a declared agent-bus team is taken down by the installed installer, with nothing edited when the means is missing (issue 299)
 
-- [00040: ccylaunch tests run in parallel](00040-ccylaunch-tests-run-in-parallel/PLAN.md) - In Progress: the launcher tests that share nothing run at the same time, held by a rule (issue 315)
-
 - [00045: failed command read as an answer](00045-failed-command-read-as-an-answer/PLAN.md) - In Progress: a run that gave no answer of its own is reported as itself, held by the kit's exit status rule
 
 ## Completed Plans
+
+- [00040: ccylaunch tests run in parallel](Completed/00040-ccylaunch-tests-run-in-parallel/PLAN.md) - Complete: the launcher tests that share nothing run at the same time, held by a rule (issue 315), delivered in b26d0eb23
 
 - [00032: probe failure read as absence in launcher shell](Completed/00032-probe-failure-read-as-absence-in-launcher-shell/PLAN.md) - Complete: a shell probe that fails no longer reads as "not there", held by a blocking rule and behaviour tests (issue 250), delivered in bc20536c5
 
@@ -103,6 +103,6 @@ folder (e.g. `00001-feature-name/`) with a `PLAN.md` file.
 ## Statistics
 
 - **Total**: 43
-- **Active**: 19
-- **Completed**: 23
+- **Active**: 18
+- **Completed**: 24
 - **Cancelled**: 1
