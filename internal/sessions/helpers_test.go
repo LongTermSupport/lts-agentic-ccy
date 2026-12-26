@@ -182,7 +182,7 @@ func (h *harness) run(args ...string) term.ExitCode {
 	// deadPanesSeq, when set, answers the first calls in turn, so a test can change the answer
 	// between a read and the re-read before a close.
 	asked := 0
-	h.fake.OnFunc([]string{"tmux", "-L", "ccy", "list-panes", "-a", "-F", "#{session_name} #{pane_dead}"}, func(execx.Cmd) (execx.Result, error) {
+	h.fake.OnFunc([]string{"tmux", "-L", "ccy", "list-panes", "-a", "-F", "#{session_name} #{?#{||:#{pane_dead},#{@ccy-ended}},1,0}"}, func(execx.Cmd) (execx.Result, error) {
 		out := h.deadPanes
 		if asked < len(h.deadPanesSeq) {
 			out = h.deadPanesSeq[asked]

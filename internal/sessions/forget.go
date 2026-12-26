@@ -17,7 +17,8 @@ const cmdForget = "forget"
 // The name is a record's name, or an unreadable record's file name, as the restore names them;
 // one with no record is a usage mistake. A live session's record belongs to that session (its
 // trampoline removes it when the session ends), so forgetting it is refused, and so is any
-// forget while the live set cannot be read. One line on stdout: "<name> FORGOTTEN".
+// forget while the live set cannot be read. A session held only at a failed start is not live: it
+// is closed first. One line on stdout: "<name> FORGOTTEN".
 //
 // The record's name= is not held to its file's name, so the file removed is the one the record
 // was read from; two files answering to the name remove nothing.
@@ -55,7 +56,15 @@ func (a *App) forget(ctx context.Context, args []string) term.ExitCode {
 		return term.ExitFailure
 	}
 	for _, s := range sessions {
-		if s.Name == name {
+		if s.Name != name {
+			continue
+		}
+		closed, closeErr := a.closeIfStillDead(ctx, name)
+		if closeErr != nil {
+			a.fail("so " + name + "'s record is kept: it may be a running session's.")
+			return term.ExitFailure
+		}
+		if !closed {
 			a.fail(name + " is a live session, so its record is its own and is kept; end the session instead (its record goes when it ends).")
 			return term.ExitFailure
 		}
