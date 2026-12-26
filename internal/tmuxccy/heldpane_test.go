@@ -8,11 +8,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/LongTermSupport/lts-agentic-ccy/internal/execx"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/modroot"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/screen"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/testbound"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/tmuxccy"
+	"github.com/LongTermSupport/lts-agentic-go-kit/execx"
 )
 
 // bashTrampoline is the wrapper a new session's pane runs, as the launcher's library prints it.
