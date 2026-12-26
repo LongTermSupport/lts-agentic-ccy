@@ -17,6 +17,12 @@ Two version numbers move independently — see
 
 ---
 
+## 0.1.98 — container 2.84.752
+
+- A session held at a failed start's "Press Enter to close this session." pane counts as not
+  running: `ccy-sessions restore` closes it and starts the session, `forget` closes it and removes
+  the record, and the list says "not started". A pane held by an earlier version still needs Enter.
+
 ## 0.1.97 — container 2.84.751
 
 - A refusal about a token name (`--token`, `--export-token`, `--update-token`) no longer repeats

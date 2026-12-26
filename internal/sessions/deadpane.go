@@ -49,8 +49,9 @@ func (r *restoreRun) closeDeadStarts(ctx context.Context) error {
 			a.sayf("would close %s: it holds only the dead pane of a start that failed.\n", name)
 			continue
 		}
-		closed, closeErr := r.closeIfStillDead(ctx, name)
+		closed, closeErr := a.closeIfStillDead(ctx, name)
 		if closeErr != nil {
+			a.fail("so nothing is restored: " + name + " would be skipped as running.")
 			return closeErr
 		}
 		if closed {
@@ -61,13 +62,13 @@ func (r *restoreRun) closeDeadStarts(ctx context.Context) error {
 }
 
 // closeIfStillDead closes the session when a second read still finds every pane dead, saying its
-// last lines first, and reports whether it did.
-func (r *restoreRun) closeIfStillDead(ctx context.Context, name string) (bool, error) {
-	a := r.app
+// last lines first, and reports whether it did. Why it could not is said here; what that stops is
+// for the caller to say.
+func (a *App) closeIfStillDead(ctx context.Context, name string) (bool, error) {
 	again, err := a.Tmux.DeadSessions(ctx)
 	if err != nil {
 		a.failErr(err)
-		a.fail("the dead panes could not be read again before closing " + name + ", so nothing is restored.")
+		a.fail("the dead panes could not be read again before closing " + name + ".")
 		return false, errReported
 	}
 	if !again[name] {
@@ -79,7 +80,7 @@ func (r *restoreRun) closeIfStillDead(ctx context.Context, name string) (bool, e
 	}
 	if killErr := a.Tmux.KillSession(ctx, name); killErr != nil && !errors.Is(killErr, tmuxccy.ErrSessionGone) {
 		a.failErr(killErr)
-		a.fail("the dead pane of " + name + " could not be closed, so nothing is restored: it would be skipped as running.")
+		a.fail("the dead pane of " + name + " could not be closed.")
 		return false, errReported
 	}
 	a.sayf("closed %s: it held only the dead pane of a start that failed.\n", name)

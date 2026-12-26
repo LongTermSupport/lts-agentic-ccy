@@ -624,8 +624,10 @@ func Trampoline(recordPath, name, prefix string) string {
 	shown := formatInSingleQuotes(prefix)
 	stop := shellword.Quote(stopPath(recordPath, name))
 	kept := shellword.Quote(keptPath(recordPath, name))
+	// The mark goes before the held lines, so a tmux that refuses it says so above them.
+	ended := `[ -z "${TMUX_PANE-}" ] || tmux set-option -p -t "$TMUX_PANE" ` + screen.EndedOption + ` 1; `
 	return `rm -f -- ` + stop + ` ` + kept + `; ` + StopEnv + `=` + stop + ` "$@"; rc=$?; if [ "$rc" -eq 0 ]; then [ -e ` + kept + ` ] || rm -f -- ` +
-		shellword.Quote(recordPath) + `; exit 0; fi; if [ "$rc" -eq ` + strconv.Itoa(ExitUnattendedStop) +
+		shellword.Quote(recordPath) + `; exit 0; fi; ` + ended + `if [ "$rc" -eq ` + strconv.Itoa(ExitUnattendedStop) +
 		` ]; then printf '\n` + shown + `: ` + screen.UnattendedWhyText + `\n` + shown + ` ` + screen.UnattendedStopText + ` ` +
 		screen.EndedText + `\n'; else printf '\n` + shown + `: ` + screen.KeptText + `\n` + shown + ` exited with status %s. ` +
 		screen.EndedText + `\n' "$rc"; fi; read -r; exit "$rc"`

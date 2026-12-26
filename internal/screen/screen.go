@@ -22,6 +22,10 @@ import (
 // is how a pane whose launcher has exited is told from one that is still starting.
 const EndedText = "Press Enter to close this session."
 
+// EndedOption is the tmux pane option the trampoline sets before it holds the window on
+// EndedText: a pane's text can be quoted by a program still running, the option cannot.
+const EndedOption = "@ccy-ended"
+
 // A held pane is read by its rows, and a long line wraps into several. So what a reader looks
 // for is on a short last line, after the launcher's name and before EndedText, and the sentence a
 // person reads is on a line above it. All of these are spliced into single-quoted printf formats,

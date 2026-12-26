@@ -598,7 +598,10 @@ ccy_registry_trampoline() {
     printf -v quoted '%q\n%q\n%q' "$record" "${record%/*}/../stopped/${name}" "${record%/*}/../kept/${name}"
     local stop="${quoted#*$'\n'}" mark="${quoted##*$'\n'}"
     stop="${stop%$'\n'*}"
-    printf '%s' "rm -f -- ${stop} ${mark}; CCY_UNATTENDED_STOP_FILE=${stop} \"\$@\"; rc=\$?; if [ \"\$rc\" -eq 88 ]; then printf '\\n${prefix}: nobody was there to answer, so its record is kept for the next restore.\\n${prefix} did not start: unattended. ${CCY_SESSION_ENDED_TEXT}\\n'; read -r; exit \"\$rc\"; fi; [ -e ${mark} ] || rm -f -- ${quoted%%$'\n'*}; if [ \"\$rc\" -ne 0 ]; then printf '\\n${prefix} exited with status %s. ${CCY_SESSION_ENDED_TEXT}\\n' \"\$rc\"; read -r; fi; exit \"\$rc\""
+    # The pane option says to restore, list and forget that the launcher has returned and the
+    # pane is only held (screen.EndedOption).
+    local ended="[ -z \"\${TMUX_PANE-}\" ] || tmux set-option -p -t \"\$TMUX_PANE\" @ccy-ended 1"
+    printf '%s' "rm -f -- ${stop} ${mark}; CCY_UNATTENDED_STOP_FILE=${stop} \"\$@\"; rc=\$?; if [ \"\$rc\" -eq 88 ]; then ${ended}; printf '\\n${prefix}: nobody was there to answer, so its record is kept for the next restore.\\n${prefix} did not start: unattended. ${CCY_SESSION_ENDED_TEXT}\\n'; read -r; exit \"\$rc\"; fi; [ -e ${mark} ] || rm -f -- ${quoted%%$'\n'*}; if [ \"\$rc\" -ne 0 ]; then ${ended}; printf '\\n${prefix} exited with status %s. ${CCY_SESSION_ENDED_TEXT}\\n' \"\$rc\"; read -r; fi; exit \"\$rc\""
 }
 
 # ccy_restore_passphrase_check <file> — is this a usable SSH key passphrase file for a

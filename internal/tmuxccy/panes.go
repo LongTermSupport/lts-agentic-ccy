@@ -7,6 +7,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/screen"
 )
 
 // Pane is one pane of a session: the session it is in and the pid of the process it runs.
@@ -44,12 +46,13 @@ func (t *Tmux) Panes(ctx context.Context) ([]Pane, error) {
 	return panes, nil
 }
 
-// DeadSessions are the sessions every one of whose panes is dead: a launch that was refused ends
-// at its "did not start" pane, whose process has exited and which tmux keeps for a person to
-// read (issue 102). Such a session holds no container and no agent, so it is not running; a
-// session with any live pane is never in the set. No server yet is an empty set.
+// DeadSessions are the sessions every one of whose panes is over: its process has exited, or its
+// launcher has returned and the wrapper holds it for a person to read, which it says with
+// screen.EndedOption (issue 102). Such a session holds no container and no agent, so it is not
+// running; a session with any pane that is not over is never in the set. No server yet is an
+// empty set.
 func (t *Tmux) DeadSessions(ctx context.Context) (map[string]bool, error) {
-	res, err := t.Run(ctx, "list-panes", "-a", "-F", "#{session_name} #{pane_dead}")
+	res, err := t.Run(ctx, "list-panes", "-a", "-F", "#{session_name} #{?#{||:#{pane_dead},#{"+screen.EndedOption+"}},1,0}")
 	if err != nil {
 		if goneAnswer(err, serverGone) {
 			return map[string]bool{}, nil
