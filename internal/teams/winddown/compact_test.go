@@ -197,6 +197,25 @@ func TestEveryAnsweredSessionIsCompactedAtOnce(t *testing.T) {
 	)
 }
 
+// WC4: an LXC member is in the same pass, so a host session's compaction that never ends holds
+// its up no more than another host session's.
+func TestAnLxcMemberIsCompactedWhileAHostCompactionNeverEnds(t *testing.T) {
+	m := newMachine(t)
+	box := m.withLxc()
+	p := m.proj()
+	m.converse(p, largeTokens)
+	p.compactLooks = 100000
+	box.answerLooks, box.compactLooks = 10, 4
+	if got := m.run("alpha", "--yes"); got != term.ExitOK {
+		t.Fatalf("exit %d\n%s", got, m.ErrOut.String())
+	}
+	m.errHas(t,
+		"✓ ccy-proj: /goal clear and the wind-down typed; its compaction had not finished at the end of the "+secs(900)+" window",
+		"✓ agent@box: /goal clear and the wind-down typed; compacted (",
+		"alpha: 1 compacted, 1 not compacted.",
+	)
+}
+
 // WC4: a session is compacted when it has answered, however far another's compaction has got.
 func TestACompactionDoesNotWaitForAnothersToEnd(t *testing.T) {
 	m := newMachine(t)

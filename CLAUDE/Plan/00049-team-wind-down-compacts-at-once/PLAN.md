@@ -13,6 +13,18 @@ session on each pass. `ccy-teams wind-down <team>` does not: it gives one sessio
 turn to compact, the coordinator first (`internal/teams/winddown/windstep.go`, `nextCompaction`).
 Its LXC members are compacted by the same pass.
 
+**Departure as built.** The issue says to skip a session in a turn and name it. A session whose box
+is not idle is instead waited for, never interrupted, and named only if the window ends first: one
+that comes idle inside the window is still compacted, only later. The default is as built, for the
+owner to overrule.
+
+**The turn that is removed.** The design it came from (WC4) is not in this repository, so its reason
+for one compaction at a time is not recorded. Nothing in the code needs it: a compaction runs at the
+model provider, not on this host, and each end is read from that session's own transcript or pane.
+
+**The cache lifetime** of the issue cannot be shown by a test with a fake; what the tests show is
+that no session waits for another's compaction.
+
 ## Goals
 
 - `ccy-teams wind-down` types `/compact` into each session as soon as that session has answered,
@@ -21,8 +33,9 @@ Its LXC members are compacted by the same pass.
 
 ## Non-Goals
 
-- `ccy-sessions wind-down`, checked and not changed: it compacts together already, and
-  `--idle-only` leaves a session in a turn out and names it.
+- `ccy-sessions wind-down`, not changed: it compacts together already
+  (`TestACompactionThatNeverEndsHoldsNoOtherUp` in `internal/sessclose`), and `--idle-only` leaves a
+  session in a turn out and names it.
 
 ## Places
 
@@ -31,18 +44,28 @@ Its LXC members are compacted by the same pass.
 | `internal/teams/winddown/windstep.go` | no queue and no turn                         |
 | `internal/teams/winddown/compact.go`  | answered goes straight to the wait for a box |
 | `internal/teams/winddown/winddown.go` | preview and help text                        |
+| `internal/teams/usage.txt`            | the usage text's line                        |
 
 ## Tasks
 
 ### Phase 1: tests first
 
-- [ ] ⬜ **Task 1.1**: every answered session is typed `/compact` while another still compacts
+- [ ] ⬜ **Task 1.1**: every answered session is typed `/compact` while another still compacts, a
+  host session or an LXC member (`TestEveryAnsweredSessionIsCompactedAtOnce`,
+  `TestACompactionDoesNotWaitForAnothersToEnd`,
+  `TestAnLxcMemberIsCompactedWhileAHostCompactionNeverEnds`)
 - [ ] ⬜ **Task 1.2**: a session whose box is not idle is named and holds nobody up
+  (`TestASessionWhoseBoxIsNotIdleIsNamedAndHoldsNobodyUp`)
 
 ### Phase 2: fix
 
 - [ ] ⬜ **Task 2.1**: the places above, a changelog entry and the version step
 - [ ] ⬜ **Task 2.2**: readers by sha, the gate, the landing
+
+### Phase 3: one source for the help text
+
+- [ ] ⬜ **Task 3.1**: no check ties `internal/teams/usage.txt` to the help in `winddown.go`, so each
+  states the wind-down on its own and one went stale; give the two a single source
 
 ## Success Criteria
 
