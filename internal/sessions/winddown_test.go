@@ -148,6 +148,31 @@ func TestWindDownNamesAnUnreadableRecord(t *testing.T) {
 	contains(t, "line", h.stdout(), "ccy-a COMPACTED\n", "ccy-b FAILED its session record could not be read")
 }
 
+// A session holding only a failed start has nothing to compact: it is not asked and not listed.
+func TestWindDownLeavesOutAHeldSession(t *testing.T) {
+	h, fake := windRig(t, "ccy-a", "ccy-b")
+	h.sessions("ccy-a 0 /srv/a", "ccy-b 0 /srv/a")
+	h.deadPanes = "ccy-b 1\n"
+	exitCodeIs(t, h.run("wind-down"), term.ExitOK, h)
+	if !slices.Equal(fake.asked, []string{"ccy-a"}) {
+		t.Fatalf("asked %v", fake.asked)
+	}
+	if h.stdout() != "ccy-a COMPACTED\n" {
+		t.Fatalf("stdout %q", h.stdout())
+	}
+}
+
+// Which sessions are held being unreadable is a failure before anything is typed.
+func TestWindDownRefusesWhenWhatIsHeldCannotBeRead(t *testing.T) {
+	h, fake := windRig(t, "ccy-a")
+	h.sessions("ccy-a 0 /srv/a")
+	h.deadPanes = "maybe"
+	exitCodeIs(t, h.run("wind-down"), term.ExitFailure, h)
+	if len(fake.asked) != 0 {
+		t.Fatalf("asked %v", fake.asked)
+	}
+}
+
 // A registry with no location is a failure before anything is typed.
 func TestWindDownFailsWithNoRegistry(t *testing.T) {
 	h, fake := windRig(t)
