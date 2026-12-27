@@ -179,25 +179,26 @@ func TestACompactionUnfinishedAtTheWindowIsReported(t *testing.T) {
 	m.errHas(t, "✓ ccy-proj: /goal clear and the wind-down typed; its compaction had not finished at the end of the "+secs(900)+" window")
 }
 
-// WC4: one compaction at a time, and the coordinator first of those that have answered.
-func TestTheCoordinatorIsCompactedFirstAndOneAtATime(t *testing.T) {
+// WC4: every session that has answered is compacted at once, so a compaction that never ends
+// holds no other session's up.
+func TestEveryAnsweredSessionIsCompactedAtOnce(t *testing.T) {
 	m := newMachine(t)
 	m.coordinator()
 	m.converse(m.proj(), largeTokens)
 	o := m.other()
-	m.proj().compactLooks, o.compactLooks = 5, 5
+	m.proj().compactLooks, o.compactLooks = 100000, 5
 	if got := m.run("alpha", "--yes"); got != term.ExitOK {
 		t.Fatalf("exit %d\n%s", got, m.ErrOut.String())
 	}
-	if got := m.compactOrder(); !slices.Equal(got, []string{"ccy-proj", "ccy-other"}) {
-		t.Fatalf("compacted in the order %q\n%s", got, m.ErrOut.String())
-	}
-	m.errHas(t, "alpha: 2 compacted, 0 not compacted.")
+	m.errHas(t,
+		"✓ ccy-other: /goal clear and the wind-down typed; compacted (context "+tokens(largeTokens),
+		"alpha: 1 compacted, 1 not compacted.",
+		"all of them at once",
+	)
 }
 
-// WC4: a coordinator still answering does not hold up a worker that has answered, and the
-// coordinator's compaction waits for the worker's to end.
-func TestAWorkerThatHasAnsweredIsNotHeldUpByTheCoordinator(t *testing.T) {
+// WC4: a session is compacted when it has answered, however far another's compaction has got.
+func TestACompactionDoesNotWaitForAnothersToEnd(t *testing.T) {
 	m := newMachine(t)
 	m.coordinator()
 	p := m.proj()
@@ -205,16 +206,21 @@ func TestAWorkerThatHasAnsweredIsNotHeldUpByTheCoordinator(t *testing.T) {
 	o := m.other()
 	p.answerLooks, p.compactLooks = 40, 5
 	o.answerLooks, o.compactLooks = 1, 60
+	busyWhenTyped := 0
+	m.Fake.OnFunc([]string{"tmux", "-L", "ccy", "send-keys"}, func(c execx.Cmd) (execx.Result, error) {
+		if target(c.Args) == "ccy-proj" && strings.HasPrefix(c.Args[len(c.Args)-1], "/compact ") {
+			busyWhenTyped = o.busyLooks
+		}
+		return m.answer(m.sessions, c.Args[2:])
+	})
 	if got := m.run("alpha", "--yes"); got != term.ExitOK {
 		t.Fatalf("exit %d\n%s", got, m.ErrOut.String())
 	}
 	if got := m.compactOrder(); !slices.Equal(got, []string{"ccy-other", "ccy-proj"}) {
 		t.Fatalf("compacted in the order %q", got)
 	}
-	// ccy-other's compaction shows busy for 60 looks, so ccy-proj, answered after 40, waits.
-	at := slices.Index(m.log, "ccy-proj: "+compactLine(p))
-	if at < 0 || len(o.entered) != 3 || o.busyLooks != 0 {
-		t.Fatalf("log %q", m.log)
+	if busyWhenTyped == 0 {
+		t.Fatalf("ccy-proj waited for ccy-other's compaction to end: %q", m.log)
 	}
 	m.errHas(t, "alpha: 2 compacted, 0 not compacted.")
 }
@@ -303,22 +309,6 @@ func TestAFloorThatIsNotTokensIsNotUsed(t *testing.T) {
 	m.errHas(t, "it was not compacted: the compact floor 'lots' is not a whole number of tokens")
 }
 
-// WC4, WC4a: a session whose turn to compact has not come by the end of the window is named.
-func TestASessionWaitingForItsTurnAtTheWindowIsNamed(t *testing.T) {
-	m := newMachine(t)
-	m.coordinator()
-	m.converse(m.proj(), largeTokens)
-	o := m.other()
-	m.proj().compactLooks = 100000
-	if got := m.run("alpha", "--yes"); got != term.ExitOK {
-		t.Fatalf("exit %d\n%s", got, m.ErrOut.String())
-	}
-	if compactLine(o) != "" {
-		t.Fatalf("two compactions at once: %q", m.log)
-	}
-	m.errHas(t, "✓ ccy-other: /goal clear and the wind-down typed; not compacted: its turn to compact had not come, or its box was not idle, at the end of the "+secs(900)+" window")
-}
-
 // WC1: a /compact left in the box gets the one more Enter 3.14 gives, then fails.
 func TestACompactStuckInTheBoxFails(t *testing.T) {
 	m := newMachine(t)
@@ -352,10 +342,9 @@ func TestABoundaryWrittenAfterThePaneIsIdleAgainIsWaitedFor(t *testing.T) {
 	m.errHas(t, "✓ ccy-proj: /goal clear and the wind-down typed; compacted (context "+tokens(largeTokens)+", floor "+tokens(floorTokens)+")")
 }
 
-// WC4: a session given the turn whose box is not idle and empty within the settle bound (busy
-// again, or a line left in it) goes back to the queue, never interrupted, and the turn passes on;
-// it is named at the end of the window if its compaction never came.
-func TestAHolderThatIsNotIdlePassesTheTurnOn(t *testing.T) {
+// WC4: a session whose box is not idle and empty again after its answer (busy, or a line left in
+// it) is never interrupted, holds nobody up, and is named at the end of the window.
+func TestASessionWhoseBoxIsNotIdleIsNamedAndHoldsNobodyUp(t *testing.T) {
 	m := newMachine(t)
 	m.coordinator()
 	p := m.proj()
@@ -374,14 +363,14 @@ func TestAHolderThatIsNotIdlePassesTheTurnOn(t *testing.T) {
 	}
 	m.errHas(t,
 		"✓ ccy-other: /goal clear and the wind-down typed; compacted (context "+tokens(largeTokens),
-		"✓ ccy-proj: /goal clear and the wind-down typed; not compacted: its box was not idle and empty when its turn to compact came, at the end of the "+secs(900)+" window",
+		"✓ ccy-proj: /goal clear and the wind-down typed; not compacted: its box was not idle and empty to type /compact into, at the end of the "+secs(900)+" window",
 		"alpha: 1 compacted, 1 not compacted.",
 	)
 }
 
-// WC2: the context is read again when the turn comes, so a session compacted since it answered
-// (by its supervisor, at the same idle moment) is not compacted a second time.
-func TestASessionCompactedWhileQueuedIsNotCompactedAgain(t *testing.T) {
+// WC2: the context is read again before /compact is typed, so a session compacted since it
+// answered (by its supervisor, at the same idle moment) is not compacted a second time.
+func TestASessionCompactedSinceItAnsweredIsNotCompactedAgain(t *testing.T) {
 	m := newMachine(t)
 	m.coordinator()
 	p := m.proj()

@@ -48,6 +48,8 @@ folder (e.g. `00001-feature-name/`) with a `PLAN.md` file.
 
 - [00048: seat role on session cards](00048-seat-role-on-session-cards/PLAN.md) - In Progress: a seat line shows the team's current duty, says where another answer comes from and why none is known (issues 103 and 112)
 
+- [00049: team wind down compacts at once](00049-team-wind-down-compacts-at-once/PLAN.md) - In Progress: `ccy-teams wind-down` compacts each session as soon as it has answered (issue 171)
+
 ## Completed Plans
 
 - [00047: retire dead bash functions](Completed/00047-retire-dead-bash-functions/PLAN.md) - Complete: every bash function has a caller outside tests, held by a check, delivered in b39539831 (v0.1.92) and 78bd25569
