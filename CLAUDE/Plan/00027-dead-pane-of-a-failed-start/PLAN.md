@@ -105,8 +105,10 @@ see a held pane. These go by name and still count a held session as there (issue
   - [ ] ⬜ **Task 4.4.2**: routes (`sessions/routes`).
   - [ ] ⬜ **Task 4.4.3**: end-stopped (`sessions/endstopped`).
   - [ ] ⬜ **Task 4.4.4**: set-going (`sessions/setgoing`).
-  - [ ] ⬜ **Task 4.4.5**: wind-down (`sessions/winddown`, `teams/winddown/windstep`).
-  - [ ] ⬜ **Task 4.4.6**: stop (`ccylaunch/stop`, `sessclose`).
+  - [ ] ⬜ **Task 4.4.5**: wind-down (`sessions/winddown`, `teams/winddown/windstep`), each of
+    the two sites with its own fixture.
+  - [ ] ⬜ **Task 4.4.6**: stop (`ccylaunch/stop`, `sessclose`), each of the two sites with its
+    own fixture.
   - [ ] ⬜ **Task 4.4.7**: the restart of the VM (`sessions/restartvm`).
   - [ ] ⬜ **Task 4.4.8**: the seat pass (`sessions/seatpass`).
   - [ ] ⬜ **Task 4.4.9**: verify (`sessions/verify`).
