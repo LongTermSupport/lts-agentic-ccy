@@ -1,6 +1,6 @@
 # Plan 00051: set-going's build wait is each session's own
 
-**Status**: In Progress
+**Status**: Complete (89b6b3f28)
 **Created**: 2026-12-27
 **Owner**: dev
 **Priority**: Medium
@@ -63,14 +63,15 @@ does not import the program's packages, so the two halves meet at one generated 
 
 ### Phase 3: landing
 
-- [ ] ⬜ **Task 3.1**: versions and changelog, scoped checks, the gate, the landing.
-- [ ] ⬜ **Task 3.2**: a comment on issue 224 naming each asked change and the test that holds it.
+- [x] ✅ **Task 3.1**: versions and changelog, scoped checks, the gate, the landing.
+- [x] ✅ **Task 3.2**: a comment on issue 224 naming each asked change and the test that holds it.
 
 ## Success Criteria
 
-- [ ] The red test of Task 1.1 passes and the existing build-wait tests pass unchanged.
-- [ ] The wording test fails on each planted fault and passes on the launcher as it is.
+- [x] The red test of Task 1.1 passes and the existing build-wait tests pass unchanged.
+- [x] The wording test fails on each planted fault and passes on the launcher as it is.
 
 ## Delivery & Milestones
 
 - Delivered before this plan: ccy 0.1.62.
+- Delivered in 89b6b3f28 and released as v0.1.102.

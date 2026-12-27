@@ -63,6 +63,12 @@ import (
 var update = flag.Bool("update", false, "re-record testdata/golden/ from the launcher under test")
 
 func TestMain(m *testing.M) {
+	tool, fake := fakeTool()
+	if isFront() || fake {
+		if err := raceExitFault(raceBuild, os.Getenv("GORACE")); err != nil {
+			os.Exit(brokenFake(filepath.Base(os.Args[0]), err))
+		}
+	}
 	if isFront() {
 		code := runFront()
 		if err := silenceStderr(); err != nil {
@@ -70,7 +76,7 @@ func TestMain(m *testing.M) {
 		}
 		os.Exit(code)
 	}
-	if tool, ok := fakeTool(); ok {
+	if fake {
 		code := runFake(tool)
 		// A coverage build's runtime may write a warning to stderr at exit, which the launcher
 		// may be reading: the fake's answer is complete, so nothing more may reach it.
