@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"os/exec"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -84,7 +85,21 @@ func (t *Tmux) DeadSessions(ctx context.Context) (map[string]bool, error) {
 	return dead, nil
 }
 
-// paneTarget is the target of a pane command on a session. The trailing colon is required: real
+// Running is the listed sessions that are not over (DeadSessions). Either question failing is an
+// error, so a caller that protects what runs protects it when it cannot tell.
+func (t *Tmux) Running(ctx context.Context) ([]Session, error) {
+	sessions, err := t.List(ctx)
+	if err != nil {
+		return nil, err
+	}
+	dead, err := t.DeadSessions(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return slices.DeleteFunc(sessions, func(s Session) bool { return dead[s.Name] }), nil
+}
+
+// paneTarget isthe target of a pane command on a session. The trailing colon is required: real
 // tmux refuses the bare =name form for pane commands ("can't find pane").
 func paneTarget(name string) string { return "=" + name + ":" }
 

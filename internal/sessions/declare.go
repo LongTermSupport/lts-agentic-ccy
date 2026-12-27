@@ -213,7 +213,7 @@ func (a *App) declareInto(ctx context.Context, store *registry.Store, rec regist
 	if had && sameRecord(existing, rec) {
 		return declaredUnchanged, nil
 	}
-	sessions, err := a.Tmux.List(ctx)
+	sessions, err := a.Tmux.Running(ctx)
 	if err != nil {
 		return "", fmt.Errorf("the live sessions could not be listed, so %s is not declared: %w", rec.Name, err)
 	}
