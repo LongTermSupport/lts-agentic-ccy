@@ -127,11 +127,12 @@ func AgentKeys(ctx context.Context, runner execx.Runner, sock string) error {
 	res, err := runner.Run(ctx, execx.Cmd{Name: "ssh-add", Args: []string{"-l"}, Env: []string{AgentSocketEnv + "=" + sock}})
 
 	switch {
+	case err == nil && res.ExitCode == 0:
+		return nil
 	case res.ExitCode == 1:
 		return fmt.Errorf("the SSH agent at %s holds no keys", sock)
-	case err == nil:
-		return nil
-	case execx.ExitedNonZero(err):
+	// A nil error here is a Runner that gives a non-zero code without one: still not success.
+	case err == nil, execx.ExitedNonZero(err):
 		return fmt.Errorf("the SSH agent at %s does not answer (ssh-add -l exited %d)", sock, res.ExitCode)
 	default:
 		return fmt.Errorf("the SSH agent at %s could not be asked for its keys: %w", sock, err)

@@ -1,6 +1,7 @@
 package tmuxccy
 
 import (
+	"context"
 	"errors"
 	"net"
 	"os"
@@ -190,6 +191,21 @@ func TestWhatTheAgentAnsweredDecidesWhatIsSaid(t *testing.T) {
 				t.Fatalf("the listing is in the error: %v", err)
 			}
 		})
+	}
+}
+
+// codeOnly is a Runner that gives an exit code with no error, which the fake runner never does.
+type codeOnly int
+
+func (c codeOnly) Run(context.Context, execx.Cmd) (execx.Result, error) {
+	return execx.Result{ExitCode: int(c)}, nil
+}
+
+// A non-zero code is never read as an agent with keys, whether or not an error comes with it.
+func TestANonZeroCodeWithoutAnErrorIsNotSuccess(t *testing.T) {
+	err := AgentKeys(t.Context(), codeOnly(2), "/run/agent.sock")
+	if err == nil || !strings.Contains(err.Error(), "does not answer") {
+		t.Fatalf("got %v, want %q", err, "does not answer")
 	}
 }
 
