@@ -98,6 +98,32 @@ func TestAnUnreadableTeamRecordIsTheReasonNoRoleShows(t *testing.T) {
 	}
 }
 
+// A failure to open the record is named by the file system's own words. The row is a link at the
+// record's path: the reader follows none, so the open fails for any user, root included. A
+// directory there opens and is then refused as no record.
+func TestARecordThatCannotBeOpenedNamesTheFileSystemsReason(t *testing.T) {
+	cases := map[string]struct {
+		put  func(path string) error
+		want string
+	}{
+		"a link":      {func(path string) error { return os.Symlink(path, path) }, "too many levels of symbolic links"},
+		"a directory": {func(path string) error { return os.Mkdir(path, 0o750) }, "not a valid record"},
+	}
+	for name, c := range cases {
+		t.Run(name, func(t *testing.T) {
+			world := newFactsWorld(t)
+			if err := os.Remove(world.record); err != nil {
+				t.Fatal(err)
+			}
+			if err := c.put(world.record); err != nil {
+				t.Fatal(err)
+			}
+			wantLines(t, listedIn(t, world, TeamRole{Team: "alpha", Handle: seatA}),
+				"  alpha · Scribe (proj.1)", "    role not recorded: team record unreadable: "+c.want)
+		})
+	}
+}
+
 func TestARoleFromTheSessionsRecordSaysSo(t *testing.T) {
 	got := listedIn(t, newFactsWorld(t), TeamRole{Team: "beta", Handle: seatB, Role: "worker"})
 	wantLines(t, got, "  beta · proj.1 · worker (from the session's record)")
