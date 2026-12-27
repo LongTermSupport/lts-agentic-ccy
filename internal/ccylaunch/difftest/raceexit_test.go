@@ -13,7 +13,12 @@ const quietExit = "atexit_sleep_ms=0"
 
 // raceExitFault is why a stand-in must not run: a race build whose GORACE leaves the exit sleep on.
 func raceExitFault(race bool, gorace string) error {
-	if !race || slices.Contains(strings.Fields(gorace), quietExit) {
+	// Any other value of the option is a fault wherever it stands, so no reading order is assumed.
+	fields := strings.Fields(gorace)
+	other := slices.ContainsFunc(fields, func(f string) bool {
+		return strings.HasPrefix(f, "atexit_sleep_ms=") && f != quietExit
+	})
+	if !race || (slices.Contains(fields, quietExit) && !other) {
 		return nil
 	}
 	return errors.New("a race build started without GORACE=" + quietExit + " sleeps before it exits")
@@ -28,6 +33,8 @@ func TestARaceStandInNeedsTheExitSleepOff(t *testing.T) {
 		{race: true, gorace: "", fault: true},
 		{race: true, gorace: "atexit_sleep_ms=10", fault: true},
 		{race: true, gorace: "halt_on_error=1 " + quietExit, fault: false},
+		{race: true, gorace: quietExit + " atexit_sleep_ms=5", fault: true},
+		{race: true, gorace: "atexit_sleep_ms=5 " + quietExit, fault: true},
 		{race: false, gorace: "", fault: false},
 	} {
 		if got := raceExitFault(c.race, c.gorace); (got != nil) != c.fault {
