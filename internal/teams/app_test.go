@@ -379,6 +379,7 @@ func TestDispatchPinVerbs(t *testing.T) {
 func TestDispatchInternalSessionNameIsTheNameCommand(t *testing.T) {
 	h := newHarness(t)
 	h.On("tmux -L ccy list-sessions", "ccy-alpha-proj-4:0:/elsewhere\n", 0)
+	h.On("tmux -L ccy list-panes", "", 0)
 	if code := h.app.Run([]string{"internal", "session-name", "ccy", "proj", "4@alpha", h.Root}); code != term.ExitOK ||
 		h.Out.String() != "ccy-alpha-proj-4-2\n" {
 		t.Fatalf("exit %d: %q %s", code, h.Out.String(), h.ErrOut.String())
@@ -399,6 +400,7 @@ func TestDispatchInternalSessionNameReadsTheRegistry(t *testing.T) {
 		t.Fatal(err)
 	}
 	h.On("tmux -L ccy list-sessions", "", 0)
+	h.On("tmux -L ccy list-panes", "", 0)
 	if code := h.app.Run([]string{"internal", "session-name", "ccy", "proj", "4@alpha", h.Root}); code != term.ExitOK ||
 		h.Out.String() != "ccy-fixed yes\n" {
 		t.Fatalf("exit %d: %q %s", code, h.Out.String(), h.ErrOut.String())
@@ -438,6 +440,7 @@ func TestDispatchInternalSessionNameReadsRolesUnderTheTeamchatRoot(t *testing.T)
 	coordinator.Role = proto.RoleCoordinator
 	h.WriteV2Status(t, "alpha", true, coordinator)
 	h.On("tmux -L ccy list-sessions", "", 0)
+	h.On("tmux -L ccy list-panes", "", 0)
 	if code := h.app.Run([]string{"internal", "session-name", "ccy", "proj", "4@alpha", checkout}); code != term.ExitOK ||
 		h.Out.String() != "ccy-alpha-proj-coordinator\n" {
 		t.Fatalf("exit %d: %q %s", code, h.Out.String(), h.ErrOut.String())
