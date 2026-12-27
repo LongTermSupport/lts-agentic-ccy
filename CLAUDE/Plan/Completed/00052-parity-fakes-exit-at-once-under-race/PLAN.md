@@ -74,7 +74,7 @@ prints the starter's own error.
 The whole package under `-race` on e5fbd11e1f, guard and setting in place: 279 tests and subtests
 pass, none fails or is skipped, in 181.6 s.
 
-The full suite on the forge at 2ab01d6611 passed on both architectures. On amd64 the `test` stage
+The full suite on the forge at 2ab01d6611, run 52083021443, passed on both architectures. On amd64 the `test` stage
 took 7 m 6 s, the parity package 244.18 s of it under race and coverage.
 
 ## Technical Decisions
