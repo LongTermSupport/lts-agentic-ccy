@@ -17,6 +17,11 @@ Two version numbers move independently — see
 
 ---
 
+## 0.1.106 — container 2.84.760
+
+- A session that only holds a failed start is left out of the warnings `ccy-sessions` sends
+  before a reboot: it neither refuses them nor is listed as one to end.
+
 ## 0.1.105 — container 2.84.759
 
 - `ccy-teams session add` counts a session that only holds a failed start as not running: a
