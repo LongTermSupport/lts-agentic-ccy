@@ -204,7 +204,8 @@ func TestAnLxcMemberIsCompactedWhileAHostCompactionNeverEnds(t *testing.T) {
 	box := m.withLxc()
 	p := m.proj()
 	m.converse(p, largeTokens)
-	p.compactLooks = 100000
+	// The host session answers first, so its compaction is under way when the member answers.
+	p.answerLooks, p.compactLooks = 2, 100000
 	box.answerLooks, box.compactLooks = 10, 4
 	if got := m.run("alpha", "--yes"); got != term.ExitOK {
 		t.Fatalf("exit %d\n%s", got, m.ErrOut.String())
