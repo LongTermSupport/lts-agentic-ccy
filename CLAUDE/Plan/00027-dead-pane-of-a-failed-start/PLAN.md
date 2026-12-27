@@ -95,7 +95,8 @@ see a held pane. These go by name and still count a held session as there (issue
   every session, with fixtures: `ccylaunch/stop`, `sessclose`, `sessions` (`endstopped`,
   `forget`, `restartvm`, `restore`, `retoken`, `routes`, `seatpass`, `setgoing`, `table`,
   `verify`, `winddown`), `teams` (`board/collect`, `chooser/reattach`, `hot/add`, `picker`,
-  `sessionname`, `shutdown/lxc`, `winddown/windstep`).
+  `sessionname`, `shutdown/lxc`, `winddown/windstep`). `teams/offerrow` asks the server once
+  for each row, which suits a menu of a few rows and is no model for a longer list.
 
 A later unit of its own, not started here: issues 103 and 112, one fault.
 

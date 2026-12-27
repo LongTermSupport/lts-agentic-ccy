@@ -99,7 +99,7 @@ func (t *Tmux) Running(ctx context.Context) ([]Session, error) {
 	return slices.DeleteFunc(sessions, func(s Session) bool { return dead[s.Name] }), nil
 }
 
-// paneTarget isthe target of a pane command on a session. The trailing colon is required: real
+// paneTarget is the target of a pane command on a session. The trailing colon is required: real
 // tmux refuses the bare =name form for pane commands ("can't find pane").
 func paneTarget(name string) string { return "=" + name + ":" }
 
