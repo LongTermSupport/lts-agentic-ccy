@@ -80,13 +80,22 @@ phase 3 does not build (a wrong import), so a bisect stops on it; history is not
 name alone. Phase 3 moves restore, `forget` and the list to the query; the screen readers already
 see a held pane. These go by name and still count a held session as there (issue 363):
 
-- [ ] ⬜ **Task 4.1**: the name a new session gets. A person meets this by starting again after a
+- [ ] 🔄 **Task 4.1**: the name a new session gets. A person meets this by starting again after a
   failed start: the new session is numbered `-2`.
-- [ ] ⬜ **Task 4.2**: the attach choosers, which offer it; attaching shows the error and Enter
+- [ ] 🔄 **Task 4.2**: the attach choosers, which offer it; attaching shows the error and Enter
   ends it.
-- [ ] ⬜ **Task 4.3**: adding a seat to a running session, retire, routes, declare, re-token,
-  end-stopped, set-going, wind-down and stop: what each does with a held session is not yet
-  judged.
+- [ ] 🔄 **Task 4.3**: adding a seat to a running session, retire, routes, declare, re-token,
+  end-stopped, set-going, wind-down and stop: what each does with a held session. Retire and
+  declare count it as not running.
+- [ ] ⬜ **Task 4.4**: the class, "a command judges a session present by its name alone". No
+  detector can express it while the tmux list gives a held session like any other. What would
+  make it unwritable: the commands that choose by presence call one function that lists only the
+  running sessions (`tmuxccy.Running`), and the full list is left to the views that show a held
+  session. Sites still calling the full list, each to be judged and moved or to say why it needs
+  every session, with fixtures: `ccylaunch/stop`, `sessclose`, `sessions` (`endstopped`,
+  `forget`, `restartvm`, `restore`, `retoken`, `routes`, `seatpass`, `setgoing`, `table`,
+  `verify`, `winddown`), `teams` (`board/collect`, `chooser/reattach`, `hot/add`, `picker`,
+  `sessionname`, `shutdown/lxc`, `winddown/windstep`).
 
 A later unit of its own, not started here: issues 103 and 112, one fault.
 
