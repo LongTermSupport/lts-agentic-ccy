@@ -3,6 +3,7 @@ package sessionname
 import (
 	"bytes"
 	"context"
+	"errors"
 	"slices"
 	"strings"
 	"testing"
@@ -32,6 +33,48 @@ func (s heldServer) CapturePane(context.Context, string, bool) (string, error) {
 func (s heldServer) KillSession(_ context.Context, name string) error {
 	*s.closed = append(*s.closed, name)
 	return nil
+}
+
+// revivedServer says its session is over once and alive from then on, as one does that came back
+// to life between the two questions.
+type revivedServer struct {
+	heldServer
+	asked *int
+}
+
+func (s revivedServer) DeadSessions(ctx context.Context) (map[string]bool, error) {
+	*s.asked++
+	if *s.asked > 1 {
+		return map[string]bool{}, nil
+	}
+	return s.heldServer.DeadSessions(ctx)
+}
+
+func TestASessionThatCameBackIsKeptAndItsNameSkipped(t *testing.T) {
+	var closed []string
+	var out, errOut bytes.Buffer
+	server := revivedServer{heldServer: heldServer{fakeServer: fakeServer{names: []string{"cc-proj"}}, held: []string{"cc-proj"}, closed: &closed}, asked: new(int)}
+	code := Command{Server: server, Records: fakeRecords{}.read, Stdout: &out, Stderr: &errOut}.
+		Run(t.Context(), []string{"cc", "proj", "", here})
+	if code != term.ExitOK || out.String() != "cc-proj-2\n" || len(closed) != 0 {
+		t.Errorf("exit %d out %q closed %v err %q, want cc-proj-2 and nothing closed", code, out.String(), closed, errOut.String())
+	}
+}
+
+type unclosableServer struct{ heldServer }
+
+func (unclosableServer) KillSession(context.Context, string) error {
+	return errors.New("tmux would not")
+}
+
+func TestAHeldSessionThatCannotBeClosedFailsTheCommand(t *testing.T) {
+	var out, errOut bytes.Buffer
+	server := unclosableServer{heldServer{fakeServer: fakeServer{names: []string{"cc-proj"}}, held: []string{"cc-proj"}}}
+	code := Command{Server: server, Records: fakeRecords{}.read, Stdout: &out, Stderr: &errOut}.
+		Run(t.Context(), []string{"cc", "proj", "", here})
+	if code != term.ExitFailure || out.String() != "" || !strings.Contains(errOut.String(), "tmux would not") {
+		t.Errorf("exit %d out %q err %q, want a failure that says why", code, out.String(), errOut.String())
+	}
 }
 
 // A session held at a failed start is not there: its name is the next start's, which closes it
