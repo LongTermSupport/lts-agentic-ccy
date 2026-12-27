@@ -93,12 +93,19 @@ see a held pane. These go by name and still count a held session as there (issue
   detector can express it while the tmux list gives a held session like any other. What would
   make it unwritable: the commands that choose by presence call one function that lists only the
   running sessions (`tmuxccy.Running`), and the full list is left to the views that show a held
-  session. Sites still calling the full list, each to be judged and moved or to say why it needs
-  every session, with fixtures: `ccylaunch/stop`, `sessclose`, `sessions` (`endstopped`,
-  `forget`, `restartvm`, `restore`, `retoken`, `routes`, `seatpass`, `setgoing`, `table`,
-  `verify`, `winddown`), `teams` (`board/collect`, `chooser/reattach`, `hot/add`, `picker`,
-  `sessionname`, `shutdown/lxc`, `winddown/windstep`). `teams/offerrow` asks the server once
-  for each row, which suits a menu of a few rows and is no model for a longer list.
+  session. Each task below starts with a fixture holding a held session, seen red, then moves
+  its site to `Running` or says in the code why that site needs every session.
+  `teams/offerrow` asks the server once for each row, which suits a menu of a few rows and is no
+  model for a longer list.
+  - [ ] ⬜ **Task 4.4.1**: adding a seat to a running session (`teams/hot/add`).
+  - [ ] ⬜ **Task 4.4.2**: routes (`sessions/routes`).
+  - [ ] ⬜ **Task 4.4.3**: end-stopped (`sessions/endstopped`).
+  - [ ] ⬜ **Task 4.4.4**: set-going (`sessions/setgoing`).
+  - [ ] ⬜ **Task 4.4.5**: wind-down (`sessions/winddown`, `teams/winddown/windstep`).
+  - [ ] ⬜ **Task 4.4.6**: stop (`ccylaunch/stop`, `sessclose`).
+  - [ ] ⬜ **Task 4.4.7**: the other callers of the full list: `sessions` (`forget`, `restartvm`,
+    `restore`, `seatpass`, `table`, `verify`), `teams` (`board/collect`, `chooser/reattach`,
+    `picker`, `sessionname`, `shutdown/lxc`).
 
 A later unit of its own, not started here: issues 103 and 112, one fault.
 
