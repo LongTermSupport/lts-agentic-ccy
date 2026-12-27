@@ -52,7 +52,7 @@ folder (e.g. `00001-feature-name/`) with a `PLAN.md` file.
 
 - [00050: restored seat checks its agent keys](00050-restored-seat-checks-its-agent-keys/PLAN.md) - In Progress: a restored host seat's SSH agent is asked for its keys (issue 226)
 
-- [00051: set-going build wait per session](00051-set-going-build-wait-per-session/PLAN.md) - Not Started: each pending session has its own wait, and the build wording is held by a test (issue 224)
+- [00051: set-going build wait per session](00051-set-going-build-wait-per-session/PLAN.md) - In Progress: each pending session has its own wait, and the build wording is held by a test (issue 224)
 
 ## Completed Plans
 

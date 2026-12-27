@@ -1,6 +1,6 @@
 # Plan 00051: set-going's build wait is each session's own
 
-**Status**: Not Started
+**Status**: In Progress
 **Created**: 2026-12-27
 **Owner**: dev
 **Priority**: Medium
@@ -36,10 +36,10 @@ launcher prints, with nothing holding the two together: the patterns in
 
 ### Phase 1: a deadline per session
 
-- [ ] ⬜ **Task 1.1**: red test: two pending sessions, one at a build and one whose prompt never
+- [x] ✅ **Task 1.1**: red test: two pending sessions, one at a build and one whose prompt never
   draws; the second is given up at the wait, while the first is waited on to its own bound of six
   times the wait and no further.
-- [ ] ⬜ **Task 1.2**: the run keeps each session's deadline; a session past its own is given up,
+- [x] ✅ **Task 1.2**: the run keeps each session's deadline; a session past its own is given up,
   with the reason and the seconds it was waited on, and the run goes on for the rest.
 
 ### Phase 2: the wording is held
