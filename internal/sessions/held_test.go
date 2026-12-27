@@ -24,6 +24,15 @@ func TestAConversationIsKeptWhenWhatIsHeldCannotBeRead(t *testing.T) {
 	oldKept(t, dir)
 }
 
+// Nothing runs in it to be closed: the restore that follows a re-token closes its pane.
+func TestRetokenDoesNotCloseAHeldSessionAsARunningOne(t *testing.T) {
+	h := retokenHost(t, "--token", "old")
+	h.sessions("cc-proj 0 " + realDir(t, h, "c"))
+	h.deadPanes = "cc-proj 1\n"
+	exitCodeIs(t, h.run("retoken", "cc-proj", "fresh", "--dry-run"), 0, h)
+	lacks(t, "dry run", h.stdout(), "would close")
+}
+
 func TestAHeldSessionDoesNotDeferADeclare(t *testing.T) {
 	h := newHarness(t)
 	dir := declareHost(h)
