@@ -17,6 +17,11 @@ Two version numbers move independently — see
 
 ---
 
+## 0.1.105 — container 2.84.759
+
+- `ccy-teams session add` counts a session that only holds a failed start as not running: a
+  seat that only such a session names can be taken.
+
 ## 0.1.104 — container 2.84.758
 
 - A new session is not numbered past a session that only holds a failed start: that session is
