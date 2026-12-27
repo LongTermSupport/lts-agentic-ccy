@@ -1,0 +1,65 @@
+# Plan 00052: parity fakes exit at once under race
+
+**Status**: Not Started
+**Created**: 2026-12-27
+**Owner**: dev
+**Priority**: Medium
+
+## Overview
+
+The launcher parity tests stand the test binary in for every program the launcher calls, so each
+call is a new process of that binary, started in an environment the sandbox builds. In a race
+build a Go program sleeps for one second before it exits (`GORACE` option `atexit_sleep_ms`,
+default 1000), and the built environment does not change it. A scenario makes many calls, so the
+full run, which tests with `-race`, spends most of the package's time asleep (issue 369).
+
+Outside a race build there is no race runtime and no such sleep: the same package without `-race`
+takes about a minute in the same job.
+
+This rests on a reading of the two job logs and the code. Task 1.1 measures it before any change.
+
+## Goals
+
+- The parity fakes exit without the sleep in a race build
+- The package's time under `-race` is measured before and after
+
+## Non-Goals
+
+- Raising the test time limit
+- Turning `-race` off for any test
+- Changing which runs are full
+
+## Tasks
+
+### Phase 1: measure and test first
+
+- [ ] ⬜ **Task 1.1**: time one scenario under `-race` as it is, then with `GORACE` set to
+  `atexit_sleep_ms=0` in the sandbox's base environment
+- [ ] ⬜ **Task 1.2**: a test in the parity package that fails while the base environment does not
+  carry that setting
+
+### Phase 2: change and landing
+
+- [ ] ⬜ **Task 2.1**: the setting in the sandbox's base environment, if Task 1.1 bears it out; the
+  goldens stay as they are, since the base environment is never recorded
+- [ ] ⬜ **Task 2.2**: readers by sha, the gate, the landing
+- [ ] ⬜ **Task 2.3**: a comment on issue 369 with the two timings
+
+## Technical Decisions
+
+- The setting goes to the fakes only, through the environment the sandbox builds. The test
+  process itself keeps the default.
+- With no sleep, a race between a fake's exit and a goroutine still running in it may go
+  unreported. The fakes are short stand-ins that answer and exit.
+- The other places that run their own binary: the parity package (`os.Args[0]`,
+  `os.Executable`) and one test of `cmd/ccy-session-usage-snapshot`, whose stand-in is not run by
+  that test. No rule past Task 1.2 is planned.
+
+## Success Criteria
+
+- [ ] The scenario's time under `-race` falls, by the two timings
+- [ ] The parity goldens pass unchanged
+
+## Delivery & Milestones
+
+- Not delivered
