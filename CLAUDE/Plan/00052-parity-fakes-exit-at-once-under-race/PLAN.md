@@ -48,6 +48,18 @@ This rests on a reading of the two job logs and the code. Task 1.1 measures it b
 - [ ] ⬜ **Task 2.2**: readers by sha, the gate, the landing
 - [ ] ⬜ **Task 2.3**: a comment on issue 369 with the two timings
 
+## Measurements
+
+`launch-image-older` under `-race`, the same tree, one run after the other:
+
+| Base environment                | Scenario time | Load before (1, 5 min) | Load after |
+| ------------------------------- | ------------- | ---------------------- | ---------- |
+| As it was                       | 58.64 s       | 3.48, 3.91             | 3.04, 3.70 |
+| With `GORACE=atexit_sleep_ms=0` | 6.52 s        | 2.88, 3.65             | 3.12, 3.67 |
+
+With the stand-in's guard and no setting, the run fails with the guard's message; with the setting
+it passes, the scenario in 6.76 s.
+
 ## Technical Decisions
 
 - The setting goes to the fakes only, through the environment the sandbox builds. The test
