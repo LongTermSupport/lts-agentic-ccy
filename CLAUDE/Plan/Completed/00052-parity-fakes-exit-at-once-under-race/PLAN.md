@@ -1,6 +1,6 @@
 # Plan 00052: parity fakes exit at once under race
 
-**Status**: In Progress
+**Status**: Complete (f0d58ce785)
 **Created**: 2026-12-27
 **Owner**: dev
 **Priority**: Medium
@@ -45,8 +45,10 @@ This rests on a reading of the two job logs and the code. Task 1.1 measures it b
 
 - [x] ✅ **Task 2.1**: the setting in the sandbox's base environment, if Task 1.1 bears it out; the
   goldens stay as they are, since the base environment is never recorded
-- [ ] ⬜ **Task 2.2**: readers by sha, the gate, the landing
-- [ ] ⬜ **Task 2.3**: a comment on issue 369 with the two timings
+- [x] ✅ **Task 2.2**: readers by sha, the gate, the landing. Two readers on 9e42467818 and on the
+  merge f0d58ce785; the full suite on the merge, run 52084772476; pull request 371
+- [x] ✅ **Task 2.3**: a comment on issue 369 with the two timings:
+  <https://github.com/LongTermSupport/lts-agentic-ccy/issues/369#issuecomment-8116779535>
 
 ## Measurements
 
@@ -89,9 +91,10 @@ took 7 m 6 s, the parity package 244.18 s of it under race and coverage.
 
 ## Success Criteria
 
-- [x] The scenario's time under `-race` falls, by the two timings
-- [x] The parity goldens pass unchanged
+- [x] The scenario's time under `-race` falls, by the two timings: on 0e05333493, without and
+  with the setting (Measurements)
+- [x] The parity goldens pass unchanged: run 52084772476 on f0d58ce785
 
 ## Delivery & Milestones
 
-- Not delivered
+- Delivered in f0d58ce785; test-only, no release.
