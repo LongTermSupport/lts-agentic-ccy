@@ -37,20 +37,26 @@ launcher prints, with nothing holding the two together: the patterns in
 ### Phase 1: a deadline per session
 
 - [ ] ⬜ **Task 1.1**: red test: two pending sessions, one at a build and one whose prompt never
-  draws; the second is given up at the wait, while the first is still waited on.
-- [ ] ⬜ **Task 1.2**: the run keeps each session's deadline; a session past its own is left alone,
+  draws; the second is given up at the wait, while the first is waited on to its own bound of six
+  times the wait and no further.
+- [ ] ⬜ **Task 1.2**: the run keeps each session's deadline; a session past its own is given up,
   with the reason and the seconds it was waited on, and the run goes on for the rest.
 
 ### Phase 2: the wording is held
 
 The rule is structural, so that the test holds no second list of the launcher's wording.
 
-- [ ] ⬜ **Task 2.1**: a test parses the launcher's bash sources as syntax and finds every image
-  build command. The line printed just before it, in the same block, must be one `AtImageBuild`
-  recognises. A build command with no such line fails, and so does a construct the test cannot
-  read.
-- [ ] ⬜ **Task 2.2**: the same test reads every print in the lock library's function that reports
-  a wait; each must be recognised, and one it cannot read as a literal fails.
+The bash is read with `mvdan.cc/sh`, a dependency the `qa` module already has. The `qa` module
+does not import the program's packages, so the two halves meet at one generated file,
+`internal/screen/testdata/build-announcements.txt`.
+
+- [ ] ⬜ **Task 2.1**: a `qa` test parses the launcher's bash sources and finds every image build,
+  which is every `container_cmd build`, run directly or written into a command array. It takes the
+  line printed just before each, in the same block. A build with no such line fails, and so does a
+  construct the test cannot read.
+- [ ] ⬜ **Task 2.2**: the same test takes every print in the lock library's function that reports
+  a wait, and one it cannot read as a literal fails. The test fails when the file differs from
+  what it read, and a test in `internal/screen` asks `AtImageBuild` of each line in the file.
 - [ ] ⬜ **Task 2.3**: plant a fault of each kind and see it fail: a reworded line, a new build
   command in another function with no announcement, a new print in the wait report.
 
