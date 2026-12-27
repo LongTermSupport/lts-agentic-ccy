@@ -94,6 +94,31 @@ func TestAPathThatIsNotASocketIsNotAnAgent(t *testing.T) {
 	}
 }
 
+// A socket left behind by an agent that is gone is still a socket to look at; nothing listens
+// on it, so it is passed over for the next place.
+func TestASocketNothingListensOnIsPassedOver(t *testing.T) {
+	stale := filepath.Join(shortTemp(t), "stale.sock")
+
+	l, err := net.ListenUnix("unix", &net.UnixAddr{Name: stale, Net: "unix"})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	l.SetUnlinkOnClose(false)
+
+	if err := l.Close(); err != nil {
+		t.Fatal(err)
+	}
+
+	runtime := shortTemp(t)
+	want := listen(t, filepath.Join(runtime, "ssh-agent.socket"))
+
+	got := socketOf(t, map[string]string{AgentSocketEnv: stale, "XDG_RUNTIME_DIR": runtime})
+	if got != want {
+		t.Fatalf("got %q, want the next candidate %q", got, want)
+	}
+}
+
 // With no runtime directory and no socket in the environment there is nothing to look in.
 func TestNoAgentSocketWhereNothingNamesOne(t *testing.T) {
 	if got := socketOf(t, nil); got != "" {

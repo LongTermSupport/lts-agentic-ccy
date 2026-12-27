@@ -2,6 +2,7 @@ package restart
 
 import (
 	"errors"
+	"net"
 	"os"
 	"path/filepath"
 	"slices"
@@ -15,9 +16,43 @@ import (
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/teams/hot"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/teams/membership"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/teams/teamtest"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/tmuxccy"
+	"github.com/LongTermSupport/lts-agentic-go-kit/execx"
 	"github.com/LongTermSupport/lts-agentic-go-kit/term"
 	"github.com/LongTermSupport/lts-agentic-teamchat/transcript"
 )
+
+// listenAt makes a live unix socket, as an ssh-agent's, in a directory short enough for a
+// socket address.
+func listenAt(t *testing.T) string {
+	t.Helper()
+
+	dir, err := os.MkdirTemp("", "ccyagent")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	t.Cleanup(func() {
+		if err := os.RemoveAll(dir); err != nil {
+			t.Error(err)
+		}
+	})
+
+	path := filepath.Join(dir, "agent.sock")
+
+	l, err := net.Listen("unix", path)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	t.Cleanup(func() {
+		if err := l.Close(); err != nil {
+			t.Error(err)
+		}
+	})
+
+	return path
+}
 
 // B1: the command line.
 func TestArgumentsAreCheckedBeforeAnythingIsRead(t *testing.T) {
@@ -136,6 +171,22 @@ func TestARunningCcSessionIsLeftRunning(t *testing.T) {
 	if _, err := os.Lstat(filepath.Join(membership.DirOf(m.runtime, "cc", "cc-two"), membership.RelaunchFile)); err == nil {
 		t.Fatal("a cc session was asked to relaunch")
 	}
+}
+
+// A host seat reaches git over ssh through the user's agent: a restart that starts one asks
+// that agent for its keys and says when it holds none, without printing what it lists.
+func TestAStartedHostSeatsAgentIsAskedForItsKeys(t *testing.T) {
+	m := newMachine(t)
+	m.noLxc()
+	m.Env[tmuxccy.AgentSocketEnv] = listenAt(t)
+	m.Fake.On([]string{"ssh-add", "-l"}, execx.Result{ExitCode: 1, Stdout: []byte("The agent has no identities.\n")})
+	m.withDev(&session{name: "cc-two", prefix: "cc", seat: "dev", live: false, holdsOnStart: true})
+	m.converse("cc-two", "cc")
+
+	m.run("alpha", "--yes")
+
+	m.errHas(t, "cc-two", "holds no keys")
+	m.errLacks(t, "no identities")
 }
 
 // B6: a stopped session is started as a restore starts it, resuming its recorded
