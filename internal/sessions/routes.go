@@ -223,7 +223,7 @@ func (a *App) checkProjects(ctx context.Context, kind string) ([]projectInfo, er
 func (a *App) checkProjectsTelling(ctx context.Context, kind string, told map[string]bool) ([]projectInfo, error) {
 	// Read whole first: a listing that failed would otherwise read as "no sessions", after
 	// which a reboot would proceed with every session unwarned.
-	sessions, err := a.Tmux.List(ctx)
+	sessions, err := a.Tmux.Running(ctx)
 	if err != nil {
 		a.failErr(err)
 		a.fail("the live session list could not be read, so nothing is signalled and nothing may reboot.")
