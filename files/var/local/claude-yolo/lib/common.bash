@@ -844,6 +844,7 @@ build_container_with_hash() {
         print_error "$dockerfile_dir/source-commit not found: the image build needs the commit it is built from. Run the play: playbooks/imports/play-claude-yolo.yml"
         return 1
     fi
+    echo "Building container image $image_name..."
     build=(container_cmd build "${extra_flags[@]}" --build-arg CCY_SOURCE_COMMIT="$(<"$dockerfile_dir/source-commit")"
         --build-arg DOCKERFILE_HASH="$dockerfile_hash" --label "ccy-version=${CCY_VERSION:?the build needs CCY_VERSION}")
     [[ -z "$base_image_name" ]] || "${build[@]}" --target base -t "$base_image_name" "$dockerfile_dir" || return

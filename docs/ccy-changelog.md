@@ -17,6 +17,13 @@ Two version numbers move independently — see
 
 ---
 
+## 0.1.102 — container 2.84.756
+
+- `ccy-sessions set-going` waits for each session on its own: an image build moves the wait of the
+  session that shows it, and no other's.
+- The line the launcher prints before every image build is one `set-going` recognises, including
+  a rebuild of the base image for a new version.
+
 ## 0.1.101 — container 2.84.755
 
 - A restore and `ccy-teams restart` ask the SSH agent they give a host seat for its keys, and say

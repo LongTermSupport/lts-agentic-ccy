@@ -12,6 +12,7 @@ import (
 var imageBuildStart = regexp.MustCompile(`^(?:` +
 	`Building project-specific image` +
 	`|Building Claude YOLO container image` +
+	`|Building container image ` +
 	`|Project Dockerfile changed, rebuilding image` +
 	`|Updating Claude Code (?:and rebuilding project image|in project image)` +
 	`|Force rebuild requested` +

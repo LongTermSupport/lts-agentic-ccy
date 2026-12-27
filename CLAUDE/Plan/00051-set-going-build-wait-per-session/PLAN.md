@@ -50,14 +50,14 @@ The bash is read with `mvdan.cc/sh`, a dependency the `qa` module already has. T
 does not import the program's packages, so the two halves meet at one generated file,
 `internal/screen/testdata/build-announcements.txt`.
 
-- [ ] ⬜ **Task 2.1**: a `qa` test parses the launcher's bash sources and finds every image build,
+- [x] ✅ **Task 2.1**: a `qa` test parses the launcher's bash sources and finds every image build,
   which is every `container_cmd build`, run directly or written into a command array. It takes the
   line printed just before each, in the same block. A build with no such line fails, and so does a
   construct the test cannot read.
-- [ ] ⬜ **Task 2.2**: the same test takes every print in the lock library's function that reports
+- [x] ✅ **Task 2.2**: the same test takes every print in the lock library's function that reports
   a wait, and one it cannot read as a literal fails. The test fails when the file differs from
   what it read, and a test in `internal/screen` asks `AtImageBuild` of each line in the file.
-- [ ] ⬜ **Task 2.3**: plant a fault of each kind and see it fail: a reworded line, a new build
+- [x] ✅ **Task 2.3**: plant a fault of each kind and see it fail: a reworded line, a new build
   command in another function with no announcement, a new print in the wait report.
 
 ### Phase 3: landing
