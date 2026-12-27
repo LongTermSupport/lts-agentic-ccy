@@ -37,7 +37,7 @@ func (a *App) endStopped(ctx context.Context, args []string) term.ExitCode {
 	}
 	// Every session, not only the running ones: one holding only a failed start is stopped, and
 	// is among those to end.
-	sessions, err := a.Tmux.Running(ctx)
+	sessions, err := a.Tmux.List(ctx)
 	if err != nil {
 		a.failErr(err)
 		a.fail("the live session list could not be read, so no session is ended.")
