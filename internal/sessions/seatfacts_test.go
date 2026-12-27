@@ -70,12 +70,13 @@ func TestASeatsNicknameComesFromTheDeclarationAndItsRoleFromTheStatusRecord(t *t
 func TestAHostWithNoDeclarationAndNoRecordSaysNothingAndIsNoError(t *testing.T) {
 	env := map[string]string{"CCY_TEAMS_TEAMCHAT_ROOT": t.TempDir()}
 	absent := func(string) ([]byte, error) { return nil, fs.ErrNotExist }
+	nothing := SeatFact{Why: noRecord}
 	got, err := factsOver(env, absent).Of("alpha", seatA)
-	if err != nil || got != (SeatFact{}) {
+	if err != nil || got != nothing {
 		t.Fatalf("%+v %v", got, err)
 	}
 	env["CCY_TEAMS_HOST_VARS"] = filepath.Join(t.TempDir(), "not-there.yml")
-	if got, err = factsOver(env, absent).Of("alpha", seatA); err != nil || got != (SeatFact{}) {
+	if got, err = factsOver(env, absent).Of("alpha", seatA); err != nil || got != nothing {
 		t.Fatalf("an absent host_vars: %+v %v", got, err)
 	}
 }
@@ -86,7 +87,10 @@ func TestAnUnreadableRecordStillAnswersWithWhatTheOtherSays(t *testing.T) {
 		t.Fatal(err)
 	}
 	got, err := factsOver(world.env, os.ReadFile).Of("alpha", seatA)
-	if err == nil || !strings.Contains(err.Error(), world.record) || got != (SeatFact{Nickname: "Scribe"}) {
+	why := got.Why
+	got.Why = ""
+	if err == nil || !strings.Contains(err.Error(), world.record) || got != (SeatFact{Nickname: "Scribe"}) ||
+		!strings.HasPrefix(why, "team record unreadable: ") {
 		t.Fatalf("%+v %v", got, err)
 	}
 }

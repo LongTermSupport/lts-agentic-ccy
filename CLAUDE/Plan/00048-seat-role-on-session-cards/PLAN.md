@@ -41,17 +41,17 @@ team's status record (`internal/sessions/seats.go`). Three parts of the two issu
 
 ### Phase 1: tests first
 
-- [ ] ⬜ **Task 1.1**: a host duty in the team's record shows as `host`
-- [ ] ⬜ **Task 1.2**: no record, an unreadable record and an unlisted seat each give their reason
-- [ ] ⬜ **Task 1.3**: a role from the session's record is marked as that
+- [x] ✅ **Task 1.1**: a host duty in the team's record shows as `host`
+- [x] ✅ **Task 1.2**: no record, an unreadable record and an unlisted seat each give their reason
+- [x] ✅ **Task 1.3**: a role from the session's record is marked as that
 
 ### Phase 2: fix
 
-- [ ] ⬜ **Task 2.1**: the places above, a changelog entry and the version step
+- [x] ✅ **Task 2.1**: the places above, a changelog entry and the version step
 - [ ] ⬜ **Task 2.2**: readers by sha, the gate, the landing
 
 ## Success Criteria
 
-- [ ] The tests of phase 1 fail before the fix and pass after it.
+- [x] The tests of phase 1 fail before the fix and pass after it.
 
 ## Delivery & Milestones

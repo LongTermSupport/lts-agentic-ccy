@@ -1,6 +1,7 @@
 package sessions
 
 import (
+	"cmp"
 	"errors"
 	"fmt"
 	"io/fs"
@@ -17,8 +18,9 @@ import (
 	"github.com/LongTermSupport/lts-agentic-teamchat/status"
 )
 
-// SeatFact is what a team says of one seat, either field "" where this host cannot say.
-type SeatFact struct{ Nickname, Role string }
+// SeatFact is what a team says of one seat, either of Nickname and Role "" where this host cannot
+// say, and Why then the reason there is no Role.
+type SeatFact struct{ Nickname, Role, Why string }
 
 // SeatFacts reads what the teams say of their seats. One value serves one draw.
 type SeatFacts interface {
@@ -40,9 +42,11 @@ type hostFacts struct {
 	records  map[string]recordedRoles
 }
 
-// recordedRoles is each member's role by handle from one team's status record.
+// recordedRoles is each member's role by handle from one team's status record, or why the whole
+// record gives none.
 type recordedRoles struct {
 	roles map[string]string
+	why   string
 	err   error
 }
 
@@ -67,6 +71,9 @@ func (f *hostFacts) Of(team, handle string) (SeatFact, error) {
 		f.records[team] = rec
 	}
 	fact.Role = rec.roles[handle]
+	if fact.Role == "" {
+		fact.Why = cmp.Or(rec.why, "the team's record has no such seat")
+	}
 	return fact, errors.Join(f.declErr, rec.err)
 }
 
@@ -93,23 +100,30 @@ func (f *hostFacts) declaration() ([]teamdeclare.Team, error) {
 	return d.Teams, nil
 }
 
-// record is the roles of team's status record. A team whose name is no teamchat id (an
-// agent-bus team) has none.
+// noRecord is a team this host holds no status record of.
+const noRecord = "no record of the team on this host"
+
+// record is the roles of team's status record, a member's duty before its role: a host seat is a
+// worker to the room and a host to the team. A team whose name is no teamchat id (an agent-bus
+// team) has no record.
 func (f *hostFacts) record(team string) recordedRoles {
 	id, idErr := paths.ParseTeamID(team)
 	if idErr != nil {
-		return recordedRoles{}
+		return recordedRoles{why: noRecord}
 	}
 	rec, found, err := status.Read(f.getenv("CCY_TEAMS_TEAMCHAT_ROOT")+paths.StatusFile(id), id)
 	if err != nil {
-		return recordedRoles{err: fmt.Errorf("the status record of team %s: %w", team, err)}
+		return recordedRoles{why: "team record unreadable: " + err.Error(), err: fmt.Errorf("the status record of team %s: %w", team, err)}
 	}
 	if !found {
-		return recordedRoles{}
+		return recordedRoles{why: noRecord}
 	}
 	roles := map[string]string{}
 	for _, m := range rec.Members {
 		roles[m.Handle] = m.Role
+		if m.Duty != nil {
+			roles[m.Handle] = string(*m.Duty)
+		}
 	}
 	return recordedRoles{roles: roles}
 }
@@ -167,17 +181,27 @@ func seatParts(t TeamRole, fact SeatFact, shared map[[2]string]bool) []string {
 	if proto.ValidNickname(fact.Nickname) {
 		who = fact.Nickname + " (" + who + ")"
 	}
-	role := fact.Role
-	if role == "" {
-		role = t.Role
-	}
-	if role == "" {
-		role = noRole
-	}
+	role := shownRole(t.Role, fact)
 	if who == "" {
 		return []string{printable(t.Team), printable(role)}
 	}
 	return []string{printable(t.Team), printable(who), printable(role)}
+}
+
+// shownRole is the team's answer, else the session record's copy marked as that, else why there
+// is neither.
+func shownRole(recorded string, fact SeatFact) string {
+	switch {
+	case fact.Role != "":
+		return fact.Role
+	case recorded != "" && fact.Why != "":
+		return recorded + " (from the session's record)"
+	case recorded != "":
+		return recorded
+	case fact.Why != "":
+		return noRole + ": " + fact.Why
+	}
+	return noRole
 }
 
 // printable is s with nothing that would steer a terminal: a keeper's report and a record are

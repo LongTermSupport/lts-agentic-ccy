@@ -15,8 +15,7 @@ has), 100% is one core
 "team-x · Scribe (name.1) · worker": a team
 the session is in, who it is there (its
 nickname where the team declares one) and its
-role, or "role not recorded" where neither
-the team nor the session names one
+role, or "role not recorded" and why
 network, token, SSH key: what its container
 is on and was started with — "no container"
 and "-" mean nothing to ask
