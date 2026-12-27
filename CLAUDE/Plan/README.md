@@ -50,11 +50,11 @@ folder (e.g. `00001-feature-name/`) with a `PLAN.md` file.
 
 - [00049: team wind down compacts at once](00049-team-wind-down-compacts-at-once/PLAN.md) - In Progress: `ccy-teams wind-down` compacts each session as soon as it has answered (issue 171)
 
-- [00051: set-going build wait per session](00051-set-going-build-wait-per-session/PLAN.md) - In Progress: each pending session has its own wait, and the build wording is held by a test (issue 224)
-
 - [00052: parity fakes exit at once under race](00052-parity-fakes-exit-at-once-under-race/PLAN.md) - In Progress: the launcher parity tests' time in a race build (issue 369)
 
 ## Completed Plans
+
+- [00051: set-going build wait per session](Completed/00051-set-going-build-wait-per-session/PLAN.md) - Complete: each pending session has its own wait, and the build wording is held by a test (issue 224), delivered in 89b6b3f28 and released as v0.1.102
 
 - [00050: restored seat checks its agent keys](Completed/00050-restored-seat-checks-its-agent-keys/PLAN.md) - Complete: a restored host seat's SSH agent is asked for its keys (issue 226), delivered in 75e6bd779 and released as v0.1.101
 
@@ -117,6 +117,6 @@ folder (e.g. `00001-feature-name/`) with a `PLAN.md` file.
 ## Statistics
 
 - **Total**: 46
-- **Active**: 18
-- **Completed**: 27
+- **Active**: 17
+- **Completed**: 28
 - **Cancelled**: 1
