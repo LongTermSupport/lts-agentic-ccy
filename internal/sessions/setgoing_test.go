@@ -554,6 +554,25 @@ func TestSetGoingGivesUpOnAnImageBuildThatNeverEnds(t *testing.T) {
 	}
 }
 
+// A build is one session's: the other sessions keep the plain wait, and the one building is
+// waited on to its own bound.
+func TestSetGoingsBuildWaitIsTheBuildingSessionsAlone(t *testing.T) {
+	h := goingHost(t)
+	h.env["CCY_SESSIONS_SET_GOING_WAIT"] = "5"
+	h.env["CCY_SESSIONS_POLL_SECONDS"] = "2"
+	a := realDir(t, h, "a")
+	writeEntries(t, h, pending("ccy-a", "ccy", a), pending("ccy-g", "ccy", a))
+	h.sessions("ccy-a 0 "+a, "ccy-g 0 "+a)
+	showScreen(h, "ccy-a", buildScreen)
+	showScreen(h, "ccy-g", "Loading\n")
+
+	exitCodeIs(t, h.run("set-going"), 1, h)
+
+	contains(t, "each session's own wait", h.stderr(),
+		"left ccy-g untouched: prompt-not-drawn-after-5s\n",
+		"left ccy-a untouched: image-build-running-after-30s\n")
+}
+
 // Every fault is named in the failure, and an expected outcome beside them is not.
 func TestSetGoingNamesEveryFaultAndFailsForThem(t *testing.T) {
 	h := goingHost(t)

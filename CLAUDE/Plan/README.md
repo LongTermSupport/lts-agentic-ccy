@@ -50,9 +50,11 @@ folder (e.g. `00001-feature-name/`) with a `PLAN.md` file.
 
 - [00049: team wind down compacts at once](00049-team-wind-down-compacts-at-once/PLAN.md) - In Progress: `ccy-teams wind-down` compacts each session as soon as it has answered (issue 171)
 
-- [00050: restored seat checks its agent keys](00050-restored-seat-checks-its-agent-keys/PLAN.md) - In Progress: a restored host seat's SSH agent is asked for its keys (issue 226)
+- [00051: set-going build wait per session](00051-set-going-build-wait-per-session/PLAN.md) - In Progress: each pending session has its own wait, and the build wording is held by a test (issue 224)
 
 ## Completed Plans
+
+- [00050: restored seat checks its agent keys](Completed/00050-restored-seat-checks-its-agent-keys/PLAN.md) - Complete: a restored host seat's SSH agent is asked for its keys (issue 226), delivered in 75e6bd779 and released as v0.1.101
 
 - [00047: retire dead bash functions](Completed/00047-retire-dead-bash-functions/PLAN.md) - Complete: every bash function has a caller outside tests, held by a check, delivered in b39539831 (v0.1.92) and 78bd25569
 
@@ -113,6 +115,6 @@ folder (e.g. `00001-feature-name/`) with a `PLAN.md` file.
 ## Statistics
 
 - **Total**: 45
-- **Active**: 18
-- **Completed**: 26
+- **Active**: 17
+- **Completed**: 27
 - **Cancelled**: 1

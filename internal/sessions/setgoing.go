@@ -102,8 +102,8 @@ type goingRun struct {
 	faults   []string
 	// only is the names a run was given; nil means every session still pending.
 	only []string
-	// building is whether a pass saw a session at an image build: the wait starts again.
-	building bool
+	// building is the sessions the last pass saw at an image build: each one's wait starts again.
+	building map[string]bool
 }
 
 // setGoing types each restored session's first input, continue, once its prompt has drawn. It
@@ -257,15 +257,14 @@ func (g *goingRun) leaveAll(names []string, reason string) error {
 	return nil
 }
 
-// loop looks at the sessions again and again until each is set going or left alone, or the
-// deadline passes.
+// loop looks at the sessions again and again until each is set going or left alone, at the
+// latest when its own deadline passes.
 func (g *goingRun) loop(ctx context.Context, work []string) error {
 	a := g.app
 	start := a.Now()
-	deadline := start.Add(a.cfg.SetGoingWait)
-	limit := start.Add(buildWaitFactor * a.cfg.SetGoingWait)
+	deadlines := map[string]time.Time{}
 	for {
-		g.building = false
+		g.building = map[string]bool{}
 		live, attached, err := g.liveSessions(ctx)
 		if err != nil {
 			a.failErr(err)
@@ -285,21 +284,41 @@ func (g *goingRun) loop(ctx context.Context, work []string) error {
 		if work = g.workLeft(); len(work) == 0 {
 			return nil
 		}
-		deadline = g.extended(deadline, limit)
-		if !a.Now().Before(deadline) {
-			return g.giveUp(work, deadline.Sub(start))
+		if err = g.giveUpOverdue(work, start, deadlines); err != nil {
+			return err
+		}
+		if work = g.workLeft(); len(work) == 0 {
+			return nil
 		}
 		a.Pause(a.cfg.Poll, nil)
 	}
 }
 
-// extended is the deadline once a pass has been seen. A build in progress is not a prompt that
-// failed to draw: the wait starts again from this look, up to limit.
-func (g *goingRun) extended(deadline, limit time.Time) time.Time {
-	if !g.building {
-		return deadline
+// giveUpOverdue moves the deadline of each session at a build, then gives up each session whose
+// own deadline has passed.
+func (g *goingRun) giveUpOverdue(work []string, start time.Time, deadlines map[string]time.Time) error {
+	for _, name := range work {
+		deadline, seen := deadlines[name]
+		if !seen {
+			deadline = start.Add(g.app.cfg.SetGoingWait)
+		}
+		if g.building[name] {
+			deadline = g.extended(deadline, start.Add(buildWaitFactor*g.app.cfg.SetGoingWait))
+		}
+		deadlines[name] = deadline
+		if g.app.Now().Before(deadline) {
+			continue
+		}
+		if err := g.giveUp([]string{name}, deadline.Sub(start)); err != nil {
+			return err
+		}
 	}
+	return nil
+}
 
+// extended is a building session's deadline once a pass has seen its build. A build in progress
+// is not a prompt that failed to draw: the wait starts again from this look, up to limit.
+func (g *goingRun) extended(deadline, limit time.Time) time.Time {
 	if again := g.app.Now().Add(g.app.cfg.SetGoingWait); again.After(deadline) {
 		deadline = again
 	}
@@ -311,7 +330,7 @@ func (g *goingRun) extended(deadline, limit time.Time) time.Time {
 	return deadline
 }
 
-// giveUp leaves every session still waiting alone, naming what it waited on. One still at a
+// giveUp leaves each of these sessions alone, naming what it waited on. One still at a
 // launch prompt is a person's to answer, as expected; any other wait that never ended is a fault.
 func (g *goingRun) giveUp(work []string, waited time.Duration) error {
 	waitedFor := strconv.FormatFloat(waited.Seconds(), 'f', -1, 64)
@@ -502,7 +521,9 @@ func (g *goingRun) setOne(ctx context.Context, name string, live bool, attached 
 	l := g.lookAt(ctx, name, e.Prefix, attached)
 	if reason, wait, ready := g.notReady(l); !ready && l.kind != lookBusy {
 		if wait {
-			g.building = g.building || l.kind == lookBuilding
+			if l.kind == lookBuilding {
+				g.building[name] = true
+			}
 			g.waited[name] = waitedOn{reason: reason, why: l.expectedWhy()}
 			return nil
 		}

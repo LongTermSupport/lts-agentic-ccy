@@ -1,6 +1,11 @@
 package screen
 
-import "testing"
+import (
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+)
 
 // lts-agentic-ccy#224: a pane whose launcher is building the project image has no Claude
 // Code drawn yet; a build's start is on it and nothing has ended it.
@@ -24,6 +29,20 @@ func TestAPaneInTheMiddleOfAnImageBuildIsRecognised(t *testing.T) {
 	for name, pane := range cases {
 		if !AtImageBuild(pane) {
 			t.Errorf("%s: %q is a build in progress", name, pane)
+		}
+	}
+}
+
+// The file holds the line the launcher prints before each image build and every line of its wait
+// report; qa/buildwording holds the file to the launcher's sources.
+func TestEveryLineTheLauncherAnnouncesABuildWithIsRecognised(t *testing.T) {
+	content, err := os.ReadFile(filepath.Join("testdata", "build-announcements.txt"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for line := range strings.SplitSeq(strings.TrimSpace(string(content)), "\n") {
+		if !AtImageBuild(line + "\n") {
+			t.Errorf("%q is not recognised as a build", line)
 		}
 	}
 }

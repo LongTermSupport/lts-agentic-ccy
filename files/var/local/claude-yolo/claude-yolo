@@ -13,7 +13,7 @@
 # the rebuild banner prints it verbatim to the user. Release notes go in
 # docs/ccy-changelog.md; per-change detail is in git.
 #
-CCY_VERSION="0.1.101"  # Container 2.84.755: a restored host seat's SSH agent is asked for its keys; see docs/ccy-changelog.md
+CCY_VERSION="0.1.102"  # Container 2.84.756: set-going's build wait is each session's own; see docs/ccy-changelog.md
 
 # Secrets are never exported for the whole script: every program it starts (getenforce, curl,
 # timedatectl, tmux, whose server would give them to every pane) would get them. A token the
@@ -112,7 +112,7 @@ ccy_container_limits || exit 1
 # ⚠️  THIS VALUE MUST MATCH the "claude-yolo-version" LABEL in Dockerfile!
 #     If they don't match, users get infinite rebuild loops.
 #     Update BOTH files together: Dockerfile label AND this variable.
-REQUIRED_CONTAINER_VERSION="2.84.755"
+REQUIRED_CONTAINER_VERSION="2.84.756"
 
 set -e
 
@@ -2111,7 +2111,6 @@ if [ -n "$PROJECT_DOCKERFILE" ]; then
     if [ "$should_build" = true ]; then
         # Build with buildkit for better caching
         echo ""
-        echo "Building with Docker BuildKit for optimal caching..."
         echo "Tip: apt/npm packages are cached between builds for speed"
         echo ""
 
@@ -2125,6 +2124,7 @@ if [ -n "$PROJECT_DOCKERFILE" ]; then
         # go, so a launch that waited for it finds the image current (ccy_project_image_current).
         run_project_build() {
             set -o pipefail
+            echo "Building with Docker BuildKit for optimal caching..."
             DOCKER_BUILDKIT=1 container_cmd build \
                 --build-arg BUILDKIT_INLINE_CACHE=1 \
                 --build-arg DOCKERFILE_HASH="$current_project_hash" --label "ccy-version=${CCY_VERSION:?}" \
