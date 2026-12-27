@@ -20,8 +20,9 @@ Two version numbers move independently — see
 ## 0.1.101 — container 2.84.755
 
 - A restore and `ccy-teams restart` ask the SSH agent they give a host seat for its keys, and say
-  when it holds none or does not answer. A socket nothing listens on is passed over for the next
-  place an agent is looked for. The seat starts either way.
+  when it holds none or does not answer. A socket that nothing listens on, or that cannot be
+  connected to, is passed over for the next place an agent is looked for. The seat starts either
+  way.
 
 ## 0.1.100 — container 2.84.754
 

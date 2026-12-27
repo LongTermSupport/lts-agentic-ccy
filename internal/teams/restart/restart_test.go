@@ -176,17 +176,87 @@ func TestARunningCcSessionIsLeftRunning(t *testing.T) {
 // A host seat reaches git over ssh through the user's agent: a restart that starts one asks
 // that agent for its keys and says when it holds none, without printing what it lists.
 func TestAStartedHostSeatsAgentIsAskedForItsKeys(t *testing.T) {
+	for _, c := range []struct {
+		name string
+		exit int
+		says string
+	}{
+		{"holds none", 1, "holds no keys"},
+		{"does not answer", 2, "does not answer"},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			m := newMachine(t)
+			m.noLxc()
+			m.Env[tmuxccy.AgentSocketEnv] = listenAt(t)
+			m.Fake.On([]string{"ssh-add", "-l"}, execx.Result{ExitCode: c.exit, Stdout: []byte("someone@somewhere\n")})
+			m.withDev(&session{name: "cc-two", prefix: "cc", seat: "dev", live: false, holdsOnStart: true})
+			m.converse("cc-two", "cc")
+
+			m.run("alpha", "--yes")
+
+			m.startedHost(t)
+			m.errHas(t, "note cc-two: ", c.says)
+			m.errLacks(t, "someone@somewhere")
+		})
+	}
+}
+
+// A socket that takes no connection does not stop the seat: it starts without it, and the
+// restart names the socket.
+func TestAStartedHostSeatStartsWhenTheSocketCannotBeConnectedTo(t *testing.T) {
 	m := newMachine(t)
 	m.noLxc()
-	m.Env[tmuxccy.AgentSocketEnv] = listenAt(t)
-	m.Fake.On([]string{"ssh-add", "-l"}, execx.Result{ExitCode: 1, Stdout: []byte("The agent has no identities.\n")})
+
+	dir, err := os.MkdirTemp("", "ccyagent")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	t.Cleanup(func() {
+		if err := os.RemoveAll(dir); err != nil {
+			t.Error(err)
+		}
+	})
+
+	odd := filepath.Join(dir, "odd.sock")
+
+	l, err := net.ListenUnixgram("unixgram", &net.UnixAddr{Name: odd, Net: "unixgram"})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	t.Cleanup(func() {
+		if err := l.Close(); err != nil {
+			t.Error(err)
+		}
+	})
+
+	m.Env[tmuxccy.AgentSocketEnv] = odd
 	m.withDev(&session{name: "cc-two", prefix: "cc", seat: "dev", live: false, holdsOnStart: true})
 	m.converse("cc-two", "cc")
 
 	m.run("alpha", "--yes")
 
-	m.errHas(t, "cc-two", "holds no keys")
-	m.errLacks(t, "no identities")
+	if got := m.startedHost(t); strings.Contains(got, odd) {
+		t.Fatalf("the seat was given the socket: %q", got)
+	}
+
+	m.errHas(t, "note cc-two: ", "could not be connected to")
+}
+
+// startedHost is the command the host seat was started with.
+func (m *machine) startedHost(t *testing.T) string {
+	t.Helper()
+
+	for _, command := range m.started {
+		if strings.Contains(command, " /x/cc ") {
+			return command
+		}
+	}
+
+	t.Fatalf("no host seat was started: %q", m.started)
+
+	return ""
 }
 
 // B6: a stopped session is started as a restore starts it, resuming its recorded

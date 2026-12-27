@@ -168,6 +168,40 @@ func TestARestoredHostSeatsAgentIsAskedForItsKeys(t *testing.T) {
 	}
 }
 
+// A socket that takes no connection does not stop the seat: it starts without it, and the
+// restore names the socket.
+func TestARestoredHostSeatStartsWhenTheSocketCannotBeConnectedTo(t *testing.T) {
+	h := newHarness(t)
+	restoreHost(h)
+
+	odd := filepath.Join(shortDir(t), "odd.sock")
+
+	l, err := net.ListenUnixgram("unixgram", &net.UnixAddr{Name: odd, Net: "unixgram"})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	t.Cleanup(func() {
+		if err := l.Close(); err != nil {
+			t.Error(err)
+		}
+	})
+
+	h.env["SSH_AUTH_SOCK"] = odd
+	h.env["XDG_RUNTIME_DIR"] = shortDir(t)
+
+	a := realDir(t, h, "a")
+	record(t, h, registry.Record{Name: "cc-a", Dir: a, Launcher: "/launch/cc", Prefix: "cc", Restore: true, Args: []string{"--bus"}})
+	exitCodeIs(t, h.run("restore"), 0, h)
+
+	calls := startedSessions(h)
+	if len(calls) != 1 || strings.Contains(strings.Join(calls[0].Args, " "), "SSH_AUTH_SOCK=") {
+		t.Fatalf("the seat starts without the socket: %v", h.ran())
+	}
+
+	contains(t, "progress", h.stderr(), "cc-a", "could not be connected to")
+}
+
 // A ccy session is a container: it takes the agent only when asked (--ssh-agent), so the restore
 // never adds one to it.
 func TestARestoredCcySessionIsNeverGivenAnAgentSocket(t *testing.T) {

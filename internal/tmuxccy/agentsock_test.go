@@ -1,11 +1,14 @@
 package tmuxccy
 
 import (
+	"errors"
 	"net"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/LongTermSupport/lts-agentic-go-kit/execx"
 )
 
 func listen(t *testing.T, path string) string {
@@ -116,6 +119,77 @@ func TestASocketNothingListensOnIsPassedOver(t *testing.T) {
 	got := socketOf(t, map[string]string{AgentSocketEnv: stale, "XDG_RUNTIME_DIR": runtime})
 	if got != want {
 		t.Fatalf("got %q, want the next candidate %q", got, want)
+	}
+}
+
+// A socket that takes no stream connection is passed over too, and named: here it is a datagram
+// socket, which refuses one for a reason other than having no listener.
+func TestASocketThatCannotBeConnectedToIsPassedOverAndNamed(t *testing.T) {
+	odd := filepath.Join(shortTemp(t), "odd.sock")
+
+	l, err := net.ListenUnixgram("unixgram", &net.UnixAddr{Name: odd, Net: "unixgram"})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	t.Cleanup(func() {
+		if err := l.Close(); err != nil {
+			t.Error(err)
+		}
+	})
+
+	runtime := shortTemp(t)
+	vars := map[string]string{AgentSocketEnv: odd, "XDG_RUNTIME_DIR": runtime}
+
+	for _, want := range []string{"", filepath.Join(runtime, "ssh-agent.socket")} {
+		if want != "" {
+			listen(t, want)
+		}
+
+		got, err := AgentSocket(t.Context(), envOf(vars))
+		if got != want || err == nil || !strings.Contains(err.Error(), odd) {
+			t.Fatalf("got %q, %v; want %q and an error naming %s", got, err, want, odd)
+		}
+	}
+}
+
+// What ssh-add -l did decides what is said, and nothing it listed is part of it.
+func TestWhatTheAgentAnsweredDecidesWhatIsSaid(t *testing.T) {
+	const listed = "256 SHA256:0000 someone@somewhere (ED25519)"
+
+	exited := func(code int) error { return &execx.ExitError{Name: "ssh-add", Code: code} }
+
+	for _, c := range []struct {
+		name string
+		exit int
+		err  error
+		says string
+	}{
+		{"holds keys", 0, nil, ""},
+		{"holds none", 1, exited(1), "holds no keys"},
+		{"does not answer", 2, exited(2), "does not answer"},
+		{"an exit without an error", 2, nil, "does not answer"},
+		{"cannot be run", 0, errors.New("executable file not found"), "could not be asked"},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			fake := &execx.Fake{}
+			fake.OnFunc([]string{"ssh-add", "-l"}, func(execx.Cmd) (execx.Result, error) {
+				return execx.Result{ExitCode: c.exit, Stdout: []byte(listed)}, c.err
+			})
+
+			err := AgentKeys(t.Context(), fake, "/run/agent.sock")
+
+			switch {
+			case c.says == "":
+				if err != nil {
+					t.Fatalf("an agent with keys needs no word: %v", err)
+				}
+			case err == nil || !strings.Contains(err.Error(), c.says):
+				t.Fatalf("got %v, want %q", err, c.says)
+			case strings.Contains(err.Error(), "someone@somewhere"):
+				t.Fatalf("the listing is in the error: %v", err)
+			}
+		})
 	}
 }
 

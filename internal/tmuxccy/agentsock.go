@@ -8,6 +8,7 @@ import (
 	"net"
 	"os"
 	"path/filepath"
+	"strings"
 	"syscall"
 	"time"
 
@@ -24,11 +25,44 @@ const agentAnswerWait = 10 * time.Second
 // runtime directory, in the order they are tried.
 var agentSocketsUnderRuntime = []string{"ssh-agent.socket", "gcr/ssh", "keyring/ssh"}
 
+// HostAgent is what a restore or a restart gives a host seat so git over ssh reaches the user's
+// keys: the agent socket found, "" with none, and what there is to say about it, "" with nothing.
+// The seat starts whatever this finds, since a host whose keys are plain default files restores
+// today and must keep restoring (lts-agentic-ccy#226).
+func HostAgent(ctx context.Context, runner execx.Runner, getenv func(string) string) (sock, note string) {
+	sock, err := AgentSocket(ctx, getenv)
+
+	var said []string
+
+	if err != nil {
+		said = append(said, strings.ReplaceAll(err.Error(), "\n", "; "))
+	}
+
+	var keys error
+
+	switch {
+	case sock != "":
+		if keys = AgentKeys(ctx, runner, sock); keys != nil {
+			said = append(said, keys.Error())
+		}
+	case err == nil:
+		said = append(said, "no SSH agent socket in this environment or under the runtime directory")
+	}
+
+	note = strings.Join(said, "; ")
+	if sock == "" || keys != nil {
+		note += ", so git over ssh in this seat may find only plain default keys"
+	}
+
+	return sock, note
+}
+
 // AgentSocket is the user's ssh-agent socket as a session started without a login can find it:
 // the one in its own environment, else one under the runtime directory. A restore started at boot
 // has no login's environment (lts-agentic-ccy#226). A path that is not a socket is not one, nor is
 // a socket nothing listens on, and "" is none. A path that could not be looked at or connected to
-// is an error naming it, never read as absent.
+// is passed over too, and is in the error whether or not a later place has the agent: it is never
+// read as absent.
 func AgentSocket(ctx context.Context, getenv func(string) string) (string, error) {
 	candidates := []string{getenv(AgentSocketEnv)}
 
@@ -37,6 +71,8 @@ func AgentSocket(ctx context.Context, getenv func(string) string) (string, error
 			candidates = append(candidates, filepath.Join(dir, name))
 		}
 	}
+
+	var passed []error
 
 	for _, path := range candidates {
 		if path == "" {
@@ -49,22 +85,24 @@ func AgentSocket(ctx context.Context, getenv func(string) string) (string, error
 		case errors.Is(err, fs.ErrNotExist):
 			continue
 		case err != nil:
-			return "", fmt.Errorf("the ssh agent socket %s could not be looked at: %w", path, err)
+			passed = append(passed, fmt.Errorf("the ssh agent socket %s could not be looked at: %w", path, err))
+			continue
 		case info.Mode()&os.ModeSocket == 0:
 			continue
 		}
 
 		listening, err := listensOn(ctx, path)
 		if err != nil {
-			return "", fmt.Errorf("the ssh agent socket %s could not be connected to: %w", path, err)
+			passed = append(passed, fmt.Errorf("the ssh agent socket %s could not be connected to: %w", path, err))
+			continue
 		}
 
 		if listening {
-			return path, nil
+			return path, errors.Join(passed...)
 		}
 	}
 
-	return "", nil
+	return "", errors.Join(passed...)
 }
 
 func listensOn(ctx context.Context, path string) (bool, error) {

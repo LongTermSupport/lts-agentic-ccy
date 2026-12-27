@@ -13,8 +13,18 @@ with it, and a restore says when there is none. What is left is the second half 
 a check that the seat can list agent keys: the socket is looked for and never asked, so a socket
 nothing listens on is carried as found, and an agent that holds no key is not mentioned.
 
-The class is a resource handed to a seat because it was found, never asked whether it works. No
-detector can express it, so it is fixed conventionally.
+The class is a resource handed to a seat because it was found, never asked whether it works. A
+detector would have to know which values read from the environment or the filesystem are resources
+the seat depends on later rather than data, and nothing in the code marks that, so it is fixed
+conventionally. A sweep of what a restore or a restart carries into a seat (its directory, launcher,
+`PATH`, conversation id, passphrase file, token and agent socket) found no other that is used
+unasked: the launcher comes from a fixed table, the `PATH` entry names no resource, and the rest
+are already checked.
+
+An agent socket never stops a seat from starting: one that cannot be looked at or connected to is
+passed over for the next place and named, in a restore and a restart alike.
+
+The keys are asked for by the restore or restart, not from inside the seat.
 
 ## Goals
 
