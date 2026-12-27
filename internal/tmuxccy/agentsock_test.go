@@ -158,8 +158,7 @@ func TestASocketThatCannotBeConnectedToIsPassedOverAndNamed(t *testing.T) {
 func TestWhatTheAgentAnsweredDecidesWhatIsSaid(t *testing.T) {
 	const listed = "256 SHA256:0000 someone@somewhere (ED25519)"
 
-	exited := func(code int) error { return &execx.ExitError{Name: "ssh-add", Code: code} }
-
+	// The fake runner makes the ExitError of a non-zero exit itself.
 	for _, c := range []struct {
 		name string
 		exit int
@@ -167,11 +166,10 @@ func TestWhatTheAgentAnsweredDecidesWhatIsSaid(t *testing.T) {
 		says string
 	}{
 		{"holds keys", 0, nil, ""},
-		{"holds none", 1, exited(1), "holds no keys"},
-		{"does not answer", 2, exited(2), "does not answer"},
-		{"an exit without an error", 2, nil, "does not answer"},
+		{"holds none", 1, nil, "holds no keys"},
+		{"does not answer", 2, nil, "does not answer (ssh-add -l exited 2)"},
 		{"cannot be run", 0, errors.New("executable file not found"), "could not be asked"},
-		{"ended by a signal", -1, &execx.ExitError{Name: "ssh-add", Code: -1, Signal: syscall.SIGKILL}, "could not be asked"},
+		{"ended by a signal", 0, &execx.ExitError{Name: "ssh-add", Code: -1, Signal: syscall.SIGKILL}, "could not be asked"},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			fake := &execx.Fake{}
