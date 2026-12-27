@@ -24,6 +24,12 @@ type factsWorld struct {
 
 func newFactsWorld(t *testing.T) factsWorld {
 	t.Helper()
+	return newFactsWorldOf(t, status.Member{Handle: seatA, Kind: "agent", Role: "coordinator", State: "enrolled", Rooms: map[string]string{}})
+}
+
+// newFactsWorldOf is newFactsWorld with the given rows in alpha's record.
+func newFactsWorldOf(t *testing.T, members ...status.Member) factsWorld {
+	t.Helper()
 	dir := t.TempDir()
 	hostVars := filepath.Join(dir, "localhost.yml")
 	if err := os.WriteFile(hostVars, []byte(factsHostVars), 0o600); err != nil {
@@ -37,7 +43,7 @@ func newFactsWorld(t *testing.T) factsWorld {
 	record.Name, record.Origin = "Alpha", status.OriginV2
 	record.Homeserver = status.Homeserver{Unit: "active", Probe: status.ProbeOK}
 	record.Backup = status.Backup{LastRun: status.RunNone}
-	record.Members = []status.Member{{Handle: seatA, Kind: "agent", Role: "coordinator", State: "enrolled", Rooms: map[string]string{}}}
+	record.Members = members
 	file := dir + paths.StatusFile(alpha)
 	if err = os.MkdirAll(filepath.Dir(file), 0o750); err != nil {
 		t.Fatal(err)
