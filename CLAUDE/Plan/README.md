@@ -52,6 +52,8 @@ folder (e.g. `00001-feature-name/`) with a `PLAN.md` file.
 
 - [00050: restored seat checks its agent keys](00050-restored-seat-checks-its-agent-keys/PLAN.md) - In Progress: a restored host seat's SSH agent is asked for its keys (issue 226)
 
+- [00051: set-going build wait per session](00051-set-going-build-wait-per-session/PLAN.md) - Not Started: each pending session has its own wait, and the build wording is held by a test (issue 224)
+
 ## Completed Plans
 
 - [00047: retire dead bash functions](Completed/00047-retire-dead-bash-functions/PLAN.md) - Complete: every bash function has a caller outside tests, held by a check, delivered in b39539831 (v0.1.92) and 78bd25569
