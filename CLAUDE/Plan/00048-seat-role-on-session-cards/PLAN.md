@@ -33,7 +33,6 @@ team's status record (`internal/sessions/seats.go`). Three parts of the two issu
 | Place                               | Change                                     |
 | ----------------------------------- | ------------------------------------------ |
 | `internal/sessions/seats.go`        | duty before role; why no role; the source  |
-| `internal/sessions/cards.go`        | `noRole` comment                           |
 | `internal/sessions/picker.go`       | help text of a seat line, and its goldens  |
 | `internal/sessions` `--list`, cards | both draw through `withSeats`, no own code |
 

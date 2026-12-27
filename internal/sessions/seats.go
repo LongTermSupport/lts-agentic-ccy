@@ -103,9 +103,21 @@ func (f *hostFacts) declaration() ([]teamdeclare.Team, error) {
 // noRecord is a team this host holds no status record of.
 const noRecord = "no record of the team on this host"
 
+// unreadable is why a failed read of a record gives no role: the kind of failure and never its
+// text, which the warning carries, so a card's line stays a line.
+func unreadable(err error) string {
+	kind := "not a valid record"
+	var file *fs.PathError
+	if errors.As(err, &file) {
+		kind = file.Err.Error()
+	}
+	return "team record unreadable: " + kind
+}
+
 // record is the roles of team's status record, a member's duty before its role: a host seat is a
-// worker to the room and a host to the team. A team whose name is no teamchat id (an agent-bus
-// team) has no record.
+// worker to the room and a host to the team. status.Read refuses a row with an empty role or an
+// empty duty, so a listed seat always has a role. A team whose name is no teamchat id (an
+// agent-bus team) has no record.
 func (f *hostFacts) record(team string) recordedRoles {
 	id, idErr := paths.ParseTeamID(team)
 	if idErr != nil {
@@ -113,7 +125,7 @@ func (f *hostFacts) record(team string) recordedRoles {
 	}
 	rec, found, err := status.Read(f.getenv("CCY_TEAMS_TEAMCHAT_ROOT")+paths.StatusFile(id), id)
 	if err != nil {
-		return recordedRoles{why: "team record unreadable: " + err.Error(), err: fmt.Errorf("the status record of team %s: %w", team, err)}
+		return recordedRoles{why: unreadable(err), err: fmt.Errorf("the status record of team %s: %w", team, err)}
 	}
 	if !found {
 		return recordedRoles{why: noRecord}
@@ -189,7 +201,8 @@ func seatParts(t TeamRole, fact SeatFact, shared map[[2]string]bool) []string {
 }
 
 // shownRole is the team's answer, else the session record's copy marked as that, else why there
-// is neither.
+// is neither. hostFacts always gives Why where it gives no Role; a reader that says nothing at
+// all leaves the copy as it is.
 func shownRole(recorded string, fact SeatFact) string {
 	switch {
 	case fact.Role != "":
