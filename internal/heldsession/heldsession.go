@@ -55,7 +55,7 @@ func StateWord(held, elsewhere bool) string {
 	return "detached"
 }
 
-// Closecloses name when the server, asked now, still finds every pane of it over, so that one
+// Close closes name when the server, asked now, still finds every pane of it over, so that one
 // which came back to life since the caller looked is left alone.
 func Close(ctx context.Context, server Server, name string) (Closed, error) {
 	over, err := server.DeadSessions(ctx)

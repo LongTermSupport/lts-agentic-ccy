@@ -7,10 +7,10 @@ import (
 
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/checkoutpin"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/teams/hot"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/teams/offerrow"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/teams/seatadd"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/teams/seatmodel"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/teams/seatsweep"
-	"github.com/LongTermSupport/lts-agentic-ccy/internal/teams/offerrow"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/teams/sessionname"
 	"github.com/LongTermSupport/lts-agentic-go-kit/term"
 )
