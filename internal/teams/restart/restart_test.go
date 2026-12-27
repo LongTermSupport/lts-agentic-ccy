@@ -22,9 +22,8 @@ import (
 	"github.com/LongTermSupport/lts-agentic-teamchat/transcript"
 )
 
-// listenAt makes a live unix socket, as an ssh-agent's, in a directory short enough for a
-// socket address.
-func listenAt(t *testing.T) string {
+// socketDir is a directory short enough for a socket address.
+func socketDir(t *testing.T) string {
 	t.Helper()
 
 	dir, err := os.MkdirTemp("", "ccyagent")
@@ -38,7 +37,14 @@ func listenAt(t *testing.T) string {
 		}
 	})
 
-	path := filepath.Join(dir, "agent.sock")
+	return dir
+}
+
+// listenAt makes a live unix socket, as an ssh-agent's.
+func listenAt(t *testing.T) string {
+	t.Helper()
+
+	path := filepath.Join(socketDir(t), "agent.sock")
 
 	l, err := net.Listen("unix", path)
 	if err != nil {
@@ -207,18 +213,7 @@ func TestAStartedHostSeatStartsWhenTheSocketCannotBeConnectedTo(t *testing.T) {
 	m := newMachine(t)
 	m.noLxc()
 
-	dir, err := os.MkdirTemp("", "ccyagent")
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	t.Cleanup(func() {
-		if err := os.RemoveAll(dir); err != nil {
-			t.Error(err)
-		}
-	})
-
-	odd := filepath.Join(dir, "odd.sock")
+	odd := filepath.Join(socketDir(t), "odd.sock")
 
 	l, err := net.ListenUnixgram("unixgram", &net.UnixAddr{Name: odd, Net: "unixgram"})
 	if err != nil {
@@ -242,6 +237,23 @@ func TestAStartedHostSeatStartsWhenTheSocketCannotBeConnectedTo(t *testing.T) {
 	}
 
 	m.errHas(t, "note cc-two: ", "could not be connected to")
+}
+
+// With no agent socket anywhere the host seat starts, and the restart says so.
+func TestAStartedHostSeatWithNoAgentSocketSaysSo(t *testing.T) {
+	m := newMachine(t)
+	m.noLxc()
+	delete(m.Env, tmuxccy.AgentSocketEnv)
+	m.withDev(&session{name: "cc-two", prefix: "cc", seat: "dev", live: false, holdsOnStart: true})
+	m.converse("cc-two", "cc")
+
+	m.run("alpha", "--yes")
+
+	if got := m.startedHost(t); strings.Contains(got, tmuxccy.AgentSocketEnv) {
+		t.Fatalf("no socket exists to give the seat: %q", got)
+	}
+
+	m.errHas(t, "note cc-two: no SSH agent socket")
 }
 
 // startedHost is the command the host seat was started with.

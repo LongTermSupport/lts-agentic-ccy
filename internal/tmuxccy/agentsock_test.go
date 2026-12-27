@@ -193,6 +193,70 @@ func TestWhatTheAgentAnsweredDecidesWhatIsSaid(t *testing.T) {
 	}
 }
 
+// What is said of a host seat's agent, and whether it ends by saying what that costs the seat: it
+// does when the seat has no socket or its agent holds no key, not when a later place has both.
+func TestWhatIsSaidOfAHostSeatsAgent(t *testing.T) {
+	const cost = "so git over ssh in this seat may find only plain default keys"
+
+	odd := filepath.Join(shortTemp(t), "odd.sock")
+
+	l, err := net.ListenUnixgram("unixgram", &net.UnixAddr{Name: odd, Net: "unixgram"})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	t.Cleanup(func() {
+		if err := l.Close(); err != nil {
+			t.Error(err)
+		}
+	})
+
+	runtime := shortTemp(t)
+	agent := listen(t, filepath.Join(runtime, "ssh-agent.socket"))
+
+	for _, c := range []struct {
+		name  string
+		vars  map[string]string
+		exit  int
+		sock  string
+		says  []string
+		costs bool
+	}{
+		{"no socket at all", nil, 0, "", []string{"no SSH agent socket"}, true},
+		{"an agent with keys", map[string]string{"XDG_RUNTIME_DIR": runtime}, 0, agent, nil, false},
+		{
+			"one passed over, a later one with keys", map[string]string{AgentSocketEnv: odd, "XDG_RUNTIME_DIR": runtime},
+			0, agent, []string{odd}, false,
+		},
+		{"an agent with none", map[string]string{"XDG_RUNTIME_DIR": runtime}, 1, agent, []string{"holds no keys"}, true},
+		{"only one passed over", map[string]string{AgentSocketEnv: odd}, 0, "", []string{odd}, true},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			fake := &execx.Fake{}
+			fake.On([]string{"ssh-add", "-l"}, execx.Result{ExitCode: c.exit})
+
+			sock, note := HostAgent(t.Context(), fake, envOf(c.vars))
+			if sock != c.sock {
+				t.Fatalf("got the socket %q, want %q", sock, c.sock)
+			}
+
+			if len(c.says) == 0 && note != "" {
+				t.Fatalf("nothing is to be said: %q", note)
+			}
+
+			for _, want := range c.says {
+				if !strings.Contains(note, want) {
+					t.Fatalf("the note %q does not say %q", note, want)
+				}
+			}
+
+			if strings.HasSuffix(note, cost) != c.costs {
+				t.Fatalf("the note %q ends with the cost: want %v", note, c.costs)
+			}
+		})
+	}
+}
+
 // With no runtime directory and no socket in the environment there is nothing to look in.
 func TestNoAgentSocketWhereNothingNamesOne(t *testing.T) {
 	if got := socketOf(t, nil); got != "" {

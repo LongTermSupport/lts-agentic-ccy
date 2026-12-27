@@ -16,10 +16,19 @@ nothing listens on is carried as found, and an agent that holds no key is not me
 The class is a resource handed to a seat because it was found, never asked whether it works. A
 detector would have to know which values read from the environment or the filesystem are resources
 the seat depends on later rather than data, and nothing in the code marks that, so it is fixed
-conventionally. A sweep of what a restore or a restart carries into a seat (its directory, launcher,
-`PATH`, conversation id, passphrase file, token and agent socket) found no other that is used
-unasked: the launcher comes from a fixed table, the `PATH` entry names no resource, and the rest
-are already checked.
+conventionally.
+
+A sweep, by reading, of what a restore or a restart carries into a seat besides the agent socket:
+
+| Carried         | Where it is checked                                                            |
+| --------------- | ------------------------------------------------------------------------------ |
+| directory       | `planRestore` (`sessions/restore.go`), `folderRefusal` (`restart/jobs.go`)     |
+| launcher        | `registry.Launcher`, a fixed table, in both                                    |
+| conversation id | `conversation.StartPlan` (`conversation/start.go`), in both                    |
+| passphrase file | `restorePassphrase`, before a restore starts anything; a restart carries none  |
+| token name      | not by the start: the launcher takes it up; `tokenRefusal` judges it ahead for |
+|                 | `restore --check` and `declare`                                                |
+| `PATH`          | names no resource: `tmuxccy.LauncherPath` adds `~/.local/bin` without looking  |
 
 An agent socket never stops a seat from starting: one that cannot be looked at or connected to is
 passed over for the next place and named, in a restore and a restart alike.
