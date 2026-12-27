@@ -245,7 +245,7 @@ func (x *Hot) claimsElsewhere(ctx context.Context, t *target) (claims, error) {
 	for _, why := range unreadable {
 		x.mark(markSkip, "seat: "+why+"; its seats are not counted")
 	}
-	sessions, err := x.Host.Tmux.List(ctx)
+	sessions, err := x.Host.Tmux.Running(ctx)
 	if err != nil {
 		return c, fmt.Errorf("tmux could not list the sessions: %w", err)
 	}
