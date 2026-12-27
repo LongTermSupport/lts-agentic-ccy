@@ -152,8 +152,9 @@ tmux pane, at an idle moment (a busy one is waited for, up to 300 s, never inter
 types /goal clear and then that instruction, as if you typed them: it is your turn in the
 session, not a team message. Once a session has answered (it is idle again), it is typed
 /compact with a wind-down instruction when its context is at or above the compact floor
-(ccy_restore_compact_floor_tokens, read from ccy-sessions-set-going.service's environment), so tomorrow's resume reloads a small conversation; one session
-at a time, the coordinator first. All of it is bounded by a 15-minute window; a session still
+(ccy_restore_compact_floor_tokens, read from ccy-sessions-set-going.service's environment), so
+tomorrow's resume reloads a small conversation; the sessions compact at once, each as soon as it
+has answered. All of it is bounded by a 15-minute window; a session still
 answering or compacting at its end is named, never interrupted. Nothing is ended; ccy-teams
 shutdown <team> does that afterwards.
 An LXC member in a running container is reached in its session there (the agent-bus-claude
@@ -512,7 +513,7 @@ func (w *WindDown) preview(team string, p plan, floor string) {
 			threshold = "the compact floor"
 		}
 		w.tell("Then each session that has answered, and whose context is at or above " + threshold + ", is typed /compact, " +
-			"one at a time and the coordinator first, so its resume reloads a small conversation; an LXC member's context " +
+			"all of them at once, so each is compacted while its conversation is still cached; an LXC member's context " +
 			"is not read, so it is compacted whatever its size. All of it is bounded by a " + seconds(w.Waits.Window) +
 			" window, and nothing still going at its end is interrupted.")
 	}

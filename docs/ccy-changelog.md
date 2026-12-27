@@ -17,6 +17,11 @@ Two version numbers move independently — see
 
 ---
 
+## 0.1.100 — container 2.84.754
+
+- `ccy-teams wind-down` types `/compact` into each session as soon as it has answered, all of them
+  at once, so none waits long enough for its conversation to leave the prompt cache.
+
 ## 0.1.99 — container 2.84.753
 
 - A seat line of `ccy-sessions` shows the duty the team's record gives the seat, so a host seat
