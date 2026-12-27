@@ -34,7 +34,7 @@ func (c Command) Run(ctx context.Context, args []string) term.ExitCode {
 	if err != nil {
 		return c.fail(term.ExitFailure, "whether "+args[0]+" holds a failed start could not be read: "+err.Error())
 	}
-	state := heldsession.StateWord(held[args[0]], args[1] != "0")
+	state := heldsession.StateWord(held[""], args[1] != "0")
 	extra := ""
 	if len(args) == 4 && args[3] != "" {
 		extra = fmt.Sprintf("%-22s  ", args[3])

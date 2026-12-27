@@ -347,9 +347,6 @@ func (c Command) clearHeld(ctx context.Context, reading registry.Reading, args [
 			return nil, err
 		}
 		delete(over, name)
-		if !closed.Closed {
-			continue
-		}
 		sessions = slices.DeleteFunc(sessions, func(s tmuxccy.Session) bool { return s.Name == name })
 		if err := c.sayClosed(name, closed); err != nil {
 			return nil, err
