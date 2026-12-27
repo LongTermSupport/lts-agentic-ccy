@@ -57,13 +57,17 @@ This rests on a reading of the two job logs and the code. Task 1.1 measures it b
 | As it was                       | 58.64 s       | 3.48, 3.91             | 3.04, 3.70 |
 | With `GORACE=atexit_sleep_ms=0` | 6.52 s        | 2.88, 3.65             | 3.12, 3.67 |
 
-With the stand-in's guard and no setting, the run fails with the guard's message; with the setting
-it passes, the scenario in 6.76 s.
+With the stand-in's guard and no setting, the run fails, the starter printing
+`a race build started without GORACE=atexit_sleep_ms=0 sleeps before it exits` under the
+runner's `the starter wrote no launcher pid`, which that run so reaches. With the guard and the
+setting, as landed, the same scenario passes in 6.76 s: a third timing, of the finished change.
 
 ## Technical Decisions
 
-- The setting goes to the fakes only, through the environment the sandbox builds. The test
-  process itself keeps the default.
+- The setting is in the environment the sandbox builds, so every program started there gets it:
+  the stand-ins and the Go front, which are race builds in a race run, and the bash launcher,
+  which does not read `GORACE`. A run starts from `env -i`, so no caller's `GORACE` reaches it to
+  be overwritten. The test process itself keeps the default.
 - With no sleep, a race between a fake's exit and a goroutine still running in it may go
   unreported. The fakes are short stand-ins that answer and exit.
 - The other places that run their own binary: the parity package (`os.Args[0]`,
