@@ -1,27 +1,30 @@
 # Plan 00051: set-going's build wait is each session's own
 
-**Status**: Not Started (waits on both readers' YES to this plan)
+**Status**: Not Started
 **Created**: 2026-12-27
 **Owner**: dev
 **Priority**: Medium
 
 ## Overview
 
-Issue 224. `ccy-sessions set-going` already waits out an image build, and `verify-restore` already
-reads the pane again for a session it gave up on (ccy 0.1.62). Two limits recorded on the issue
-are left, and this plan is about those two.
+Issue 224. Its asked changes are in ccy 0.1.62:
 
-One deadline serves the whole run, so a session at a build moves it for every other session still
-pending. And the build is recognised by words the launcher prints, with nothing holding the two
-together: the patterns in `internal/screen/imagebuild.go` are tested against text written in the
-test.
+- `set-going` waits out an image build: `TestSetGoingWaitsOutASlowImageBuildAndSetsTheSessionGoing`
+  (the test with a slow build) and `TestSetGoingGivesUpOnAnImageBuildThatNeverEnds`.
+- `verify-restore` reads the pane again for a session `set-going` gave up on: the cases named
+  "gave up on ..." in `TestVerdictGoldenCases`.
+
+Two limits recorded on the issue are left. One deadline serves the whole run, so a session at a
+build moves it for every other session still pending. And a build is recognised by words the
+launcher prints, with nothing holding the two together: the patterns in
+`internal/screen/imagebuild.go` are tested against text written in the test.
 
 ## Goals
 
 - Each pending session has its own deadline. A build moves only the deadline of the session that
-  shows it, to at most `buildWaitFactor` times the wait.
-- A test fails when a build announcement or a lock-wait line in the launcher's source is one the
-  patterns do not recognise.
+  shows it, to at most six times the wait (`buildWaitFactor`); a session whose build never ends is
+  given up at that bound and says so.
+- A test fails when the launcher runs an image build that `set-going` would not recognise.
 
 ## Non-Goals
 
@@ -40,19 +43,26 @@ test.
 
 ### Phase 2: the wording is held
 
-- [ ] ⬜ **Task 2.1**: a test that reads the launcher's and `lib/image-build-lock.bash`'s
-  announcement lines from source and asks `AtImageBuild` of each; prove it fails on a reworded
-  line.
+The rule is structural, so that the test holds no second list of the launcher's wording.
+
+- [ ] ⬜ **Task 2.1**: a test parses the launcher's bash sources as syntax and finds every image
+  build command. The line printed just before it, in the same block, must be one `AtImageBuild`
+  recognises. A build command with no such line fails, and so does a construct the test cannot
+  read.
+- [ ] ⬜ **Task 2.2**: the same test reads every print in the lock library's function that reports
+  a wait; each must be recognised, and one it cannot read as a literal fails.
+- [ ] ⬜ **Task 2.3**: plant a fault of each kind and see it fail: a reworded line, a new build
+  command in another function with no announcement, a new print in the wait report.
 
 ### Phase 3: landing
 
-- [ ] ⬜ **Task 3.1**: versions and changelog, scoped checks, the gate, both readers, the landing.
+- [ ] ⬜ **Task 3.1**: versions and changelog, scoped checks, the gate, the landing.
 - [ ] ⬜ **Task 3.2**: a comment on issue 224 naming each asked change and the test that holds it.
 
 ## Success Criteria
 
 - [ ] The red test of Task 1.1 passes and the existing build-wait tests pass unchanged.
-- [ ] The wording test fails on a reworded announcement and passes on the launcher as it is.
+- [ ] The wording test fails on each planted fault and passes on the launcher as it is.
 
 ## Delivery & Milestones
 
