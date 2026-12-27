@@ -37,6 +37,16 @@ func TestEndStoppedEndsAStoppedSessionAndItsRecord(t *testing.T) {
 	}
 }
 
+// A session holding only a failed start is one of the stopped ones, and this ends it.
+func TestEndStoppedEndsAHeldSession(t *testing.T) {
+	h := stoppedHost(t)
+	h.deadPanes = "ccy-stale 1\n"
+	exitCodeIs(t, h.run("end-stopped"), 0, h)
+	if h.stdout() != "ccy-stale ENDED\n" {
+		t.Fatalf("stdout %q", h.stdout())
+	}
+}
+
 // A dry run says what would end and ends nothing.
 func TestEndStoppedDryRunEndsNothing(t *testing.T) {
 	h := stoppedHost(t)
