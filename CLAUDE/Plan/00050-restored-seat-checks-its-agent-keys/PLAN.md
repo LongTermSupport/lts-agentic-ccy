@@ -62,21 +62,22 @@ The keys are asked for by the restore or restart, not from inside the seat.
 
 ### Phase 1: tests first
 
-- [ ] ⬜ **Task 1.1**: a socket nothing listens on is passed over (`internal/tmuxccy`)
-- [ ] ⬜ **Task 1.2**: a restored host seat whose agent holds no key, or does not answer, starts and
+- [x] ✅ **Task 1.1**: a socket nothing listens on is passed over (`internal/tmuxccy`)
+- [x] ✅ **Task 1.2**: a restored host seat whose agent holds no key, or does not answer, starts and
   is said so; one whose agent holds keys is not, and no line of the listing is printed
   (`internal/sessions`)
-- [ ] ⬜ **Task 1.3**: a restarted host seat likewise (`internal/teams/restart`)
+- [x] ✅ **Task 1.3**: a restarted host seat likewise (`internal/teams/restart`)
 
 ### Phase 2: fix
 
-- [ ] ⬜ **Task 2.1**: the places above, a changelog entry and the version step
-- [ ] ⬜ **Task 2.2**: readers by sha, the gate, the landing
+- [x] ✅ **Task 2.1**: the places above, a changelog entry and the version step
+- [ ] 🔄 **Task 2.2**: readers by sha, the gate, the landing
 
 ## Success Criteria
 
-- [ ] The tests of phase 1 fail before the fix and pass after it.
+- [x] The tests of phase 1 fail before the fix and pass after it (`tmuxccy` by planted faults,
+  since its calls do not compile over the old signature).
 
 ## Delivery & Milestones
 
-- Tests of phase 1: dd1373588. Their run over the old code and over the fix is not made yet.
+- Tests of phase 1: dd1373588. Red over the old code and green at 6e7d3ff28.
