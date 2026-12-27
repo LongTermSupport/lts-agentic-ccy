@@ -170,7 +170,7 @@ func (a *App) retokened(rec registry.Record, req retokenRequest) (registry.Recor
 
 // isLive says whether a session by the name is running now.
 func (a *App) isLive(ctx context.Context, name string) (bool, error) {
-	sessions, err := a.Tmux.List(ctx)
+	sessions, err := a.Tmux.Running(ctx)
 	if err != nil {
 		return false, fmt.Errorf("the live session list could not be read, so nothing was changed: %w", err)
 	}
