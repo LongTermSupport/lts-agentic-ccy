@@ -50,17 +50,24 @@ This rests on a reading of the two job logs and the code. Task 1.1 measures it b
 
 ## Measurements
 
-`launch-image-older` under `-race`, the same tree, one run after the other:
+`launch-image-older` under `-race`, one run after the other, before the guard existed: the first
+row on 0e05333493, the second on that commit with only the setting added to the base environment.
 
 | Base environment                | Scenario time | Load before (1, 5 min) | Load after |
 | ------------------------------- | ------------- | ---------------------- | ---------- |
 | As it was                       | 58.64 s       | 3.48, 3.91             | 3.04, 3.70 |
 | With `GORACE=atexit_sleep_ms=0` | 6.52 s        | 2.88, 3.65             | 3.12, 3.67 |
 
-With the stand-in's guard and no setting, the run fails, the starter printing
-`a race build started without GORACE=atexit_sleep_ms=0 sleeps before it exits` under the
-runner's `the starter wrote no launcher pid`, which that run so reaches. With the guard and the
-setting, as landed, the same scenario passes in 6.76 s: a third timing, of the finished change.
+Later runs of the same scenario, on the finished code:
+
+- Red, on 6b567b2fd4 with the runner's pid check added and no setting: the runner prints
+  `the starter wrote no launcher pid` and, from the starter,
+  `a race build started without GORACE=atexit_sleep_ms=0 sleeps before it exits`.
+- Green, the same with the setting added: passes in 6.76 s.
+
+The runner's pid check adds no new way to fail: a scenario with no pid file already failed where
+the pid is read, and every scenario starts through the starter, which writes it first. It only
+prints the starter's own error. The whole package under `-race` with the guard has not been run.
 
 ## Technical Decisions
 
