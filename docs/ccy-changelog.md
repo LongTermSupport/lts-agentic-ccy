@@ -17,6 +17,13 @@ Two version numbers move independently — see
 
 ---
 
+## 0.1.101 — container 2.84.755
+
+- A restore and `ccy-teams restart` ask the SSH agent they give a host seat for its keys, and say
+  when it holds none, does not answer or cannot be asked. A socket that nothing listens on, or
+  that cannot be connected to, is passed over for the next place an agent is looked for. The seat
+  starts either way.
+
 ## 0.1.100 — container 2.84.754
 
 - `ccy-teams wind-down` types `/compact` into each session as soon as it has answered, all of them

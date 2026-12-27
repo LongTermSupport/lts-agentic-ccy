@@ -2,6 +2,7 @@ package restart
 
 import (
 	"errors"
+	"net"
 	"os"
 	"path/filepath"
 	"slices"
@@ -15,9 +16,49 @@ import (
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/teams/hot"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/teams/membership"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/teams/teamtest"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/tmuxccy"
+	"github.com/LongTermSupport/lts-agentic-go-kit/execx"
 	"github.com/LongTermSupport/lts-agentic-go-kit/term"
 	"github.com/LongTermSupport/lts-agentic-teamchat/transcript"
 )
+
+// socketDir is a directory short enough for a socket address.
+func socketDir(t *testing.T) string {
+	t.Helper()
+
+	dir, err := os.MkdirTemp("", "ccyagent")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	t.Cleanup(func() {
+		if err := os.RemoveAll(dir); err != nil {
+			t.Error(err)
+		}
+	})
+
+	return dir
+}
+
+// listenAt makes a live unix socket, as an ssh-agent's.
+func listenAt(t *testing.T) string {
+	t.Helper()
+
+	path := filepath.Join(socketDir(t), "agent.sock")
+
+	l, err := net.Listen("unix", path)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	t.Cleanup(func() {
+		if err := l.Close(); err != nil {
+			t.Error(err)
+		}
+	})
+
+	return path
+}
 
 // B1: the command line.
 func TestArgumentsAreCheckedBeforeAnythingIsRead(t *testing.T) {
@@ -136,6 +177,98 @@ func TestARunningCcSessionIsLeftRunning(t *testing.T) {
 	if _, err := os.Lstat(filepath.Join(membership.DirOf(m.runtime, "cc", "cc-two"), membership.RelaunchFile)); err == nil {
 		t.Fatal("a cc session was asked to relaunch")
 	}
+}
+
+// A host seat reaches git over ssh through the user's agent: a restart that starts one asks
+// that agent for its keys and says when it holds none, without printing what it lists.
+func TestAStartedHostSeatsAgentIsAskedForItsKeys(t *testing.T) {
+	for _, c := range []struct {
+		name string
+		exit int
+		says string
+	}{
+		{"holds none", 1, "holds no keys"},
+		{"does not answer", 2, "does not answer"},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			m := newMachine(t)
+			m.noLxc()
+			m.Env[tmuxccy.AgentSocketEnv] = listenAt(t)
+			m.Fake.On([]string{"ssh-add", "-l"}, execx.Result{ExitCode: c.exit, Stdout: []byte("someone@somewhere\n")})
+			m.withDev(&session{name: "cc-two", prefix: "cc", seat: "dev", live: false, holdsOnStart: true})
+			m.converse("cc-two", "cc")
+
+			m.run("alpha", "--yes")
+
+			m.startedHost(t)
+			m.errHas(t, "note cc-two: ", c.says)
+			m.errLacks(t, "someone@somewhere")
+		})
+	}
+}
+
+// A socket that takes no connection does not stop the seat: it starts without it, and the
+// restart names the socket.
+func TestAStartedHostSeatStartsWhenTheSocketCannotBeConnectedTo(t *testing.T) {
+	m := newMachine(t)
+	m.noLxc()
+
+	odd := filepath.Join(socketDir(t), "odd.sock")
+
+	l, err := net.ListenUnixgram("unixgram", &net.UnixAddr{Name: odd, Net: "unixgram"})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	t.Cleanup(func() {
+		if err := l.Close(); err != nil {
+			t.Error(err)
+		}
+	})
+
+	m.Env[tmuxccy.AgentSocketEnv] = odd
+	m.withDev(&session{name: "cc-two", prefix: "cc", seat: "dev", live: false, holdsOnStart: true})
+	m.converse("cc-two", "cc")
+
+	m.run("alpha", "--yes")
+
+	if got := m.startedHost(t); strings.Contains(got, odd) {
+		t.Fatalf("the seat was given the socket: %q", got)
+	}
+
+	m.errHas(t, "note cc-two: ", "could not be connected to")
+}
+
+// With no agent socket anywhere the host seat starts, and the restart says so.
+func TestAStartedHostSeatWithNoAgentSocketSaysSo(t *testing.T) {
+	m := newMachine(t)
+	m.noLxc()
+	delete(m.Env, tmuxccy.AgentSocketEnv)
+	m.withDev(&session{name: "cc-two", prefix: "cc", seat: "dev", live: false, holdsOnStart: true})
+	m.converse("cc-two", "cc")
+
+	m.run("alpha", "--yes")
+
+	if got := m.startedHost(t); strings.Contains(got, tmuxccy.AgentSocketEnv) {
+		t.Fatalf("no socket exists to give the seat: %q", got)
+	}
+
+	m.errHas(t, "note cc-two: no SSH agent socket")
+}
+
+// startedHost is the command the host seat was started with.
+func (m *machine) startedHost(t *testing.T) string {
+	t.Helper()
+
+	for _, command := range m.started {
+		if strings.Contains(command, " /x/cc ") {
+			return command
+		}
+	}
+
+	t.Fatalf("no host seat was started: %q", m.started)
+
+	return ""
 }
 
 // B6: a stopped session is started as a restore starts it, resuming its recorded
