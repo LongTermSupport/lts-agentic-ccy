@@ -48,6 +48,7 @@ type machine struct {
 	onPs      func()            // run at each podman ps, when set
 	psErr     string            // podman ps fails with this on stderr, when set
 	onPanes   func()            // run at each tmux list-panes, when set
+	deadPanes string            // "name:1" or "name:0" a line: which panes are over
 	report    string            // the keeper's report file: "" follows the desired file, "-" none, else its bytes
 }
 
@@ -296,9 +297,12 @@ func (r *rig) script(t *testing.T) {
 		}
 		return execx.Result{Stdout: []byte(r.name + ":0:" + r.Checkout() + "\n")}, nil
 	})
-	r.Fake.OnFunc([]string{"tmux", "-L", "ccy", "list-panes"}, func(execx.Cmd) (execx.Result, error) {
+	r.Fake.OnFunc([]string{"tmux", "-L", "ccy", "list-panes"}, func(c execx.Cmd) (execx.Result, error) {
 		r.m.mu.Lock()
 		defer r.m.mu.Unlock()
+		if strings.Contains(c.Args[len(c.Args)-1], "pane_dead") {
+			return execx.Result{Stdout: []byte(r.m.deadPanes)}, nil
+		}
 		if r.m.onPanes != nil {
 			r.m.onPanes()
 		}
