@@ -41,7 +41,7 @@ case "$1" in
 list-sessions)
     while read -r name dir; do
         [ -n "$name" ] || continue
-        printf '%s %s %s\n' "$name" "$(clients_of "$name" | awk 'NF && $3 == ""' | wc -l)" "$dir"
+        printf '%s:%s:%s\n' "$name" "$(clients_of "$name" | awk 'NF && $3 == ""' | wc -l)" "$dir"
     done <"$TEST_STATE/sessions"
     ;;
 list-panes) ;;

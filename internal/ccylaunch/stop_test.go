@@ -41,7 +41,7 @@ func closeRun(t *testing.T, c *stopCloser, live []string, args ...string) *run {
 func sessionLines(names []string) string {
 	var b strings.Builder
 	for _, n := range names {
-		b.WriteString(n + " 0 /srv/proj\n")
+		b.WriteString(n + ":0:/srv/proj\n")
 	}
 	return b.String()
 }

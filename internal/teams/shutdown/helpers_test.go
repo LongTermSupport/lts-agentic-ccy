@@ -181,7 +181,7 @@ func (m *machine) tmuxOn(key string, args []string) execx.Result {
 		var b strings.Builder
 		for _, s := range m.sessions {
 			if s.server == key {
-				b.WriteString(s.name + " " + strconv.Itoa(s.attached) + " " + s.dir + "\n")
+				b.WriteString(s.name + ":" + strconv.Itoa(s.attached) + ":" + s.dir + "\n")
 			}
 		}
 		return execx.Result{Stdout: []byte(b.String())}
@@ -207,7 +207,7 @@ func (m *machine) panesOn(key string) execx.Result {
 	var b strings.Builder
 	for i, s := range m.sessions {
 		if s.server == key {
-			b.WriteString(s.name + " " + strconv.Itoa(4000+i) + "\n")
+			b.WriteString(s.name + ":" + strconv.Itoa(4000+i) + "\n")
 		}
 	}
 	return execx.Result{Stdout: []byte(b.String())}

@@ -115,7 +115,7 @@ func writeSessionRecord(t *testing.T, h rig, name, restore string) {
 // A host seat held by a live session shows the session and its record's restore; the session is
 // the row's Record, which the menu's Attach, restore and Remove act on.
 func TestAV2SeatRowShowsTheSessionHoldingItAndItsRestore(t *testing.T) {
-	h := v2Machine(t, "ccy-held 0 "+teamtest.V2Team+"\n")
+	h := v2Machine(t, "ccy-held:0:"+teamtest.V2Team+"\n")
 	holdV2Seat(t, h, "ccy-held")
 	keepSeatLock(t, h, "ccy-held")
 	writeSessionRecord(t, h, "ccy-held", "yes")
@@ -158,7 +158,7 @@ func TestAV2SeatRowWithNoHolderOrRecordShowsDashes(t *testing.T) {
 // A holding a run left behind never makes a later session of the same name the holder: its seat
 // lock is free, so a live session of that name is not the keeper's, and no line acts on it.
 func TestALeftoverHoldingIsNotTakenForALiveSessionOfTheSameName(t *testing.T) {
-	h := v2Machine(t, "ccy-held 0 "+teamtest.V2Team+"\n")
+	h := v2Machine(t, "ccy-held:0:"+teamtest.V2Team+"\n")
 	holdV2Seat(t, h, "ccy-held")
 	endedSeatLock(t, h, "ccy-held")
 	writeSessionRecord(t, h, "ccy-held", "yes")
@@ -193,7 +193,7 @@ func TestABrokenHoldingIsNotAFreeSeat(t *testing.T) {
 
 // The same seat held in two checkouts is a conflict, said on the row, never one of them picked.
 func TestASeatHeldInTwoCheckoutsIsAConflictOnTheRow(t *testing.T) {
-	h := v2Machine(t, "ccy-one 0 "+teamtest.V2Team+"\nccy-two 0 "+teamtest.V2Team+"\n")
+	h := v2Machine(t, "ccy-one:0:"+teamtest.V2Team+"\nccy-two:0:"+teamtest.V2Team+"\n")
 	holdIn(t, h, "a", heldBy("ccy-one"))
 	holdIn(t, h, "b", heldBy("ccy-two"))
 	keepSeatLock(t, h, "ccy-one")

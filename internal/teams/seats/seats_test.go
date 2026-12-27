@@ -85,7 +85,7 @@ func TestAttachSeatRefusesWhatCannotBeAttached(t *testing.T) {
 	}
 
 	h := newRig(t)
-	h.On("tmux -L ccy list-sessions", "ccy-proj 1 "+h.Checkout()+"\n", 0)
+	h.On("tmux -L ccy list-sessions", "ccy-proj:1:"+h.Checkout()+"\n", 0)
 	snap := h.pass(t)
 	res, err := h.s.AttachSeat(context.Background(), snap, h.row(t, snap, "1"))
 	if err != nil || res != flow.Refused {

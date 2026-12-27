@@ -236,7 +236,7 @@ func (m *machine) answer(sessions []*session, args []string) (execx.Result, erro
 	case "list-sessions":
 		var b strings.Builder
 		for _, s := range sessions {
-			b.WriteString(s.name + " 0 " + s.dir + "\n")
+			b.WriteString(s.name + ":0:" + s.dir + "\n")
 		}
 		return execx.Result{Stdout: []byte(b.String())}, nil
 	case "capture-pane":

@@ -182,13 +182,13 @@ func (h *harness) run(args ...string) term.ExitCode {
 	// deadPanesSeq, when set, answers the first calls in turn, so a test can change the answer
 	// between a read and the re-read before a close.
 	asked := 0
-	h.fake.OnFunc([]string{"tmux", "-L", "ccy", "list-panes", "-a", "-F", "#{session_name} #{?#{||:#{pane_dead},#{@ccy-ended}},1,0}"}, func(execx.Cmd) (execx.Result, error) {
+	h.fake.OnFunc([]string{"tmux", "-L", "ccy", "list-panes", "-a", "-F", "#{session_name}:#{?#{||:#{pane_dead},#{@ccy-ended}},1,0}"}, func(execx.Cmd) (execx.Result, error) {
 		out := h.deadPanes
 		if asked < len(h.deadPanesSeq) {
 			out = h.deadPanesSeq[asked]
 		}
 		asked++
-		return execx.Result{Stdout: []byte(out)}, nil
+		return execx.Result{Stdout: []byte(colonBeforeLast(out))}, nil
 	})
 	return h.app.Run(args)
 }
@@ -196,8 +196,22 @@ func (h *harness) run(args ...string) term.ExitCode {
 func (h *harness) stdout() string { return h.out.String() }
 func (h *harness) stderr() string { return h.errOut.String() }
 
-// tmuxOut answers a tmux subcommand with stdout.
+// colonBeforeLast turns each "name number" line into the "name:number" tmux prints.
+func colonBeforeLast(lines string) string {
+	out := strings.Split(lines, "\n")
+	for i, line := range out {
+		if cut := strings.LastIndex(line, " "); cut >= 0 {
+			out[i] = line[:cut] + ":" + line[cut+1:]
+		}
+	}
+	return strings.Join(out, "\n")
+}
+
+// tmuxOut answers a tmux subcommand with stdout; list-panes is given as "name pid" lines.
 func (h *harness) tmuxOut(sub, stdout string) {
+	if sub == "list-panes" {
+		stdout = colonBeforeLast(stdout)
+	}
 	h.fake.On([]string{"tmux", "-L", "ccy", sub}, execx.Result{Stdout: []byte(stdout)})
 }
 
@@ -206,9 +220,14 @@ func (h *harness) tmuxFail(sub, message string) {
 	h.fake.On([]string{"tmux", "-L", "ccy", sub}, execx.Result{ExitCode: 1, Stderr: []byte(message)})
 }
 
-// sessions sets the live sessions, each "name attached dir".
+// sessions sets the live sessions, each "name attached dir" with no space in the name, and
+// answers as tmux does, with ':' between the three.
 func (h *harness) sessions(lines ...string) {
-	h.tmuxOut("list-sessions", strings.Join(lines, "\n")+"\n")
+	out := make([]string, len(lines))
+	for i, line := range lines {
+		out[i] = strings.Join(strings.SplitN(line, " ", 3), ":")
+	}
+	h.tmuxOut("list-sessions", strings.Join(out, "\n")+"\n")
 }
 
 // ran is every command run so far, one argv per line.

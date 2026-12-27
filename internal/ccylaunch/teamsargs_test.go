@@ -90,8 +90,8 @@ ccy_registry_write ccy-app-2 "$PWD" /l ccy yes --no-ssh --teams 2@team-a,qa@team
 ccy_registry_write ccy-app-3 "$PWD" /l ccy yes --no-ssh
 ccy_registry_write ccy-app-5 "$PWD" /l ccy yes --teams=1@team-b
 ccy_tmux_project_sessions() {
-    printf '%s 0 %s\n' ccy-app "$PWD" ccy-app-2 "$PWD" ccy-app-3 "$PWD" ccy-app-4 "$PWD"
-    printf '%s 1 %s\n' ccy-app-5 "$PWD"
+    printf '%s:0:%s\n' ccy-app "$PWD" ccy-app-2 "$PWD" ccy-app-3 "$PWD" ccy-app-4 "$PWD"
+    printf '%s:1:%s\n' ccy-app-5 "$PWD"
 }
 ccy_tmux_pick() {
     cat >"$OFFER_DIR/picker.rows"

@@ -17,6 +17,12 @@ Two version numbers move independently — see
 
 ---
 
+## 0.1.103 — container 2.84.757
+
+- A tmux session whose name holds a space, one a person made on ccy's tmux server, is listed
+  whole. It made `ccy-sessions --list` and the launcher's session offer read the line wrongly or
+  fail.
+
 ## 0.1.102 — container 2.84.756
 
 - `ccy-sessions set-going` waits for each session on its own: an image build moves the wait of the

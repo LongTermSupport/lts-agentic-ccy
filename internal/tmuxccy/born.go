@@ -17,7 +17,7 @@ type Born struct {
 
 // Born is every session's birth. No server yet is an empty list; any other failure is real.
 func (t *Tmux) Born(ctx context.Context) ([]Born, error) {
-	res, err := t.Run(ctx, "list-sessions", "-F", "#{session_name} #{session_created} #{session_path}")
+	res, err := t.Run(ctx, "list-sessions", "-F", "#{session_name}:#{session_created}:#{session_path}")
 	if err != nil {
 		if goneAnswer(err, serverGone) {
 			return nil, nil
@@ -33,8 +33,8 @@ func (t *Tmux) Born(ctx context.Context) ([]Born, error) {
 			continue
 		}
 
-		// The path is last and may hold spaces.
-		fields := strings.SplitN(line, " ", 3)
+		// A name holds no ':', and the path, which may, is last.
+		fields := strings.SplitN(line, ":", 3)
 		if len(fields) != 3 {
 			return nil, fmt.Errorf("tmux list-sessions: unreadable line %q", line)
 		}

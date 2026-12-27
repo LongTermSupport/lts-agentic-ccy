@@ -58,6 +58,6 @@ func TestTmuxReattachAttachesOrSwitchesToTheRunningSession(t *testing.T) {
 func tmuxWorld(t *testing.T) *teamtest.World {
 	t.Helper()
 	w := teamtest.New(t)
-	w.On("tmux -L ccy list-sessions", "ccy-proj 0 "+w.Checkout()+"\n", 0)
+	w.On("tmux -L ccy list-sessions", "ccy-proj:0:"+w.Checkout()+"\n", 0)
 	return w
 }

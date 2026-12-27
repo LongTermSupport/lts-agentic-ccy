@@ -15,7 +15,7 @@ import (
 
 func TestPanes(t *testing.T) {
 	f := &execx.Fake{}
-	f.On([]string{"tmux", "-L", "ccy", "list-panes", "-a", "-F", "#{session_name} #{pane_pid}"}, ok("ccy-a 100\nccy-b 200\n\nccy-a 101\n"))
+	f.On([]string{"tmux", "-L", "ccy", "list-panes", "-a", "-F", "#{session_name}:#{pane_pid}"}, ok("ccy-a:100\nccy-b:200\n\nccy-a:101\n"))
 	got, err := newTmux(f).Panes(context.Background())
 	if err != nil {
 		t.Fatal(err)
@@ -43,7 +43,7 @@ func TestPanesNoServerIsEmptyAndOtherFailureIsError(t *testing.T) {
 }
 
 func TestPanesMalformedLines(t *testing.T) {
-	for _, out := range []string{"onlyname\n", "name notanumber\n"} {
+	for _, out := range []string{"onlyname\n", "name:notanumber\n"} {
 		f := &execx.Fake{}
 		f.On([]string{"tmux"}, ok(out))
 		if _, err := newTmux(f).Panes(context.Background()); err == nil {
@@ -54,7 +54,7 @@ func TestPanesMalformedLines(t *testing.T) {
 
 func TestPanesSessionNameMayHoldASpace(t *testing.T) {
 	f := &execx.Fake{}
-	f.On([]string{"tmux"}, ok("my session 42\n"))
+	f.On([]string{"tmux"}, ok("my session:42\n"))
 	got, err := newTmux(f).Panes(context.Background())
 	if err != nil || len(got) != 1 || got[0].Session != "my session" || got[0].PID != 42 {
 		t.Fatalf("got %+v, %v", got, err)
@@ -142,7 +142,7 @@ func TestSocketIsConfigurable(t *testing.T) {
 func TestSocketPathIsReachedWithS(t *testing.T) {
 	const sock = "/run/teamchat-session-0123456789abcdef/tmux.sock"
 	f := &execx.Fake{}
-	f.On([]string{"tmux", "-S", sock, "list-sessions"}, ok("seat-a 0 /srv/proj\n"))
+	f.On([]string{"tmux", "-S", sock, "list-sessions"}, ok("seat-a:0:/srv/proj\n"))
 	f.On([]string{"tmux", "-S", sock, "capture-pane", "-p", "-t", "=seat-a:"}, ok("plain"))
 	tm := newTmux(f)
 	tm.Socket, tm.SocketPath = "ignored", sock

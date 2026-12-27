@@ -47,12 +47,12 @@ ccy_tmux() {
     tmux -L "$CCY_TMUX_SOCKET" "${@/%;/\\;}"
 }
 
-# ccy_tmux_list — every session on CCY's server as "<name> <attached-count> <directory>",
+# ccy_tmux_list — every session on CCY's server as "<name>:<attached-count>:<directory>",
 # one per line. No server yet is the normal first-run state and prints nothing; any other
 # failure is real.
 ccy_tmux_list() {
     local listing
-    if listing=$(ccy_tmux list-sessions -F '#{session_name} #{session_attached} #{session_path}' 2>&1); then
+    if listing=$(ccy_tmux list-sessions -F '#{session_name}:#{session_attached}:#{session_path}' 2>&1); then
         printf '%s\n' "$listing"
         return 0
     fi
@@ -70,10 +70,10 @@ ccy_tmux_list() {
 ccy_tmux_project_sessions() {
     local listing name attached dir
     listing=$(ccy_tmux_list) || return 1
-    while read -r name attached dir; do
+    while IFS=':' read -r name attached dir; do
         # An empty line has no name, which the prefix match below already refuses.
         if [[ "$dir" == "$PWD" && "$name" == "${CCY_TMUX_SESSION_PREFIX}-"* ]]; then
-            printf '%s %s %s\n' "$name" "$attached" "$dir"
+            printf '%s:%s:%s\n' "$name" "$attached" "$dir"
         fi
     done <<<"$listing"
 }
@@ -218,7 +218,7 @@ ccy_tmux_session_seats() {
 ccy_tmux_offer() {
     local project="$1" want="${2:-}" listing name attached dir rows="" in_use="" seats skipped=0
     listing=$(ccy_tmux_project_sessions "$project") || return 1
-    while read -r name attached dir; do
+    while IFS=':' read -r name attached dir; do
         [[ -n "$name" ]] || continue
         seats=""
         if [[ -n "$want" ]]; then
