@@ -23,8 +23,8 @@ team's status record (`internal/sessions/seats.go`). Three parts of the two issu
 
 ## Non-Goals
 
-- `ccy-teams session list` (`internal/teams/hot/list.go`) shows the duty of the session's record.
-  Neither issue names it; changing it waits for the coordinator's word.
+- `ccy-teams session list` (`internal/teams/hot/list.go`), checked and not changed: it shows a
+  different fact, the duty the session's own record holds.
 - The seat picker's roles (`internal/sessions/seatpass.go`) and the decisions taken on the
   recorded duty (`internal/teams/hot/teamchat.go`) stay as they are.
 
