@@ -231,9 +231,10 @@ Usage:
                                    to give by hand. Once a session has answered, it is
                                    typed /compact when its context is at or above
                                    set-going's compact floor (an LXC member whatever its
-                                   size), one at a time, the coordinator first, inside a
-                                   15-minute window; a compaction that failed or could not
-                                   be judged is exit 1. Nothing is ended; shutdown does that
+                                   size), all sessions at once, each as soon as it has
+                                   answered, inside a 15-minute window; a compaction that
+                                   failed or could not be judged is exit 1. Nothing is ended;
+                                   shutdown does that
   ccy-teams approve mounts|compose|last-launch [<checkout>]
                                    approve the content of a checkout's .claude/ccy/mounts (the
                                    host paths its sessions bind), of its compose files (which

@@ -844,6 +844,16 @@ func TestCompactAllWatchesThemTogether(t *testing.T) {
 	}
 }
 
+// W6: a session whose compaction never ends holds no other session's up.
+func TestACompactionThatNeverEndsHoldsNoOtherUp(t *testing.T) {
+	w := newWorld(t, "ccy-a", "cc-b")
+	w.find("ccy-a").compactLooks = 100000
+	got := w.c.CompactAll(t.Context(), []string{"ccy-a", "cc-b"}, w.windDownBy())
+	if len(got) != 2 || got[0].Outcome == Compacted || got[1].Outcome != Compacted {
+		t.Fatalf("results %+v", got)
+	}
+}
+
 // guestSock is a v2 LXC seat's own tmux server, reached in the tests as the host's is.
 const guestSock = "/run/teamchat-session-0123456789abcdef/tmux.sock"
 
