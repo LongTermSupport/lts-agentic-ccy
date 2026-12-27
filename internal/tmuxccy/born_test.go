@@ -12,7 +12,7 @@ import (
 // Born is each session's name, creation time and start directory, the path keeping its spaces.
 func TestBornReadsNameCreationAndPath(t *testing.T) {
 	f := &execx.Fake{}
-	f.On(listArgs, execx.Result{Stdout: []byte("ccy-a 1700000000 /srv/my proj\nccy-b 1700000001 \n\n")})
+	f.On(listArgs, execx.Result{Stdout: []byte("ccy-a:1700000000:/srv/my proj\nccy-b:1700000001:\n\n")})
 
 	got, err := newTmux(f).Born(context.Background())
 	if err != nil {
@@ -25,7 +25,7 @@ func TestBornReadsNameCreationAndPath(t *testing.T) {
 	}
 
 	call := f.Calls()[0]
-	if !slices.Equal(call.Args[2:], []string{"list-sessions", "-F", "#{session_name} #{session_created} #{session_path}"}) {
+	if !slices.Equal(call.Args[2:], []string{"list-sessions", "-F", "#{session_name}:#{session_created}:#{session_path}"}) {
 		t.Fatalf("argv %v", call.Args)
 	}
 }

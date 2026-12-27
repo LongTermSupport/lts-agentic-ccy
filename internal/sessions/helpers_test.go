@@ -206,9 +206,14 @@ func (h *harness) tmuxFail(sub, message string) {
 	h.fake.On([]string{"tmux", "-L", "ccy", sub}, execx.Result{ExitCode: 1, Stderr: []byte(message)})
 }
 
-// sessions sets the live sessions, each "name attached dir".
+// sessions sets the live sessions, each "name attached dir" with no space in the name, and
+// answers as tmux does, with ':' between the three.
 func (h *harness) sessions(lines ...string) {
-	h.tmuxOut("list-sessions", strings.Join(lines, "\n")+"\n")
+	out := make([]string, len(lines))
+	for i, line := range lines {
+		out[i] = strings.Join(strings.SplitN(line, " ", 3), ":")
+	}
+	h.tmuxOut("list-sessions", strings.Join(out, "\n")+"\n")
 }
 
 // ran is every command run so far, one argv per line.

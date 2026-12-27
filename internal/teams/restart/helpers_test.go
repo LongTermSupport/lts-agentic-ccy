@@ -161,7 +161,7 @@ func (m *machine) fakeTmux() {
 		var b strings.Builder
 		for _, s := range m.sessions {
 			if s.live {
-				b.WriteString(s.name + " 0 " + m.Checkout() + "\n")
+				b.WriteString(s.name + ":0:" + m.Checkout() + "\n")
 			}
 		}
 		return execx.Result{Stdout: []byte(b.String())}, nil

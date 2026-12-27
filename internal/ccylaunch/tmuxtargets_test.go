@@ -144,7 +144,7 @@ func TestTheLibraryReadsRealTmuxWording(t *testing.T) {
 	w := newTmuxWorld(t)
 	w.start()
 
-	if got := strings.TrimSpace(w.must(`ccy_tmux_list`).stdout); got != tmuxName+" 0 "+w.work {
+	if got := strings.TrimSpace(w.must(`ccy_tmux_list`).stdout); got != tmuxName+":0:"+w.work {
 		t.Errorf("ccy_tmux_list: want the session, unattached, in its directory, got %q", got)
 	}
 

@@ -142,7 +142,7 @@ func TestSocketIsConfigurable(t *testing.T) {
 func TestSocketPathIsReachedWithS(t *testing.T) {
 	const sock = "/run/teamchat-session-0123456789abcdef/tmux.sock"
 	f := &execx.Fake{}
-	f.On([]string{"tmux", "-S", sock, "list-sessions"}, ok("seat-a 0 /srv/proj\n"))
+	f.On([]string{"tmux", "-S", sock, "list-sessions"}, ok("seat-a:0:/srv/proj\n"))
 	f.On([]string{"tmux", "-S", sock, "capture-pane", "-p", "-t", "=seat-a:"}, ok("plain"))
 	tm := newTmux(f)
 	tm.Socket, tm.SocketPath = "ignored", sock

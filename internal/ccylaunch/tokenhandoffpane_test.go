@@ -293,7 +293,7 @@ func (w *paneWorld) holding() string {
 func (w *paneWorld) detachedSession() {
 	w.t.Helper()
 
-	if err := rootfs.WriteFile(w.sessions, []byte("ccy-proj 0 "+w.project+"\n"), 0o600); err != nil {
+	if err := rootfs.WriteFile(w.sessions, []byte("ccy-proj:0:"+w.project+"\n"), 0o600); err != nil {
 		w.t.Fatal(err)
 	}
 }

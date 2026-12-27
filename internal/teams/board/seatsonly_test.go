@@ -29,7 +29,7 @@ func seatsOnly(t *testing.T) rig {
 	h := newRig(t)
 	h.WriteHostVars(t, "agent_bus_address: 192.0.2.10\n")
 	h.On("systemctl list-units", "", 0)
-	h.On("tmux -L ccy list-sessions", "ccy-seat 0 "+h.Checkout()+"\n", 0)
+	h.On("tmux -L ccy list-sessions", "ccy-seat:0:"+h.Checkout()+"\n", 0)
 	h.OnNotARepository()
 	writeSeatRecord(t, h, "ccy-seat", h.Checkout(), "1@"+teamtest.V2Team)
 	return h

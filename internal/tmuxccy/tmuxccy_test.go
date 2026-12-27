@@ -38,7 +38,7 @@ func fail(msg string) execx.Result {
 
 func TestListParsesSessions(t *testing.T) {
 	f := &execx.Fake{}
-	f.On(listArgs, execx.Result{Stdout: []byte("ccy-proj 1 /srv/my proj\nccy-proj-2 0 /srv/other\n\n")})
+	f.On(listArgs, execx.Result{Stdout: []byte("ccy-proj:1:/srv/my proj\nccy-proj-2:0:/srv/other\n\n")})
 	got, err := newTmux(f).List(context.Background())
 	if err != nil {
 		t.Fatal(err)
@@ -51,7 +51,7 @@ func TestListParsesSessions(t *testing.T) {
 		t.Fatalf("got %+v", got)
 	}
 	call := f.Calls()[0]
-	if call.Line() != "tmux -L ccy list-sessions -F #{session_name} #{session_attached} #{session_path}" {
+	if call.Line() != "tmux -L ccy list-sessions -F #{session_name}:#{session_attached}:#{session_path}" {
 		t.Fatalf("argv %q", call.Line())
 	}
 }

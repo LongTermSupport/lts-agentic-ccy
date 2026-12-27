@@ -137,7 +137,7 @@ func TestCollectSessionsGathersLiveRecordsAndCheckouts(t *testing.T) {
 		"ccy-session-record 1\nname=cc-host\ndir=/hosted\nlauncher=/x/cc\nprefix=cc\nrestore=no\narg=--teams\narg=3@alpha\n")
 	teamtest.MustWrite(t, filepath.Join(sessions, "other-skip"),
 		"ccy-session-record 1\nname=other-skip\ndir=/skipped\nlauncher=/x/other\nprefix=other\nrestore=no\narg=--teams\narg=4@alpha\n")
-	h.On("tmux -L ccy list-sessions", "ccy-proj 0 "+checkout+"\ncc-desk 1 /desk\nplain 0 /plain\n", 0)
+	h.On("tmux -L ccy list-sessions", "ccy-proj:0:"+checkout+"\ncc-desk:1:/desk\nplain:0:/plain\n", 0)
 	teamtest.MustWrite(t, filepath.Join(sessions, "ccy-bad"), "garbage")
 	h.On("git rev-parse --is-inside-work-tree", "true\n", 0)
 	h.On("git rev-parse --show-toplevel", checkout+"\n", 0)
@@ -237,7 +237,7 @@ func TestCollectSessionsSkipsAMembershipLeftUnderAReusedName(t *testing.T) {
 	h := populated(t)
 	runtime := t.TempDir()
 	h.Env["XDG_RUNTIME_DIR"] = runtime
-	h.On("tmux -L ccy list-sessions", "ccy-proj 0 "+h.Checkout()+"\ncc-proj 0 "+h.Checkout()+"\n", 0)
+	h.On("tmux -L ccy list-sessions", "ccy-proj:0:"+h.Checkout()+"\ncc-proj:0:"+h.Checkout()+"\n", 0)
 	teamtest.MustWrite(t, filepath.Join(runtime, "pingbus", "membership", "cc-proj", "membership.json"),
 		`{"v":1,"session":"cc-proj","kind":"cc","checkout":"`+h.Checkout()+`","generation":1,"written_ms":1,"seats":[{"team":"alpha","seat":"9"}],"farewell":[]}`)
 	teamtest.MustWrite(t, filepath.Join(h.Root, "home/.local/state/ccy/sessions/cc-proj"),
