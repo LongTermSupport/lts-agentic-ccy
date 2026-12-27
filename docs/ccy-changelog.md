@@ -21,6 +21,7 @@ Two version numbers move independently — see
 
 - A new session is not numbered past a session that only holds a failed start: that session is
   closed, its last lines are printed, and the new one takes its name.
+- The attach menu shows such a session as `not started`, not `detached`.
 
 ## 0.1.103 — container 2.84.757
 

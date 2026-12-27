@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"io"
 
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/heldsession"
 	"github.com/LongTermSupport/lts-agentic-go-kit/term"
 )
 
@@ -29,10 +30,11 @@ func (c Command) Run(ctx context.Context, args []string) term.ExitCode {
 	if len(args) < 3 || len(args) > 4 {
 		return c.fail(term.ExitUsage, "offer-row takes <name> <attached> <dir> [extra]")
 	}
-	state := "detached"
-	if args[1] != "0" {
-		state = "open elsewhere"
+	held, err := c.Server.DeadSessions(ctx)
+	if err != nil {
+		return c.fail(term.ExitFailure, "whether "+args[0]+" holds a failed start could not be read: "+err.Error())
 	}
+	state := heldsession.StateWord(held[args[0]], args[1] != "0")
 	extra := ""
 	if len(args) == 4 && args[3] != "" {
 		extra = fmt.Sprintf("%-22s  ", args[3])

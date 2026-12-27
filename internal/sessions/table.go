@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/heldsession"
 	"github.com/LongTermSupport/lts-agentic-go-kit/term"
 )
 
@@ -28,17 +29,8 @@ type tableRow struct {
 	Seats    [][]string
 }
 
-// stateWord is what the row's state column says: a session that holds only the dead pane of a
-// failed start is "not started", never "detached" (issue 102).
-func (r tableRow) stateWord() string {
-	switch {
-	case r.Dead:
-		return "not started"
-	case r.elsewhere():
-		return "open elsewhere"
-	}
-	return "detached"
-}
+// stateWord is what the row's state column says.
+func (r tableRow) stateWord() string { return heldsession.StateWord(r.Dead, r.elsewhere()) }
 
 // elsewhere says whether another terminal is on the session. The picker acts on this, never
 // on the row's text, so a directory or name that spells "open elsewhere" cannot fool it.

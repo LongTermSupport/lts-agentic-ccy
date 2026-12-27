@@ -43,7 +43,19 @@ type Closed struct {
 	CaptureErr error
 }
 
-// Close closes name when the server, asked now, still finds every pane of it over, so that one
+// StateWord is what a list says of a session: one that holds only the dead pane of a failed
+// start is "not started", never "detached" (issue 102).
+func StateWord(held, elsewhere bool) string {
+	switch {
+	case held:
+		return "not started"
+	case elsewhere:
+		return "open elsewhere"
+	}
+	return "detached"
+}
+
+// Closecloses name when the server, asked now, still finds every pane of it over, so that one
 // which came back to life since the caller looked is left alone.
 func Close(ctx context.Context, server Server, name string) (Closed, error) {
 	over, err := server.DeadSessions(ctx)
