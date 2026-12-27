@@ -59,3 +59,5 @@ detector can express it, so it is fixed conventionally.
 - [ ] The tests of phase 1 fail before the fix and pass after it.
 
 ## Delivery & Milestones
+
+- Tests of phase 1: dd1373588. Their run over the old code and over the fix is not made yet.

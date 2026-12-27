@@ -53,7 +53,7 @@ func envOf(vars map[string]string) func(string) string {
 func socketOf(t *testing.T, vars map[string]string) string {
 	t.Helper()
 
-	got, err := AgentSocket(envOf(vars))
+	got, err := AgentSocket(t.Context(), envOf(vars))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -135,7 +135,7 @@ func TestAPathThatCannotBeLookedAtIsAnErrorNamingIt(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	_, err := AgentSocket(envOf(map[string]string{"XDG_RUNTIME_DIR": file}))
+	_, err := AgentSocket(t.Context(), envOf(map[string]string{"XDG_RUNTIME_DIR": file}))
 	if err == nil || !strings.Contains(err.Error(), filepath.Join(file, "ssh-agent.socket")) {
 		t.Fatalf("got %v, want an error naming %s", err, filepath.Join(file, "ssh-agent.socket"))
 	}

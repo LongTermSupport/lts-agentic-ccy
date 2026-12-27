@@ -353,7 +353,7 @@ func (r *Restart) start(ctx context.Context, j *job) {
 	env := []string{"env", "CCY_SESSION_RESTORE=1"}
 	if j.rec.Prefix == membership.KindCC {
 		// A host seat reaches git over ssh through the user's agent (lts-agentic-ccy#226).
-		sock, err := tmuxccy.AgentSocket(r.Getenv)
+		sock, err := tmuxccy.AgentSocket(ctx, r.Getenv)
 		if err != nil {
 			j.done(resultFailed, "could not start it: "+err.Error())
 
@@ -361,6 +361,10 @@ func (r *Restart) start(ctx context.Context, j *job) {
 		}
 
 		if sock != "" {
+			if err := tmuxccy.AgentKeys(ctx, r.Runner, sock); err != nil {
+				r.tell("note " + j.name + ": " + err.Error() + ", so git over ssh in this seat may find only plain default keys")
+			}
+
 			env = append(env, tmuxccy.AgentSocketEnv+"="+sock)
 		}
 	}
