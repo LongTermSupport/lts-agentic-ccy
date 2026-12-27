@@ -143,7 +143,7 @@ func stderrOf(err error) string {
 // List is every session on the server. No server yet is the normal first-run state and an
 // empty list; any other failure is real.
 func (t *Tmux) List(ctx context.Context) ([]Session, error) {
-	res, err := t.Run(ctx, "list-sessions", "-F", "#{session_name}:#{session_attached}:#{session_path}")
+	res, err := t.Run(ctx, "list-sessions", "-F", "#{session_name} #{session_attached} #{session_path}")
 	if err != nil {
 		if goneAnswer(err, serverGone) {
 			return nil, nil
@@ -156,7 +156,7 @@ func (t *Tmux) List(ctx context.Context) ([]Session, error) {
 			continue
 		}
 		// A name holds no ':', and the path, which may, is last.
-		fields := strings.SplitN(line, ":", 3)
+		fields := strings.SplitN(line, " ", 3)
 		if len(fields) != 3 {
 			return nil, fmt.Errorf("tmux list-sessions: unreadable line %q", line)
 		}

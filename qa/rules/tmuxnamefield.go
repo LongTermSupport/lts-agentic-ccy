@@ -57,7 +57,7 @@ func nameFieldsEnded(format string) bool {
 	parts := strings.Split(format, tmuxName)
 	for _, after := range parts[1:] {
 		if !strings.HasPrefix(after, ":") {
-			return false
+			return true
 		}
 	}
 	return true
