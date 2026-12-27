@@ -54,6 +54,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/heldsession"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/registry"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/teams/discover"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/teams/membership"
@@ -217,9 +218,10 @@ func Predates(launcher, name, seats string) bool {
 	return true
 }
 
-// Server lists the sessions on ccy's tmux server.
+// Server is ccy's tmux server: its sessions, and what closing a held one asks.
 type Server interface {
 	List(ctx context.Context) ([]tmuxccy.Session, error)
+	heldsession.Server
 }
 
 // canonicalSeats is a --teams list as N3 reads it, sorted, so two lists of the same seats are
@@ -309,7 +311,11 @@ func (c Command) Run(ctx context.Context, args []string) term.ExitCode {
 	if err != nil {
 		return c.say(term.ExitFailure, "no session name could be chosen: "+err.Error())
 	}
-	line, code := c.choose(reading, args, Free(base, sessions), sessions)
+	live, err := c.clearHeld(ctx, reading, args, base, sessions)
+	if err != nil {
+		return c.say(term.ExitFailure, "no session name could be chosen: "+err.Error())
+	}
+	line, code := c.choose(reading, args, Free(base, live), live)
 	if code != term.ExitOK {
 		return code
 	}
@@ -317,6 +323,50 @@ func (c Command) Run(ctx context.Context, args []string) term.ExitCode {
 		return term.ExitFailure
 	}
 	return term.ExitOK
+}
+
+// clearHeld is the sessions whose names are taken: a session that is over is not one. tmux
+// refuses a second session of a name, so when the name this launch gets is such a session's, it
+// is closed first and its last lines said.
+func (c Command) clearHeld(ctx context.Context, reading registry.Reading, args []string, base string, sessions []tmuxccy.Session) ([]tmuxccy.Session, error) {
+	over, err := c.Server.DeadSessions(ctx)
+	if err != nil {
+		return nil, err
+	}
+	for {
+		live := slices.DeleteFunc(slices.Clone(sessions), func(s tmuxccy.Session) bool { return over[s.Name] })
+		name := Free(base, live)
+		if found := Takeover(reading, args[0], args[3], args[2], live); len(found) == 1 {
+			name = found[0].Name
+		}
+		if !over[name] {
+			return live, nil
+		}
+		closed, err := heldsession.Close(ctx, c.Server, name)
+		if err != nil {
+			return nil, err
+		}
+		delete(over, name)
+		if !closed.Closed {
+			continue
+		}
+		sessions = slices.DeleteFunc(sessions, func(s tmuxccy.Session) bool { return s.Name == name })
+		if err := c.sayClosed(name, closed); err != nil {
+			return nil, err
+		}
+	}
+}
+
+func (c Command) sayClosed(name string, closed heldsession.Closed) error {
+	msg := "closed " + name + ": it held only the dead pane of a start that failed."
+	if closed.CaptureErr != nil {
+		msg += " The pane's text could not be read: " + closed.CaptureErr.Error()
+	}
+	if closed.Lines != "" {
+		msg += " Its last lines:\n" + closed.Lines
+	}
+	_, err := fmt.Fprintln(c.Stderr, "ccy-teams: "+msg)
+	return err
 }
 
 // choose is the stdout line: the one record taken over (N7) with its fresh mark, else name.

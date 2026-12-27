@@ -5,20 +5,8 @@ import (
 	"errors"
 	"maps"
 	"slices"
-	"strings"
-	"unicode/utf8"
 
-	"github.com/LongTermSupport/lts-agentic-ccy/internal/tmuxccy"
-)
-
-// The bounds of what is said of a closed pane's text: its last few lines, each cut short.
-const (
-	deadPaneLines    = 5
-	deadPaneLineRune = 200
-	// longestPlainWord is the longest word said as it is: a longer one may be a token's value.
-	longestPlainWord = 32
-	tokenValuePrefix = "sk-ant-"
-	redacted         = "[not shown]"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/heldsession"
 )
 
 // closeDeadStarts takes out of the live set each session whose tmux session holds only the dead
@@ -65,55 +53,25 @@ func (r *restoreRun) closeDeadStarts(ctx context.Context) error {
 // last lines first, and reports whether it did. Why it could not is said here; what that stops is
 // for the caller to say.
 func (a *App) closeIfStillDead(ctx context.Context, name string) (bool, error) {
-	again, err := a.Tmux.DeadSessions(ctx)
-	if err != nil {
+	closed, err := heldsession.Close(ctx, a.Tmux, name)
+	switch {
+	case errors.Is(err, heldsession.ErrRead):
 		a.failErr(err)
 		a.fail("the dead panes could not be read again before closing " + name + ".")
 		return false, errReported
-	}
-	if !again[name] {
-		return false, nil
-	}
-	text, capErr := a.Tmux.CapturePane(ctx, name, false)
-	if capErr != nil {
-		a.sayf("note %s: the text of its dead pane could not be read (%v).\n", name, capErr)
-	}
-	if killErr := a.Tmux.KillSession(ctx, name); killErr != nil && !errors.Is(killErr, tmuxccy.ErrSessionGone) {
-		a.failErr(killErr)
+	case err != nil:
+		a.failErr(err)
 		a.fail("the dead pane of " + name + " could not be closed.")
 		return false, errReported
+	case !closed.Closed:
+		return false, nil
+	}
+	if closed.CaptureErr != nil {
+		a.sayf("note %s: the text of its dead pane could not be read (%v).\n", name, closed.CaptureErr)
 	}
 	a.sayf("closed %s: it held only the dead pane of a start that failed.\n", name)
-	if lines := lastLines(text); lines != "" {
-		a.sayf("%s's last lines:\n%s\n", name, lines)
+	if closed.Lines != "" {
+		a.sayf("%s's last lines:\n%s\n", name, closed.Lines)
 	}
 	return true, nil
-}
-
-// lastLines is the last few non-empty lines of a pane's text, each cut short, with any word that
-// is, or may hold, a token's value not shown.
-func lastLines(text string) string {
-	var kept []string
-	for line := range strings.SplitSeq(text, "\n") {
-		if strings.TrimSpace(line) != "" {
-			kept = append(kept, strings.TrimSpace(line))
-		}
-	}
-	if len(kept) > deadPaneLines {
-		kept = kept[len(kept)-deadPaneLines:]
-	}
-	for i, line := range kept {
-		words := strings.Fields(line)
-		for j, w := range words {
-			if strings.Contains(w, tokenValuePrefix) || utf8.RuneCountInString(w) > longestPlainWord {
-				words[j] = redacted
-			}
-		}
-		line = strings.Join(words, " ")
-		if utf8.RuneCountInString(line) > deadPaneLineRune {
-			line = string([]rune(line)[:deadPaneLineRune]) + "…"
-		}
-		kept[i] = "  " + line
-	}
-	return strings.Join(kept, "\n")
 }
