@@ -135,7 +135,7 @@ func Populated(t *testing.T) *World {
 	w.Stamp(t, "alpha")
 	w.On("systemctl list-units", UnitAlpha, 0)
 	w.On("systemctl is-active agent-bus-hs@alpha.service", "active\n", 0)
-	w.On("tmux -L ccy list-sessions", "ccy-proj 0 "+w.Checkout()+"\n", 0)
+	w.On("tmux -L ccy list-sessions", "ccy-proj:0:"+w.Checkout()+"\n", 0)
 	w.OnNotARepository()
 	w.On(SudoBus+"list alpha", BusList, 0)
 	w.On(SudoBus+"human devices alpha owner", "", 0)

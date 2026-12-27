@@ -109,7 +109,7 @@ func busy(t *testing.T, teams []string, checkouts int) *teamtest.World {
 	for i := range checkouts {
 		dir := checkoutOf(w, i)
 		w.AddSeat(t, dir, teams[0], "1", filepath.Base(dir)+".1+local.podman")
-		fmt.Fprintf(&tmux, "ccy-p%d 0 %s\n", i, dir)
+		fmt.Fprintf(&tmux, "ccy-p%d:0:%s\n", i, dir)
 	}
 	w.WriteHostVars(t, declared.String())
 	w.On("systemctl list-units", units.String(), 0)
@@ -162,7 +162,7 @@ func TestCollectReadsTheSeatsOfACheckoutOnceHoweverItIsNamed(t *testing.T) {
 	if err := os.Symlink(h.Checkout(), alias); err != nil {
 		t.Fatal(err)
 	}
-	h.On("tmux -L ccy list-sessions", "ccy-proj 0 "+h.Checkout()+"\nccy-link 0 "+alias+"\n", 0)
+	h.On("tmux -L ccy list-sessions", "ccy-proj:0:"+h.Checkout()+"\nccy-link:0:"+alias+"\n", 0)
 	reads := seatReads(h.c)
 	s, err := h.c.Collect(t.Context())
 	if err != nil {

@@ -13,8 +13,8 @@ import (
 // is live, however many dead ones sit beside it, so nothing running is ever called dead.
 func TestDeadSessionsAreThoseWhoseEveryPaneIsDead(t *testing.T) {
 	f := &execx.Fake{}
-	f.On([]string{"tmux", "-L", "ccy", "list-panes", "-a", "-F", "#{session_name} #{?#{||:#{pane_dead},#{@ccy-ended}},1,0}"},
-		ok("ccy-dead 1\nccy-live 0\nccy-mixed 1\nccy-mixed 0\n\nccy-twodead 1\nccy-twodead 1\nmy dead session 1\n"))
+	f.On([]string{"tmux", "-L", "ccy", "list-panes", "-a", "-F", "#{session_name}:#{?#{||:#{pane_dead},#{@ccy-ended}},1,0}"},
+		ok("ccy-dead:1\nccy-live:0\nccy-mixed:1\nccy-mixed:0\n\nccy-twodead:1\nccy-twodead:1\nmy dead session:1\n"))
 	got, err := newTmux(f).DeadSessions(context.Background())
 	if err != nil {
 		t.Fatal(err)
@@ -39,7 +39,7 @@ func TestDeadSessionsOfNoServerIsNone(t *testing.T) {
 }
 
 func TestDeadSessionsRefusesALineItCannotRead(t *testing.T) {
-	for _, out := range []string{"onlyname\n", "name maybe\n", "name 2\n"} {
+	for _, out := range []string{"onlyname\n", "name:maybe\n", "name:2\n"} {
 		f := &execx.Fake{}
 		f.On([]string{"tmux"}, ok(out))
 		if _, err := newTmux(f).DeadSessions(context.Background()); err == nil || !strings.Contains(err.Error(), "list-panes") {

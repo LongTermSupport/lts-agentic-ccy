@@ -16,7 +16,7 @@ shift 2
 case "$STUB_MODE" in
 ok)
     case "$1" in
-    list-sessions) echo "ccy-a 0 /srv/project-a" ;;
+    list-sessions) echo "ccy-a:0:/srv/project-a" ;;
     list-clients) ;;
     esac
     ;;
@@ -53,7 +53,7 @@ func TestTheLibraryReadsTmuxsListOfSessionsAndTreatsNoServerAsEmpty(t *testing.T
 		name, mode string
 		want       []string
 	}{
-		{"a session is named unattached with its directory", "ok", []string{"rc=0\n", "out=[ccy-a 0 /srv/project-a]"}},
+		{"a session is named unattached with its directory", "ok", []string{"rc=0\n", "out=[ccy-a:0:/srv/project-a]"}},
 		{"no server running is an empty list", "noserver", []string{"rc=0\n", "out=[]"}},
 		{"a missing socket is an empty list", "nosocket", []string{"rc=0\n", "out=[]"}},
 		{"any other failure is an error that says what tmux said", "other", []string{"rc=1\n", "tmux list-sessions failed: protocol version mismatch"}},

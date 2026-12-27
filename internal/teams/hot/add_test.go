@@ -115,7 +115,7 @@ func TestAddOfAHeldSeatChangesNothing(t *testing.T) {
 
 func TestAddRefusesASeatAnotherLiveSessionWants(t *testing.T) {
 	r := newRig(t)
-	r.On("tmux -L ccy list-sessions", session+" 0 /x\nccy-other 0 /x\n", 0)
+	r.On("tmux -L ccy list-sessions", session+":0:/x\nccy-other:0:/x\n", 0)
 	if err := membership.Write(membership.Dir(r.runtime, "ccy-other"), membership.Desired{
 		V: 1, Session: "ccy-other", Kind: "ccy", Checkout: r.Checkout(), Generation: 1, WrittenMS: 1,
 		Seats: []membership.Seat{{Team: "alpha", Seat: "3"}}, Farewell: []membership.Farewell{},
@@ -361,7 +361,7 @@ func TestAddTakesASeatThatOnlyAnotherCheckoutOrAnUnrestoredRecordNames(t *testin
 			t.Fatal(err)
 		}
 	}
-	r.On("tmux -L ccy list-sessions", session+" 0 /x\nccy-far 0 /x\n", 0)
+	r.On("tmux -L ccy list-sessions", session+":0:/x\nccy-far:0:/x\n", 0)
 	if err := membership.Write(membership.Dir(r.runtime, "ccy-far"), membership.Desired{
 		V: 1, Session: "ccy-far", Kind: "ccy", Checkout: "/elsewhere", Generation: 1, WrittenMS: 1,
 		Seats: []membership.Seat{{Team: "alpha", Seat: "3"}}, Farewell: []membership.Farewell{},

@@ -47,7 +47,7 @@ func runTests(m *testing.M) int {
 
 // restoreOnto is what the restore service does after a move: the session is back, new born, on a token.
 func (r *rig) restoreOnto(token string) {
-	r.tmux["ccy-a"] = "1796731300 " + dirA
+	r.tmux["ccy-a"] = "1796731300:" + dirA
 	r.containers["ccy-session=ccy-a"] = []string{token}
 	r.containers["ccy-project="+registry.ProjectName(dirA)] = []string{token}
 }
@@ -118,7 +118,7 @@ func TestAHostCcSeatWithNoRecordIsNotRedeclared(t *testing.T) {
 	r := newRig(t)
 	r.seat("ccy-a", dirA, "alpha", "beta")
 	r.lists = "ccy-a alpha beta\ncc-c alpha beta\n"
-	r.tmux["cc-c"] = fmt.Sprintf("%d %s", now-3600, dirB)
+	r.tmux["cc-c"] = fmt.Sprintf("%d:%s", now-3600, dirB)
 	r.panes["cc-c"] = "ccy exited with status 1. Press Enter to close this session.\n"
 
 	res := r.run()
@@ -442,7 +442,7 @@ func TestCooldown(t *testing.T) {
 	}
 
 	// The same name born again restarts the wait.
-	r.tmux["ccy-a"] = itoa(now-120) + " " + dirA
+	r.tmux["ccy-a"] = itoa(now-120) + ":" + dirA
 	r.clock = now + 900
 
 	if res := r.run(); !strings.Contains(res.line("ccy-a"), "780s left") || !strings.Contains(res.line("ccy-a"), "another") {
@@ -731,7 +731,7 @@ func TestUnknown(t *testing.T) {
 		{"another session uses the directory", func(r *rig) {
 			r.must(r.store.Write(registry.Record{Name: "ccy-z", Dir: dirA, Launcher: "claude-yolo", Prefix: "ccy", Args: []string{"--token", "alpha"}}))
 		}, "ccy-z"},
-		{"no creation time", func(r *rig) { r.tmux["ccy-a"] = "notanumber " + dirA }, "creation"},
+		{"no creation time", func(r *rig) { r.tmux["ccy-a"] = "notanumber:" + dirA }, "creation"},
 	}
 
 	for _, c := range cases {

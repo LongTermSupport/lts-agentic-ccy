@@ -35,7 +35,7 @@ func retokenHost(t *testing.T, args ...string) *harness {
 		if !started {
 			return execx.Result{}, nil
 		}
-		return execx.Result{Stdout: []byte("cc-proj 0 " + dir + "\n")}, nil
+		return execx.Result{Stdout: []byte("cc-proj:0:" + dir + "\n")}, nil
 	})
 	record(t, h, registry.Record{Name: "cc-proj", Dir: dir, Launcher: "/launch/cc", Prefix: "cc", Restore: true, Args: args})
 	h.out.Reset()

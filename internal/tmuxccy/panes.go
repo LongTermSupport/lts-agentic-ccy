@@ -20,7 +20,7 @@ type Pane struct {
 // Panes is every pane of every session on the server, in tmux's order. No server yet is the
 // normal first-run state and an empty list; any other failure is real.
 func (t *Tmux) Panes(ctx context.Context) ([]Pane, error) {
-	res, err := t.Run(ctx, "list-panes", "-a", "-F", "#{session_name} #{pane_pid}")
+	res, err := t.Run(ctx, "list-panes", "-a", "-F", "#{session_name}:#{pane_pid}")
 	if err != nil {
 		if goneAnswer(err, serverGone) {
 			return nil, nil
@@ -32,16 +32,16 @@ func (t *Tmux) Panes(ctx context.Context) ([]Pane, error) {
 		if strings.TrimSpace(line) == "" {
 			continue
 		}
-		// The pid is last; the session name before it may hold a space.
-		cut := strings.LastIndex(line, " ")
-		if cut < 0 {
+		// A name holds no ':'.
+		name, number, ok := strings.Cut(line, ":")
+		if !ok {
 			return nil, fmt.Errorf("tmux list-panes: unreadable line %q", line)
 		}
-		pid, convErr := strconv.Atoi(line[cut+1:])
+		pid, convErr := strconv.Atoi(number)
 		if convErr != nil {
 			return nil, fmt.Errorf("tmux list-panes: pid in %q: %w", line, convErr)
 		}
-		panes = append(panes, Pane{Session: line[:cut], PID: pid})
+		panes = append(panes, Pane{Session: name, PID: pid})
 	}
 	return panes, nil
 }
@@ -52,7 +52,7 @@ func (t *Tmux) Panes(ctx context.Context) ([]Pane, error) {
 // running; a session with any pane that is not over is never in the set. No server yet is an
 // empty set.
 func (t *Tmux) DeadSessions(ctx context.Context) (map[string]bool, error) {
-	res, err := t.Run(ctx, "list-panes", "-a", "-F", "#{session_name} #{?#{||:#{pane_dead},#{"+screen.EndedOption+"}},1,0}")
+	res, err := t.Run(ctx, "list-panes", "-a", "-F", "#{session_name}:#{?#{||:#{pane_dead},#{"+screen.EndedOption+"}},1,0}")
 	if err != nil {
 		if goneAnswer(err, serverGone) {
 			return map[string]bool{}, nil
@@ -65,12 +65,10 @@ func (t *Tmux) DeadSessions(ctx context.Context) (map[string]bool, error) {
 		if strings.TrimSpace(line) == "" {
 			continue
 		}
-		// The flag is last; the session name before it may hold a space.
-		cut := strings.LastIndex(line, " ")
-		if cut < 0 {
+		name, flag, ok := strings.Cut(line, ":")
+		if !ok {
 			return nil, fmt.Errorf("tmux list-panes: unreadable line %q", line)
 		}
-		name, flag := line[:cut], line[cut+1:]
 		switch flag {
 		case "1":
 			dead[name] = true

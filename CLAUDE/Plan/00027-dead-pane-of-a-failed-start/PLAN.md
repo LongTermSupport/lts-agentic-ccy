@@ -48,9 +48,15 @@ that came back to life is left alone.
 
 ### Phase 2: what a real server shows
 
-- [ ] ⬜ **Task 2.1**: a real-tmux test of `pane_dead` on a session whose command exited
-  (remain-on-exit), and the `strconv.Atoi` list failure a peer reported from a dead pane, which is
-  not reproduced here (no tmux on this seat). Waits on a tmux host.
+- [x] ✅ **Task 2.1**: a real-tmux test of a session whose command exited and was kept
+  (remain-on-exit), beside a running one and one a person named with a space. The kept dead pane
+  reads as not running and parses in every listing (tmux 3.5a here, 3.4 on the forge). What broke
+  the list was the space: `list-sessions` was split at spaces, so the list failed with the
+  `strconv.Atoi` error the peer report named and the birth listing cut the name short. Red on both
+  architectures in run 52163803428. Every format now ends the name with `:`, which tmux never
+  leaves in a name, and `project_tmux_name_field` and `ccy-bash-tmux-name-field` refuse any other
+  form but the name alone. The test polls with a short sleep for the real process to exit, and
+  asserts the last answer by name.
 
 ### Phase 3: a pane the wrapper holds
 
@@ -81,6 +87,8 @@ see a held pane. These go by name and still count a held session as there (issue
 - [ ] ⬜ **Task 4.3**: adding a seat to a running session, retire, routes, declare, re-token,
   end-stopped, set-going, wind-down and stop: what each does with a held session is not yet
   judged.
+
+A later unit of its own, not started here: issues 103 and 112, one fault.
 
 ## Success Criteria
 

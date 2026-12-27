@@ -177,7 +177,7 @@ func (r *rig) seat(name, dir string, tokens ...string) {
 		Args: []string{"--token", tokens[0], "--no-ssh"},
 	}))
 
-	r.tmux[name] = fmt.Sprintf("%d %s", now-3600, dir)
+	r.tmux[name] = fmt.Sprintf("%d:%s", now-3600, dir)
 	r.panes[name] = readyPane
 	r.containers["ccy-session="+name] = []string{tokens[0]}
 	r.containers["ccy-project="+registry.ProjectName(dir)] = []string{tokens[0]}
@@ -235,7 +235,7 @@ func (r *rig) sessionList() string {
 	var out strings.Builder
 
 	for _, name := range names {
-		fmt.Fprintf(&out, "%s %s\n", name, r.tmux[name])
+		fmt.Fprintf(&out, "%s:%s\n", name, r.tmux[name])
 	}
 
 	return out.String()
