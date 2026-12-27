@@ -303,9 +303,9 @@ func (r *rig) script(t *testing.T) {
 			r.m.onPanes()
 		}
 		if r.m.pane == 0 {
-			return execx.Result{Stdout: []byte("other 9\n")}, nil
+			return execx.Result{Stdout: []byte("other:9\n")}, nil
 		}
-		return execx.Result{Stdout: []byte("other 9\n" + r.name + " " + strconv.Itoa(r.m.pane) + "\n")}, nil
+		return execx.Result{Stdout: []byte("other:9\n" + r.name + ":" + strconv.Itoa(r.m.pane) + "\n")}, nil
 	})
 	r.Fake.OnFunc([]string{"ps", "-ww", "-eo"}, func(execx.Cmd) (execx.Result, error) { return r.processTable(), nil })
 	r.On("podman exec abc123 pingbus reach --team", "", 0)

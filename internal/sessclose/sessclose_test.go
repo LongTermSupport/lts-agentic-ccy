@@ -182,7 +182,7 @@ func (w *world) fakeServer(key string, server ...string) {
 		var b strings.Builder
 		for i, s := range w.sessions {
 			if s.server == key {
-				b.WriteString(s.name + " " + strconv.Itoa(panePID+i) + "\n")
+				b.WriteString(s.name + ":" + strconv.Itoa(panePID+i) + "\n")
 			}
 		}
 		return execx.Result{Stdout: []byte(b.String())}, nil

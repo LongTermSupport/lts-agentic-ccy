@@ -53,9 +53,10 @@ that came back to life is left alone.
   reads as not running and parses in every listing (tmux 3.5a here, 3.4 on the forge). What broke
   the list was the space: `list-sessions` was split at spaces, so the list failed with the
   `strconv.Atoi` error the peer report named and the birth listing cut the name short. Red on both
-  architectures in run 52163803428. The three `list-sessions` formats (two Go, one shell) now end
-  the name with `:`, which tmux never leaves in a name, and `project_tmux_name_field` and
-  `ccy-bash-tmux-name-field` refuse the space form.
+  architectures in run 52163803428. Every format now ends the name with `:`, which tmux never
+  leaves in a name, and `project_tmux_name_field` and `ccy-bash-tmux-name-field` refuse any other
+  form but the name alone. The test polls with a short sleep for the real process to exit, and
+  asserts the last answer by name.
 
 ### Phase 3: a pane the wrapper holds
 

@@ -17,8 +17,9 @@ var TmuxNameField = &analysis.Analyzer{
 	Doc: `project_tmux_name_field flags a tmux format whose session name cannot be told from the fields after it.
 
 A session name may hold a space and most other characters, so a line split at one of those is
-split inside the name. tmux replaces ':' in a name with '_', so ':' ends the field exactly. A
-name followed by one space and one last field is safe too, split at the last space.
+split inside the name. tmux replaces ':' in a name with '_', so ':' ends the field exactly. No
+other field is known to hold no space, so the only safe forms are the name alone as the whole
+format, and the name followed by ':'.
 
 Judged per string literal outside tests. Not caught: a format whose name and next character
 sit in different literals. ast-grep's ccy-bash-tmux-name-field judges the shell scripts.
@@ -47,13 +48,15 @@ func runTmuxNameField(pass *analysis.Pass) {
 	}
 }
 
-// nameFieldsEnded says whether each session name in the format is last, followed by ':', or
-// followed by one space and one last field, which a split at the last space takes off.
+// nameFieldsEnded says whether the format is the session name alone, or each name in it is
+// followed by ':'.
 func nameFieldsEnded(format string) bool {
+	if format == tmuxName {
+		return true
+	}
 	parts := strings.Split(format, tmuxName)
 	for _, after := range parts[1:] {
-		rest, spaced := strings.CutPrefix(after, " ")
-		if after != "" && !strings.HasPrefix(after, ":") && (!spaced || strings.Contains(rest, " ")) {
+		if !strings.HasPrefix(after, ":") {
 			return false
 		}
 	}

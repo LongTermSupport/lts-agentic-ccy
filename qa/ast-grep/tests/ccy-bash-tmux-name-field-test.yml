@@ -7,13 +7,13 @@ valid:
   - |
     ccy_tmux display-message -p "#{session_name}"
   - |
-    ccy_tmux list-panes -a -F '#{session_name} #{pane_pid}'
-  - |
-    ccy_tmux list-panes -a -F '#{pane_pid} #{session_name}'
+    ccy_tmux list-panes -a -F '#{session_name}:#{pane_pid}'
 invalid:
   - |
     ccy_tmux list-sessions -F '#{session_name} #{session_attached} #{session_path}'
   - |
-    ccy_tmux list-sessions -F "#{session_name} #{session_attached} #{session_path}"
+    ccy_tmux list-sessions -F "#{session_name} #{session_path}"
+  - |
+    ccy_tmux list-panes -a -F '#{pane_current_path} #{session_name}'
   - |
     ccy_tmux list-panes -a -F '#{session_name}|#{pane_pid}'

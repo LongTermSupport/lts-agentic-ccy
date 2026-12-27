@@ -4,12 +4,11 @@ language: bash
 severity: error
 message: end a session name with ':' in a tmux format, the one character a name cannot hold
 note: |
-  With more than one field after it, write '#{session_name}:#{...}' and read with IFS=':'.
+  Unless the name is the whole format, write '#{session_name}:#{...}' and read with IFS=':'.
   See docs/defences/ccy-bash-tmux-name-field.md.
 rule:
   any:
     - kind: raw_string
     - kind: string
-  # The name may be last, ended by ':', or followed by one space and one last field, which a
-  # split at the last space takes off.
-  regex: '#\{session_name\}([^: "'']| [^ "'']* )'
+  # Followed by anything but ':', or last after anything at all; the name alone is safe.
+  regex: '#\{session_name\}[^:"'']|[^"'']#\{session_name\}["'']'
