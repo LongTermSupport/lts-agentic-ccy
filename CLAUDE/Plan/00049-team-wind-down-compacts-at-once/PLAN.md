@@ -52,16 +52,16 @@ that no session waits for another's compaction.
 
 ### Phase 1: tests first
 
-- [ ] ⬜ **Task 1.1**: every answered session is typed `/compact` while another still compacts, a
+- [x] ✅ **Task 1.1**: every answered session is typed `/compact` while another still compacts, a
   host session or an LXC member (`TestEveryAnsweredSessionIsCompactedAtOnce`,
   `TestACompactionDoesNotWaitForAnothersToEnd`,
   `TestAnLxcMemberIsCompactedWhileAHostCompactionNeverEnds`)
-- [ ] ⬜ **Task 1.2**: a session whose box is not idle is named and holds nobody up
+- [x] ✅ **Task 1.2**: a session whose box is not idle is named and holds nobody up
   (`TestASessionWhoseBoxIsNotIdleIsNamedAndHoldsNobodyUp`)
 
 ### Phase 2: fix
 
-- [ ] ⬜ **Task 2.1**: the places above, a changelog entry and the version step
+- [x] ✅ **Task 2.1**: the places above, a changelog entry and the version step
 - [ ] ⬜ **Task 2.2**: readers by sha, the gate, the landing
 
 ### Phase 3: one source for the help text
@@ -71,6 +71,6 @@ that no session waits for another's compaction.
 
 ## Success Criteria
 
-- [ ] The tests of phase 1 fail before the fix and pass after it.
+- [x] The tests of phase 1 fail before the fix and pass after it.
 
 ## Delivery & Milestones
