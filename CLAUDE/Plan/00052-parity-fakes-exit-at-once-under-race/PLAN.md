@@ -1,6 +1,6 @@
 # Plan 00052: parity fakes exit at once under race
 
-**Status**: Not Started
+**Status**: In Progress
 **Created**: 2026-12-27
 **Owner**: dev
 **Priority**: Medium
@@ -33,17 +33,17 @@ This rests on a reading of the two job logs and the code. Task 1.1 measures it b
 
 ### Phase 1: measure and test first
 
-- [ ] ⬜ **Task 1.1**: time the `launch-image-older` scenario under `-race` as it is, then with
+- [x] ✅ **Task 1.1**: time the `launch-image-older` scenario under `-race` as it is, then with
   `GORACE` set to `atexit_sleep_ms=0` in the sandbox's base environment, one run after the other,
   the load average noted at each
-- [ ] ⬜ **Task 1.2**: the stand-in itself fails when a race build of it is started without that
+- [x] ✅ **Task 1.2**: the stand-in itself fails when a race build of it is started without that
   setting, so a path that builds its environment elsewhere fails its scenario; seen failing
   against the present base environment before Task 2.1. It knows a race build by a constant set
   in a file behind the `race` build tag
 
 ### Phase 2: change and landing
 
-- [ ] ⬜ **Task 2.1**: the setting in the sandbox's base environment, if Task 1.1 bears it out; the
+- [x] ✅ **Task 2.1**: the setting in the sandbox's base environment, if Task 1.1 bears it out; the
   goldens stay as they are, since the base environment is never recorded
 - [ ] ⬜ **Task 2.2**: readers by sha, the gate, the landing
 - [ ] ⬜ **Task 2.3**: a comment on issue 369 with the two timings
@@ -60,8 +60,8 @@ row on 0e05333493, the second on that commit with only the setting added to the 
 
 Later runs of the same scenario, on the finished code:
 
-- Red, on 6b567b2fd4 with the runner's pid check added as a working change and no setting: the runner prints
-  `the starter wrote no launcher pid` and, from the starter,
+- Red, on 6b567b2fd4 with the runner's pid check added as a working change and no setting: the
+  runner prints `the starter wrote no launcher pid` and, from the starter,
   `a race build started without GORACE=atexit_sleep_ms=0 sleeps before it exits`.
 - Green, the same with the setting added: passes in 6.76 s.
 
@@ -86,8 +86,8 @@ pass, none fails or is skipped, in 181.6 s.
 
 ## Success Criteria
 
-- [ ] The scenario's time under `-race` falls, by the two timings
-- [ ] The parity goldens pass unchanged
+- [x] The scenario's time under `-race` falls, by the two timings
+- [x] The parity goldens pass unchanged
 
 ## Delivery & Milestones
 

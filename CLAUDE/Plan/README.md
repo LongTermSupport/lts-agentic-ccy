@@ -52,7 +52,7 @@ folder (e.g. `00001-feature-name/`) with a `PLAN.md` file.
 
 - [00051: set-going build wait per session](00051-set-going-build-wait-per-session/PLAN.md) - In Progress: each pending session has its own wait, and the build wording is held by a test (issue 224)
 
-- [00052: parity fakes exit at once under race](00052-parity-fakes-exit-at-once-under-race/PLAN.md) - Not Started: the launcher parity tests' time in a race build (issue 369)
+- [00052: parity fakes exit at once under race](00052-parity-fakes-exit-at-once-under-race/PLAN.md) - In Progress: the launcher parity tests' time in a race build (issue 369)
 
 ## Completed Plans
 
