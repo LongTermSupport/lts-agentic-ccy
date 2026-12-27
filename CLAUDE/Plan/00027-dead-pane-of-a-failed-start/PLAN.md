@@ -101,7 +101,8 @@ see a held pane. These go by name and still count a held session as there (issue
   `teams/offerrow` asks the server once for each row, which suits a menu of a few rows and is no
   model for a longer list.
 
-  - [ ] ⬜ **Task 4.4.1**: adding a seat to a running session (`teams/hot/add`).
+  - [x] ✅ **Task 4.4.1**: adding a seat to a running session (`teams/hot/add`), red in run
+    52186907376\.
   - [ ] ⬜ **Task 4.4.2**: routes (`sessions/routes`).
   - [ ] ⬜ **Task 4.4.3**: end-stopped (`sessions/endstopped`).
   - [ ] ⬜ **Task 4.4.4**: set-going (`sessions/setgoing`).
