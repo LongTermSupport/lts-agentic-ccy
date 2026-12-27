@@ -33,12 +33,13 @@ This rests on a reading of the two job logs and the code. Task 1.1 measures it b
 
 ### Phase 1: measure and test first
 
-- [ ] ⬜ **Task 1.1**: time one scenario under `-race` as it is, then with `GORACE` set to
-  `atexit_sleep_ms=0` in the sandbox's base environment: the same scenario, one run after the
-  other, the load average noted at each
+- [ ] ⬜ **Task 1.1**: time the `launch-image-older` scenario under `-race` as it is, then with
+  `GORACE` set to `atexit_sleep_ms=0` in the sandbox's base environment, one run after the other,
+  the load average noted at each
 - [ ] ⬜ **Task 1.2**: the stand-in itself fails when a race build of it is started without that
   setting, so a path that builds its environment elsewhere fails its scenario; seen failing
-  against the present base environment before Task 2.1
+  against the present base environment before Task 2.1. It knows a race build by a constant set
+  in a file behind the `race` build tag
 
 ### Phase 2: change and landing
 
