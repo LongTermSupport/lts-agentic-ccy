@@ -21,6 +21,8 @@ owner to overrule.
 **The turn that is removed.** The design it came from (WC4) is not in this repository, so its reason
 for one compaction at a time is not recorded. Nothing in the code needs it: a compaction runs at the
 model provider, not on this host, and each end is read from that session's own transcript or pane.
+The cost: every session's compaction now starts together, one burst of provider usage instead of a
+spread.
 
 **The cache lifetime** of the issue cannot be shown by a test with a fake; what the tests show is
 that no session waits for another's compaction.
