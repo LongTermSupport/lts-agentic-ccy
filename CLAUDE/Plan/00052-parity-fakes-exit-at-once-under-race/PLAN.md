@@ -60,14 +60,17 @@ row on 0e05333493, the second on that commit with only the setting added to the 
 
 Later runs of the same scenario, on the finished code:
 
-- Red, on 6b567b2fd4 with the runner's pid check added and no setting: the runner prints
+- Red, on 6b567b2fd4 with the runner's pid check added as a working change and no setting: the runner prints
   `the starter wrote no launcher pid` and, from the starter,
   `a race build started without GORACE=atexit_sleep_ms=0 sleeps before it exits`.
 - Green, the same with the setting added: passes in 6.76 s.
 
 The runner's pid check adds no new way to fail: a scenario with no pid file already failed where
 the pid is read, and every scenario starts through the starter, which writes it first. It only
-prints the starter's own error. The whole package under `-race` with the guard has not been run.
+prints the starter's own error.
+
+The whole package under `-race` on e5fbd11e1f, guard and setting in place: 279 tests and subtests
+pass, none fails or is skipped, in 181.6 s.
 
 ## Technical Decisions
 
