@@ -53,8 +53,8 @@ does not import the program's packages, so the two halves meet at one generated 
 - [x] ✅ **Task 2.1**: a `qa` test parses the launcher's bash sources and finds every image build,
   which is every `build` run through `container_cmd`, `podman`, `docker` or `buildah`, directly or
   written into a command array; a build run through a variable or another builder is not seen. It
-  takes the line printed just before each, in the same block. A build with no such line fails, and so does a
-  construct the test cannot read.
+  takes the line printed just before each, in the same block. A build with no such line fails,
+  and so does a construct the test cannot read.
 - [x] ✅ **Task 2.2**: the same test takes every print in the lock library's function that reports
   a wait, and one it cannot read as a literal fails. The test fails when the file differs from
   what it read, and a test in `internal/screen` asks `AtImageBuild` of each line in the file.

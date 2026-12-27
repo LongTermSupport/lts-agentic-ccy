@@ -270,7 +270,7 @@ func TestEachWayAnAnnouncementGoesMissingIsReported(t *testing.T) {
 		"a build with a flag in front":    "f() {\n  podman --remote build .\n}\n",
 		"a build with a flag and value":   "f() {\n  container_cmd --log-level debug build .\n}\n",
 		"a build under another word":      "f() {\n  podman image build .\n}\n",
-		"a build after another command":  "f() {\n  echo hello\n  set -e\n  container_cmd build .\n}\n",
+		"a build after another command":   "f() {\n  echo hello\n  set -e\n  container_cmd build .\n}\n",
 		"an array after another command":  "f() {\n  x=1\n  build=(container_cmd build .)\n}\n",
 		"a line it cannot read":           "f() {\n  echo \"$(date)\"\n  container_cmd build .\n}\n",
 		"a wait line it cannot read":      waitReport + "() {\n  printf \"$(date)\"\n}\n",
