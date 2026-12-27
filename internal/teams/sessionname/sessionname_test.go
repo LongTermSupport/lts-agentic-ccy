@@ -119,7 +119,9 @@ func (f fakeServer) List(context.Context) ([]tmuxccy.Session, error) {
 }
 
 // None of them is over, so nothing is ever captured or closed.
-func (fakeServer) DeadSessions(context.Context) (map[string]bool, error) { return map[string]bool{}, nil }
+func (fakeServer) DeadSessions(context.Context) (map[string]bool, error) {
+	return map[string]bool{}, nil
+}
 
 func (fakeServer) CapturePane(context.Context, string, bool) (string, error) {
 	return "", errors.New("no session is over")

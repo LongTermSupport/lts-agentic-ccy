@@ -57,10 +57,11 @@ func Close(ctx context.Context, server Server, name string) (Closed, error) {
 	if err := server.KillSession(ctx, name); err != nil && !errors.Is(err, tmuxccy.ErrSessionGone) {
 		return Closed{}, fmt.Errorf("%w: %w", ErrClose, err)
 	}
-	if captureErr != nil {
-		return Closed{Closed: true, CaptureErr: captureErr}, nil
+	closed := Closed{Closed: true, CaptureErr: captureErr}
+	if captureErr == nil {
+		closed.Lines = lastLines(text)
 	}
-	return Closed{Closed: true, Lines: lastLines(text)}, nil
+	return closed, nil
 }
 
 // lastLines is the last few non-empty lines of a pane's text, each cut short, with any word that
