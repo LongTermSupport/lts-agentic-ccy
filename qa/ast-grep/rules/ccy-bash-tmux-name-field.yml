@@ -11,4 +11,4 @@ rule:
     - kind: raw_string
     - kind: string
   # Followed by anything but ':', or last after anything at all; the name alone is safe.
-  regex: '#\{session_name\}[^:"'']|[^"'']#\{session_name\}["'']'
+  regex: '#\{session_name\}[^:"'']'
