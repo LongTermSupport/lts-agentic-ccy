@@ -20,15 +20,15 @@ conventionally.
 
 A sweep, by reading, of what a restore or a restart carries into a seat besides the agent socket:
 
-| Carried         | Where it is checked                                                            |
-| --------------- | ------------------------------------------------------------------------------ |
-| directory       | `planRestore` (`sessions/restore.go`), `folderRefusal` (`restart/jobs.go`)     |
-| launcher        | `registry.Launcher`, a fixed table, in both                                    |
-| conversation id | `conversation.StartPlan` (`conversation/start.go`), in both                    |
-| passphrase file | `restorePassphrase`, before a restore starts anything; a restart carries none  |
-| token name      | not by the start: the launcher takes it up; `tokenRefusal` judges it ahead for |
-|                 | `restore --check` and `declare`                                                |
-| `PATH`          | names no resource: `tmuxccy.LauncherPath` adds `~/.local/bin` without looking  |
+| Carried         | Where it is checked                                                           |
+| --------------- | ----------------------------------------------------------------------------- |
+| directory       | `planRestore` (`sessions/restore.go`), `folderRefusal` (`restart/jobs.go`)    |
+| launcher        | `registry.Launcher`, a fixed table, in both                                   |
+| conversation id | `conversation.StartPlan` (`conversation/start.go`), in both                   |
+| passphrase file | `restorePassphrase`, before a restore starts anything; a restart carries none |
+| token name      | by the launcher: an unknown or expired name is refused in the pane and no     |
+|                 | other token is chosen (`cctoken` for cc, `claude-yolo` for ccy)               |
+| `PATH`          | names no resource: `tmuxccy.LauncherPath` adds `~/.local/bin` without looking |
 
 An agent socket never stops a seat from starting: one that cannot be looked at or connected to is
 passed over for the next place and named, in a restore and a restart alike.
