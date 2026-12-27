@@ -151,6 +151,7 @@ func TestSetGoingLeavesAnUnattendedStopUntouched(t *testing.T) {
 	a := realDir(t, h, "a")
 	writeEntries(t, h, pending("ccy-t", "ccy", a))
 	h.sessions("ccy-t 0 " + a)
+	h.deadPanes = "ccy-t 1\n"
 	showScreen(h, "ccy-t", "\nccy "+screen.UnattendedStopText+" "+screen.EndedText+"\n")
 	writeStop(t, h, "ccy-t", "token-used-up the token has no usage left\n")
 	exitCodeIs(t, h.run("set-going"), 1, h)
