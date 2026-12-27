@@ -106,7 +106,8 @@ see a held pane. These go by name and still count a held session as there (issue
   - [x] ✅ **Task 4.4.2**: routes (`sessions/routes`), red in run `52188437806`. The
     `sessions` test harness answers "none is over" unless a test says otherwise.
   - [x] ✅ **Task 4.4.3**: end-stopped (`sessions/endstopped`) keeps every session, since a held
-    one is stopped; a test pins that it is ended.
+    one is stopped; a test pins that it is ended, seen red with the running list planted in
+    run `52190635504`.
   - [ ] ⬜ **Task 4.4.4**: set-going (`sessions/setgoing`).
   - [ ] ⬜ **Task 4.4.5**: wind-down (`sessions/winddown`, `teams/winddown/windstep`), each of
     the two sites with its own fixture.
