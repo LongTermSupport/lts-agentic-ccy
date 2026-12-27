@@ -102,6 +102,7 @@ ccy_tmux_pick() {
     *) printf '%s  detached\n' "$PICK" ;;
     esac
 }
+ccy-teams() { printf '%s  detached  %s\n' "$3" "${6:-}"; }
 ccy_tmux_offer app "$1"
 printf 'rc=%s' "$?"
 `
@@ -240,33 +241,6 @@ func TestTeamsTheLaunchsTeamsAreReadFromItsArguments(t *testing.T) {
 		{"  none: nothing", []string{"--no-ssh"}, ""},
 	} {
 		if got := arg(c.args...); got != c.want {
-			t.Errorf("%s: %q, want %q", c.name, got, c.want)
-		}
-	}
-}
-
-// The picker rows ccy_tmux_row prints: the state words are what the pickers test for, and the extra
-// column is absent, not blank, when it is not given.
-func TestTeamsThePickerRowsAreNameStateAndDirectory(t *testing.T) {
-	t.Parallel()
-
-	w := newSeatsWorld(t)
-	row := func(args ...string) string {
-		out := w.bashIn(teamsLibs+`HOME=/home/u ccy_tmux_row "$@"`, w.environ(), append([]string{w.handoffWorld.lib}, args...)...).stdout
-
-		return strings.Join(strings.Fields(out), " ")
-	}
-
-	for _, c := range []struct {
-		name string
-		args []string
-		want string
-	}{
-		{"a row is name, state, directory", []string{"ccy-app", "0", "/home/u/code/p"}, "ccy-app detached ~/code/p"},
-		{"  an extra column sits before the directory", []string{"ccy-app", "0", "/home/u/code/p", "seats 1@a"}, "ccy-app detached seats 1@a ~/code/p"},
-		{"  an attached session says open elsewhere", []string{"ccy-app", "1", "/home/u/code/p"}, "ccy-app open elsewhere ~/code/p"},
-	} {
-		if got := row(c.args...); got != c.want {
 			t.Errorf("%s: %q, want %q", c.name, got, c.want)
 		}
 	}

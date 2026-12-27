@@ -563,6 +563,7 @@ func (a *App) internalUsage() term.ExitCode {
 		"internal project-mounts, internal extra-mounts, " +
 		relabelOwnerUsage + ", " +
 		"internal checkout-pin compose true|false, internal checkout-pin compose-files <command> <private-dir>, internal checkout-pin tell <checkout> <text>, internal session-name <ccy|cc> <project> <seats> <checkout>, " +
+		"internal offer-row <name> <attached> <dir> [extra], " +
 		"internal launch-args <session> <checkout> <seats> <Z or empty> -- <mounts...>, " +
 		"internal seat-check <list> [--resolved], internal seat-take <list> [--no-prompt], " +
 		seatResumeUsage + ", " +
