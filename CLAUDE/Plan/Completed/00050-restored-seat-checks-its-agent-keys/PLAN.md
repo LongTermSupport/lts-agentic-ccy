@@ -1,6 +1,6 @@
 # Plan 00050: restored seat checks its agent keys
 
-**Status**: In Progress
+**Status**: Complete, delivered in 75e6bd779 and released as v0.1.101
 **Created**: 2026-12-27
 **Owner**: dev
 **Priority**: Medium
@@ -71,7 +71,7 @@ The keys are asked for by the restore or restart, not from inside the seat.
 ### Phase 2: fix
 
 - [x] ✅ **Task 2.1**: the places above, a changelog entry and the version step
-- [ ] 🔄 **Task 2.2**: readers by sha, the gate, the landing
+- [x] ✅ **Task 2.2**: readers by sha, the gate, the landing
 
 ## Success Criteria
 
