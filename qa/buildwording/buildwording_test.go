@@ -36,12 +36,17 @@ type found struct {
 	reports   int
 }
 
-// isBuild says whether these words run an image build, or write one into a command.
+// isBuild says whether these words run an image build, or write one into a command: a container
+// command with build or bud anywhere after it, whatever flags stand between. Only these four
+// command words are seen: a build run through a variable or another builder is not.
 func isBuild(words []*syntax.Word) bool {
-	for i := 0; i+1 < len(words); i++ {
-		switch words[i].Lit() {
+	command := false
+	for _, word := range words {
+		switch word.Lit() {
 		case "container_cmd", "podman", "docker", "buildah":
-			if next := words[i+1].Lit(); next == "build" || next == "bud" {
+			command = true
+		case "build", "bud":
+			if command {
 				return true
 			}
 		}
@@ -262,7 +267,10 @@ func TestEveryBuildAnnouncementIsTheOneSetGoingReads(t *testing.T) {
 func TestEachWayAnAnnouncementGoesMissingIsReported(t *testing.T) {
 	cases := map[string]string{
 		"a build with nothing before it":  "f() {\n  podman build .\n}\n",
-		"a build after another command":   "f() {\n  echo hello\n  set -e\n  container_cmd build .\n}\n",
+		"a build with a flag in front":    "f() {\n  podman --remote build .\n}\n",
+		"a build with a flag and value":   "f() {\n  container_cmd --log-level debug build .\n}\n",
+		"a build under another word":      "f() {\n  podman image build .\n}\n",
+		"a build after another command":  "f() {\n  echo hello\n  set -e\n  container_cmd build .\n}\n",
 		"an array after another command":  "f() {\n  x=1\n  build=(container_cmd build .)\n}\n",
 		"a line it cannot read":           "f() {\n  echo \"$(date)\"\n  container_cmd build .\n}\n",
 		"a wait line it cannot read":      waitReport + "() {\n  printf \"$(date)\"\n}\n",
