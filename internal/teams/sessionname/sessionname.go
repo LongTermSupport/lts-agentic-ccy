@@ -343,7 +343,7 @@ func (c Command) clearHeld(ctx context.Context, reading registry.Reading, args [
 			return live, nil
 		}
 		closed, err := heldsession.Close(ctx, c.Server, name)
-		if errors.Is(err, heldsession.ErrRead) {
+		if err != nil {
 			return nil, err
 		}
 		delete(over, name)
