@@ -41,6 +41,18 @@ func TestARowIsNameStateAndDirectory(t *testing.T) {
 	}
 }
 
+// The columns line up under one another in the menu, so their widths are part of the row.
+func TestARowIsPaddedIntoColumns(t *testing.T) {
+	t.Parallel()
+	var out, errOut strings.Builder
+	code := offerrow.Command{Server: server{}, Home: "/home/u", Stdout: &out, Stderr: &errOut}.
+		Run(context.Background(), []string{"ccy-app", "0", "/home/u/p", "seats 1@a"})
+	want := "ccy-app" + strings.Repeat(" ", 23) + "detached" + strings.Repeat(" ", 9) + "seats 1@a" + strings.Repeat(" ", 15) + "~/p\n"
+	if code != term.ExitOK || out.String() != want {
+		t.Errorf("exit %d out %q err %q, want %q", code, out.String(), errOut.String(), want)
+	}
+}
+
 func TestAHeldSessionReadsNotStarted(t *testing.T) {
 	t.Parallel()
 	held := server{held: map[string]bool{"ccy-app": true}}

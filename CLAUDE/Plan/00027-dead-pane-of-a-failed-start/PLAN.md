@@ -83,12 +83,15 @@ see a held pane. These go by name and still count a held session as there (issue
 - [x] ✅ **Task 4.1**: the name a new session gets. A person meets this by starting again after a
   failed start: the new session is numbered `-2`. Red runs 52176222995, and by plant
   52181046569 and 52181116888.
+
 - [x] ✅ **Task 4.2**: the attach choosers, which offer it as `not started`; attaching shows the
   error and Enter ends it. Red by plant, run 52181046569.
+
 - [x] ✅ **Task 4.3**: retire, declare and re-token count a held session as not running. Red by
   plant, runs 52181046569 (retire, declare) and 52182453709 (re-token). Adding a seat to a
   running session, routes, end-stopped, set-going, wind-down and stop are not yet judged: they
   are sites of Task 4.4.
+
 - [ ] ⬜ **Task 4.4**: the class, "a command judges a session present by its name alone". No
   detector can express it while the tmux list gives a held session like any other. What would
   make it unwritable: the commands that choose by presence call one function that lists only the
@@ -97,15 +100,24 @@ see a held pane. These go by name and still count a held session as there (issue
   its site to `Running` or says in the code why that site needs every session.
   `teams/offerrow` asks the server once for each row, which suits a menu of a few rows and is no
   model for a longer list.
+
   - [ ] ⬜ **Task 4.4.1**: adding a seat to a running session (`teams/hot/add`).
   - [ ] ⬜ **Task 4.4.2**: routes (`sessions/routes`).
   - [ ] ⬜ **Task 4.4.3**: end-stopped (`sessions/endstopped`).
   - [ ] ⬜ **Task 4.4.4**: set-going (`sessions/setgoing`).
   - [ ] ⬜ **Task 4.4.5**: wind-down (`sessions/winddown`, `teams/winddown/windstep`).
   - [ ] ⬜ **Task 4.4.6**: stop (`ccylaunch/stop`, `sessclose`).
-  - [ ] ⬜ **Task 4.4.7**: the other callers of the full list: `sessions` (`forget`, `restartvm`,
-    `restore`, `seatpass`, `table`, `verify`), `teams` (`board/collect`, `chooser/reattach`,
-    `picker`, `sessionname`, `shutdown/lxc`).
+  - [ ] ⬜ **Task 4.4.7**: the restart of the VM (`sessions/restartvm`).
+  - [ ] ⬜ **Task 4.4.8**: the seat pass (`sessions/seatpass`).
+  - [ ] ⬜ **Task 4.4.9**: verify (`sessions/verify`).
+  - [ ] ⬜ **Task 4.4.10**: the board (`teams/board/collect`).
+  - [ ] ⬜ **Task 4.4.11**: re-attaching from the team chooser (`teams/chooser/reattach`).
+  - [ ] ⬜ **Task 4.4.12**: the team picker's running sessions (`teams/picker`).
+  - [ ] ⬜ **Task 4.4.13**: shutting down a team in a container (`teams/shutdown/lxc`).
+
+  These keep the full list, by design: `sessions/table` shows a held session as `not started`;
+  `sessions/forget` and `sessions/restore` close a held session, so they must see it;
+  `teams/sessionname` leaves held sessions out itself (Task 4.1).
 
 A later unit of its own, not started here: issues 103 and 112, one fault.
 
