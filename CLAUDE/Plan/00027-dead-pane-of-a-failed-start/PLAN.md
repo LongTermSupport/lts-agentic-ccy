@@ -103,7 +103,8 @@ see a held pane. These go by name and still count a held session as there (issue
 
   - [x] ✅ **Task 4.4.1**: adding a seat to a running session (`teams/hot/add`), red in run
     `52186907376`.
-  - [x] ✅ **Task 4.4.2**: routes (`sessions/routes`), red in run `52188437806`.
+  - [x] ✅ **Task 4.4.2**: routes (`sessions/routes`), red in run `52188437806`. The
+    `sessions` test harness answers "none is over" unless a test says otherwise.
   - [ ] ⬜ **Task 4.4.3**: end-stopped (`sessions/endstopped`).
   - [ ] ⬜ **Task 4.4.4**: set-going (`sessions/setgoing`).
   - [ ] ⬜ **Task 4.4.5**: wind-down (`sessions/winddown`, `teams/winddown/windstep`), each of
