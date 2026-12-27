@@ -36,6 +36,35 @@ func TestCheckProjectsGroupsSessionsByProjectInListingOrder(t *testing.T) {
 	}
 }
 
+// A session holding only a failed start has no agent to warn: it neither refuses the signal nor
+// is asked to be ended.
+func TestAHeldSessionIsNotCheckedForASignal(t *testing.T) {
+	h := newHarness(t)
+	bare := h.project("bare", false)
+	h.sessions("cc-held 0 "+bare, "ccy-held 0 "+bare)
+	h.deadPanes = "cc-held 1\nccy-held 1\n"
+	h.tmuxOut("list-panes", "")
+	h.fake.On([]string{"ps"}, execx.Result{})
+	projects, err := h.app.checkProjects(context.Background(), "reboot-warning")
+	if err != nil || len(projects) != 0 {
+		t.Fatalf("%v %v: %s", projects, err, h.stderr())
+	}
+	lacks(t, "nothing to end", h.stdout()+h.stderr(), "ccy-held", "cc-held")
+}
+
+func TestCheckProjectsRefusesWhenWhatIsHeldCannotBeRead(t *testing.T) {
+	h := newHarness(t)
+	h.sessions("cc-a 1 /srv/a")
+	h.deadPanes = "cc-a maybe\n"
+	h.tmuxOut("list-panes", "")
+	h.fake.On([]string{"ps"}, execx.Result{})
+	if _, err := h.app.checkProjects(context.Background(), "reboot-warning"); !errors.Is(err, errReported) {
+		t.Fatalf("got %v", err)
+	}
+	contains(t, "unreadable", h.stderr(), "nothing is signalled and nothing may reboot.")
+	lacks(t, "no containers were sought", h.stderr(), "matched to their containers")
+}
+
 func TestCheckProjectsWithNoSessionsIsNoProjects(t *testing.T) {
 	h := newHarness(t)
 	h.sessions()

@@ -148,7 +148,24 @@ func newHarness(t *testing.T) *harness {
 	}
 	h.app.Tmux.Sleep = func(time.Duration) {}
 	h.app.Tmux.Now = func() time.Time { return h.clock }
+	h.answerDeadPanes()
 	return h
+}
+
+// answerDeadPanes scripts the dead-pane question, which reads "none dead" unless the test says
+// which panes are (deadPanes, "name 0|1" lines; deadPanesSeq, when set, answers the first calls
+// in turn, so a test can change the answer between a read and the re-read before a close). The
+// last script wins, so it follows every broader list-panes answer.
+func (h *harness) answerDeadPanes() {
+	asked := 0
+	h.fake.OnFunc([]string{"tmux", "-L", "ccy", "list-panes", "-a", "-F", "#{session_name}:#{?#{||:#{pane_dead},#{@ccy-ended}},1,0}"}, func(execx.Cmd) (execx.Result, error) {
+		out := h.deadPanes
+		if asked < len(h.deadPanesSeq) {
+			out = h.deadPanesSeq[asked]
+		}
+		asked++
+		return execx.Result{Stdout: []byte(colonBeforeLast(out))}, nil
+	})
 }
 
 // step is a clock that moves one second every time it is read, for the CPU sample.
@@ -177,19 +194,7 @@ func (h *harness) pause(d time.Duration, sig <-chan os.Signal) bool {
 // run is the command with args, as its exit code.
 func (h *harness) run(args ...string) term.ExitCode {
 	h.t.Helper()
-	// Set last so it wins over a test's broader list-panes answer: the dead-pane question, which
-	// reads "none dead" unless the test says which panes are (deadPanes, "name 0|1" lines).
-	// deadPanesSeq, when set, answers the first calls in turn, so a test can change the answer
-	// between a read and the re-read before a close.
-	asked := 0
-	h.fake.OnFunc([]string{"tmux", "-L", "ccy", "list-panes", "-a", "-F", "#{session_name}:#{?#{||:#{pane_dead},#{@ccy-ended}},1,0}"}, func(execx.Cmd) (execx.Result, error) {
-		out := h.deadPanes
-		if asked < len(h.deadPanesSeq) {
-			out = h.deadPanesSeq[asked]
-		}
-		asked++
-		return execx.Result{Stdout: []byte(colonBeforeLast(out))}, nil
-	})
+	h.answerDeadPanes()
 	return h.app.Run(args)
 }
 
@@ -213,11 +218,18 @@ func (h *harness) tmuxOut(sub, stdout string) {
 		stdout = colonBeforeLast(stdout)
 	}
 	h.fake.On([]string{"tmux", "-L", "ccy", sub}, execx.Result{Stdout: []byte(stdout)})
+	if sub == "list-panes" {
+		h.answerDeadPanes()
+	}
 }
 
 // tmuxFail makes a tmux subcommand exit 1 with the message on stderr.
 func (h *harness) tmuxFail(sub, message string) {
 	h.fake.On([]string{"tmux", "-L", "ccy", sub}, execx.Result{ExitCode: 1, Stderr: []byte(message)})
+	// Only the pane table fails then: what is over is still answered.
+	if sub == "list-panes" {
+		h.answerDeadPanes()
+	}
 }
 
 // sessions sets the live sessions, each "name attached dir" with no space in the name, and
