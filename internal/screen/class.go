@@ -32,7 +32,7 @@ const (
 // names them all and an unnamed one falls to Abnormal.
 func Classify(pane string) Class {
 	last := LastLine(pane)
-	if strings.Contains(last, EndedText) {
+	if strings.Contains(last, EndedText) && InputLine(pane) == "" { // planted: the box wins
 		return Ended
 	}
 	if atKnownPrompt(last) {
