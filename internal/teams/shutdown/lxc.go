@@ -106,7 +106,7 @@ type guestSeat struct {
 // addGuest makes a job of an LXC seat whose session runs in its container; one with no session
 // there has nothing to shut down (TC4), and a server that cannot be listed is unreachable (TC12).
 func (s *Shutdown) addGuest(ctx context.Context, p *plan, g guestSeat) {
-	live, err := g.guest.Tmux.Running(ctx)
+	live, err := g.guest.Tmux.List(ctx)
 	if err != nil {
 		p.unreached = append(p.unreached, unreached{g.handle, whyUnreachable + err.Error()})
 		return
