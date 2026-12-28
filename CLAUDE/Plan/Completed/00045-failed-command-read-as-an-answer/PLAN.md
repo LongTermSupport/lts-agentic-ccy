@@ -1,6 +1,6 @@
 # Plan 00045: failed command read as an answer
 
-**Status**: In Progress
+**Status**: Complete
 **Created**: 2026-12-25
 **Owner**: dev
 **Priority**: Medium
@@ -43,9 +43,13 @@ itself rather than writing a second one.
 
 ## Success Criteria
 
-- [ ] The rule is blocking and reports nothing, with no exemption.
-- [ ] A second seat has reviewed the fixes.
+- [x] The rule is blocking and reports nothing, with no exemption. Red at 21 places before the
+  fixes (run `51815411537`, `qa/rules/table.go:51`), passing over the whole repository in the
+  full run on release tag `v0.1.116` (run `52251884826`); `qa/record.toml` holds no exception.
+- [x] A second seat has reviewed the fixes: the production code of `ccde125fd`, not the tests'
+  bodies or their red runs.
 
 ## Delivery & Milestones
 
 - Plan written.
+- Delivered: the fixes in `ccde125fd`, the blocking rule in merge `050b547cf`.

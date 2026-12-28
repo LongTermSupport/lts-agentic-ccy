@@ -4,4 +4,6 @@ Rows aged out of the [Plans Index](../README.md), which keeps the newest ones.
 
 ## Completed Plans
 
+- [00008: sessions picker titles](00008-sessions-picker-titles/PLAN.md) - Complete: a team seat's card is titled by its record's fields and the Enter menu opens on attach, issues 147 and 148, delivered in 1906e19 and 5b27961
+
 - [00004: port Plan 286's ccy changes](00004-port-plan-286-ccy-changes/PLAN.md) - Complete: machine-only commands take a `_ccy-` prefix and `ccy --network-policy-file`, delivered in v0.1.6 (a74a9b7)

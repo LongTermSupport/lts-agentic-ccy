@@ -44,9 +44,9 @@ folder (e.g. `00001-feature-name/`) with a `PLAN.md` file.
 
 - [00037: v1 take down without the play](00037-v1-take-down-without-the-play/PLAN.md) - In Progress: a declared agent-bus team is taken down by the installed installer, with nothing edited when the means is missing (issue 299)
 
-- [00045: failed command read as an answer](00045-failed-command-read-as-an-answer/PLAN.md) - In Progress: a run that gave no answer of its own is reported as itself, held by the kit's exit status rule
-
 ## Completed Plans
+
+- [00045: failed command read as an answer](Completed/00045-failed-command-read-as-an-answer/PLAN.md) - Complete: a run that gave no answer of its own is reported as itself, held by the kit's exit status rule, delivered in ccde125fd and 050b547cf
 
 - [00049: team wind down compacts at once](Completed/00049-team-wind-down-compacts-at-once/PLAN.md) - Complete: `ccy-teams wind-down` compacts each session as soon as it has answered (issue 171), delivered in 1d32856de and 29756d3d2; its usage text takes the summary from the command, released as v0.1.116
 
@@ -106,8 +106,6 @@ folder (e.g. `00001-feature-name/`) with a `PLAN.md` file.
 
 - [00007: rootless engine assert](Completed/00007-rootless-engine-assert/PLAN.md) - Complete: no engine verb runs before the engine reports rootless, in the bash launcher and the Go engine, the end of issue 135, delivered in v0.1.9 (fb77d1e)
 
-- [00008: sessions picker titles](Completed/00008-sessions-picker-titles/PLAN.md) - Complete: a team seat's card is titled by its record's fields and the Enter menu opens on attach, issues 147 and 148, delivered in 1906e19 and 5b27961
-
 Older completed plans are listed in [Completed/README.md](Completed/README.md).
 
 ## Cancelled Plans
@@ -117,6 +115,6 @@ Older completed plans are listed in [Completed/README.md](Completed/README.md).
 ## Statistics
 
 - **Total**: 50
-- **Active**: 18
-- **Completed**: 31
+- **Active**: 17
+- **Completed**: 32
 - **Cancelled**: 1
