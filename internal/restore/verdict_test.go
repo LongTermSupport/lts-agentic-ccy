@@ -73,7 +73,8 @@ func TestAHeldPaneWithClaudesScreenAboveReadsAsEnded(t *testing.T) {
 		t.Fatalf("the fixture's box reads %q, so there is no claude screen above the line", got)
 	}
 	for _, prefix := range []string{"ccy", "cc"} {
-		if got := Judge(prefix, true, pane, ContainerUp, GoingOutcome{}); got.String() != "DEAD launcher-exited" || !got.Ended() {
+		got := Judge(prefix, true, pane, ContainerUp, GoingOutcome{})
+		if got.String() != "DEAD launcher-exited" || !got.Ended() {
 			t.Errorf("%s: got %q", prefix, got)
 		}
 	}
