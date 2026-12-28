@@ -137,7 +137,30 @@ see a held pane. These go by name and still count a held session as there (issue
     (`TestWindDownWithAHeldPaneHasNoLiveSession`, `TestRestartVMWithAHeldPaneHasNoSession`, and
     the shutdown, teamchat wind-down and restart tests), green in run `52212899825`, red in run
     `52213285110` on both architectures under one combined plant, each package's tests red at its
-    own site. A held pane of a claude that ran and ended in error is not tested.
+    own site. A held pane of a claude that ran and ended in error is not tested. The start offer
+    (`picker/offers.go`, through `board.HoldsLiveSeat`) counts no held session as holding a seat.
+    The readers of the board's session answers, under `internal/teams/`, and what each does with a
+    held session:
+    - Ask which are over, and act on no agent of one: `board/snapshot.go:206` (start offer),
+      `picker/addrunning.go:65` (add, take over), `shutdown/shutdown.go:328` and
+      `shutdown/v2host.go:199` (take-down), `restart/jobs.go:178` (restart).
+    - Display: `board/collect.go:599` and `board/v2.go:149` show its name without `(stopped)`;
+      `board/table.go:131` and `board/graph.go:146` print the column.
+    - Attach, which keeps every session: `picker/menu.go:314` and `:322`, `seats/seats.go:100`
+      and `:109`.
+    - Seat lock: `board/v2holder.go:108` makes a row a holder only for a held lock, and
+      `picker/menu.go:142` then offers attach (`picker/keys.go:73`) and remove (`keys.go:134`);
+      `shutdown/v2host.go:223` closes only holders whose lock is held (`:131`). Each goes by the
+      lock, whatever the panes say. A row with a free lock offers neither.
+    - Record only: `seats/seats.go:234` turns restore on or off.
+    - Add: `picker/addrunning.go:280` picks `row.Record`, offered only when it runs (`:36`).
+    - Wind-down, which keeps every session: `winddown/winddown.go:366`.
+    - `board/snapshot.go:292` `addDesired` gives a seat to a listed session's membership, over
+      or not: Task 4.4.15.
+  - [ ] ⬜ **Task 4.4.15**: a held session's leftover membership takes its seat over another
+    session's record (`discover/discover.go:89`), so the readers above can see the held name where
+    a running session also holds the seat. Which session a wind-down and a take-down then act on
+    is to be decided with Task 4.4.14.
   - [x] ✅ **Task 4.4.11**: re-attaching from the team chooser (`teams/chooser/reattach`) keeps
     every session, since a held one is attached to read what failed; its test was red in run
     52197222869 with a re-attach reading running sessions only.

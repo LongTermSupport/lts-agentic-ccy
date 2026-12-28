@@ -201,13 +201,14 @@ func (s *Snapshot) StateOf(team string) string {
 	return ""
 }
 
-// HoldsLiveSeat is whether a session still running holds a seat of team in the checkout at top.
+// HoldsLiveSeat is whether a session still running holds a seat of team in the checkout at top;
+// one that is over has no agent to hold it.
 func (s *Snapshot) HoldsLiveSeat(top, team string) bool {
 	for key, session := range s.SeatSession {
 		if !strings.HasPrefix(key, top+"|") || !strings.HasSuffix(key, "@"+team) {
 			continue
 		}
-		if _, live := s.Live[session]; live {
+		if _, live := s.Live[session]; live && !s.Over[session] {
 			return true
 		}
 	}
