@@ -19,7 +19,10 @@ func TestRestoreHelpNamesEveryLineADryRunPrintsOnStdout(t *testing.T) {
 	w.seat(t, "repo.2+site.podman")
 	w.ran(t, "1@alpha", seatConvA, "Plan the release")
 	w.ran(t, "2@alpha", seatConvB, "")
-	record(t, h, registry.Record{Name: "ccy-gone", Dir: filepath.Join(h.root, "gone"), Launcher: "/launch/ccy", Prefix: "ccy", Restore: true})
+	record(t, h, registry.Record{
+		Name: "ccy-gone", Dir: filepath.Join(h.root, "gone"),
+		Launcher: "/launch/ccy", Prefix: "ccy", Restore: true,
+	})
 
 	exitCodeIs(t, h.run("restore", "--dry-run"), 1, h)
 	kindOf := regexp.MustCompile(`^would (?:not )?\w+ `)
