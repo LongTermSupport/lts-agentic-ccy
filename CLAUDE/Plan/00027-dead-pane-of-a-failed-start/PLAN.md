@@ -119,7 +119,8 @@ see a held pane. These go by name and still count a held session as there (issue
     one is still there to be closed; each site pinned by its own fixture and seen red with the
     running list planted, runs `52192264123` and `52194567224`. Both test stages take minutes
     because the planted packages bring `ccylaunch`'s slow tests into scope; neither pin waits.
-  - [ ] ⬜ **Task 4.4.7**: the restart of the VM (`sessions/restartvm`).
+  - [x] ✅ **Task 4.4.7**: the restart of the VM (`sessions/restartvm`), red in run
+    `52192640267`.
   - [ ] ⬜ **Task 4.4.8**: the seat pass (`sessions/seatpass`).
   - [ ] ⬜ **Task 4.4.9**: verify (`sessions/verify`).
   - [ ] ⬜ **Task 4.4.10**: the board (`teams/board/collect`).
