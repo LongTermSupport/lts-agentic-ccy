@@ -108,7 +108,9 @@ see a held pane. These go by name and still count a held session as there (issue
   - [x] ✅ **Task 4.4.3**: end-stopped (`sessions/endstopped`) keeps every session, since a held
     one is stopped; a test pins that it is ended, seen red with the running list planted in
     run `52190635504`.
-  - [ ] ⬜ **Task 4.4.4**: set-going (`sessions/setgoing`).
+  - [x] ✅ **Task 4.4.4**: set-going (`sessions/setgoing`) keeps every session, so a held pane is
+    judged and its stop reason told; pinned, seen red with the running list planted in run
+    `52190646091`.
   - [ ] ⬜ **Task 4.4.5**: wind-down (`sessions/winddown`, `teams/winddown/windstep`), each of
     the two sites with its own fixture.
   - [ ] ⬜ **Task 4.4.6**: stop (`ccylaunch/stop`, `sessclose`), each of the two sites with its
