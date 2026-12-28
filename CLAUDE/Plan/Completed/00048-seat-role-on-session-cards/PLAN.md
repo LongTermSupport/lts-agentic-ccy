@@ -1,6 +1,6 @@
 # Plan 00048: seat role on session cards
 
-**Status**: In Progress
+**Status**: Complete (delivered in 915c90673, ccy 0.1.99)
 **Created**: 2026-12-27
 **Owner**: dev
 **Priority**: Medium
@@ -47,10 +47,16 @@ team's status record (`internal/sessions/seats.go`). Three parts of the two issu
 ### Phase 2: fix
 
 - [x] ✅ **Task 2.1**: the places above, a changelog entry and the version step
-- [ ] ⬜ **Task 2.2**: readers by sha, the gate, the landing
+- [x] ✅ **Task 2.2**: readers by sha, the gate, the landing. In main by merge `915c90673`
+  (ccy 0.1.99): the duty before the role at `internal/sessions/seats.go:136`, the session's
+  record marked at `:211`; `TestASeatsRoleIsTheDutyTheTeamsRecordGivesIt`,
+  `TestARoleNobodyGivesSaysWhy` and `TestARoleFromTheSessionsRecordSaysSo`
+  (`internal/sessions/seatrole_test.go:25`, `:31`, `:127`).
 
 ## Success Criteria
 
 - [x] The tests of phase 1 fail before the fix and pass after it.
 
 ## Delivery & Milestones
+
+- Delivered in merge `915c90673`, ccy 0.1.99.

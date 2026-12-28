@@ -25,9 +25,10 @@ itself rather than writing a second one.
 
 ### Phase 1: each place the rule reports
 
-- [ ] 🔄 **Task 1.1**: register `rules.ExitAnswer` from the kit's `qa` module in `qa/rules`. On
+- [x] ✅ **Task 1.1**: register `rules.ExitAnswer` from the kit's `qa` module in `qa/rules`. On
   branch `ci/exit-answer-rule`; it brings go-qa-ci v0.14.0, which scans hidden folders, and the
-  gate must be green there before it lands.
+  gate must be green there before it lands. Landed in merge `050b547cf`: registered at
+  `qa/rules/table.go:51`, go-qa-ci v0.14.0 at `qa/go.mod:11`.
 - [x] ✅ **Task 1.2**: each reported place decides the case, each with a test that was red.
 
 ### Phase 2: what the rule does not judge
@@ -35,8 +36,10 @@ itself rather than writing a second one.
 - [x] ✅ **Task 2.1**: a failure turned into a message without reading the status. The known
   place is the supervisor syntax probe: only the interpreter's own verdict says the file does
   not parse. Fixed with a test first; no rule of ccy's own.
-- [ ] ⬜ **Task 2.2**: the kit now carries `project_exit_folded_to_absence`, with every case of
-  ccy's copy and more. With Task 1.1, take the kit's and delete ccy's.
+- [x] ✅ **Task 2.2**: the kit now carries `project_exit_folded_to_absence`, with every case of
+  ccy's copy and more. With Task 1.1, take the kit's and delete ccy's. Landed in merge
+  `050b547cf`: `kitrules.ExitFoldedToAbsence` at `qa/rules/table.go:51`, its cases in the kit;
+  `qa/rules` holds no copy.
 
 ## Success Criteria
 
