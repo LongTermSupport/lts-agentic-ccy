@@ -33,9 +33,13 @@ surface with output a person can act on.
   lines of code, not behaviour, and sections 2 and 6 are proposals. The corrections of
   `b85e5afaf` had no tool check when the review passed them; the later one found the dry run's
   stdout described wrongly, corrected before the design reached `main`.
-- [ ] 🔄 **Task 1.3**: settle with a test whether `ccy-teams restart` on a teamchat team closes a
-  running `cc` session; fix it, red first, if it does. The fix leaves it running and says so: the
-  recommended default of the design, not a human decision.
+- [x] ✅ **Task 1.3**: settle with a test whether `ccy-teams restart` on a teamchat team closes a
+  running `cc` session; fix it, red first, if it does. It did: it closed one and started it again.
+  It now leaves it running and says how to resume it: the recommended default of the design, not
+  a human decision. Limits: all on the package's fakes, with no real session. That shutdown's
+  finding hands over a `cc` session is shown by the session's name; the restart decides by the
+  record's prefix, and closes nothing that has no record. That the seat is resumable with
+  `ccy-teams seats recent` after `/exit` rests on the help text, not on a run.
 - [x] ✅ **Task 1.4**: the help of `ccy-sessions restore --dry-run` names every line it prints on
   stdout, the seat pass's `would start` and `would not start` included, red first. The test
   `TestRestoreHelpNamesEveryLineADryRunPrintsOnStdout` runs a dry run that prints all three kinds
