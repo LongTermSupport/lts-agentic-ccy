@@ -197,7 +197,7 @@ func (p *plan) heldNotClosed(
 	if i := slices.IndexFunc(notLive, func(k keptBy) bool { return of(k.h) }); i >= 0 {
 		session := notLive[i].h.Record.Session.String()
 		_, named := snap.Live[session]
-		if notLive[i].keeper == seat.KeeperEnded && (!named || over[""]) {
+		if notLive[i].keeper == seat.KeeperEnded && (!named || over[session]) {
 			p.idle = append(p.idle, unreached{handle, whyV2Ended(session)})
 			return true
 		}

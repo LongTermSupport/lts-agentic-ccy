@@ -326,7 +326,7 @@ func planFor(snap *board.Snapshot, over map[string]bool, team string) plan {
 // named, and nothing to shut down (Plan 00201 Task 2.29).
 func (p *plan) addSeat(snap *board.Snapshot, over map[string]bool, team string, row board.Row) {
 	attached, live := snap.Live[row.Record]
-	live = live && !over[""]
+	live = live && !over[row.Record]
 	switch {
 	case row.Record != "" && live:
 		if slices.ContainsFunc(p.jobs, func(j *job) bool { return j.name == row.Record }) {
