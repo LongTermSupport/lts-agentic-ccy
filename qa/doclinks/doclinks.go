@@ -3,10 +3,10 @@
 // heading of the markdown file it points into, by GitHub's slug rules, or an HTML id there,
 // compared by case. A URL (scheme://, //, mailto:, tel:) is not judged: the gate uses no network.
 // Any other target whose first segment reads as a scheme is refused. An unquoted code fence that
-// nothing closes is refused, since no link after it can be judged. An anchor into a file that is not
-// markdown (a line anchor), or behind a symlink or submodule, is not judged, nor is an HTML href
-// or src attribute. A skip exempts the links written in a file under it, never a link that points
-// into it; one that covers no markdown file is refused.
+// nothing closes is refused, since no link after it can be judged. An anchor into a file that is
+// not markdown (a line anchor), or behind a symlink or submodule, is not judged, nor is an HTML
+// href or src attribute. A skip exempts the links written in a file under it, never a link that
+// points into it; one that covers no markdown file is refused.
 package doclinks
 
 import (
