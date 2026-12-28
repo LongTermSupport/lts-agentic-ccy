@@ -200,10 +200,14 @@ first (CI 52290095105, both architectures); 2.15 and 2.16 test behaviour already
 - [ ] ⬜ **Task 2.18**: Still refused though a reader would not be misled: a link in an indented
   code block inside a quote or right after a heading, and an anchor from an underlined (setext)
   heading in a quote or list item. They should pass, red first.
+- [ ] ⬜ **Task 2.22**: A link to a path under a tracked file that is not a judged markdown file
+  and is deleted in the working tree passes (the limit under 2.19). It should be refused, red
+  first, and a submodule that is not checked out still passes.
 - [x] ✅ **Task 2.19**: A submodule whose directory is absent ended the run; a link into it
   passes. Red first: CI 52298160215, both architectures. A tracked entry that is not on disk is
   taken for a submodule not checked out, so a link under the path of a tracked file deleted in
-  the working tree passes too.
+  the working tree passes too, unless that file is a judged markdown file (the run then cannot
+  run).
 - [x] ✅ **Task 2.20**: A URL of a scheme other than those of 2.10 (`magnet:`) is refused, with
   its case and its sentence in `CLAUDE/QA.md`.
 - [x] ✅ **Task 2.21**: The cases never red before (2.13's `<a name>`, 2.15, 2.16, 2.17's HTML
