@@ -91,7 +91,6 @@ func (s *Shutdown) resolveV2Host(ctx context.Context, snap *board.Snapshot, team
 		p.notReached(whyUnreachable+"the sessions' panes: "+err.Error(), failed...)
 		return
 	}
-	clear(over) // planted: as if no session held only a failed start
 	closed := p.closeHolders(snap, store, id, live)
 	for _, row := range rows {
 		if closed[row.Handle] {
