@@ -241,8 +241,11 @@ behaviour already there. Files are under `qa/doclinks/` unless said.
   a closed stdout, a failing `git`. It should have one for each.
 - [x] ✅ **Task 2.17**: "HTML `href` and `src` are not judged" has its case in `TestPasses`, which
   records behaviour the stage already had. The skip reason for `.claude/` holds: its markdown came
-  with the daemon install and its upgrades (`2978e0a57`, `acda2f2c3`, `0654df3bb`). What a
-  docs-only run does rests on go-qa-ci and stays task 2.8.
+  with the daemon install and its upgrades (`2978e0a57`, `acda2f2c3`, `0654df3bb`), none of it the
+  project's own. The 8 files in `.claude/rules/` are the 8 rules the daemon's
+  `install/directory_role_rules.py` deploys, and the 3 files of the `docs-qa` and `docs-optimise`
+  skills equal the daemon's bundled ones (v3.88.10). What a docs-only run does rests on go-qa-ci
+  and stays task 2.8.
 
 ### Phase 3: release (fedora-desktop Plan 00270 Task 4.2)
 
