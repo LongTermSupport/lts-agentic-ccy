@@ -32,7 +32,7 @@ func tree(t *testing.T, files map[string]string) (string, []string) {
 
 const target = "# Title\n\n## Getting started\n\n## Getting started\n\n" +
 	"## `--teams` — the *agent* team bus\n\n## A session's `status_line`\n\n" +
-	"## The _quick_ [way](x.md) in\n\nSetext heading\n--------------\n\n" +
+	"## The _quick_ [way](b.md) in\n\nSetext heading\n--------------\n\n" +
 	"```bash\n# not a heading\n```\n"
 
 func TestRefusals(t *testing.T) {
