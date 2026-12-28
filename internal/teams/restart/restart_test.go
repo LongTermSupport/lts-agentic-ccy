@@ -204,7 +204,7 @@ func TestRestartRefusesWhenTheHeldSessionsCannotBeRead(t *testing.T) {
 	m.noLxc()
 	m.find("ccy-proj").overUnread = true
 	if got := m.run("alpha", "--yes"); got != term.ExitFailure {
-		t.Fatalf("exit %d\n%s", got, m.ErrOut.String())
+		t.Errorf("exit %d\n%s", got, m.ErrOut.String())
 	}
 	m.errHas(t, "panes cannot be read")
 	if pending, err := membership.RelaunchPending(m.dir("ccy-proj")); err != nil || pending {
