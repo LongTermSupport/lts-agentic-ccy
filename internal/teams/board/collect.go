@@ -305,6 +305,9 @@ func (c *Collector) collectSessions(ctx context.Context, s *Snapshot) error {
 	}
 	for _, sess := range sessions {
 		s.Live[sess.Name] = sess.Attached
+		if sess.Over {
+			s.Over[sess.Name] = true
+		}
 		if prefix, _, ok := strings.Cut(sess.Name, "-"); ok && discover.IsLauncher(prefix) {
 			s.addCheckout(sess.Path)
 		}

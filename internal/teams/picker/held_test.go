@@ -4,16 +4,14 @@ import (
 	"slices"
 	"strings"
 	"testing"
-
-	"github.com/LongTermSupport/lts-agentic-go-kit/term"
 )
 
 // Issue 363: a session that holds only the dead pane of a failed start is listed by ccy's tmux
 // and has no agent, so the picker treats it as not running wherever it would act on the agent.
 
-// holdOnly makes every pane of the session name the dead pane of a failed start.
+// holdOnly makes name the one session of ccy's tmux, listed as over.
 func (h rig) holdOnly(name string) {
-	h.On("tmux -L ccy list-panes", name+":1\n", 0)
+	h.On("tmux -L ccy list-sessions", ":"+name+":0:"+h.Checkout()+"\n", 0)
 }
 
 func TestASeatWhoseSessionHoldsOnlyAFailedStartTakesARunningSession(t *testing.T) {
@@ -38,18 +36,7 @@ func TestAHeldSessionWhoseRecordRestoresItsSeatIsTakenOver(t *testing.T) {
 	h.devRecord(t, "yes")
 	h.holdOnly("ccy-old")
 	r := h.run1(t)
-	r.snap.Live["ccy-old"] = 0
 	if got := r.restoredBy(h.row(t, r.snap, "dev")); got != "ccy-old" {
 		t.Fatalf("the record still starts ccy-old into the seat, got %q", got)
 	}
-}
-
-func TestThePickerLeavesWhenItCannotTellWhichSessionsAreHeld(t *testing.T) {
-	h := newRig(t)
-	h.On("tmux -L ccy list-panes", "", 1)
-	h.Script.Fzf = []string{"|ABORT"}
-	if code := h.run(); code != term.ExitFailure {
-		t.Fatalf("exit %d", code)
-	}
-	h.wantErr(t, "which sessions hold only a failed start could not be read")
 }

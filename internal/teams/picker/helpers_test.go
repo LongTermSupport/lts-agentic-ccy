@@ -114,9 +114,7 @@ func (h rig) run1(t *testing.T) *run {
 		t.Fatal(err)
 	}
 	r := &run{p: h.p, frame: above}
-	if err := r.setSnap(context.Background(), s); err != nil {
-		t.Fatal(err)
-	}
+	r.setSnap(context.Background(), s)
 	return r
 }
 

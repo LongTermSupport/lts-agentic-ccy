@@ -64,7 +64,7 @@ func (r *run) restoredBy(row board.Row) string {
 // is still listed, to be attached, but has no agent to add to a team or to take a seat over from.
 func (r *run) live(name string) bool {
 	_, ok := r.snap.Live[name]
-	return ok && !r.over[name]
+	return ok && !r.snap.Over[name]
 }
 
 // alreadyIn is why s cannot be added to the team of cell: it is in it.

@@ -20,8 +20,9 @@ Two version numbers move independently — see
 ## 0.1.114 — container 2.84.768
 
 - The `ccy-teams` screen no longer offers to add a held session to a team: its seat offers to take a
-  running session instead, and it can still be attached to read what failed. The screen now closes,
-  saying why, when it cannot read which sessions are held.
+  running session instead, and it can still be attached to read what failed.
+- A held cc session is no longer listed by `ccy-teams session list` or the screen's Running sessions,
+  and adding it to a team is refused as not running.
 
 ## 0.1.113 — container 2.84.767
 

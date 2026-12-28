@@ -143,11 +143,10 @@ see a held pane. These go by name and still count a held session as there (issue
   - [x] ✅ **Task 4.4.11**: re-attaching from the team chooser (`teams/chooser/reattach`) keeps
     every session, since a held one is attached to read what failed; its test was red in run
     52197222869 with a re-attach reading running sessions only.
-  - [ ] ⬜ **Task 4.4.12**: the team picker's running sessions (`teams/picker`). The seat's menu
-    treats a held session as not running and the screen leaves when it cannot tell which are held,
-    red in run `52226357419` on both architectures; attaching and the seat's other lines read every
-    session. Open: hot control (`teams/hot`), which the Running sessions view reads, for a held cc
-    session.
+  - [x] ✅ **Task 4.4.12**: the team picker's running sessions (`teams/picker`, `teams/hot`). The
+    seat's menu treats a held session as not running, red in run `52226357419`, reading it from the
+    board's one tmux list; attaching and the seat's other lines read every session. Hot control
+    leaves a held cc session out, red in run `52227305172`.
   - [x] ✅ **Task 4.4.13**: shutting down a team in a container (`teams/shutdown/lxc`), red in
     run `52197992565`: a session holding only a failed start has no agent to shut down. A
     container whose held sessions cannot be read is unreachable; with every session read again,

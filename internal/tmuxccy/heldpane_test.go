@@ -156,4 +156,18 @@ func TestASessionHeldAtAFailedStartIsNotRunningWithRealTmux(t *testing.T) {
 	if over["ccy-live"] {
 		t.Error("ccy-live still runs its command and reads as not running")
 	}
+
+	// List answers the same in its own one question.
+	sessions, err := tm.List(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(sessions) != len(held)+1 {
+		t.Errorf("listed %d sessions, want %d", len(sessions), len(held)+1)
+	}
+	for _, s := range sessions {
+		if s.Over != over[s.Name] {
+			t.Errorf("List says %q is over: %v", s.Name, s.Over)
+		}
+	}
 }

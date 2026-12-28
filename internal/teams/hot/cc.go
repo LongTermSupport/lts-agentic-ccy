@@ -4,11 +4,13 @@ import (
 	"context"
 	"fmt"
 	"os"
+	"slices"
 	"strings"
 
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/sessprobe"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/teams/discover"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/teams/membership"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/tmuxccy"
 	"github.com/LongTermSupport/lts-agentic-go-kit/fsx"
 	"github.com/LongTermSupport/lts-agentic-go-kit/term"
 )
@@ -57,9 +59,24 @@ func (x *Hot) locateCC(ctx context.Context, t *target) (term.ExitCode, bool) {
 	return term.ExitOK, true
 }
 
-// panePID is the pid of the session's first pane on ccy's tmux server, or 0 when it has none.
-func (x *Hot) panePID(ctx context.Context, session string) (int, error) {
+// livePanes is the panes on ccy's tmux server of the sessions that are not over: a session that
+// holds only the dead pane of a failed start has a pane with a pid and no agent.
+func (x *Hot) livePanes(ctx context.Context) ([]tmuxccy.Pane, error) {
 	panes, err := x.Host.Tmux.Panes(ctx)
+	if err != nil {
+		return nil, err
+	}
+	over, err := x.Host.Tmux.DeadSessions(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return slices.DeleteFunc(panes, func(p tmuxccy.Pane) bool { return over[p.Session] }), nil
+}
+
+// panePID is the pid of the session's first pane on ccy's tmux server, or 0 when it has none
+// that runs.
+func (x *Hot) panePID(ctx context.Context, session string) (int, error) {
+	panes, err := x.livePanes(ctx)
 	if err != nil {
 		return 0, err
 	}
@@ -160,7 +177,7 @@ func (x *Hot) ccRepair(t *target) term.ExitCode {
 // session's first pane by name (where a cc session on teamchat is found, addCCOnTeamchat), and a
 // line for each cc membership that could not be read.
 func (x *Hot) runningCC(ctx context.Context, runtime string) (map[string]int, map[string]int, []string, error) {
-	panes, err := x.Host.Tmux.Panes(ctx)
+	panes, err := x.livePanes(ctx)
 	if err != nil {
 		return nil, nil, nil, err
 	}
