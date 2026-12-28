@@ -35,6 +35,8 @@ func closeRun(t *testing.T, c *stopCloser, live []string, args ...string) *run {
 	r := newRun(install(t), args...)
 	r.front.Closer = c
 	r.runner.On([]string{"tmux", "-L", "ccy", "list-sessions"}, execx.Result{Stdout: []byte(sessionLines(live))})
+	// No pane is over unless a test says otherwise.
+	r.runner.On([]string{"tmux", "-L", "ccy", "list-panes"}, execx.Result{})
 	return r
 }
 
