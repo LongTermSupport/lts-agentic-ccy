@@ -134,7 +134,12 @@ see a held pane. These go by name and still count a held session as there (issue
     `restart_test.go` 162 and 196, the no-wait pin at 177 and 183, the unreadable list at 207) and
     in run `52208314408` (the unreadable list's words, at 209). An agent-bus team's wind-down
     keeps every session: it reads each pane and fails a held one by name
-    (`TestAPaneHeldAfterAnUnattendedStopFails`); it never reads the held list.
+    (`TestAPaneHeldAfterAnUnattendedStopFails`); it never reads the held list. Each command that
+    leaves a held session out is tested with the pane one shows
+    (`TestWindDownWithAHeldPaneHasNoLiveSession`, `TestRestartVMWithAHeldPaneHasNoSession`, and
+    the shutdown, teamchat wind-down and restart tests), green in run `52212899825`, red in run
+    `52213285110` on both architectures under one combined plant, each package's tests red at its
+    own site. A held pane of a claude that ran and ended in error is not tested.
   - [x] ✅ **Task 4.4.11**: re-attaching from the team chooser (`teams/chooser/reattach`) keeps
     every session, since a held one is attached to read what failed; its test was red in run
     52197222869 with a re-attach reading running sessions only.
