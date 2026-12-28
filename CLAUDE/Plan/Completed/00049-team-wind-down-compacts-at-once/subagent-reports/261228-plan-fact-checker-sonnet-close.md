@@ -1,0 +1,26 @@
+# Fact check: claims added or changed at plan close
+
+## Refuted claims
+
+None.
+
+## All claims
+
+| #   | Claim                                                                                                      | Verdict  | Evidence                                                                                                                                                                                                     |
+| --- | ---------------------------------------------------------------------------------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 1   | "**Status**: Complete (`1d32856de`, `29756d3d2` and `79d7b4eb8`)"                                          | VERIFIED | All three are merge commits and ancestors of `origin/main` (`git merge-base --is-ancestor`). Signatures were not checked.                                                                                    |
+| 2   | Task 3.1 is done                                                                                           | VERIFIED | `internal/teams/winddown/winddown.go:148` and `:155`, `internal/teams/app.go:97-98`, `internal/teams/usage.txt:214`, test at `internal/teams/app_test.go:77`. No task or success criterion is left unticked. |
+| 3   | "no check tied `internal/teams/usage.txt` to the help in `winddown.go`"                                    | VERIFIED | At `418d260cf`, the first parent of `79d7b4eb8`, `internal/teams/app_test.go` only looks for the usage line (`:486`) and compares it with nothing in the help.                                               |
+| 4   | "each stated the wind-down on its own and one went stale"                                                  | VERIFIED | At `418d260cf`, `usage.txt:213-237` and `winddown.go:146-164` are separate texts. `65ea29a13` corrects "one at a time, the coordinator first" in `usage.txt`, which `4ac09e923` had left.                    |
+| 5   | "In main by `79d7b4eb8`"                                                                                   | VERIFIED | Ancestor of `origin/main`, and its tip when checked.                                                                                                                                                         |
+| 6   | "released as v0.1.116"                                                                                     | VERIFIED | Tag `v0.1.116` points at `79d7b4eb8`; `files/var/local/claude-yolo/claude-yolo:16` sets `CCY_VERSION="0.1.116"`; `docs/ccy-changelog.md:20`. Judged on the local tag.                                        |
+| 7   | README: the plan is listed under Completed Plans at `Completed/00049-...` and no longer under Active Plans | VERIFIED | `CLAUDE/Plan/README.md:51`; `git ls-files` shows the plan only under `Completed/`.                                                                                                                           |
+| 8   | README: "`ccy-teams wind-down` compacts each session as soon as it has answered (issue 171)"               | VERIFIED | `winddown.go:162-166`, within the conditions stated there (compact floor, 15-minute window); tests in `internal/teams/winddown/compact_test.go`. The issue number matches the plan's overview.               |
+| 9   | README: "delivered in 1d32856de and 29756d3d2"                                                             | VERIFIED | Both are ancestors of `origin/main`; `1d32856de` merges the change and ccy 0.1.100.                                                                                                                          |
+| 10  | README: "its usage text takes the summary from the command, released as v0.1.116"                          | VERIFIED | `internal/teams/app.go:97-98` fills `{{wind-down}}` from `winddown.Summary`; tag as in 6.                                                                                                                    |
+| 11  | "**Total**: 50"                                                                                            | VERIFIED | `git ls-files 'CLAUDE/Plan/*PLAN.md'` lists 50.                                                                                                                                                              |
+| 12  | "**Active**: 18"                                                                                           | VERIFIED | 18 of those are outside `Completed/` and `Cancelled/`; the README lists 18 active rows.                                                                                                                      |
+| 13  | "**Completed**: 31"                                                                                        | VERIFIED | 31 are under `Completed/`; the README lists 31 completed rows.                                                                                                                                               |
+
+Sentences in Task 3.1 that were only re-wrapped (the source, the red run and the two tests of the
+help) are not new claims and were not counted.

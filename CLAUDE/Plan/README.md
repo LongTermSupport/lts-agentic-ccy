@@ -46,9 +46,9 @@ folder (e.g. `00001-feature-name/`) with a `PLAN.md` file.
 
 - [00045: failed command read as an answer](00045-failed-command-read-as-an-answer/PLAN.md) - In Progress: a run that gave no answer of its own is reported as itself, held by the kit's exit status rule
 
-- [00049: team wind down compacts at once](00049-team-wind-down-compacts-at-once/PLAN.md) - In Progress: `ccy-teams wind-down` compacts each session as soon as it has answered (issue 171)
-
 ## Completed Plans
+
+- [00049: team wind down compacts at once](Completed/00049-team-wind-down-compacts-at-once/PLAN.md) - Complete: `ccy-teams wind-down` compacts each session as soon as it has answered (issue 171), delivered in 1d32856de and 29756d3d2; its usage text takes the summary from the command, released as v0.1.116
 
 - [00048: seat role on session cards](Completed/00048-seat-role-on-session-cards/PLAN.md) - Complete: a seat line shows the team's current duty, says where another answer comes from and why none is known (issues 103 and 112), delivered in 915c90673
 
@@ -108,7 +108,7 @@ folder (e.g. `00001-feature-name/`) with a `PLAN.md` file.
 
 - [00008: sessions picker titles](Completed/00008-sessions-picker-titles/PLAN.md) - Complete: a team seat's card is titled by its record's fields and the Enter menu opens on attach, issues 147 and 148, delivered in 1906e19 and 5b27961
 
-- [00004: port Plan 286's ccy changes](Completed/00004-port-plan-286-ccy-changes/PLAN.md) - Complete: machine-only commands take a `_ccy-` prefix and `ccy --network-policy-file`, delivered in v0.1.6 (a74a9b7)
+Older completed plans are listed in [Completed/README.md](Completed/README.md).
 
 ## Cancelled Plans
 
@@ -117,6 +117,6 @@ folder (e.g. `00001-feature-name/`) with a `PLAN.md` file.
 ## Statistics
 
 - **Total**: 50
-- **Active**: 19
-- **Completed**: 30
+- **Active**: 18
+- **Completed**: 31
 - **Cancelled**: 1
