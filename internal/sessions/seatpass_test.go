@@ -181,6 +181,25 @@ func TestRestoreStartsEverySeatNoRecordCovers(t *testing.T) {
 	}
 }
 
+// A session holding only a failed start still has its name, so a seat's new session takes another.
+func TestRestoreDoesNotTakeAHeldSessionsName(t *testing.T) {
+	h := newHarness(t)
+	restoreHost(h)
+	w := newSeatWorld(t, h)
+	w.seat(t, "repo.1+site.podman")
+	w.roles["repo.1+site.podman"] = "coordinator"
+	w.ran(t, "1@alpha", seatConvA, "Plan the release")
+	held := "ccy-alpha-" + projectName(w.checkout) + "-coordinator"
+	h.sessions(held + " 0 " + w.checkout)
+	h.deadPanes = held + " 1\n"
+
+	exitCodeIs(t, h.run("restore"), 0, h)
+	if n := h.count("systemd-run"); n != 1 {
+		t.Fatalf("started %d sessions, want the coordinator's alone:\n%s", n, strings.Join(h.ran(), "\n"))
+	}
+	lacks(t, "restore", h.stderr(), "restored "+held+" in ")
+}
+
 // A seat that belongs to several teams has one conversation in the checkout: the restore starts it
 // once, under the first team, and names the other team's seat as covered, so two sessions never
 // write one checkout (issue 235).
