@@ -221,20 +221,20 @@ and plugins.
 change of behaviour in 2.9 to 2.14 has a fixture that is red first; 2.15 and 2.16 add tests of
 behaviour already there. Files are under `qa/doclinks/` unless said.
 
-- [ ] ⬜ **Task 2.9**: `markdown.go` `parse` (58-64): after a fence that is never closed, no link is
-  judged and nothing says so. It should report the unclosed fence.
-- [ ] ⬜ **Task 2.10**: `doclinks.go` `scheme` (31): a relative target whose first segment is shaped
-  like a scheme (`notes:v2.md`) is taken for a URL and passes. It should be refused.
+- [ ] ⬜ **Task 2.9**: `markdown.go` `parse` (58-64): after a fence that is never closed, no
+  link is judged and nothing says so. It should report the unclosed fence.
+- [ ] ⬜ **Task 2.10**: `doclinks.go` `scheme` (31): a relative target whose first segment is
+  shaped like a scheme (`notes:v2.md`) is taken for a URL and passes. It should be refused.
 - [ ] ⬜ **Task 2.11**: `doclinks.go` (97-101, 205-208): a skip that covers no markdown file, as a
   mistyped prefix does, passes with a count of 0, and no test holds that. It should be refused,
   once every skip in the stage is shown to count above 0.
-- [ ] ⬜ **Task 2.12**: `markdown.go` `parse` (68): an inline link in an indented code block, or in a
-  fence inside a quote, is judged. It should not be.
+- [ ] ⬜ **Task 2.12**: `markdown.go` `parse` (68): an inline link in an indented code block, or
+  in a fence inside a quote, is judged. It should not be.
 - [ ] ⬜ **Task 2.13**: `markdown.go` `atxHeading` (36): a heading inside a quote or on a list
   marker's line, and an HTML `id` anchor, give no anchor, so a link to one is called dead. They
   should give it.
-- [ ] ⬜ **Task 2.14**: `doclinks.go` (182-185): a link through a tracked symlink to a directory, or
-  into a submodule, would be called not tracked (the repository has neither). It should pass.
+- [ ] ⬜ **Task 2.14**: `doclinks.go` (182-185): a link through a tracked symlink to a directory,
+  or into a submodule, would be called not tracked (the repository has neither). It should pass.
 - [ ] ⬜ **Task 2.15**: `doclinks.go` (192): anchors are compared by case and the package doc does
   not say so. It should say it, with a case for it.
 - [ ] ⬜ **Task 2.16**: `qa/cmd/qa-doc-links/main.go` has no test: the flags, the refused argument,
@@ -244,8 +244,8 @@ behaviour already there. Files are under `qa/doclinks/` unless said.
   with the daemon install and its upgrades (`2978e0a57`, `acda2f2c3`, `0654df3bb`), none of it the
   project's own. The 8 files in `.claude/rules/` are the 8 rules the daemon's
   `install/directory_role_rules.py` deploys, and the 3 markdown files of the `docs-qa` and
-  `docs-optimise` skills equal the daemon's bundled ones (v3.88.10). What a docs-only run does rests on go-qa-ci
-  and stays task 2.8.
+  `docs-optimise` skills equal the daemon's bundled ones (v3.88.10). What a docs-only run does
+  rests on go-qa-ci and stays task 2.8.
 
 ### Phase 3: release (fedora-desktop Plan 00270 Task 4.2)
 
