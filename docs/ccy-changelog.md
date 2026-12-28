@@ -17,6 +17,11 @@ Two version numbers move independently — see
 
 ---
 
+## 0.1.108 — container 2.84.762
+
+- `ccy-sessions restart-vm` leaves out a session that only holds a failed start: it is neither
+  wound down nor counted as a reason to wait.
+
 ## 0.1.107 — container 2.84.761
 
 - `ccy-sessions wind-down` leaves out a session that only holds a failed start: it has nothing to
