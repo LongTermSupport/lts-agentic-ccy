@@ -46,11 +46,11 @@ folder (e.g. `00001-feature-name/`) with a `PLAN.md` file.
 
 - [00045: failed command read as an answer](00045-failed-command-read-as-an-answer/PLAN.md) - In Progress: a run that gave no answer of its own is reported as itself, held by the kit's exit status rule
 
-- [00048: seat role on session cards](00048-seat-role-on-session-cards/PLAN.md) - In Progress: a seat line shows the team's current duty, says where another answer comes from and why none is known (issues 103 and 112)
-
 - [00049: team wind down compacts at once](00049-team-wind-down-compacts-at-once/PLAN.md) - In Progress: `ccy-teams wind-down` compacts each session as soon as it has answered (issue 171)
 
 ## Completed Plans
+
+- [00048: seat role on session cards](Completed/00048-seat-role-on-session-cards/PLAN.md) - Complete: a seat line shows the team's current duty, says where another answer comes from and why none is known (issues 103 and 112), delivered in 915c90673
 
 - [00052: parity fakes exit at once under race](Completed/00052-parity-fakes-exit-at-once-under-race/PLAN.md) - Complete: the launcher parity tests' time in a race build (issue 369), delivered in f0d58ce785
 
@@ -116,7 +116,7 @@ folder (e.g. `00001-feature-name/`) with a `PLAN.md` file.
 
 ## Statistics
 
-- **Total**: 46
-- **Active**: 16
-- **Completed**: 29
+- **Total**: 50
+- **Active**: 19
+- **Completed**: 30
 - **Cancelled**: 1

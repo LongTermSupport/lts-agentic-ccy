@@ -62,7 +62,14 @@ that no session waits for another's compaction.
 ### Phase 2: fix
 
 - [x] ✅ **Task 2.1**: the places above, a changelog entry and the version step
-- [ ] ⬜ **Task 2.2**: readers by sha, the gate, the landing
+- [x] ✅ **Task 2.2**: readers by sha, the gate, the landing. In main by merges `1d32856de`
+  (ccy 0.1.100) and `29756d3d2`: no compaction turn is left (`nextCompaction` is gone;
+  `internal/teams/winddown/windstep.go:239` steps each job's own compaction);
+  `TestEveryAnsweredSessionIsCompactedAtOnce`,
+  `TestAnLxcMemberIsCompactedWhileAHostCompactionNeverEnds`,
+  `TestACompactionDoesNotWaitForAnothersToEnd` and
+  `TestASessionWhoseBoxIsNotIdleIsNamedAndHoldsNobodyUp`
+  (`internal/teams/winddown/compact_test.go:184`, `:202`, `:221`, `:367`).
 
 ### Phase 3: one source for the help text
 

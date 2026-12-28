@@ -130,18 +130,20 @@ see a held pane. These go by name and still count a held session as there (issue
     under a failed start's name, red in run `52202297631`, and for its wind-down in run
     `52204403609` with the held sessions dropped after they are read; restarting an agent-bus
     team, red in run `52206762362`; planted in runs `52207802462` (the words, the no-wait pin and
-    the unreadable list red) and `52208314408` (the unreadable list's words). An agent-bus team's wind-down
-    keeps every session: it reads each pane and fails a held one by name
+    the unreadable list red) and `52208314408` (the unreadable list's words). An agent-bus
+    team's wind-down keeps every session: it reads each pane and fails a held one by name
     (`TestAPaneHeldAfterAnUnattendedStopFails`); it never reads the held list. The wind-down,
     restart-VM, team shutdown and team restart sites are tested with the pane a held session shows
     (`TestWindDownWithAHeldPaneHasNoLiveSession`, `TestRestartVMWithAHeldPaneHasNoSession`, and
     the shutdown, teamchat wind-down and restart tests), green in run `52212899825`, red in run
     `52213285110` on both architectures under one combined plant, each package's tests red at its
-    own site. A held pane of a claude that ran and ended in error is not tested. The start offer
-    (`picker/offers.go`, through `board.HoldsLiveSeat`) counts no held session as holding a seat, red in run
-    `52240080849`, green in run `52240558791`.
+    own site. Those fixtures are a failed start's pane; one where claude ran first and ended in
+    error is Task 4.4.16. The start offer (`picker/offers.go`, through `board.HoldsLiveSeat`)
+    counts no held session as holding a seat, red in run `52240080849`, green in run
+    `52240558791`.
     Every reader of the board's session answers, with what it does with a held session and, for
-    the unchanged ones, why, is in [board-readers.md](board-readers.md); `addDesired` is Task 4.4.15.
+    the unchanged ones, why, is in [board-readers.md](board-readers.md); `addDesired` is
+    Task 4.4.15.
   - [ ] ⬜ **Task 4.4.15**: a held session's leftover membership takes its seat over another
     session's record (`discover/discover.go:89`), so the readers above can see the held name where
     a running session also holds the seat. Which
@@ -151,6 +153,11 @@ see a held pane. These go by name and still count a held session as there (issue
     running one alone (`TestATakeDownLeavesARunningSessionWhoseSeatAHeldMembershipNames`) and a
     wind-down goes to the held name (`TestAWindDownGoesToTheHeldNameOnARunningSessionsSeat`),
     each red by plant in run `52241347924`. Open until the owner decides; until then as pinned.
+  - [ ] ⬜ **Task 4.4.16**: the wrapper marks and words the pane of a claude that ran and ended in
+    error like a failed start's (`lib/session-registry.bash`), and the verdict goes by the last
+    line (`restore.Judge`). A unit of its own starts with the fixture
+    `TestAHeldPaneWithClaudesScreenAboveReadsAsEnded`: claude's drawn input box above that line,
+    judged as ended.
   - [x] ✅ **Task 4.4.11**: re-attaching from the team chooser (`teams/chooser/reattach`) keeps
     every session, since a held one is attached to read what failed; its test was red in run
     52197222869 with a re-attach reading running sessions only.
