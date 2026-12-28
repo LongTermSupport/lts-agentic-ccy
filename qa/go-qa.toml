@@ -130,7 +130,8 @@ go -C qa vet -vettool="$d/driver" ./...
 # (qa/bash-limits.allowlist) is empty, so no file is over them. The gate is compared with the
 # allowlist at the merge base, so an entry can never be added.
 [[stage]]
-name = "bash-limits"
+# go-qa has a built-in tool named bash-limits, off here, so this stage has a name of its own.
+name = "project-bash-limits"
 phase = "detectors"
 says = "every bash file within the tooling-is-Go limits, with an empty ratchet allowlist"
 fix = "Cut the file back within the limits or write it in Go; the allowlist never gains an entry"

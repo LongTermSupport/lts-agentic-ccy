@@ -32,12 +32,13 @@ func TestTheBashLimitsStageRunsInEveryRun(t *testing.T) {
 	}
 
 	for _, stage := range config.Stage {
-		if stage.Name != "bash-limits" {
+		if stage.Name != "project-bash-limits" {
 			continue
 		}
 
 		if stage.When != "" {
-			t.Fatalf("the bash-limits stage must run in every run, but it says when = %q", stage.When)
+			t.Fatalf("the project-bash-limits stage must run in every run, but it says when = %q",
+				stage.When)
 		}
 
 		command := strings.Join(stage.Command, " ")
@@ -50,5 +51,5 @@ func TestTheBashLimitsStageRunsInEveryRun(t *testing.T) {
 		return
 	}
 
-	t.Fatal("go-qa.toml holds no bash-limits stage")
+	t.Fatal("go-qa.toml holds no project-bash-limits stage")
 }

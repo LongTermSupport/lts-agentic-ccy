@@ -8,7 +8,8 @@ The Go gate is `go -C qa tool go-qa --root .. run --no-fix` (go-qa-ci, configure
 Tooling is Go: a bash file stays within the limits CLAUDE.md names (60 code lines, 90
 statements, 4 functions, no associative arrays, no interactive UI, no data parsing past one `jq`
 call). The measure is defined in the package doc of `qa/bashlimits`; the command is
-`qa/cmd/qa-bash-limits`, run by the `bash-limits` stage of `qa/go-qa.toml`. The ratchet allowlist
+`qa/cmd/qa-bash-limits`, run by the `project-bash-limits` stage of `qa/go-qa.toml` (go-qa's own
+`bash-limits` tool is off). The ratchet allowlist
 `qa/bash-limits.allowlist` is empty: a file over the limits is ported to Go, never listed. The gate
 compares the allowlist with its copy at the merge base and fails on any entry added.
 
