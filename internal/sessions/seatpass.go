@@ -222,6 +222,7 @@ func (r *restoreRun) notStartedSeat(words, dir, why string) {
 	line := "not start " + words + " in " + dir + ": " + why
 	if r.dryRun {
 		r.app.out("would " + line + "\n")
+		r.app.out("would wait for it\n")
 		return
 	}
 	r.app.sayf("did %s.\n", line)
