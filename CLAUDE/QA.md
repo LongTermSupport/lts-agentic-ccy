@@ -96,8 +96,9 @@ after that fails against the merge base.
 
 The daemon-owned single files (`CLAUDE/Plan/mkplan.bash`, `.claude/init.sh`,
 `.claude/provision.sh`) count as exempt only while a hooks-daemon upgrade commit in the history
-names them in its `UPGRADE_METADATA` `modified_files=` list. No such commit exists yet, so the
-stage stays unwired until one does; wiring it earlier fails all three.
+names them in its `UPGRADE_METADATA` `modified_files=` list. Upgrade commits name `mkplan.bash` and
+`provision.sh`; none names `init.sh`. The stage is not on `main`: it reports `init.sh` and the bash
+files over the limits (Plan 00001 Task 1.4).
 
 ## assignment-masks-substitution-failure
 
