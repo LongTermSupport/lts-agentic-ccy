@@ -48,7 +48,7 @@ func run(args []string) int {
 	if err := flags.Parse(args); err != nil {
 		return doclinks.ExitCannotRun
 	}
-	if flags.NArg() > 1 {
+	if flags.NArg() > 0 {
 		fmt.Fprintf(os.Stderr, "✗ doc-links: unexpected argument %q\n", flags.Arg(0))
 		return doclinks.ExitCannotRun
 	}
