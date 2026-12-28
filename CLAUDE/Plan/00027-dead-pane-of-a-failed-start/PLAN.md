@@ -154,8 +154,9 @@ see a held pane. These go by name and still count a held session as there (issue
     wind-down goes to the held name (`TestAWindDownGoesToTheHeldNameOnARunningSessionsSeat`),
     each red by plant in run `52241347924`. Open until the owner decides; until then as pinned.
   - [x] ✅ **Task 4.4.16**: the wrapper marks and words the pane of a claude that ran and ended in
-    error like a failed start's (any non-zero status takes the one branch of
-    `lib/session-registry.bash`), and the verdict goes by the last line (`restore.Judge`).
+    error like a failed start's (in `lib/session-registry.bash` every non-zero status but 88, the
+    unattended stop, takes the one branch), and the verdict goes by the last line
+    (`restore.Judge`).
     `TestAHeldPaneWithClaudesScreenAboveReadsAsEnded` holds it with claude's drawn input box above
     that line, red under a plant in run `52256358734`. No behaviour changed.
   - [x] ✅ **Task 4.4.11**: re-attaching from the team chooser (`teams/chooser/reattach`) keeps
