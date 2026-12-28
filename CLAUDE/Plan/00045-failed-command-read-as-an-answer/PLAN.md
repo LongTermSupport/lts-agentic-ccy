@@ -44,8 +44,8 @@ itself rather than writing a second one.
 ## Success Criteria
 
 - [x] The rule is blocking and reports nothing, with no exemption. Red at 22 places before the
-  fixes (run `51815411537`, `qa/rules/table.go:51`), passing on `2cb7c2ce5` (run `52259719075`);
-  `qa/record.toml` holds no exception.
+  fixes (run `51815411537`, `qa/rules/table.go:51`), passing over the whole repository in the
+  full run on release tag `v0.1.116` (run `52251884826`); `qa/record.toml` holds no exception.
 - [ ] A second seat has reviewed the fixes.
 
 ## Delivery & Milestones
