@@ -172,7 +172,7 @@ func (r *restoreRun) seat(ctx context.Context, reading registry.Reading, dir, te
 // startSeat writes the seat's own record and restores it as any record is.
 func (r *restoreRun) startSeat(ctx context.Context, reading registry.Reading, dir, ref, said string) error {
 	if r.live == nil {
-		sessions, err := r.app.Tmux.List(ctx)
+		sessions, err := r.app.Tmux.Running(ctx)
 		if err != nil {
 			return fmt.Errorf("the live session list, so no seat is started: %w", err)
 		}
