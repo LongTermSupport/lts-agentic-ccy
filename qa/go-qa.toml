@@ -182,7 +182,8 @@ command = ["bash", "-c", 'set -euo pipefail; go -C qa run ./cmd/qa-command-class
 
 # A link inside the repository leads somewhere: the file is tracked and the heading of its anchor
 # is there (qa/doclinks). Every -skip is an exemption, named with its reason; one is added only by
-# the owner's word. No `when`: a change to documentation alone must run this.
+# the owner's word. No `when`, so every run without a `-t` list runs it; CI's docs-only run names
+# its tools with `-t` and does not (Plan 00001 Task 2.8).
 [[stage]]
 name = "doc-links"
 phase = "detectors"

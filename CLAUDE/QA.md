@@ -43,8 +43,9 @@ what it judges.
 
 The `doc-links` stage (`detectors` phase, `qa/go-qa.toml`) runs `qa/cmd/qa-doc-links` (rule in
 the package doc of `qa/doclinks`): in tracked markdown a relative link names a tracked file or
-directory, and a `#anchor` names a heading there. It runs on every `go-qa` run. To fix a finding,
-point the link at where the target is now, or drop the sentence. The directories its `-skip`
+directory, and a `#anchor` names a heading there. A CI run of a change to documentation alone
+does not run it (Plan 00001 Task 2.8). To fix a finding, point the link at where the target is
+now, or drop the sentence. The directories its `-skip`
 entries exempt, each with its reason, are in the stage; a new entry is the owner's decision.
 
 ## command-class

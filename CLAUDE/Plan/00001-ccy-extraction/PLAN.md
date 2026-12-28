@@ -198,6 +198,21 @@ and plugins.
     files that are not markdown, and HTML `href` and `src` attributes.
   - What an unchecked plan link costs: a dead link written under `CLAUDE/Plan/` is reported by no
     stage, so a reader following it from a plan finds nothing.
+  - First run, the stage alone: red on two anchors, 74 relative links in 22 files:
+    `../CLAUDE/QA.md#ccy-container-default-pids-limit` in `docs/ccy.md` and
+    `../CLAUDE/QA.md#ccy-image-sources` in `docs/ccy-changelog.md`. Both are URLs now, so the
+    stage judges 72 relative links. A heading in the test's own fixture linked a file the fixture
+    did not hold; the stage's rule, run by the tests, caught it.
+  - Proved on a branch that carries `qa/`; the docs-only push is task 2.8, open.
+- [ ] ⬜ **Task 2.8**: Docs-only runs carry the `doc-links` stage.
+  At go-qa-ci v0.14.0 they do not: the reusable workflow's docs-only mode names its tools with `-t` (`record`, `suppression`, `summary`,
+  `docs`, `ci`), and a named selection takes no other project stage. So a link that dies by a
+  docs-only change passes there, and fails the next run that has code in it.
+  - The way: go-qa-ci lets a project stage mark itself to run on docs-only runs, then the pin here
+    is bumped and `doc-links` carries the mark.
+  - Acceptance: a branch off `main`, once the stage is there, with a plant of one dead link in a
+    docs file, red on both architectures by the stage's own message, then a revert whose tree
+    equals the tree before the plant.
 
 ### Phase 3: release (fedora-desktop Plan 00270 Task 4.2)
 
