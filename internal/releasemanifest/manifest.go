@@ -93,6 +93,7 @@ var installs = map[string]Command{
 	"qa-bash-limits":             {Name: "qa-bash-limits", Class: None},
 	"qa-builder-context":         {Name: "qa-builder-context", Class: None},
 	"qa-command-class":           {Name: "qa-command-class", Class: None},
+	"qa-doc-links":               {Name: "qa-doc-links", Class: None},
 	"qa-image-version-bump":      {Name: "qa-image-version-bump", Class: None},
 	"qa-lxc-attach-streams":      {Name: "qa-lxc-attach-streams", Class: Gate},
 	"qa-nokill-containerwatch":   {Name: "qa-nokill-containerwatch", Class: Gate},

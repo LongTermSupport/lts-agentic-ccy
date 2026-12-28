@@ -180,6 +180,22 @@ says = "every command the Dockerfile installs onto PATH has a row in qa/command-
 fix = "Add, rename or remove the row of the command the finding names in qa/command-classes.tsv (the commands of an npm -g package in qa/command-classes-npm.tsv first); rename a MACHINE command to _<family>-<name> with its callers, or give its row an exemption with its reason"
 command = ["bash", "-c", 'set -euo pipefail; go -C qa run ./cmd/qa-command-class']
 
+# A link inside the repository leads somewhere: the file is tracked and the heading of its anchor
+# is there (qa/doclinks). Every -skip is an exemption, named with its reason; one is added only by
+# the owner's word. No `when`: a change to documentation alone must run this.
+[[stage]]
+name = "doc-links"
+phase = "detectors"
+says = "every relative link and #anchor in tracked markdown leads to a tracked file or directory and to a heading that is there"
+fix = "Point the link the finding names at where the file or heading is now, or drop the sentence"
+command = ["bash", "-c", '''
+set -euo pipefail
+go -C qa run ./cmd/qa-doc-links \
+    -skip 'CLAUDE/Plan/=plan history: journals are never edited' \
+    -skip '.claude/=owned and rewritten by the hooks daemon' \
+    -skip 'CLAUDE/core/=owned and rewritten by the hooks daemon'
+''']
+
 # The bash tests of the launcher and its libraries, imported from fedora-desktop (CLAUDE/QA.md,
 # "bash-tests"). Each is a file of scripts/ named test-*.bash that exits non-zero on a failure, so a
 # test imported later runs here with no change to this file.

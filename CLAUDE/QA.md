@@ -39,6 +39,14 @@ The `ast-grep` step runs the rules `sgconfig.yml` names, in `qa/ast-grep/rules`,
 case in `qa/ast-grep/tests`. They hold what the Go analyzers cannot read; each rule's file says
 what it judges.
 
+## doc-links
+
+The `doc-links` stage (`detectors` phase, `qa/go-qa.toml`) runs `qa/cmd/qa-doc-links` (rule in
+the package doc of `qa/doclinks`): in tracked markdown a relative link names a tracked file or
+directory, and a `#anchor` names a heading there. It runs on every `go-qa` run. To fix a finding,
+point the link at where the target is now, or drop the sentence. The directories its `-skip`
+entries exempt, each with its reason, are in the stage; a new entry is the owner's decision.
+
 ## command-class
 
 The `command-class` stage (`detectors` phase, `qa/go-qa.toml`) runs `qa/cmd/qa-command-class`

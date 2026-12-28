@@ -191,6 +191,11 @@ and plugins.
   `docs/ccy.md` links `../CLAUDE/QA.md#ccy-container-default-pids-limit`; this repository's
   `CLAUDE/QA.md` has no such heading. The heading is in fedora-desktop's `CLAUDE/QA.md` at the
   commit of task 2.6, the target to point it at. It is the first case of a check of anchors.
+  - The check: the `doc-links` stage (`qa/doclinks`). It newly refuses, in tracked markdown, a
+    relative link to a file or directory that is not tracked, and a `#anchor` with no such heading
+    in a markdown target. Not judged: links written under `CLAUDE/Plan/`, `.claude/` and
+    `CLAUDE/core/` (each a named `-skip` in `qa/go-qa.toml`), URLs with a scheme, and anchors into
+    files that are not markdown.
 
 ### Phase 3: release (fedora-desktop Plan 00270 Task 4.2)
 
