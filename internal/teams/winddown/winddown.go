@@ -321,7 +321,8 @@ type plan struct {
 }
 
 // planFor is the team's running sessions, one job each, its members with no running session,
-// and its members out of reach (W2, D4).
+// and its members out of reach (W2, D4). Held sessions are not asked for: a job reads its pane,
+// and one that says its session has ended is failed by name with nothing typed.
 func planFor(snap *board.Snapshot, team string) plan {
 	var p plan
 	for _, row := range snap.Rows {
