@@ -17,6 +17,11 @@ Two version numbers move independently — see
 
 ---
 
+## 0.1.115 — container 2.84.769
+
+- Opening `ccy-teams` in a checkout offers to start a ccy session when the only session holding a
+  seat of its team there is held after a failed start.
+
 ## 0.1.114 — container 2.84.768
 
 - The `ccy-teams` screen no longer offers to add a held session to a team: its seat offers to take a

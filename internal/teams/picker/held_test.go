@@ -4,6 +4,9 @@ import (
 	"slices"
 	"strings"
 	"testing"
+
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/teams/flow"
+	"github.com/LongTermSupport/lts-agentic-go-kit/term"
 )
 
 // Issue 363: a session that holds only the dead pane of a failed start is listed by ccy's tmux
@@ -28,6 +31,24 @@ func TestASeatWhoseSessionHoldsOnlyAFailedStartTakesARunningSession(t *testing.T
 	// It is still attached, to read why the start failed.
 	if !slices.Contains(labels, "Attach this terminal to the seat's session") {
 		t.Fatalf("a held session stays attachable: %q", labels)
+	}
+}
+
+func TestASeatOnlyAHeldSessionNamesDoesNotStopTheStartOffer(t *testing.T) {
+	h := newRig(t)
+	h.inProject()
+	h.On("git remote get-url origin", "git@github.com:example-org/proj.git\n", 0)
+	h.WriteHostVars(t, hostVarsUndescribed)
+	h.Script.Gum = []string{"YES"}
+	h.holdOnly("ccy-proj")
+	s, err := h.b.Collect(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	r := &run{p: h.p, snap: s}
+	err = r.offerJoinHere(t.Context())
+	if code, ok := flow.ExitCodeOf(err); !ok || code != term.ExitOK {
+		t.Fatalf("no agent holds a seat here, so a session is offered: %v, asked %q", err, h.Script.GumLog)
 	}
 }
 
