@@ -51,6 +51,12 @@ func TestRefusals(t *testing.T) {
 		{"a repeat past the last one", "[a](b.md#getting-started-2)", "#getting-started-2"},
 		{"an image", "![a](gone.png)", "docs/gone.png is not a tracked"},
 		{"a reference definition", "[a]: gone.md", "docs/gone.md is not a tracked"},
+		{"a fence never closed", "```\n[a](gone.md)", "code fence that is never closed"},
+		{"a path that reads as a scheme", "[a](notes:v2.md)", "reads as a URL scheme"},
+		{"an anchor in another case", "[a](b.md#Getting-started)", "#Getting-started"},
+		{"an indented line of a list item", "- item\n\n    [a](gone.md)", "docs/gone.md"},
+		{"an indented line of a paragraph", "text\n    [a](gone.md)", "docs/gone.md"},
+		{"a link past the end of a quoted fence", "> ```\n\n[a](gone.md)", "docs/gone.md"},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -87,12 +93,19 @@ func TestPasses(t *testing.T) {
 		{"an HTML link is not judged", `<a href="gone.md">a</a> <img src="gone.png">`},
 		{"a line anchor into a file that is not markdown", "[a](../main.go#L3)"},
 		{"a title and angle brackets", `[a](<b.md> "B") [c](b.md 'B')`},
+		{"a file with a colon, written as a path", "[a](./notes:v2.md)"},
+		{"an indented code block", "text\n\n    [a](gone.md)\n\n    [b](gone.md)"},
+		{"a fence in a quote", "> ```\n> [a](gone.md)\n> ```"},
+		{"a heading in a quote", "> ## Quoted\n\n[a](#quoted)"},
+		{"a heading on a list marker's line", "- ## Listed\n\n[a](#listed)"},
+		{"an HTML id", "<a id=\"here\"></a> <h2 id='there'>x</h2>\n\n[a](#here) [b](#there)"},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
 			t.Parallel()
 			root, tracked := tree(t, map[string]string{
 				"docs/a.md": c.body, "docs/b.md": target, "README.md": "x", "main.go": "x",
+				"docs/notes:v2.md": "x",
 			})
 			res, err := doclinks.Judge(os.DirFS(root), tracked, nil)
 			if err != nil {
@@ -173,6 +186,42 @@ func TestASkipMayNameADirectoryAtAnyDepth(t *testing.T) {
 	}
 	if !slices.Equal(files, want) {
 		t.Errorf("findings in %v, want %v", files, want)
+	}
+}
+
+func TestASkipThatCoversNothingIsAFinding(t *testing.T) {
+	t.Parallel()
+	root, tracked := tree(t, map[string]string{"a.md": "x", "old/j.txt": "x"})
+	skips := []doclinks.Skip{{Prefix: "old/", Reason: "r"}}
+	res, err := doclinks.Judge(os.DirFS(root), tracked, skips)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(res.Findings) != 1 || !strings.Contains(res.Findings[0], "old/ covers no markdown file") {
+		t.Fatalf("findings %q, want the skip that covers nothing", res.Findings)
+	}
+}
+
+// A tracked symlink to a directory and a submodule are each one entry of the tracked list.
+func TestALinkThroughASymlinkOrASubmodule(t *testing.T) {
+	t.Parallel()
+	root, tracked := tree(t, map[string]string{
+		"a.md":       "[a](link/x.md) [b](sub/y.md) [c](link/gone.md) [d](real/x.md/z)",
+		"real/x.md":  "x",
+		"sub/.empty": "x",
+	})
+	if err := os.Symlink("real", filepath.Join(root, "link")); err != nil {
+		t.Fatal(err)
+	}
+	tracked = append(slices.DeleteFunc(tracked, func(p string) bool { return p == "sub/.empty" }),
+		"link", "sub")
+	res, err := doclinks.Judge(os.DirFS(root), tracked, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(res.Findings) != 2 || !strings.Contains(res.Findings[0], "link/gone.md") ||
+		!strings.Contains(res.Findings[1], "real/x.md/z") {
+		t.Fatalf("findings %q, want link/gone.md and real/x.md/z alone", res.Findings)
 	}
 }
 
