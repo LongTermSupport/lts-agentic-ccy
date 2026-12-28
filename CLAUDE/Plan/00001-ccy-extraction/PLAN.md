@@ -98,12 +98,15 @@ and plugins.
     shapes `project_seat_number_text` judges), and `qa/bashlimits` with `qa/cmd/qa-bash-limits`
     and their plumbing over the empty `qa/bash-limits.allowlist` (Q3: each repository copies the
     gates first). The 22 rules run now (the analyzers stage).
-  - Open: the `bash-limits` stage is written but not wired (commented in `qa/go-qa.toml`). Run
-    over this repository it reports `CLAUDE/Plan/mkplan.bash` (1117 lines): the gate exempts a
-    daemon-owned file only while a hooks-daemon upgrade commit names it in `UPGRADE_METADATA`, and
-    this repository's install commit carries none. Wire it once a daemon upgrade commit names the
-    file, or the owner decides to allowlist it (which cannot pass the first pull request: a base
-    with no allowlist accepts only an empty one).
+  - Open, blocked: the stage is wired on `ci/bash-limits-stage` as `project-bash-limits` (go-qa
+    v0.16.0 has a built-in `bash-limits` tool, off here), its wiring held by a test (red first, CI
+    52344811650). It is not on `main`: its run, CI 52346847878, reports 18 findings, 17 bash files
+    over the limits and `.claude/init.sh`, which no hooks-daemon upgrade commit names in
+    `UPGRADE_METADATA`. The allowlist gains no entry. Landing it needs the files ported or listed
+    and `init.sh` proven or exempted; listing and exempting are the repository owner's to decide.
+- [ ] ⬜ **Task 1.5**: go-qa's built-in `bash-limits` tool does the job of the copy in
+  `qa/bashlimits`. Compare them, their exemption lists first, then use the built-in and delete
+  the copy, or record why the copy stays. A change to what is exempt is the owner's to decide.
 
 ### Phase 2: import (fedora-desktop Plan 00270 Task 4.1)
 
