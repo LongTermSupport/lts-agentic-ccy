@@ -16,7 +16,7 @@ import (
 // session not running in ccy's tmux, or open in another terminal, is an error naming the way on.
 func TmuxReattach(t *tmuxccy.Tmux, getenv func(string) string) func(ctx context.Context, session string) error {
 	return func(ctx context.Context, session string) error {
-		running, err := t.Running(ctx)
+		running, err := t.List(ctx)
 		if err != nil {
 			return err
 		}
