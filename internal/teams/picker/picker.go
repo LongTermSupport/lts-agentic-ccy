@@ -110,7 +110,7 @@ func New(h *host.Host, kit *flow.Kit, b *board.Collector, o *ops.Ops, l *login.L
 	return &Picker{
 		Kit: kit, Board: b, Ops: o, Login: l, Seats: s, Lxc: x, Declare: h.Declare, Git: h.Git,
 		Checkouts: h.Checkouts, Over: h.Tmux.DeadSessions,
-		Stdin:    h.Stdin, Stdout: h.Stdout, Here: h.Here, Home: h.Home, StateDir: h.StateDir,
+		Stdin: h.Stdin, Stdout: h.Stdout, Here: h.Here, Home: h.Home, StateDir: h.StateDir,
 		Columns: func() int { return h.Columns(h.Stdout) },
 	}
 }
