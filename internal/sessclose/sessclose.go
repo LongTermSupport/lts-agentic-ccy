@@ -345,7 +345,7 @@ func (c *Closer) unwatched(j *job, err error) {
 // liveOn is the sessions on the tmux server t, by name.
 func liveOn(ctx context.Context, t *tmuxccy.Tmux) (map[string]bool, error) {
 	// Every session, not only the running ones: a held one counted as ended would never be killed.
-	list, err := t.List(ctx)
+	list, err := t.Running(ctx)
 	if err != nil {
 		return nil, err
 	}
