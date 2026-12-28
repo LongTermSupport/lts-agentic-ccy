@@ -136,7 +136,7 @@ func Judge(prefix string, live bool, pane string, container ContainerState, goin
 		return Verdict{StateDead, "session-not-running"}
 	}
 	last := lastLine(pane)
-	if strings.HasSuffix(last, screen.EndedText) && screen.ClaudeState(pane) == screen.NotDrawn { // planted: the box wins
+	if strings.HasSuffix(last, screen.EndedText) {
 		if strings.Contains(last, screen.UnattendedStopText) {
 			return Verdict{StateNotStarted, DetailUnattendedStop}
 		}
