@@ -42,6 +42,8 @@ func (f Front) stopSessions(ctx context.Context) term.ExitCode {
 	if len(names) == 0 {
 		return f.failWith(term.ExitUsage, "ccy: --stop needs the name of a session (ccy-sessions lists them). "+sessionStopUsage)
 	}
+	// Every session, not only the running ones: one holding only a failed start is still there to
+	// be closed.
 	list, err := f.tmux().List(ctx)
 	if err != nil {
 		return f.fail("ccy: " + err.Error() + ". Nothing was closed.")

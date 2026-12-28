@@ -115,12 +115,16 @@ see a held pane. These go by name and still count a held session as there (issue
     the two sites with its own fixture. A host wind-down leaves a held session out, red in run
     `52190671019`; a team wind-down keeps every session, so a held pane's verdict says why,
     pinned and seen red with the running list planted in run `52191427388`.
-  - [ ] ⬜ **Task 4.4.6**: stop (`ccylaunch/stop`, `sessclose`), each of the two sites with its
-    own fixture.
+  - [x] ✅ **Task 4.4.6**: stop (`ccylaunch/stop`, `sessclose`) keeps every session, since a held
+    one is still there to be closed; each site pinned by its own fixture and seen red with the
+    running list planted, runs `52192264123` and `52194567224`. Both test stages take minutes
+    because the planted packages bring `ccylaunch`'s slow tests into scope; neither pin waits.
   - [x] ✅ **Task 4.4.7**: the restart of the VM (`sessions/restartvm`), red in run
     `52192640267`.
-  - [ ] ⬜ **Task 4.4.8**: the seat pass (`sessions/seatpass`).
-  - [ ] ⬜ **Task 4.4.9**: verify (`sessions/verify`).
+  - [x] ✅ **Task 4.4.8**: the seat pass (`sessions/seatpass`) keeps every session, since a held
+    one still has its name; pinned, seen red with the running list planted in run `52193873211`.
+  - [x] ✅ **Task 4.4.9**: verify (`sessions/verify`) keeps every session, so a held pane is judged
+    by what it says; pinned, seen red with the running list planted in run `52195442943`.
   - [ ] ⬜ **Task 4.4.10**: the board (`teams/board/collect`).
   - [x] ✅ **Task 4.4.11**: re-attaching from the team chooser (`teams/chooser/reattach`) keeps
     every session, since a held one is attached to read what failed; its test was red in run
