@@ -211,30 +211,7 @@ Usage:
                                    required). One line per session: done, failed or left
                                    as it is; exit 1 if any failed. Nothing goes on the bus
   ccy-teams wind-down <team> [--yes]
-                                   tell every running session of the team on this
-                                   desktop, the coordinator included, that we are about
-                                   to shut down and the work is not done: into each tmux
-                                   pane, at an idle moment (a busy one is waited for, up
-                                   to 300 s, never interrupted), it types /goal clear, then
-                                   the instruction to commit work in progress, stop
-                                   sub-agents, push what passes its QA gate, write down
-                                   where unfinished work stands, and stop. It is your turn
-                                   in the session, not a team message. An LXC member in a
-                                   running container gets the same in its service unit's
-                                   agent-bus-claude tmux session, through sudo lxc-attach
-                                   as its user. It lists what it will do, and the members
-                                   it cannot type into (a stopped or held-back container,
-                                   another machine), and asks (default
-                                   No; with no terminal, --yes is required). One line per
-                                   member; exit 1 unless every running session got both
-                                   lines and none was out of reach, whose text it prints
-                                   to give by hand. Once a session has answered, it is
-                                   typed /compact when its context is at or above
-                                   set-going's compact floor (an LXC member whatever its
-                                   size), all sessions at once, each as soon as it has
-                                   answered, inside a 15-minute window; a compaction that
-                                   failed or could not be judged is exit 1. Nothing is ended;
-                                   shutdown does that
+{{wind-down}}
   ccy-teams approve mounts|compose|last-launch [<checkout>]
                                    approve the content of a checkout's .claude/ccy/mounts (the
                                    host paths its sessions bind), of its compose files (which

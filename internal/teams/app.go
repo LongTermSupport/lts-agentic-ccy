@@ -88,7 +88,14 @@ import (
 )
 
 //go:embed usage.txt
-var usage string
+var usageTemplate string
+
+// usageIndent is the column the usage list's descriptions start in.
+const usageIndent = "                                   "
+
+// usage is the usage text, with the entries a command states itself put in from that command.
+var usage = strings.Replace(usageTemplate, "{{wind-down}}\n",
+	usageIndent+strings.ReplaceAll(winddown.Summary+" `ccy-teams wind-down --help`\nsays the rest.", "\n", "\n"+usageIndent)+"\n", 1)
 
 // App is one run of ccy-teams: the host and the flows built over it.
 type App struct {
