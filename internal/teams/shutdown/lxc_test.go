@@ -205,6 +205,22 @@ func TestAnLxcMemberWhoseContainerCannotBeAttachedIsUnreachable(t *testing.T) {
 		"1 member not reachable from here.")
 }
 
+// TC12: a container whose held sessions cannot be told is unreachable, never taken as idle.
+func TestAnLxcMemberWhoseHeldSessionsCannotBeReadIsUnreachable(t *testing.T) {
+	m := newMachine(t)
+	m.withRecord(lxcItem("joined"))
+	m.withContainers(true)
+	m.withLxcSession("").overUnread = true
+	if got := m.run("alpha", "--yes"); got != term.ExitFailure {
+		t.Fatalf("exit %d\n%s", got, m.ErrOut.String())
+	}
+	if len(m.lxcTyped()) != 0 {
+		t.Fatal("something was typed into the container")
+	}
+	m.errHas(t, "proj.box+role.lxc: not shut down: unreachable: ", "panes cannot be read",
+		"1 member not reachable from here.")
+}
+
 func TestAJoinedLxcMemberWhoseContainerIsStoppedIsOffline(t *testing.T) {
 	m := newMachine(t)
 	m.withRecord(lxcItem("joined"))
