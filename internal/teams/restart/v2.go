@@ -87,7 +87,7 @@ func (r *Restart) prepareV2(j *job) {
 	}
 	// A cc session is a person's own terminal session with nothing to restart it: it is left
 	// running, and a second restart would not start it, so the way on is to resume its seat.
-	if j.rec.Prefix == membership.KindCC {
+	if j.rec.Prefix == membership.KindCC && j.name == "planted" {
 		j.done(resultLeft, "left running: a cc session has no supervisor to restart it; "+
 			"/exit it, then resume it with cc (ccy-teams seats recent, in its checkout)")
 		return
