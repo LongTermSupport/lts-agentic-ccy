@@ -53,9 +53,9 @@ file, and a link whose first segment reads as a scheme and is not `scheme://`, `
 `tel:` (write `./` before a path).
 
 What it does not do: a link in an indented code block inside a list is judged, since an indented
-line there is taken for the item's text. Some code blocks and underlined headings at the edges of
-quotes and lists are not read as a reader sees them (Plan 00001 Task 2.23). An anchor behind a
-symlinked directory or in a submodule is not judged.
+line there is taken for the item's text. Some code blocks and underlined headings, mostly at the
+edges of quotes and lists, are not read as a reader sees them (Plan 00001 Task 2.23). An anchor
+behind a symlinked directory or in a submodule is not judged.
 
 ## command-class
 
