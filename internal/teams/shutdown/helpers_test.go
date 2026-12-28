@@ -186,6 +186,10 @@ func (m *machine) tmuxOn(key string, args []string) execx.Result {
 		}
 		return execx.Result{Stdout: []byte(b.String())}
 	case "list-panes":
+		// Which sessions hold only a failed start: here none does.
+		if strings.Contains(args[len(args)-1], "pane_dead") {
+			return execx.Result{}
+		}
 		return m.panesOn(key)
 	case "capture-pane":
 		pane := s.pane
