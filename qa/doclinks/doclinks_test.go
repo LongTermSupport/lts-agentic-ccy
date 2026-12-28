@@ -148,6 +148,8 @@ func TestASkipMayNameADirectoryAtAnyDepth(t *testing.T) {
 		"plans/1/JOURNAL/j.md":          "[x](gone.md)",
 		"plans/done/2/JOURNAL/day/k.md": "[x](gone.md)",
 		"JOURNAL/elsewhere.md":          "[x](gone.md)",
+		"plans/1/JOURNAL.md":            "[x](gone.md)",
+		"plans/1/OLDJOURNAL/x.md":       "[x](gone.md)",
 	})
 	skip, err := doclinks.ParseSkip("plans/**/JOURNAL/=entries are never edited")
 	if err != nil {
@@ -165,7 +167,10 @@ func TestASkipMayNameADirectoryAtAnyDepth(t *testing.T) {
 		file, _, _ := strings.Cut(f, ":")
 		files = append(files, file)
 	}
-	if want := []string{"JOURNAL/elsewhere.md", "plans/1/PLAN.md"}; !slices.Equal(files, want) {
+	want := []string{
+		"JOURNAL/elsewhere.md", "plans/1/JOURNAL.md", "plans/1/OLDJOURNAL/x.md", "plans/1/PLAN.md",
+	}
+	if !slices.Equal(files, want) {
 		t.Errorf("findings in %v, want %v", files, want)
 	}
 }
