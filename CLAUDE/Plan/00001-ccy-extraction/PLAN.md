@@ -173,8 +173,8 @@ and plugins.
   that has code in it.
   - The way: go-qa-ci v0.16.0 lets a project stage mark itself `docs_only = true`. The pin here
     moves to it (the workflows and `qa/go.mod` together) and `doc-links` carries the mark.
-  - The `qa/go.sum` lines of v0.16.0 were written by a local `go` run, against the project's rule;
-    they stand because they match the checksum database and CI is green on them.
+  - The `qa/go.sum` lines of v0.16.0 were written by a local `go` run that should not have been
+    made; they stand because they match the checksum database and CI is green on them.
   - Acceptance: a docs-only push before the bump whose run lacks the stage; after it, a docs-only
     push whose run shows the stage by id. The task closes on that second run alone.
 
