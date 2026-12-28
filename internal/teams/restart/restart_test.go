@@ -171,16 +171,16 @@ func TestASessionThatOnlyHoldsAFailedStartIsNotWaitedFor(t *testing.T) {
 	m.failedStart("ccy-proj")
 	start := m.now
 	if got := m.run("alpha", "--yes"); got != term.ExitFailure {
-		t.Fatalf("exit %d\n%s", got, m.ErrOut.String())
+		t.Errorf("exit %d\n%s", got, m.ErrOut.String())
 	}
 	if waited := m.now.Sub(start); waited != 0 {
-		t.Fatalf("waited %v", waited)
+		t.Errorf("waited %v", waited)
 	}
 	if pending, err := membership.RelaunchPending(m.dir("ccy-proj")); err != nil || pending {
-		t.Fatalf("a restart was asked for: %v %v", pending, err)
+		t.Errorf("a restart was asked for: %v %v", pending, err)
 	}
 	if len(m.started) != 0 {
-		t.Fatalf("started %q", m.started)
+		t.Errorf("started %q", m.started)
 	}
 }
 
