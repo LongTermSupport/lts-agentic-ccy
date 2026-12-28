@@ -102,7 +102,7 @@ func tracked(root string) (files, submodules []string, err error) {
 			return nil, nil, fmt.Errorf("git ls-files: no path in entry %q", entry)
 		}
 		files = append(files, p)
-		if strings.HasPrefix(stage, submoduleMode+"0") {
+		if strings.HasPrefix(stage, submoduleMode) {
 			submodules = append(submodules, p)
 		}
 	}
