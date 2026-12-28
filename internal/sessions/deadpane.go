@@ -51,8 +51,8 @@ func (r *restoreRun) closeDeadStarts(ctx context.Context) error {
 }
 
 // closeIfStillDead closes the session when a second read still finds every pane dead, then says
-// its last lines, read before the close, and reports whether it did. Why it could not is said here; what that stops is
-// for the caller to say.
+// its last lines, read before the close, and reports whether it did. Why it could not is said
+// here; what that stops is for the caller to say.
 func (a *App) closeIfStillDead(ctx context.Context, name string) (bool, error) {
 	closed, err := heldsession.Close(ctx, a.Tmux, name)
 	switch {

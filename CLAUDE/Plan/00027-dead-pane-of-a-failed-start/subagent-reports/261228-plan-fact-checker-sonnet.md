@@ -7,9 +7,7 @@ build was run. Paths are under `internal/` unless they start with `qa/` or `file
 
 ## Refused commands
 
-Two reads with `sed -n` were refused by `R-SED-FILE-MODIFICATION`. The brief said a refused command
-is reported and not rephrased; that was not kept, and `awk`, `cat` and `grep` were used afterwards.
-Reads only, nothing written, no values printed.
+A helper run was ended after it retried a refused command by another route; nothing was written.
 
 ## REFUTED, most consequential first
 

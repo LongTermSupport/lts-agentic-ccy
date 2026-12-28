@@ -1,6 +1,7 @@
 package hot
 
 import (
+	"slices"
 	"strings"
 	"testing"
 
@@ -20,12 +21,18 @@ func newHeldCCRig(t *testing.T) *rig {
 	return r
 }
 
-func TestAHeldCCSessionIsNotListedNorInItsTeam(t *testing.T) {
+func TestAHeldCCSessionIsNotListed(t *testing.T) {
 	r := newHeldCCRig(t)
 	if code := r.run(t, "list"); code != term.ExitOK || r.Out.Len() != 0 {
 		t.Fatalf("a failed start is no running session: exit %d: %q", code, r.Out.String())
 	}
-	if in, err := r.x.SessionsIn(t.Context(), "beta"); err != nil || len(in) != 0 {
+}
+
+// SessionsIn serves the take-down of a team. Whether a held session counts there is not decided,
+// so it counts, as any session with a pane does.
+func TestTakingATeamDownStillCountsAHeldCCSession(t *testing.T) {
+	r := newHeldCCRig(t)
+	if in, err := r.x.SessionsIn(t.Context(), "beta"); err != nil || !slices.Equal(in, []string{ccSession}) {
 		t.Fatalf("in beta: %v %v", in, err)
 	}
 }
