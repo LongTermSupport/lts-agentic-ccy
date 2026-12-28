@@ -1,10 +1,10 @@
 # Hooks Daemon - Active Configuration
 
-> Generated on 2026-12-26 (v3.84.1) by `generate-docs`. Regenerate: `.claude/hooks-daemon/bin/hooks-daemon generate-docs`
+> Generated on 2026-12-27 (v3.88.7) by `generate-docs`. Regenerate: `.claude/hooks-daemon/bin/hooks-daemon generate-docs`
 
 ## Active Handlers
 
-### PreToolUse (85 handlers)
+### PreToolUse (86 handlers)
 
 | Priority | Handler | Behaviour | Description |
 |----------|---------|----------|-------------|
@@ -79,6 +79,7 @@
 | 47 | docs_qa_commit_gate | ADVISORY | Warn-first STAGED docs QA gate on git commit |
 | 47 | docs_qa_edit | ADVISORY | Blocking/advisory EDIT-time lint for documentation-scoped files |
 | 48 | dispatch_declaration | BLOCKING | Advise or (strict mode) require a file-handoff declaration on Task dispatch |
+| 48 | expected_version_commit_gate | BLOCKING | Deny a commit that sets a config key the pinned release refuses |
 | 49 | guard_config_commit_gate | ADVISORY | Report, at commit time, a config change that weakens this project's guards |
 | 49 | validate_instruction_content | BLOCKING | Validates content being written to CLAUDE.md and README.md files |
 | 50 | npm_command | ADVISORY | Enforce llm: prefixed npm commands and block direct npx tool usage |
