@@ -17,6 +17,11 @@ Two version numbers move independently — see
 
 ---
 
+## 0.1.111 — container 2.84.765
+
+- A teamchat team's shutdown and wind-down count a session on this host that only holds a failed
+  start as no session: a seat held under its name is no longer listed as out of reach.
+
 ## 0.1.110 — container 2.84.764
 
 - A team shutdown leaves out a session on this host that only holds a failed start: nothing is

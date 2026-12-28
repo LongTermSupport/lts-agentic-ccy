@@ -1,6 +1,7 @@
 package shutdown
 
 import (
+	"context"
 	"fmt"
 	"maps"
 	"slices"
@@ -43,7 +44,7 @@ func v2Members(snap *board.Snapshot, team string) []board.Row {
 // the pool runs elsewhere. A pool entry that is not a checkout's pool is named and the other
 // checkouts are read, as the seat sweep does; holdings or seat locks that cannot be read decide
 // nothing: each member left is named once as not reachable.
-func (s *Shutdown) resolveV2Host(snap *board.Snapshot, team string, p *plan) {
+func (s *Shutdown) resolveV2Host(ctx context.Context, snap *board.Snapshot, team string, p *plan) {
 	var rows []board.Row
 	for _, row := range v2Members(snap, team) {
 		if row.Kind != kindLxc {
@@ -85,12 +86,17 @@ func (s *Shutdown) resolveV2Host(snap *board.Snapshot, team string, p *plan) {
 		p.notReached(whyUnreachable+"the seat store's seat locks: "+err.Error(), failed...)
 		return
 	}
+	over, err := s.Over(ctx)
+	if err != nil {
+		p.notReached(whyUnreachable+"the sessions' panes: "+err.Error(), failed...)
+		return
+	}
 	closed := p.closeHolders(snap, store, id, live)
 	for _, row := range rows {
 		if closed[row.Handle] {
 			continue
 		}
-		if p.heldNotClosed(snap, row.Handle, held, notLive) {
+		if p.heldNotClosed(snap, over, row.Handle, held, notLive) {
 			continue
 		}
 		pooled, err := inPool(store, keys, id, row.Handle)
@@ -181,15 +187,15 @@ func keeperNow(k seat.Keeper) string {
 }
 
 // heldNotClosed names a handle held but not closed, and is whether it was: a holder whose seat
-// lock is free and whose name no live ccy session has has no session; any other holder not live
-// (whyV2NotLive), a live holder not on ccy's tmux, or a holding record that cannot be read, is
-// out of reach.
-func (p *plan) heldNotClosed(snap *board.Snapshot, handle string, holdings []seat.Holding, notLive []keptBy) bool {
+// lock is free and whose name no live ccy session has has no session (a session in over holds
+// only a failed start, and is not live); any other holder not live (whyV2NotLive), a live holder
+// not on ccy's tmux, or a holding record that cannot be read, is out of reach.
+func (p *plan) heldNotClosed(snap *board.Snapshot, over map[string]bool, handle string, holdings []seat.Holding, notLive []keptBy) bool {
 	of := func(h seat.Holding) bool { return h.Seat.Name.String() == handle }
 	if i := slices.IndexFunc(notLive, func(k keptBy) bool { return of(k.h) }); i >= 0 {
 		session := notLive[i].h.Record.Session.String()
 		_, named := snap.Live[session]
-		if notLive[i].keeper == seat.KeeperEnded && !named {
+		if notLive[i].keeper == seat.KeeperEnded && (!named || over[session]) {
 			p.idle = append(p.idle, unreached{handle, whyV2Ended(session)})
 			return true
 		}
