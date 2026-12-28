@@ -144,18 +144,35 @@ func TestARestartInPlaceNotDoneInTimeIsWithdrawnAndFails(t *testing.T) {
 	}
 }
 
-// A session that only holds a failed start has no supervisor to ask: it is named at once, with
-// what to do, and nothing is asked of it, waited for or started over it.
-func TestASessionThatOnlyHoldsAFailedStartIsNotAskedToRestart(t *testing.T) {
+// failedStart makes the session one that only holds a failed start: its pane is held to be read,
+// and no supervisor or container of it runs.
+func (m *machine) failedStart(name string) {
+	s := m.find(name)
+	s.over, s.supervised, s.containerGone = true, false, true
+}
+
+// A session that only holds a failed start is named with what to do.
+func TestASessionThatOnlyHoldsAFailedStartIsNamedWithWhatToDo(t *testing.T) {
 	m := newMachine(t)
 	m.noLxc()
-	m.find("ccy-proj").over = true
-	start := m.now
+	m.failedStart("ccy-proj")
 	if got := m.run("alpha", "--yes"); got != term.ExitFailure {
 		t.Fatalf("exit %d\n%s", got, m.ErrOut.String())
 	}
 	m.errHas(t, "✗ ccy-proj: it only holds a failed start: attach it to read why, press Enter there to close it, "+
 		"then run ccy-teams restart alpha again")
+}
+
+// A session that only holds a failed start has no supervisor to ask: nothing is asked of it,
+// waited for or started over it.
+func TestASessionThatOnlyHoldsAFailedStartIsNotWaitedFor(t *testing.T) {
+	m := newMachine(t)
+	m.noLxc()
+	m.failedStart("ccy-proj")
+	start := m.now
+	if got := m.run("alpha", "--yes"); got != term.ExitFailure {
+		t.Fatalf("exit %d\n%s", got, m.ErrOut.String())
+	}
 	if waited := m.now.Sub(start); waited != 0 {
 		t.Fatalf("waited %v", waited)
 	}
@@ -165,6 +182,20 @@ func TestASessionThatOnlyHoldsAFailedStartIsNotAskedToRestart(t *testing.T) {
 	if len(m.started) != 0 {
 		t.Fatalf("started %q", m.started)
 	}
+}
+
+// A host cc session that only holds a failed start is not running, and is not said to be.
+func TestACcSessionThatOnlyHoldsAFailedStartIsNotSaidToRun(t *testing.T) {
+	m := newMachine(t)
+	m.noLxc()
+	m.withDev(&session{name: "cc-proj", prefix: "cc", seat: "dev", live: true, over: true, holdsOnStart: true})
+	m.converse("cc-proj", "cc")
+	if got := m.run("alpha", "--yes"); got != term.ExitFailure {
+		t.Fatalf("exit %d\n%s", got, m.ErrOut.String())
+	}
+	m.errHas(t, "✗ cc-proj: it only holds a failed start: attach it to read why, press Enter there to close it, "+
+		"then run ccy-teams restart alpha again")
+	m.errLacks(t, "left running")
 }
 
 // Which sessions hold only a failed start cannot be read: nothing is asked and nothing started.
