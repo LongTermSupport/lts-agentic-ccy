@@ -197,12 +197,15 @@ first (CI 52290095105, both architectures); 2.15 and 2.16 test behaviour already
   code block inside a quote or right after a heading, and an anchor from an underlined (setext)
   heading in a quote or list item. They should pass, red first.
 - [x] ✅ **Task 2.19**: A submodule whose directory is absent ended the run; a link into it
-  passes.
+  passes. Red first: CI 52298160215, both architectures.
 - [x] ✅ **Task 2.20**: A URL of a scheme other than those of 2.10 (`magnet:`) is refused, with
   its case and its sentence in `CLAUDE/QA.md`.
-- [ ] ⬜ **Task 2.21**: The cases that were green before the code they pin (2.13's `<a name>`,
-  2.15, 2.16, 2.20 and the guards of 2.9 to 2.12) each go red under a planted fault, on both
-  architectures, and the plant is reverted.
+- [x] ✅ **Task 2.21**: The cases never red before (2.13's `<a name>`, 2.15, 2.16, 2.17's HTML
+  link, 2.20, and the guards of 2.10 and of the indented and quoted code blocks) each went red
+  under a planted fault, on both architectures, on its own test, and each of the twelve plants is
+  reverted to the same tree (CI 52298252882, 52298299350, 52298347442, 52298387546,
+  52298431438, 52298474488, 52298518268, 52298562416, 52298606653, 52298652677, 52305771711,
+  52305815143).
 - [x] ✅ **Task 2.17**: "HTML `href` and `src` are not judged" has its case in `TestPasses`, which
   records behaviour the stage already had. The skip reason for `.claude/` holds: its markdown came
   with the daemon install and its upgrades (`2978e0a57`, `acda2f2c3`, `0654df3bb`), none of it the
