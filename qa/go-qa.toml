@@ -127,8 +127,8 @@ go -C qa vet -vettool="$d/driver" ./...
 ''']
 
 # Tooling is Go: a bash file stays within the limits CLAUDE.md names, and the ratchet allowlist
-# (qa/bash-limits.allowlist) is empty, so no file is over them. The gate is compared with the
-# allowlist at the merge base, so an entry can never be added.
+# (qa/bash-limits.allowlist) is empty. The gate is compared with the allowlist at the merge base,
+# so an entry can never be added.
 [[stage]]
 # go-qa has a built-in tool named bash-limits, off here, so this stage has a name of its own.
 name = "project-bash-limits"
