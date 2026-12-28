@@ -63,37 +63,48 @@ func run(args []string) int {
 		fmt.Fprintf(os.Stderr, "✗ doc-links: %v\n", err)
 		return doclinks.ExitCannotRun
 	}
-	files, err := tracked(root)
+	files, submodules, err := tracked(root)
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "✗ doc-links: %v\n", err)
 		return doclinks.ExitCannotRun
 	}
-	return doclinks.Run(os.DirFS(root), files, skips, os.Stdout, os.Stderr)
+	return doclinks.Run(os.DirFS(root), files, submodules, skips, os.Stdout, os.Stderr)
 }
 
-// tracked lists the files git tracks in root.
-func tracked(root string) ([]string, error) {
+// submoduleMode is the index mode of a submodule's entry.
+const submoduleMode = "160000 "
+
+// tracked lists the entries git tracks in root, and those of them that are submodules.
+func tracked(root string) (files, submodules []string, err error) {
 	ctx, cancel := context.WithTimeout(context.Background(), gitTimeout)
 	defer cancel()
 	tree, err := gittree.Open(ctx, proc.OS{}, filepath.EvalSymlinks, root)
 	if err != nil {
-		return nil, fmt.Errorf("git ls-files: %w", err)
+		return nil, nil, fmt.Errorf("git ls-files: %w", err)
 	}
-	res, err := proc.OS{}.Run(ctx, tree.Cmd("ls-files", "-z", "--cached"))
+	res, err := proc.OS{}.Run(ctx, tree.Cmd("ls-files", "-z", "--cached", "--stage"))
 	if err != nil {
-		return nil, fmt.Errorf("git ls-files: %w", err)
+		return nil, nil, fmt.Errorf("git ls-files: %w", err)
 	}
 	if err := res.CutShort(); err != nil {
-		return nil, fmt.Errorf("git ls-files %w", err)
+		return nil, nil, fmt.Errorf("git ls-files %w", err)
 	}
 	if res.Code != 0 {
-		return nil, fmt.Errorf("git ls-files exited %d: %s", res.Code, strings.TrimSpace(res.Stderr))
+		return nil, nil, fmt.Errorf("git ls-files exited %d: %s", res.Code, strings.TrimSpace(res.Stderr))
 	}
-	var files []string
-	for p := range strings.SplitSeq(res.Stdout, "\x00") {
-		if p != "" {
-			files = append(files, p)
+	// Each entry is "mode object stage", a tab, and the path.
+	for entry := range strings.SplitSeq(res.Stdout, "\x00") {
+		if entry == "" {
+			continue
+		}
+		stage, p, found := strings.Cut(entry, "\t")
+		if !found {
+			return nil, nil, fmt.Errorf("git ls-files: no path in entry %q", entry)
+		}
+		files = append(files, p)
+		if strings.HasPrefix(stage, submoduleMode) {
+			submodules = append(submodules, p)
 		}
 	}
-	return files, nil
+	return files, submodules, nil
 }

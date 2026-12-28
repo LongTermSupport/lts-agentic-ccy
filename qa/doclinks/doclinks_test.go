@@ -63,7 +63,7 @@ func TestRefusals(t *testing.T) {
 		t.Run(c.name, func(t *testing.T) {
 			t.Parallel()
 			root, tracked := tree(t, map[string]string{"docs/a.md": c.body, "docs/b.md": target})
-			res, err := doclinks.Judge(os.DirFS(root), tracked, nil)
+			res, err := doclinks.Judge(os.DirFS(root), tracked, nil, nil)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -113,7 +113,7 @@ func TestPasses(t *testing.T) {
 				"docs/a.md": c.body, "docs/b.md": target, "README.md": "x", "main.go": "x",
 				"docs/notes:v2.md": "x",
 			})
-			res, err := doclinks.Judge(os.DirFS(root), tracked, nil)
+			res, err := doclinks.Judge(os.DirFS(root), tracked, nil, nil)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -127,7 +127,7 @@ func TestPasses(t *testing.T) {
 func TestAnUntrackedFileIsNoTarget(t *testing.T) {
 	t.Parallel()
 	root, _ := tree(t, map[string]string{"a.md": "[b](b.md)", "b.md": "x"})
-	res, err := doclinks.Judge(os.DirFS(root), []string{"a.md"}, nil)
+	res, err := doclinks.Judge(os.DirFS(root), []string{"a.md"}, nil, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -146,7 +146,7 @@ func TestASkipExemptsItsOwnLinksAndIsCounted(t *testing.T) {
 		t.Fatal(err)
 	}
 	var out, errOut bytes.Buffer
-	code := doclinks.Run(os.DirFS(root), tracked, []doclinks.Skip{skip}, &out, &errOut)
+	code := doclinks.Run(os.DirFS(root), tracked, nil, []doclinks.Skip{skip}, &out, &errOut)
 	if code != doclinks.ExitFailed {
 		t.Fatalf("exit %d, want %d: a link into a skipped file is still judged",
 			code, doclinks.ExitFailed)
@@ -175,7 +175,7 @@ func TestASkipMayNameADirectoryAtAnyDepth(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	res, err := doclinks.Judge(os.DirFS(root), tracked, []doclinks.Skip{skip})
+	res, err := doclinks.Judge(os.DirFS(root), tracked, nil, []doclinks.Skip{skip})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -199,7 +199,7 @@ func TestASkipThatCoversNothingIsAFinding(t *testing.T) {
 	t.Parallel()
 	root, tracked := tree(t, map[string]string{"a.md": "x", "old/j.txt": "x"})
 	skips := []doclinks.Skip{{Prefix: "old/", Reason: "r"}}
-	res, err := doclinks.Judge(os.DirFS(root), tracked, skips)
+	res, err := doclinks.Judge(os.DirFS(root), tracked, nil, skips)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -222,7 +222,7 @@ func TestALinkThroughASymlinkOrASubmodule(t *testing.T) {
 	}
 	tracked = append(slices.DeleteFunc(tracked, func(p string) bool { return p == "sub/.empty" }),
 		"link", "sub", "absent")
-	res, err := doclinks.Judge(os.DirFS(root), tracked, nil)
+	res, err := doclinks.Judge(os.DirFS(root), tracked, []string{"sub", "absent"}, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -235,9 +235,9 @@ func TestALinkThroughASymlinkOrASubmodule(t *testing.T) {
 func TestALinkUnderADeletedFileIsRefused(t *testing.T) {
 	t.Parallel()
 	root, tracked := tree(t, map[string]string{"a.md": "[x](gone.txt/y.md)"})
-	// Tracked, and no longer in the working tree.
+	// Tracked, and not in the working tree.
 	tracked = append(tracked, "gone.txt")
-	res, err := doclinks.Judge(os.DirFS(root), tracked, nil)
+	res, err := doclinks.Judge(os.DirFS(root), tracked, nil, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -250,13 +250,15 @@ func TestRunPassesAndCannotRun(t *testing.T) {
 	t.Parallel()
 	root, tracked := tree(t, map[string]string{"a.md": "[a](a.md)"})
 	var out, errOut bytes.Buffer
-	if code := doclinks.Run(os.DirFS(root), tracked, nil, &out, &errOut); code != doclinks.ExitOK {
+	code := doclinks.Run(os.DirFS(root), tracked, nil, nil, &out, &errOut)
+	if code != doclinks.ExitOK {
 		t.Fatalf("exit %d: %s", code, errOut.String())
 	}
-	if code := doclinks.Run(os.DirFS(root), nil, nil, &out, &errOut); code != doclinks.ExitCannotRun {
+	code = doclinks.Run(os.DirFS(root), nil, nil, nil, &out, &errOut)
+	if code != doclinks.ExitCannotRun {
 		t.Fatalf("nothing to judge exited %d", code)
 	}
-	code := doclinks.Run(os.DirFS(root), []string{"gone.md"}, nil, &out, &errOut)
+	code = doclinks.Run(os.DirFS(root), []string{"gone.md"}, nil, nil, &out, &errOut)
 	if code != doclinks.ExitCannotRun {
 		t.Fatalf("an unreadable file exited %d", code)
 	}
