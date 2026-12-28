@@ -121,8 +121,10 @@ see a held pane. These go by name and still count a held session as there (issue
     because the planted packages bring `ccylaunch`'s slow tests into scope; neither pin waits.
   - [x] ✅ **Task 4.4.7**: the restart of the VM (`sessions/restartvm`), red in run
     `52192640267`.
-  - [ ] ⬜ **Task 4.4.8**: the seat pass (`sessions/seatpass`).
-  - [ ] ⬜ **Task 4.4.9**: verify (`sessions/verify`).
+  - [x] ✅ **Task 4.4.8**: the seat pass (`sessions/seatpass`) keeps every session, since a held
+    one still has its name; pinned, seen red with the running list planted in run `52193873211`.
+  - [x] ✅ **Task 4.4.9**: verify (`sessions/verify`) keeps every session, so a held pane is judged
+    by what it says; pinned, seen red with the running list planted in run `52195442943`.
   - [ ] ⬜ **Task 4.4.10**: the board (`teams/board/collect`).
   - [ ] ⬜ **Task 4.4.11**: re-attaching from the team chooser (`teams/chooser/reattach`).
   - [ ] ⬜ **Task 4.4.12**: the team picker's running sessions (`teams/picker`).
