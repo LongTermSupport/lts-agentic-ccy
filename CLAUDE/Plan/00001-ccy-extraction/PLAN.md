@@ -183,6 +183,8 @@ and plugins.
     file); the same launch with `CCY_NO_SUPERVISOR=1` runs, and the "Supervisor: off" line says it
     was asked for; a project that ships the file is unchanged; the changelog and `docs/ccy*.md`
     say what happens with no project supervisor.
+- [x] ✅ **Task 2.6**: `docs/ccy.md` links to files this repository does not hold point at
+  fedora-desktop at a fixed commit. `docs-qa --sweep` went from 20 findings to none.
 
 ### Phase 3: release (fedora-desktop Plan 00270 Task 4.2)
 
