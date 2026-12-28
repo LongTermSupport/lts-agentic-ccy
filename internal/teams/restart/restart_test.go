@@ -144,6 +144,46 @@ func TestARestartInPlaceNotDoneInTimeIsWithdrawnAndFails(t *testing.T) {
 	}
 }
 
+// A session that only holds a failed start has no supervisor to ask: it is named at once, with
+// what to do, and nothing is asked of it, waited for or started over it.
+func TestASessionThatOnlyHoldsAFailedStartIsNotAskedToRestart(t *testing.T) {
+	m := newMachine(t)
+	m.noLxc()
+	m.find("ccy-proj").over = true
+	start := m.now
+	if got := m.run("alpha", "--yes"); got != term.ExitFailure {
+		t.Fatalf("exit %d\n%s", got, m.ErrOut.String())
+	}
+	m.errHas(t, "✗ ccy-proj: it only holds a failed start: attach it to read why, press Enter there to close it, "+
+		"then run ccy-teams restart alpha again")
+	if waited := m.now.Sub(start); waited != 0 {
+		t.Fatalf("waited %v", waited)
+	}
+	if pending, err := membership.RelaunchPending(m.dir("ccy-proj")); err != nil || pending {
+		t.Fatalf("a restart was asked for: %v %v", pending, err)
+	}
+	if len(m.started) != 0 {
+		t.Fatalf("started %q", m.started)
+	}
+}
+
+// Which sessions hold only a failed start cannot be read: nothing is asked and nothing started.
+func TestRestartRefusesWhenTheHeldSessionsCannotBeRead(t *testing.T) {
+	m := newMachine(t)
+	m.noLxc()
+	m.find("ccy-proj").overUnread = true
+	if got := m.run("alpha", "--yes"); got != term.ExitFailure {
+		t.Fatalf("exit %d\n%s", got, m.ErrOut.String())
+	}
+	m.errHas(t, "panes cannot be read")
+	if pending, err := membership.RelaunchPending(m.dir("ccy-proj")); err != nil || pending {
+		t.Fatalf("a restart was asked for: %v %v", pending, err)
+	}
+	if len(m.started) != 0 {
+		t.Fatalf("started %q", m.started)
+	}
+}
+
 // A first join's relaunch already pending is not overwritten, and not withdrawn: it is that
 // join's (Fable).
 func TestAFirstJoinsRelaunchIsNeitherOverwrittenNorWithdrawn(t *testing.T) {
