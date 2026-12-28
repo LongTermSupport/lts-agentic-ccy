@@ -157,6 +157,8 @@ type listing struct {
 }
 
 func liveSessions(ctx context.Context, t *tmuxccy.Tmux) (map[string]bool, error) {
+	// Every session, not only the running ones: a held one is judged by its pane, which says why
+	// claude is not running, rather than counted as ended.
 	list, err := t.List(ctx)
 	if err != nil {
 		return nil, err

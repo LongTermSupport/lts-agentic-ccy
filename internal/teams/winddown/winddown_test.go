@@ -272,6 +272,7 @@ func TestAPaneHeldAfterAnUnattendedStopFails(t *testing.T) {
 	m := newMachine(t)
 	m.noLxc()
 	m.proj().pane = "\nccy " + screen.UnattendedStopText + " " + screen.EndedText + "\n"
+	m.proj().over = true
 	if got := m.run("alpha", "--yes"); got != term.ExitFailure {
 		t.Fatalf("exit %d", got)
 	}
