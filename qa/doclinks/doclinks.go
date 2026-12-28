@@ -33,7 +33,7 @@ const (
 const markdownExt = ".md"
 
 var (
-	urlTarget = regexp.MustCompile(`^(?:[A-Za-z][A-Za-z0-9+.-]*://|//|(?i:mailto|tel):)`)
+	urlTarget = regexp.MustCompile(`^(?:[A-Za-z][A-Za-z0-9+.-]*://|//|(?i:mailto|tel|magnet):)`)
 	scheme    = regexp.MustCompile(`^[A-Za-z][A-Za-z0-9+.-]*:`)
 )
 
