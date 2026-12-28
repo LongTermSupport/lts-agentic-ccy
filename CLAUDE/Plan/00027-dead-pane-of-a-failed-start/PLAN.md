@@ -122,7 +122,9 @@ see a held pane. These go by name and still count a held session as there (issue
   - [ ] ⬜ **Task 4.4.8**: the seat pass (`sessions/seatpass`).
   - [ ] ⬜ **Task 4.4.9**: verify (`sessions/verify`).
   - [ ] ⬜ **Task 4.4.10**: the board (`teams/board/collect`).
-  - [ ] ⬜ **Task 4.4.11**: re-attaching from the team chooser (`teams/chooser/reattach`).
+  - [x] ✅ **Task 4.4.11**: re-attaching from the team chooser (`teams/chooser/reattach`) keeps
+    every session, since a held one is attached to read what failed; its test was red in run
+    52197222869 with a re-attach reading running sessions only.
   - [ ] ⬜ **Task 4.4.12**: the team picker's running sessions (`teams/picker`).
   - [ ] ⬜ **Task 4.4.13**: shutting down a team in a container (`teams/shutdown/lxc`).
 
