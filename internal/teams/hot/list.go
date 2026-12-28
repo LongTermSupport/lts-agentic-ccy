@@ -83,7 +83,7 @@ func (x *Hot) Sessions(ctx context.Context) ([]Session, error) {
 	if err != nil {
 		return nil, errors.New("the cc sessions could not be listed: " + err.Error())
 	}
-	maps.DeleteFunc(cc, func(name string, _ int) bool { return over[name] && name == "" })
+	maps.DeleteFunc(cc, func(name string, _ int) bool { return over[name] })
 	for name := range cc {
 		if _, taken := running[name]; !taken {
 			running[name] = ""
