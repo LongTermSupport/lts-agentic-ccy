@@ -188,7 +188,7 @@ func (r *Restart) forTeam(ctx context.Context, team string, yes bool) term.ExitC
 	}
 	held, err := r.Tmux.DeadSessions(ctx)
 	if err != nil {
-		r.Term.PrintError("ccy-teams: nothing is restarted, because the sessions' panes could not be read: " + err.Error())
+		r.Term.PrintError("ccy-teams: nothing is restarted, because the sessions' panes could not be read")
 		return term.ExitFailure
 	}
 	p := r.planFor(snap, team, held)
