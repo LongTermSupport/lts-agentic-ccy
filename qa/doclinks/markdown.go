@@ -63,7 +63,7 @@ type blocks struct {
 func (b *blocks) code(line string, number int) bool {
 	if b.fence != "" {
 		inner, depth := unquote(line, b.fenceDepth)
-		if depth == b.fenceDepth {
+		if depth <= b.fenceDepth {
 			if closesFence(inner, b.fence) {
 				b.fence = ""
 			}
