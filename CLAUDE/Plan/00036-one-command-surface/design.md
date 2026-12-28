@@ -34,8 +34,11 @@ Where it confuses:
   as part of something else: `retoken`, the token failover, or a launch's `--max-age`.
 - **`restore --dry-run`** prints on stderr a line for every record it judges (`would start`,
   `skip`, a failure's sentence, and for a running one what restore would do if it were not), so the
-  one that matters is lost. On stdout it prints only the `would fail` lines, as its help says
-  (`internal/sessions/restore.go`).
+  one that matters is lost. On stdout it prints `would fail <name>: <why>` for each record that
+  would fail (`internal/sessions/restore.go`) and, with no NAME, also `would start …` and
+  `would not start …` for seats in the seat checkouts, including one a record starts under another
+  team (`internal/sessions/seatpass.go`, `seat` and `notStartedSeat`). Its help names only the
+  `would fail` lines on stdout (Plan task 1.4).
 
 ## 2. Proposed surface
 
@@ -81,10 +84,11 @@ ccy-project-c  seat-3@team-A   blocked   token used up until <t>  ccy-sessions r
 ```
 
 `restore --dry-run` puts the same table (`would start` / `already running` / `would fail`) on
-stderr, in place of its prose; its stdout stays as it is. The command line a restore replays stays
-unprinted, as today.
+stderr, in place of its prose; its stdout stays as it is, the seat lines included. The command
+line a restore replays stays unprinted, as today.
 
-Read by programs, so kept word for word: `restore --dry-run` stdout `would fail <name>: <why>`;
+Kept word for word, since programs may read them: `restore --dry-run` stdout
+`would fail <name>: <why>`, `would start …` and `would not start …`;
 `restore --check` `<name> RESTORABLE` or `<name> UNRESTORABLE <why>`; the `verify-restore` lines;
 `declare`, `retoken`, `forget` result lines. `status` prints the table too; a `--json` form is
 added before any program is asked to read it.

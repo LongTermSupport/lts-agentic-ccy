@@ -30,9 +30,13 @@ surface with output a person can act on.
 - [x] ✅ **Task 1.2**: independent review of the draft; take or answer each finding. The review
   taken in `2dc3ae5dd` has no recorded author; a fresh one, of `92bd3377a` and `b85e5afaf`, by a
   reader who did not write the draft, had its findings taken. It read the help texts and a few
-  lines of code, not behaviour, and sections 2 and 6 are proposals.
+  lines of code, not behaviour, and sections 2 and 6 are proposals. The corrections of
+  `b85e5afaf` had no tool check when the review passed them; the later one found the dry run's
+  stdout described wrongly, corrected before the design reached `main`.
 - [ ] ⬜ **Task 1.3**: settle with a test whether `ccy-teams restart` on a teamchat team closes a
   running `cc` session; fix it, red first, if it does.
+- [ ] ⬜ **Task 1.4**: the help of `ccy-sessions restore --dry-run` names every line it prints on
+  stdout, the seat pass's `would start` and `would not start` included, red first.
 
 ## Success Criteria
 
