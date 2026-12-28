@@ -17,6 +17,19 @@ Two version numbers move independently — see
 
 ---
 
+## 0.1.113 — container 2.84.767
+
+- Nothing behaves differently. This says more of what 0.1.107 to 0.1.112 changed for a held session:
+  one whose ccy did not start, or stopped unattended, with its window kept open.
+- `ccy-sessions wind-down` (0.1.107): such a session is no longer listed as SKIPPED. The wind-down
+  exited 0 before too.
+- `ccy-sessions restart-vm` (0.1.108): such a session blocked the run before, which exited 1.
+- A team shutdown leaves the window of a held session on this host open (0.1.110), where it closed
+  it before. For a container seat's (0.1.109), and for a teamchat team's seat held under its name
+  (0.1.111, shutdown and wind-down), the run exits 0 where it exited 1.
+- `ccy-teams restart` (0.1.112): a held session whose container is stopped is named and the run
+  exits 1; before 0.1.112 it exited 0.
+
 ## 0.1.112 — container 2.84.766
 
 - Restarting an agent-bus team names a session that only holds a failed start and exits 1: attach it
