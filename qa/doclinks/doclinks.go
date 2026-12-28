@@ -1,9 +1,12 @@
 // Package doclinks is the rule that a link inside the repository leads somewhere. In every
 // tracked markdown file a relative link names a tracked file or directory, and a #anchor names a
-// heading of the markdown file it points into, by GitHub's slug rules. A link with a URL scheme
-// is not judged: the gate uses no network. An anchor into a file that is not markdown (a line
-// anchor) is not judged either, nor is an HTML href or src attribute. A skip exempts the links
-// written in a file under it, never a link that points into it.
+// heading of the markdown file it points into, by GitHub's slug rules, or an HTML id there,
+// compared by case. A URL (scheme://, //, mailto:, tel:) is not judged: the gate uses no network.
+// Any other target whose first segment reads as a scheme is refused. An unquoted code fence that
+// nothing closes is refused, since no link after it can be judged. An anchor into a file that is
+// not markdown (a line anchor), or behind a symlink or submodule, is not judged, nor is an HTML
+// href or src attribute. A skip exempts the links written in a file under it, never a link that
+// points into it; one that covers no markdown file is refused.
 package doclinks
 
 import (
@@ -16,6 +19,7 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+	"syscall"
 )
 
 // The statuses qa-doc-links exits with: every judged link leads somewhere, a finding, and a run
@@ -28,7 +32,10 @@ const (
 
 const markdownExt = ".md"
 
-var scheme = regexp.MustCompile(`^(?:[A-Za-z][A-Za-z0-9+.-]*:|//)`)
+var (
+	urlTarget = regexp.MustCompile(`^(?:[A-Za-z][A-Za-z0-9+.-]*://|//|(?i:mailto|tel):)`)
+	scheme    = regexp.MustCompile(`^[A-Za-z][A-Za-z0-9+.-]*:`)
+)
 
 // anyDepth separates the two parts of a skip that names a directory at any depth under another.
 const anyDepth = "**/"
@@ -106,6 +113,12 @@ func Judge(fsys fs.FS, tracked []string, skips []Skip) (Result, error) {
 	if res.Files == 0 {
 		return Result{}, errors.New("no markdown file to judge")
 	}
+	for i, n := range res.Skipped {
+		if n == 0 {
+			finding := fmt.Sprintf("skip %s covers no markdown file", skips[i].Prefix)
+			res.Findings = append(res.Findings, finding)
+		}
+	}
 	return res, nil
 }
 
@@ -116,8 +129,12 @@ func (j judge) judgeFile(p string, res *Result) error {
 		return err
 	}
 	res.Files++
+	if doc.unclosed > 0 {
+		finding := fmt.Sprintf("%s:%d: a code fence that is never closed", p, doc.unclosed)
+		res.Findings = append(res.Findings, finding)
+	}
 	for _, l := range doc.links {
-		if scheme.MatchString(l.target) {
+		if urlTarget.MatchString(l.target) {
 			continue
 		}
 		res.Links++
@@ -173,12 +190,19 @@ func resolve(from, file string) string {
 
 // fault says what is wrong with the relative link target written in from, or "" for nothing.
 func (j judge) fault(from, target string) (string, error) {
+	if scheme.MatchString(target) {
+		return "its first segment reads as a URL scheme: write ./ before a path", nil
+	}
 	file, anchor, decodeErr := split(target)
 	if decodeErr != nil {
 		return decodeErr.Error(), nil
 	}
 	to := resolve(from, file)
 	if !j.tracked[to] && !j.dirs[to] {
+		behind, err := j.behind(to)
+		if err != nil || behind {
+			return "", err
+		}
 		return to + " is not a tracked file or directory", nil
 	}
 	if anchor == "" || !j.tracked[to] || path.Ext(to) != markdownExt {
@@ -192,6 +216,36 @@ func (j judge) fault(from, target string) (string, error) {
 		return to + " has no heading with the anchor #" + anchor, nil
 	}
 	return "", nil
+}
+
+// behind reports whether to lies behind a tracked symlink to a directory, or in a submodule:
+// either is one entry of the tracked list. A tracked entry that is not on disk is taken for a
+// submodule that is not checked out.
+func (j judge) behind(to string) (bool, error) {
+	for dir := path.Dir(to); dir != "."; dir = path.Dir(dir) {
+		if !j.tracked[dir] {
+			continue
+		}
+		info, err := fs.Lstat(j.fsys, dir)
+		if errors.Is(err, fs.ErrNotExist) {
+			return true, nil
+		}
+		if err != nil {
+			return false, fmt.Errorf("stat %s: %w", dir, err)
+		}
+		if info.Mode()&fs.ModeSymlink == 0 {
+			return info.IsDir(), nil
+		}
+		_, err = fs.Stat(j.fsys, to)
+		if errors.Is(err, fs.ErrNotExist) || errors.Is(err, syscall.ENOTDIR) {
+			return false, nil
+		}
+		if err != nil {
+			return false, fmt.Errorf("stat %s: %w", to, err)
+		}
+		return true, nil
+	}
+	return false, nil
 }
 
 // Run judges the tree, prints what each skip exempted and every finding, and returns the exit

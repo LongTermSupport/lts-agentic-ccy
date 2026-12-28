@@ -13,10 +13,12 @@ type link struct {
 	target string
 }
 
-// document is what the gate reads out of one markdown file.
+// document is what the gate reads out of one markdown file. unclosed is the line of a code fence
+// that nothing closes, or 0.
 type document struct {
-	links   []link
-	anchors map[string]bool
+	links    []link
+	anchors  map[string]bool
+	unclosed int
 }
 
 const (
@@ -40,14 +42,96 @@ var (
 	htmlTag       = regexp.MustCompile(`</?[A-Za-z][^<>]*>`)
 	linkText      = regexp.MustCompile(`!?\[([^\]]*)\](?:\([^)]*\)|\[[^\]]*\])`)
 	underscored   = regexp.MustCompile(`(^|[^\p{L}\p{N}_])_+([^_]+?)_+($|[^\p{L}\p{N}_])`)
+	quoteMarker   = regexp.MustCompile(`^ {0,3}> ?`)
+	listMarker    = regexp.MustCompile(`^ {0,3}(?:[-*+]|[0-9]{1,9}[.)])[ \t]+`)
+	// htmlID matches the id of any tag and the name of an <a>: GitHub links to both.
+	htmlID = regexp.MustCompile(`<(?:a\s(?:[^<>]*?\s)?name|[A-Za-z][^<>]*?\sid)` +
+		`\s*=\s*(?:"([^"]*)"|'([^']*)')`)
 )
 
-// parse reads the links and heading anchors of a markdown text. Nothing inside a code fence, an
-// HTML comment or (for links) a code span is a link or a heading.
+// blocks follows the code blocks of a document from one line to the next.
+type blocks struct {
+	fence      string
+	fenceLine  int
+	fenceDepth int // the quote markers around the open fence
+	inList     bool
+	blank      bool // the last line was blank
+	indented   bool // the last line that was not blank was in an indented code block
+}
+
+// code reports whether line is part of a code block.
+func (b *blocks) code(line string, number int) bool {
+	if b.fence != "" {
+		inner, depth := unquote(line, b.fenceDepth)
+		if depth == b.fenceDepth {
+			if closesFence(inner, b.fence) {
+				b.fence = ""
+			}
+			return true
+		}
+		b.fence = "" // the quote ended, and the fence with it
+	}
+	if b.indentedCode(line) {
+		return true
+	}
+	inner, depth := unquote(line, len(line))
+	mark := opensFence(inner)
+	if mark != "" {
+		b.fence, b.fenceLine, b.fenceDepth = mark, number, depth
+	}
+	return mark != ""
+}
+
+// indentedCode reports whether line is in an indented code block. Inside a list an indented line
+// is taken for the item's text, so that no link a reader sees goes unjudged.
+func (b *blocks) indentedCode(line string) bool {
+	if strings.TrimSpace(line) == "" {
+		b.blank = true
+		return false
+	}
+	deep := strings.HasPrefix(line, codeIndent) || strings.HasPrefix(line, "\t")
+	switch {
+	case deep && !b.inList && (b.blank || b.indented):
+		b.blank, b.indented = false, true
+		return true
+	case listMarker.MatchString(line):
+		b.inList = true
+	case b.blank && line == strings.TrimLeft(line, " \t"):
+		b.inList = false
+	}
+	b.blank, b.indented = false, false
+	return false
+}
+
+// unquote takes up to limit block quote markers off line, and says how many it took.
+func unquote(line string, limit int) (string, int) {
+	depth := 0
+	for depth < limit {
+		marker := quoteMarker.FindString(line)
+		if marker == "" {
+			break
+		}
+		line, depth = line[len(marker):], depth+1
+	}
+	return line, depth
+}
+
+// headingText is the text of the ATX heading on line, inside a quote or a list item too.
+func headingText(line string) (string, bool) {
+	inner, _ := unquote(line, len(line))
+	m := atxHeading.FindStringSubmatch(listMarker.ReplaceAllString(inner, ""))
+	if m == nil {
+		return "", false
+	}
+	return m[1], true
+}
+
+// parse reads the links and heading anchors of a markdown text. Nothing inside a code block, an
+// HTML comment or (for links and HTML ids) a code span is a link, a heading or an anchor.
 func parse(text string) document {
 	doc := document{anchors: map[string]bool{}}
 	seen := map[string]int{}
-	fence := ""
+	code := blocks{blank: true}
 	paragraph := ""
 	// A comment is blanked, keeping its newlines, so that line numbers stay true.
 	text = htmlComment.ReplaceAllStringFunc(text, func(c string) string {
@@ -55,19 +139,16 @@ func parse(text string) document {
 	})
 	for n, line := range strings.Split(text, "\n") {
 		line = strings.TrimSuffix(line, "\r")
-		if fence != "" {
-			if closesFence(line, fence) {
-				fence = ""
-			}
-			continue
-		}
-		if mark := opensFence(line); mark != "" {
-			fence, paragraph = mark, ""
+		if code.code(line, n+1) {
+			paragraph = ""
 			continue
 		}
 		doc.links = append(doc.links, linksOf(line, n+1)...)
-		if m := atxHeading.FindStringSubmatch(line); m != nil {
-			addAnchor(doc.anchors, seen, m[1])
+		for _, m := range htmlID.FindAllStringSubmatch(codeSpan.ReplaceAllString(line, "code"), -1) {
+			doc.anchors[m[1]+m[2]] = true
+		}
+		if heading, ok := headingText(line); ok {
+			addAnchor(doc.anchors, seen, heading)
 			paragraph = ""
 			continue
 		}
@@ -77,6 +158,10 @@ func parse(text string) document {
 			continue
 		}
 		paragraph = plainParagraphLine(line)
+	}
+	// A fence in a quote ends with the quote, so only an unquoted one can be left open.
+	if code.fence != "" && code.fenceDepth == 0 {
+		doc.unclosed = code.fenceLine
 	}
 	return doc
 }

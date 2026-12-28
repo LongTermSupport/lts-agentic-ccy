@@ -83,42 +83,8 @@ and plugins.
   `GO_QA_CI_SHA` (public-safety.yml) to `8fcbc37` or later together, and deletes the seed step.
   - Acceptance: the arm64 job installs every tool through `go-qa install-tools` with no seed
     step, and both workflows are green on `ci/<topic>`.
-- [x] ✅ **Task 1.3**: go-qa-ci's reusable workflows (go-qa-ci issue 23). When they
-  land, the go-qa, cross-build, gitleaks and public-safety jobs are replaced by calls to them,
-  pinned by sha, and the required check names in `.github/actions-qa-ci.yml` and the branch
-  protection change in the same commit. Both workflows run on documentation-only pushes too.
-  `public-safety.yml` (gitleaks and the denylist scan) runs in full on every push of any branch
-  or tag and on every pull request, with no path filter. In both workflows each push runs in a
-  concurrency group of its own (only runs of one pull request collapse), so a newer push never
-  cancels or replaces a run and every commit `main` holds keeps its verdicts. `ci.yml` runs on
-  pushes to `main`,
-  `ci/**` and `release/**`, `v*` tags, pull requests and manual runs, and its `changes` gate
-  picks how much runs: a docs-only change skips every other CI job (counted as passed), a code
-  change runs go-qa's diff mode (the changed packages and their importers), and the full suite
-  runs on a changed file under `.github/` or `qa/`, a root `go.mod`, `go.sum`, `go.work` or
-  `go.work.sum`, or a `.golangci.*` file at any depth; on a tag push (`v*`); on a push to a
-  `release/**` branch or a pull request from a `release/*` branch; and whenever there is no
-  passed commit to measure from (a manual run, a `before` of all zeros, or a commit missing from
-  the clone).
-  They run under two `actionsqaci.docsOnlyPush` exceptions (the owner's decision,
-  [lts-agentic-go-kit issue 2](https://github.com/LongTermSupport/lts-agentic-go-kit/issues/2));
-  if an actions-qa-ci release reads `docsOnly.exempt`, they become exempt entries in the same
-  change.
-  - Built on `ci/go-qa-ci-reusable`, pinned at go-qa-ci `62e7338` (its pull request 31) in every
-    `uses:`, `go-qa-ci-ref` and `qa/go.mod`, which also does Task 1.2 (no seed step). A called
-    job reports as `<caller job> / <inner job>`, so every required name but `actions-qa-ci`
-    changes; `.github/actions-qa-ci.yml` lists the new ones. `main` moves once the owner has set
-    the protection to them.
-  - Acceptance: a run on `ci/<topic>` is green, `actions-qa-ci` reports nothing, and the branch
-    protection requires the new check names (compared with `actions-qa check --online`).
-  - Evidence: `main` (`46de99f`) holds `ci.yml` and `public-safety.yml` calling go-qa-ci's
-    reusable workflows at `62e7338` (the `ci/go-qa-ci-reusable` tip `1820532` is an ancestor of
-    `main`, and its CI and Public safety runs passed). Branch protection on `main` requires
-    exactly the eight check names `.github/actions-qa-ci.yml` lists (`go-qa / Scope`,
-    `go-qa / go-qa (ubuntu-24.04)`, `go-qa / go-qa (ubuntu-24.04-arm)`, `cross-build / Scope`,
-    `cross-build / Cross build`, `actions-qa-ci`, `public-safety / Secret scan (gitleaks)`,
-    `public-safety / Denylist scan (tree and history)`), with signed commits required and force
-    pushes and deletions refused, read from the branch protection API; `actions-qa check --online` itself needs a token and was not run.
+- [x] ✅ **Task 1.3**: CI and public safety call go-qa-ci's reusable workflows, pinned by sha
+  ([what runs when, and the evidence](DELIVERED.md#task-13-go-qa-cis-reusable-workflows)).
 - [ ] 🔄 **Task 1.4**: The project gates that travel with ccy: a nested `qa` module with a
   driver (`qa/driver`, go-qa-ci's `[analyzers]`) holding the ccy project rules (the 22 rows of
   fedora-desktop Plan 00270's `rule-scopes.tsv` with scope `ccy`, which need no imported
@@ -197,15 +163,9 @@ and plugins.
     under `CLAUDE/core/` (each a named `-skip` in `qa/go-qa.toml`), URLs with a scheme, anchors into
     files that are not markdown, and HTML `href` and `src` attributes.
   - What an unchecked journal link costs: a dead link written in a plan's `JOURNAL/` is reported
-    by no stage, so a reader following it finds nothing. Plan files and indexes are judged. Judged
-    once with the whole of `CLAUDE/Plan/` in (CI 52273379049): 134 relative links in 279 files,
-    no finding.
-  - First run, the stage alone: red on two anchors, 74 relative links in 22 files:
-    `../CLAUDE/QA.md#ccy-container-default-pids-limit` in `docs/ccy.md` and
-    `../CLAUDE/QA.md#ccy-image-sources` in `docs/ccy-changelog.md`. Both are URLs now, so the
-    stage judges 72 relative links. A heading in the test's own fixture linked a file the fixture
-    did not hold; the stage's rule, run by the tests, caught it.
-  - Proved on a branch that carries `qa/`; the docs-only push is task 2.8, open.
+    by no stage, so a reader following it finds nothing. Plan files and indexes are judged.
+  - The docs-only push is task 2.8, open
+    ([the first runs](DELIVERED.md#task-27-the-first-runs-of-the-doc-links-stage)).
 - [ ] ⬜ **Task 2.8**: Docs-only runs carry the `doc-links` stage.
   At go-qa-ci v0.14.0 they do not: the reusable workflow's docs-only mode names its tools with
   `-t` (`record`, `suppression`, `summary`, `docs`, `ci`), and a named selection takes no other
@@ -217,28 +177,35 @@ and plugins.
     docs file, red on both architectures by the stage's own message, then a revert whose tree
     equals the tree before the plant.
 
-`doc-links` cases found by a second reading of `b5f6c4cd5` (line numbers as of that commit). Each
-change of behaviour in 2.9 to 2.14 has a fixture that is red first; 2.15 and 2.16 add tests of
-behaviour already there. Files are under `qa/doclinks/` unless said.
+`doc-links` cases found by a second reading of `b5f6c4cd5`. The fixtures of 2.9 to 2.14 were red
+first (CI 52290095105, both architectures); 2.15 and 2.16 test behaviour already there.
 
-- [ ] ⬜ **Task 2.9**: `markdown.go` `parse` (58-64): after a fence that is never closed, no
-  link is judged and nothing says so. It should report the unclosed fence.
-- [ ] ⬜ **Task 2.10**: `doclinks.go` `scheme` (31): a relative target whose first segment is
-  shaped like a scheme (`notes:v2.md`) is taken for a URL and passes. It should be refused.
-- [ ] ⬜ **Task 2.11**: `doclinks.go` (97-101, 205-208): a skip that covers no markdown file, as a
-  mistyped prefix does, passes with a count of 0, and no test holds that. It should be refused,
-  once every skip in the stage is shown to count above 0.
-- [ ] ⬜ **Task 2.12**: `markdown.go` `parse` (68): an inline link in an indented code block, or
-  in a fence inside a quote, is judged. It should not be.
-- [ ] ⬜ **Task 2.13**: `markdown.go` `atxHeading` (36): a heading inside a quote or on a list
-  marker's line, and an HTML `id` anchor, give no anchor, so a link to one is called dead. They
-  should give it.
-- [ ] ⬜ **Task 2.14**: `doclinks.go` (182-185): a link through a tracked symlink to a directory,
-  or into a submodule, would be called not tracked (the repository has neither). It should pass.
-- [ ] ⬜ **Task 2.15**: `doclinks.go` (192): anchors are compared by case and the package doc does
-  not say so. It should say it, with a case for it.
-- [ ] ⬜ **Task 2.16**: `qa/cmd/qa-doc-links/main.go` has no test: the flags, the refused argument,
-  a closed stdout, a failing `git`. It should have one for each.
+- [x] ✅ **Task 2.9**: An unquoted code fence that nothing closes is a finding.
+- [x] ✅ **Task 2.10**: A target whose first segment reads as a scheme is refused unless it is a
+  URL (`scheme://`, `//`, `mailto:`, `tel:`).
+- [x] ✅ **Task 2.11**: A skip that covers no markdown file is a finding.
+- [x] ✅ **Task 2.12**: An indented code block that follows a blank line, unquoted and outside a
+  list, and a fence inside a quote, hold no links.
+- [x] ✅ **Task 2.13**: A `#` heading in a quote or on a list marker's line, an HTML `id` and an
+  `<a name>` give an anchor.
+- [x] ✅ **Task 2.14**: A link through a tracked symlink or into a submodule passes; an anchor
+  there is not judged.
+- [x] ✅ **Task 2.15**: The package doc says anchors are compared by case, with a case for it.
+- [x] ✅ **Task 2.16**: `qa/cmd/qa-doc-links` has tests of the refused arguments, a closed stdout,
+  a directory that is no repository and the tracked list.
+- [ ] ⬜ **Task 2.18**: Still refused though a reader would not be misled: a link in an indented
+  code block inside a quote or right after a heading, and an anchor from an underlined (setext)
+  heading in a quote or list item. They should pass, red first.
+- [x] ✅ **Task 2.19**: A submodule whose directory is absent ended the run; a link into it
+  passes. Red first: CI 52298160215, both architectures.
+- [x] ✅ **Task 2.20**: A URL of a scheme other than those of 2.10 (`magnet:`) is refused, with
+  its case and its sentence in `CLAUDE/QA.md`.
+- [x] ✅ **Task 2.21**: The cases never red before (2.13's `<a name>`, 2.15, 2.16, 2.17's HTML
+  link, 2.20, and the guards of 2.10 and of the indented and quoted code blocks) each went red
+  under a planted fault, on both architectures, on its own test, and each of the twelve plants is
+  reverted to the same tree (CI 52298252882, 52298299350, 52298347442, 52298387546,
+  52298431438, 52298474488, 52298518268, 52298562416, 52298606653, 52298652677, 52305771711,
+  52305815143).
 - [x] ✅ **Task 2.17**: "HTML `href` and `src` are not judged" has its case in `TestPasses`, which
   records behaviour the stage already had. The skip reason for `.claude/` holds: its markdown came
   with the daemon install and its upgrades (`2978e0a57`, `acda2f2c3`, `0654df3bb`), none of it the
