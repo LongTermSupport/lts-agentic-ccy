@@ -101,6 +101,10 @@ func TestPasses(t *testing.T) {
 		{"a heading on a list marker's line", "- ## Listed\n\n[a](#listed)"},
 		{"an HTML id", "<a id=\"here\"></a> <h2 id='there'>x</h2>\n\n[a](#here) [b](#there)"},
 		{"the name of an HTML anchor", "<a name=\"named\"></a>\n\n[a](#named)"},
+		{"indented code in a quote", "> text\n>\n>     [a](gone.md)"},
+		{"indented code right after a heading", "# One\n    [a](gone.md)"},
+		{"a setext heading in a quote", "> Quoted setext\n> ---\n\n[a](#quoted-setext)"},
+		{"a setext heading in a list item", "- Listed setext\n  ---\n\n[a](#listed-setext)"},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -225,6 +229,20 @@ func TestALinkThroughASymlinkOrASubmodule(t *testing.T) {
 	if len(res.Findings) != 2 || !strings.Contains(res.Findings[0], "link/gone.md") ||
 		!strings.Contains(res.Findings[1], "real/x.md/z") {
 		t.Fatalf("findings %q, want link/gone.md and real/x.md/z alone", res.Findings)
+	}
+}
+
+func TestALinkUnderADeletedFileIsRefused(t *testing.T) {
+	t.Parallel()
+	root, tracked := tree(t, map[string]string{"a.md": "[x](gone.txt/y.md)"})
+	// Tracked, and no longer in the working tree.
+	tracked = append(tracked, "gone.txt")
+	res, err := doclinks.Judge(os.DirFS(root), tracked, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(res.Findings) != 1 || !strings.Contains(res.Findings[0], "gone.txt/y.md") {
+		t.Fatalf("findings %q, want gone.txt/y.md", res.Findings)
 	}
 }
 
