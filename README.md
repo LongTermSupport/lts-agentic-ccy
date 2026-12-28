@@ -23,7 +23,8 @@ A host installs ccy from a release, never from a checkout. Each release
   (`claude-yolo`, `ccy-start-claude`, `ccy-sessions`, `ccy-teams`, `ccc`, `cc-claude`, `cc-token`
   and the others under `cmd/`); each answers `--version` with the release tag;
 - the QA commands of the `qa` module (`qa-bash-limits`, `qa-builder-context`, `qa-command-class`,
-  `qa-image-version-bump`, `qa-lxc-attach-streams`, `qa-nokill-containerwatch`), built the same way
+  `qa-doc-links`, `qa-image-version-bump`, `qa-lxc-attach-streams`, `qa-nokill-containerwatch`),
+  built the same way
   and named the same way, so a repository can run the same checks without a checkout of this one;
 - `ccy-<version>.tar.gz`: `files/` and `docs/` of the tagged commit (the image sources, the bash
   launcher, the plugins), `<version>` being the tag without its `v`;

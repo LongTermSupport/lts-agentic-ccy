@@ -4815,7 +4815,7 @@ it. The image carries the new `teamchat`.
   for amd64 and arm64, test files excluded, the module files, `helpers/pingbus` and
   `helpers/agent_bus`), and the gate counts image inputs by the same list. A list that is not
   the script's output stops the commit (`CCY-IMAGE-SOURCES`,
-  [QA.md](../CLAUDE/QA.md#ccy-image-sources)). The builder stage turns off globbing while it
+  [QA.md](https://github.com/LongTermSupport/fedora-desktop/blob/3f12d5fcaba87fad263cfee190f589a6ac50fe34/CLAUDE/QA.md#ccy-image-sources)). The builder stage turns off globbing while it
   takes the paths. Rebuilt once for this version; after it, a Go change outside the image's
   three commands leaves the image as it was. A comment- or blank-line-only change to that source
   (a `helpers/pingbus` comment, say) now needs the container bump too, since it moves the key.

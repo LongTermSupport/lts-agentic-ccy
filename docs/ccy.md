@@ -1639,7 +1639,7 @@ are not given the limits.
 
 The setting lives in `lib/container-limits.bash` (the Go copy, `src-go/internal/ccylimits`, is
 tested against it). The rules that hold every ccy run to the whole set:
-[ccy-container-default-pids-limit](../CLAUDE/QA.md#ccy-container-default-pids-limit) (bash) and
+[ccy-container-default-pids-limit](https://github.com/LongTermSupport/fedora-desktop/blob/3f12d5fcaba87fad263cfee190f589a6ac50fe34/CLAUDE/QA.md#ccy-container-default-pids-limit) (bash) and
 [project_container_pids_limit](https://github.com/LongTermSupport/fedora-desktop/blob/3f12d5fcaba87fad263cfee190f589a6ac50fe34/CLAUDE/GoProjectRules.md#project_container_pids_limit) (Go).
 
 **Team seats resume their conversation.** A plain `ccy --teams <team>` finds this checkout's
