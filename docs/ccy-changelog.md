@@ -17,6 +17,12 @@ Two version numbers move independently — see
 
 ---
 
+## 0.1.112 — container 2.84.766
+
+- Restarting an agent-bus team names a session that only holds a failed start and exits 1: attach it
+  to read why, close it, then run restart again. It exited 0 before. It restarts nothing when it
+  cannot read which sessions those are.
+
 ## 0.1.111 — container 2.84.765
 
 - A teamchat team's shutdown and wind-down count a session on this host that only holds a failed
