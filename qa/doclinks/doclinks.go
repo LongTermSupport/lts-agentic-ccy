@@ -2,8 +2,8 @@
 // tracked markdown file a relative link names a tracked file or directory, and a #anchor names a
 // heading of the markdown file it points into, by GitHub's slug rules. A link with a URL scheme
 // is not judged: the gate uses no network. An anchor into a file that is not markdown (a line
-// anchor) is not judged either, nor is an HTML href or src attribute. A skip exempts the links written in a file under it, never a
-// link that points into it.
+// anchor) is not judged either, nor is an HTML href or src attribute. A skip exempts the links
+// written in a file under it, never a link that points into it.
 package doclinks
 
 import (
@@ -63,7 +63,12 @@ type judge struct {
 
 // Judge checks the links of every markdown file in tracked (slash paths from the root of fsys).
 func Judge(fsys fs.FS, tracked []string, skips []Skip) (Result, error) {
-	j := judge{fsys: fsys, tracked: map[string]bool{}, dirs: map[string]bool{".": true}, docs: map[string]document{}}
+	j := judge{
+		fsys:    fsys,
+		tracked: map[string]bool{},
+		dirs:    map[string]bool{".": true},
+		docs:    map[string]document{},
+	}
 	for _, p := range tracked {
 		j.tracked[p] = true
 		for dir := path.Dir(p); !j.dirs[dir]; dir = path.Dir(dir) {
@@ -76,7 +81,8 @@ func Judge(fsys fs.FS, tracked []string, skips []Skip) (Result, error) {
 			continue
 		}
 		// A file under two skips counts for the first.
-		if i := slices.IndexFunc(skips, func(s Skip) bool { return strings.HasPrefix(p, s.Prefix) }); i >= 0 {
+		covers := func(s Skip) bool { return strings.HasPrefix(p, s.Prefix) }
+		if i := slices.IndexFunc(skips, covers); i >= 0 {
 			res.Skipped[i]++
 			continue
 		}
@@ -107,7 +113,8 @@ func (j judge) judgeFile(p string, res *Result) error {
 			return err
 		}
 		if fault != "" {
-			res.Findings = append(res.Findings, fmt.Sprintf("%s:%d: link %q: %s", p, l.line, l.target, fault))
+			finding := fmt.Sprintf("%s:%d: link %q: %s", p, l.line, l.target, fault)
+			res.Findings = append(res.Findings, finding)
 		}
 	}
 	return nil
@@ -183,15 +190,18 @@ func Run(fsys fs.FS, tracked []string, skips []Skip, out, errOut io.Writer) int 
 		return ExitCannotRun
 	}
 	for i, s := range skips {
-		fmt.Fprintf(out, "SKIPPED: %d markdown file(s) under %s (%s)\n", res.Skipped[i], s.Prefix, s.Reason)
+		fmt.Fprintf(out, "SKIPPED: %d markdown file(s) under %s (%s)\n",
+			res.Skipped[i], s.Prefix, s.Reason)
 	}
 	if len(res.Findings) > 0 {
 		for _, f := range res.Findings {
 			fmt.Fprintf(errOut, "✗ %s\n", f)
 		}
-		fmt.Fprintf(errOut, "✗ doc-links: %d dead link(s) over %d link(s) in %d file(s)\n", len(res.Findings), res.Links, res.Files)
+		fmt.Fprintf(errOut, "✗ doc-links: %d dead link(s) over %d link(s) in %d file(s)\n",
+			len(res.Findings), res.Links, res.Files)
 		return ExitFailed
 	}
-	fmt.Fprintf(out, "DOC-LINKS-OK: %d relative link(s) in %d markdown file(s) lead somewhere\n", res.Links, res.Files)
+	fmt.Fprintf(out, "DOC-LINKS-OK: %d relative link(s) in %d markdown file(s) lead somewhere\n",
+		res.Links, res.Files)
 	return ExitOK
 }

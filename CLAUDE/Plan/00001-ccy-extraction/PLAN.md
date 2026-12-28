@@ -205,9 +205,10 @@ and plugins.
     did not hold; the stage's rule, run by the tests, caught it.
   - Proved on a branch that carries `qa/`; the docs-only push is task 2.8, open.
 - [ ] ⬜ **Task 2.8**: Docs-only runs carry the `doc-links` stage.
-  At go-qa-ci v0.14.0 they do not: the reusable workflow's docs-only mode names its tools with `-t` (`record`, `suppression`, `summary`,
-  `docs`, `ci`), and a named selection takes no other project stage. So a link that dies by a
-  docs-only change passes there, and fails the next run that has code in it.
+  At go-qa-ci v0.14.0 they do not: the reusable workflow's docs-only mode names its tools with
+  `-t` (`record`, `suppression`, `summary`, `docs`, `ci`), and a named selection takes no other
+  project stage. So a link that dies by a docs-only change passes there, and fails the next run
+  that has code in it.
   - The way: go-qa-ci lets a project stage mark itself to run on docs-only runs, then the pin here
     is bumped and `doc-links` carries the mark.
   - Acceptance: a branch off `main`, once the stage is there, with a plant of one dead link in a

@@ -42,7 +42,10 @@ func TestRefusals(t *testing.T) {
 	}{
 		{"a file that is not there", "[a](gone.md)", "docs/gone.md is not a tracked file or directory"},
 		{"a path out of the repository", "[a](../../x.md)", "../x.md is not a tracked file or directory"},
-		{"a file that exists, a heading that does not", "[a](b.md#gone)", "no heading with the anchor #gone"},
+		{
+			"a file that exists, a heading that does not",
+			"[a](b.md#gone)", "no heading with the anchor #gone",
+		},
 		{"an anchor of this file", "# One\n\n[a](#two)", "no heading with the anchor #two"},
 		{"a comment in a code fence is no heading", "[a](b.md#not-a-heading)", "#not-a-heading"},
 		{"a repeat past the last one", "[a](b.md#getting-started-2)", "#getting-started-2"},
@@ -125,12 +128,15 @@ func TestASkipExemptsItsOwnLinksAndIsCounted(t *testing.T) {
 	var out, errOut bytes.Buffer
 	code := doclinks.Run(os.DirFS(root), tracked, []doclinks.Skip{skip}, &out, &errOut)
 	if code != doclinks.ExitFailed {
-		t.Fatalf("exit %d, want %d: a link into a skipped file is still judged", code, doclinks.ExitFailed)
+		t.Fatalf("exit %d, want %d: a link into a skipped file is still judged",
+			code, doclinks.ExitFailed)
 	}
-	if want := "SKIPPED: 2 markdown file(s) under old/ (history, never edited)\n"; out.String() != want {
+	want := "SKIPPED: 2 markdown file(s) under old/ (history, never edited)\n"
+	if out.String() != want {
 		t.Fatalf("stdout %q, want %q", out.String(), want)
 	}
-	if !strings.Contains(errOut.String(), `a.md:1: link "old/j.md#gone"`) || strings.Contains(errOut.String(), "old/k.md") {
+	named := strings.Contains(errOut.String(), `a.md:1: link "old/j.md#gone"`)
+	if !named || strings.Contains(errOut.String(), "old/k.md") {
 		t.Fatalf("stderr %q", errOut.String())
 	}
 }
@@ -145,7 +151,8 @@ func TestRunPassesAndCannotRun(t *testing.T) {
 	if code := doclinks.Run(os.DirFS(root), nil, nil, &out, &errOut); code != doclinks.ExitCannotRun {
 		t.Fatalf("nothing to judge exited %d", code)
 	}
-	if code := doclinks.Run(os.DirFS(root), []string{"gone.md"}, nil, &out, &errOut); code != doclinks.ExitCannotRun {
+	code := doclinks.Run(os.DirFS(root), []string{"gone.md"}, nil, &out, &errOut)
+	if code != doclinks.ExitCannotRun {
 		t.Fatalf("an unreadable file exited %d", code)
 	}
 }

@@ -29,7 +29,8 @@ const (
 var (
 	// inlineLink matches the target of [text](target) and ![alt](target): a target in angle
 	// brackets, or one with no space and at most one level of brackets, then an optional title.
-	inlineLink = regexp.MustCompile(`\]\(\s*(<[^<>]*>|(?:[^()\s]|\([^()\s]*\))+)(?:\s+(?:"[^"]*"|'[^']*'))?\s*\)`)
+	inlineLink = regexp.MustCompile(`\]\(\s*(<[^<>]*>|(?:[^()\s]|\([^()\s]*\))+)` +
+		`(?:\s+(?:"[^"]*"|'[^']*'))?\s*\)`)
 	// referenceLink matches a reference definition, [id]: target.
 	referenceLink = regexp.MustCompile(`^ {0,3}\[[^\]^]+\]:\s+(<[^<>]*>|\S+)`)
 	atxHeading    = regexp.MustCompile(`^ {0,3}#{1,6}(?:[ \t]+(.*?))?(?:[ \t]+#+)?[ \t]*$`)
@@ -83,7 +84,8 @@ func parse(text string) document {
 // plainParagraphLine is line when a setext rule under it would make it a heading, else "".
 func plainParagraphLine(line string) string {
 	trimmed := strings.TrimSpace(line)
-	if trimmed == "" || strings.HasPrefix(line, codeIndent) || strings.ContainsRune("-*+>|#", rune(trimmed[0])) {
+	if trimmed == "" || strings.HasPrefix(line, codeIndent) ||
+		strings.ContainsRune("-*+>|#", rune(trimmed[0])) {
 		return ""
 	}
 	return trimmed

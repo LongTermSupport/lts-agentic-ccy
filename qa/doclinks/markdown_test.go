@@ -7,7 +7,10 @@ func TestSlugIsGitHubs(t *testing.T) {
 	cases := []struct{ heading, want string }{
 		{"Getting started", "getting-started"},
 		{"`--teams` — the agent team bus", "--teams--the-agent-team-bus"},
-		{"`CLAUDE_CODE_AUTO_COMPACT_WINDOW` — the ceiling", "claude_code_auto_compact_window--the-ceiling"},
+		{
+			"`CLAUDE_CODE_AUTO_COMPACT_WINDOW` — the ceiling",
+			"claude_code_auto_compact_window--the-ceiling",
+		},
 		{"3. Allowed hostnames — restricting `ccy`", "3-allowed-hostnames--restricting-ccy"},
 		{"Ctrl+Z and the _supervisor_", "ctrlz-and-the-supervisor"},
 		{"snake_case stays", "snake_case-stays"},

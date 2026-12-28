@@ -24,7 +24,8 @@ import (
 const gitTimeout = 2 * time.Minute
 
 func main() {
-	if code, answered := cmdmain.AnswersVersion(os.Args[1:], os.Stdout, os.Stderr, doclinks.ExitCannotRun); answered {
+	code, answered := cmdmain.AnswersVersion(os.Args[1:], os.Stdout, os.Stderr, doclinks.ExitCannotRun)
+	if answered {
 		os.Exit(code)
 	}
 	os.Exit(run(os.Args[1:]))
