@@ -117,7 +117,8 @@ see a held pane. These go by name and still count a held session as there (issue
     pinned and seen red with the running list planted in run `52191427388`.
   - [ ] ⬜ **Task 4.4.6**: stop (`ccylaunch/stop`, `sessclose`), each of the two sites with its
     own fixture.
-  - [ ] ⬜ **Task 4.4.7**: the restart of the VM (`sessions/restartvm`).
+  - [x] ✅ **Task 4.4.7**: the restart of the VM (`sessions/restartvm`), red in run
+    `52192640267`.
   - [ ] ⬜ **Task 4.4.8**: the seat pass (`sessions/seatpass`).
   - [ ] ⬜ **Task 4.4.9**: verify (`sessions/verify`).
   - [ ] ⬜ **Task 4.4.10**: the board (`teams/board/collect`).
