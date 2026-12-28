@@ -73,11 +73,12 @@ that no session waits for another's compaction.
 
 ### Phase 3: one source for the help text
 
-- [x] ✅ **Task 3.1**: no check tied `internal/teams/usage.txt` to the help in `winddown.go`, so each
-  stated the wind-down on its own and one went stale; give the two a single source. In main by
-  `79d7b4eb8`, released as v0.1.116. The source is `winddown.Summary`; `TestTheUsageTextsWindDownIsTheCommandsOwnSummary` was red with the old
-  hand-written entry, run `52247257032`. The help's "default No" and "with no terminal, --yes is
-  required" are held by `TestTheQuestionDefaultsToNo` and `TestNoTerminalNeedsYes`.
+- [x] ✅ **Task 3.1**: no check tied `internal/teams/usage.txt` to the help in `winddown.go`,
+  so each stated the wind-down on its own and one went stale; give the two a single source.
+  In main by `79d7b4eb8`, released as v0.1.116. The source is `winddown.Summary`;
+  `TestTheUsageTextsWindDownIsTheCommandsOwnSummary` was red with the old hand-written entry,
+  run `52247257032`. The help's "default No" and "with no terminal, --yes is required" are held
+  by `TestTheQuestionDefaultsToNo` and `TestNoTerminalNeedsYes`.
 
 ## Success Criteria
 
