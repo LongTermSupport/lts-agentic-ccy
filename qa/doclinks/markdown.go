@@ -45,7 +45,7 @@ var (
 	quoteMarker   = regexp.MustCompile(`^ {0,3}> ?`)
 	listMarker    = regexp.MustCompile(`^ {0,3}(?:[-*+]|[0-9]{1,9}[.)])[ \t]+`)
 	// htmlID matches the id of any tag and the name of an <a>: GitHub links to both.
-	htmlID = regexp.MustCompile(`<(?:[A-Za-z][^<>]*?\sid)` +
+	htmlID = regexp.MustCompile(`<(?:a\s(?:[^<>]*?\s)?name|[A-Za-z][^<>]*?\sid)` +
 		`\s*=\s*(?:"([^"]*)"|'([^']*)')`)
 )
 
