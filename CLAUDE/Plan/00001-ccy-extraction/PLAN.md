@@ -107,9 +107,9 @@ and plugins.
 - [ ] ⬜ **Task 1.5**: go-qa's built-in `bash-limits` tool does the job of the copy in
   `qa/bashlimits`. Compare them, their exemption lists first, then use the built-in and delete
   the copy, or record why the copy stays. A change to what is exempt is the owner's to decide.
-- [ ] ⬜ **Task 1.6**: `CLAUDE/QA.md` and the stage's comment in `qa/go-qa.toml` say of the
+- [x] ✅ **Task 1.6**: `CLAUDE/QA.md` and the stage's comment in `qa/go-qa.toml` say of the
   daemon-owned files what Task 1.4's row says: which of the three an upgrade commit names, and why
-  the stage is still not on `main`.
+  the stage is still not on `main`. Landed in `012b93fbe`.
 
 ### Phase 2: import (fedora-desktop Plan 00270 Task 4.1)
 
