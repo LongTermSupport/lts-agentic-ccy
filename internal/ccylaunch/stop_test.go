@@ -35,6 +35,8 @@ func closeRun(t *testing.T, c *stopCloser, live []string, args ...string) *run {
 	r := newRun(install(t), args...)
 	r.front.Closer = c
 	r.runner.On([]string{"tmux", "-L", "ccy", "list-sessions"}, execx.Result{Stdout: []byte(sessionLines(live))})
+	// No pane is over unless a test says otherwise.
+	r.runner.On([]string{"tmux", "-L", "ccy", "list-panes"}, execx.Result{})
 	return r
 }
 
@@ -81,6 +83,21 @@ func TestStopClosesThroughSessclose(t *testing.T) {
 		if len(r.execer.Execs()) != 0 || r.stdout.Len() != 0 {
 			t.Fatalf("%q: handed over or printed on stdout %q", tc.args, r.stdout)
 		}
+	}
+}
+
+// A session holding only a failed start is on the server, so naming it closes it.
+func TestStopClosesAHeldSessionByName(t *testing.T) {
+	t.Parallel()
+
+	c := &stopCloser{answers: map[string]sessclose.Result{"ccy-a": {Outcome: sessclose.Exited}}}
+	r := closeRun(t, c, []string{"ccy-a"}, stopFlag, "ccy-a")
+	r.runner.On([]string{"tmux", "-L", "ccy", "list-panes"}, execx.Result{Stdout: []byte("ccy-a:1\n")})
+	if code := r.start(t); code != term.ExitOK {
+		t.Fatalf("exit %d\n%s", code, r.stderr)
+	}
+	if !slices.Equal(c.asked, []sessclose.Target{{Name: "ccy-a"}}) {
+		t.Fatalf("asked %+v", c.asked)
 	}
 }
 

@@ -56,6 +56,8 @@ type fakeSession struct {
 	// mode, never to Claude Code. A cancel leaves it unless stuckMode.
 	mode      string
 	stuckMode bool
+	// over is a pane tmux marks as holding nothing that runs.
+	over bool
 }
 
 // world is a scripted tmux server, the session records, the transcripts and a clock that
@@ -155,6 +157,25 @@ func gone(name string) execx.Result {
 
 func (w *world) fakeTmux() { w.fakeServer("", "-L", "ccy") }
 
+// listPanes answers list-panes for the server key: which panes are over, or their process ids.
+func (w *world) listPanes(key string, asksOver bool) execx.Result {
+	var b strings.Builder
+	for i, s := range w.sessions {
+		if s.server != key {
+			continue
+		}
+		switch {
+		case !asksOver:
+			b.WriteString(s.name + ":" + strconv.Itoa(panePID+i) + "\n")
+		case s.over:
+			b.WriteString(s.name + ":1\n")
+		default:
+			b.WriteString(s.name + ":0\n")
+		}
+	}
+	return execx.Result{Stdout: []byte(b.String())}
+}
+
 // fakeServer scripts the tmux server reached with server (its -L or -S argument), holding the
 // sessions whose server field is key ("" for ccy's).
 func (w *world) fakeServer(key string, server ...string) {
@@ -178,14 +199,8 @@ func (w *world) fakeServer(key string, server ...string) {
 		}
 		return execx.Result{Stdout: []byte(b.String())}, nil
 	})
-	w.fake.OnFunc(on("list-panes"), func(execx.Cmd) (execx.Result, error) {
-		var b strings.Builder
-		for i, s := range w.sessions {
-			if s.server == key {
-				b.WriteString(s.name + ":" + strconv.Itoa(panePID+i) + "\n")
-			}
-		}
-		return execx.Result{Stdout: []byte(b.String())}, nil
+	w.fake.OnFunc(on("list-panes"), func(c execx.Cmd) (execx.Result, error) {
+		return w.listPanes(key, strings.Contains(c.Args[len(c.Args)-1], "pane_dead")), nil
 	})
 	w.fake.OnFunc(on("capture-pane"), func(c execx.Cmd) (execx.Result, error) {
 		s := w.find(targetOf(c.Args))
@@ -1181,6 +1196,18 @@ func TestASessionKilledAfterTheBoundKeepsItsRecordAndIsRestorable(t *testing.T) 
 	start, err := conversation.StartPlan(kept, conversation.Here(getenv))
 	if err != nil || start.ID != sid || start.Fresh || !slices.Contains(start.Args, sid) {
 		t.Fatalf("restore of the kept record: %+v, %v", start, err)
+	}
+}
+
+// A session tmux marks as over, holding its launcher's last words, is still on the server: a close
+// must reach it and kill it.
+func TestClosingAHeldSessionKillsIt(t *testing.T) {
+	w := newWorld(t, "ccy-proj")
+	s := w.find("ccy-proj")
+	s.pane, s.over = strings.Join([]string{"", "ccy exited with status 1. " + screen.EndedText}, "\n"), true
+	r := one(t, w.close(Target{Name: "ccy-proj"}))
+	if r.Outcome != Exited || !w.killed("ccy-proj") {
+		t.Fatalf("result %+v", r)
 	}
 }
 
