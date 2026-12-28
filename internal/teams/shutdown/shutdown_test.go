@@ -206,6 +206,20 @@ func TestAHostSessionThatOnlyHoldsAFailedStartHasNothingToShutDown(t *testing.T)
 	m.errHas(t, "1@alpha (proj.1+local.podman): no session running, nothing to shut down")
 }
 
+// A host whose held sessions cannot be told has nothing typed into any of them.
+func TestShutdownRefusesWhenTheHostsHeldSessionsCannotBeRead(t *testing.T) {
+	m := newMachine(t)
+	m.noLxc()
+	m.sessions[0].overUnread = true
+	if got := m.run("alpha", "--yes"); got != term.ExitFailure {
+		t.Fatalf("exit %d\n%s", got, m.ErrOut.String())
+	}
+	if m.Fake.Called("tmux -L ccy send-keys") {
+		t.Fatalf("something was typed: %v", m.Fake.Calls())
+	}
+	m.errHas(t, "panes cannot be read")
+}
+
 // SD5: members that could not be read are said, not taken as none.
 func TestUnreadMembersAreSaid(t *testing.T) {
 	m := newMachine(t)
