@@ -159,8 +159,12 @@ see a held pane. These go by name and still count a held session as there (issue
       or not: Task 4.4.15.
   - [ ] ⬜ **Task 4.4.15**: a held session's leftover membership takes its seat over another
     session's record (`discover/discover.go:89`), so the readers above can see the held name where
-    a running session also holds the seat. Which session a wind-down and a take-down then act on
-    is to be decided with Task 4.4.14.
+    a running session also holds the seat. Which
+    session a wind-down, a take-down and a restart then act on is the owner's to decide, with
+    Task 4.4.14. Today's answer is pinned, no behaviour changed: the board names the held session
+    (`TestAHeldSessionsMembershipStillTakesTheSeatFromARunningOne`), a take-down leaves the
+    running one alone (`TestATakeDownLeavesARunningSessionWhoseSeatAHeldMembershipNames`) and a
+    wind-down goes to the held name (`TestAWindDownGoesToTheHeldNameOnARunningSessionsSeat`).
   - [x] ✅ **Task 4.4.11**: re-attaching from the team chooser (`teams/chooser/reattach`) keeps
     every session, since a held one is attached to read what failed; its test was red in run
     52197222869 with a re-attach reading running sessions only.
