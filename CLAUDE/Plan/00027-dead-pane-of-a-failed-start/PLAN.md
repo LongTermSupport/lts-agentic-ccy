@@ -144,8 +144,9 @@ see a held pane. These go by name and still count a held session as there (issue
   - [x] ✅ **Task 4.4.12**: the team picker's running sessions (`teams/picker`, `teams/hot`). The
     seat's menu treats a held session as not running, red in run `52226357419`, reading it from the
     board's one tmux list; attaching and the seat's other lines read every session. Hot control
-    leaves a held cc session out of its session list and refuses adding or moving it, red in run
-    `52227305172`. Wind-down is unchanged (`TestAPaneHeldAfterAnUnattendedStopFails`,
+    leaves a held cc session out of its session list and refuses adding or moving it, red in runs
+    `52227305172` (list and add), `52229890162` (the screen's view) and `52231976871` (add and
+    move). Wind-down is unchanged (`TestAPaneHeldAfterAnUnattendedStopFails`,
     `TestWindDownWithAHeldPaneHasNoLiveSession`).
   - [ ] ⬜ **Task 4.4.13**: whether a held cc session counts when its team is taken down is the
     owner's to decide. Until then it counts

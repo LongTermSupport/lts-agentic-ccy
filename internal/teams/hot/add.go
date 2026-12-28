@@ -29,6 +29,11 @@ type choice struct {
 
 // addTo is H22: the steps in order, each said. given is the seat asked for, or "".
 func (x *Hot) addTo(ctx context.Context, t *target, r request, team, given string) term.ExitCode {
+	if t.cc() {
+		if code, held := x.ccHeld(ctx, t); held {
+			return code
+		}
+	}
 	for _, s := range t.desired.Seats {
 		if s.Team == team {
 			return x.alreadyIn(ctx, t, s, given)
