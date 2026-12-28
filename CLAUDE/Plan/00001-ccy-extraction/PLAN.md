@@ -98,12 +98,11 @@ and plugins.
     shapes `project_seat_number_text` judges), and `qa/bashlimits` with `qa/cmd/qa-bash-limits`
     and their plumbing over the empty `qa/bash-limits.allowlist` (Q3: each repository copies the
     gates first). The 22 rules run now (the analyzers stage).
-  - Open: the `bash-limits` stage is written but not wired (commented in `qa/go-qa.toml`). Run
-    over this repository it reports `CLAUDE/Plan/mkplan.bash` (1117 lines): the gate exempts a
-    daemon-owned file only while a hooks-daemon upgrade commit names it in `UPGRADE_METADATA`, and
-    this repository's install commit carries none. Wire it once a daemon upgrade commit names the
-    file, or the owner decides to allowlist it (which cannot pass the first pull request: a base
-    with no allowlist accepts only an empty one).
+  - Open: wire the `bash-limits` stage, written and commented in `qa/go-qa.toml`, in every run, a
+    test of the wiring red first. The gate exempts a daemon-owned file only while a hooks-daemon
+    upgrade commit names it in `UPGRADE_METADATA`; `7a44a78b0` names `CLAUDE/Plan/mkplan.bash`,
+    but none names `.claude/init.sh`, so by the gate's code the stage would report it. What the
+    stage reports when it runs is fixed or gets a row; the allowlist gains no entry.
 
 ### Phase 2: import (fedora-desktop Plan 00270 Task 4.1)
 
