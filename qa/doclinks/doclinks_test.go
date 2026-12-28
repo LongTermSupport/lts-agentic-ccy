@@ -58,6 +58,8 @@ func TestRefusals(t *testing.T) {
 		{"an indented line of a list item", "- item\n\n    [a](gone.md)", "docs/gone.md"},
 		{"an indented line of a paragraph", "text\n    [a](gone.md)", "docs/gone.md"},
 		{"a link past the end of a quoted fence", "> ```\n\n[a](gone.md)", "docs/gone.md"},
+		{"a rule outside the quote", "> Quoted\n---\n\n[a](#quoted)", "#quoted"},
+		{"a rule outside the list item", "- Listed\n---\n\n[a](#listed)", "#listed"},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
