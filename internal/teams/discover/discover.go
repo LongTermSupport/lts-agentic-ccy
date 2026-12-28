@@ -97,7 +97,7 @@ func (ix *Index) AddDesired(d membership.Desired) {
 			continue
 		}
 		if ix.recorded[k] != "" && ix.recorded[k] != d.Session {
-			delete(ix.restore, k)
+			continue // planted: the record's session keeps its seat
 		}
 		ix.session[k] = d.Session
 	}
