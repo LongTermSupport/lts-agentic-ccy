@@ -192,6 +192,7 @@ fix = "Point the link the finding names at where the file or heading is now, or 
 command = ["bash", "-c", '''
 set -euo pipefail
 go -C qa run ./cmd/qa-doc-links \
+    -skip 'CLAUDE/Plan/=plan history: journals are never edited' \
     -skip '.claude/=owned and rewritten by the hooks daemon' \
     -skip 'CLAUDE/core/=owned and rewritten by the hooks daemon'
 ''']
