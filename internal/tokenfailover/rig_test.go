@@ -246,6 +246,8 @@ func (r *rig) script() {
 	r.fake.OnFunc([]string{"tmux", "-L", "ccy", "list-sessions"}, func(execx.Cmd) (execx.Result, error) {
 		return execx.Result{Stdout: []byte(r.sessionList())}, nil
 	})
+	// Which sessions hold only a failed start: here none does.
+	r.fake.On([]string{"tmux", "-L", "ccy", "list-panes"}, execx.Result{})
 	r.fake.OnFunc([]string{"tmux", "-L", "ccy", "capture-pane"}, func(c execx.Cmd) (execx.Result, error) {
 		name := strings.TrimSuffix(strings.TrimPrefix(c.Args[len(c.Args)-1], "="), ":")
 
