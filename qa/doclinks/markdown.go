@@ -185,8 +185,8 @@ func paragraphOn(line string) paragraph {
 // list item.
 func (p paragraph) underlinedBy(line string) (string, bool) {
 	inner, depth := unquote(line, len(line))
-	rule, _ := strings.CutPrefix(inner, strings.Repeat(" ", p.indent))
-	if p.text == "" || depth != p.depth || !setextRule.MatchString(rule) {
+	rule, inside := strings.CutPrefix(inner, strings.Repeat(" ", p.indent))
+	if p.text == "" || depth != p.depth || !inside || !setextRule.MatchString(rule) {
 		return "", false
 	}
 	return p.text, true
