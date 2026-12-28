@@ -122,6 +122,38 @@ func TestStoppedAndParkedMembersAreNamedAndDoNotFail(t *testing.T) {
 	)
 }
 
+// A session that only holds a failed start has no agent to tell: a line typed there would close
+// it unread, so nothing is, and it is named as not running.
+func TestASessionThatOnlyHoldsAFailedStartIsNotWoundDown(t *testing.T) {
+	m := newMachine(t)
+	m.noLxc()
+	m.proj().over = true
+	m.HoldSeat(t, m.Checkout(), "alpha", "1", false)
+	if got := m.run("alpha", "--yes"); got != term.ExitOK {
+		t.Errorf("exit %d\n%s", got, m.ErrOut.String())
+	}
+	if typed := m.typed(); len(typed) != 0 {
+		t.Errorf("typed %q", typed)
+	}
+	m.errHas(t, "- 1@alpha: not running: its session ccy-proj only holds a failed start")
+}
+
+// Which sessions hold only a failed start cannot be read: nothing is typed anywhere.
+func TestWindDownRefusesWhenTheHeldSessionsCannotBeRead(t *testing.T) {
+	m := newMachine(t)
+	m.noLxc()
+	m.Fake.OnFunc([]string{"tmux", "-L", "ccy", "list-panes"}, func(execx.Cmd) (execx.Result, error) {
+		return execx.Result{ExitCode: 1, Stderr: []byte("panes cannot be read")}, nil
+	})
+	if got := m.run("alpha", "--yes"); got != term.ExitFailure {
+		t.Errorf("exit %d\n%s", got, m.ErrOut.String())
+	}
+	if typed := m.typed(); len(typed) != 0 {
+		t.Errorf("typed %q", typed)
+	}
+	m.errHas(t, "panes cannot be read")
+}
+
 func TestOnlyUnreachableMembersFailWithNothingAsked(t *testing.T) {
 	m := newMachine(t)
 	m.sessions = nil
