@@ -219,13 +219,17 @@ func (j judge) fault(from, target string) (string, error) {
 }
 
 // behind reports whether to lies behind a tracked symlink to a directory, or in a submodule:
-// either is one entry of the tracked list. A submodule need not be checked out.
+// either is one entry of the tracked list. A tracked entry that is not on disk is taken for a
+// submodule that is not checked out.
 func (j judge) behind(to string) (bool, error) {
 	for dir := path.Dir(to); dir != "."; dir = path.Dir(dir) {
 		if !j.tracked[dir] {
 			continue
 		}
 		info, err := fs.Lstat(j.fsys, dir)
+		if errors.Is(err, fs.ErrNotExist) {
+			return true, nil
+		}
 		if err != nil {
 			return false, fmt.Errorf("stat %s: %w", dir, err)
 		}

@@ -53,6 +53,7 @@ func TestRefusals(t *testing.T) {
 		{"a reference definition", "[a]: gone.md", "docs/gone.md is not a tracked"},
 		{"a fence never closed", "```\n[a](gone.md)", "code fence that is never closed"},
 		{"a path that reads as a scheme", "[a](notes:v2.md)", "reads as a URL scheme"},
+		{"a URL of a scheme not listed", "[a](magnet:?xt=urn:x)", "reads as a URL scheme"},
 		{"an anchor in another case", "[a](b.md#Getting-started)", "#Getting-started"},
 		{"an indented line of a list item", "- item\n\n    [a](gone.md)", "docs/gone.md"},
 		{"an indented line of a paragraph", "text\n    [a](gone.md)", "docs/gone.md"},
