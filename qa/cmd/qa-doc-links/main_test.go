@@ -22,7 +22,7 @@ func TestArgumentsThatCannotRun(t *testing.T) {
 
 func TestADirectoryThatIsNoRepositoryCannotRun(t *testing.T) {
 	dir := t.TempDir()
-	if _, err := tracked(dir); err == nil || !strings.Contains(err.Error(), "git ls-files") {
+	if _, _, err := tracked(dir); err == nil || !strings.Contains(err.Error(), "git ls-files") {
 		t.Fatalf("tracked: %v", err)
 	}
 	t.Chdir(dir)
@@ -50,11 +50,14 @@ func TestTrackedListsTheIndexAlone(t *testing.T) {
 		}
 	}
 	git(t, root, "add", "a.md")
-	files, err := tracked(root)
+	// A submodule's entry: its mode, and a commit that need not be here.
+	git(t, root, "update-index", "--add", "--cacheinfo",
+		"160000,1111111111111111111111111111111111111111,sub")
+	files, submodules, err := tracked(root)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !slices.Equal(files, []string{"a.md"}) {
-		t.Fatalf("tracked %q", files)
+	if !slices.Equal(files, []string{"a.md", "sub"}) || !slices.Equal(submodules, []string{"sub"}) {
+		t.Fatalf("tracked %q, submodules %q", files, submodules)
 	}
 }

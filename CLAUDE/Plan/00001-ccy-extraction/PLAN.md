@@ -197,13 +197,27 @@ first (CI 52290095105, both architectures); 2.15 and 2.16 test behaviour already
 - [x] ✅ **Task 2.15**: The package doc says anchors are compared by case, with a case for it.
 - [x] ✅ **Task 2.16**: `qa/cmd/qa-doc-links` has tests of the refused arguments, a closed stdout,
   a directory that is no repository and the tracked list.
-- [ ] ⬜ **Task 2.18**: Still refused though a reader would not be misled: a link in an indented
-  code block inside a quote or right after a heading, and an anchor from an underlined (setext)
-  heading in a quote or list item. They should pass, red first.
+- [x] ✅ **Task 2.18**: Four cases of `TestPasses` pass: indented code in a quote, indented code
+  right after a heading, and a setext heading in a quote and in a list item. Two of
+  `TestRefusals` are refused: a rule outside the quote and a rule outside the list item give no
+  anchor. Red first: CI 52330483814, both architectures, the four; the two went red under planted
+  faults (CI 52334137497, 52334195957).
+- [x] ✅ **Task 2.22**: A submodule is told by its index mode, so a link under a tracked file
+  deleted in the working tree is refused, and one into a submodule that is not checked out
+  passes. Red first: CI 52330483814; the two readings of the mode went red under planted faults
+  (CI 52334251600, 52334316005).
+- [ ] ⬜ **Task 2.23**: The stage reads lines, not CommonMark blocks. Cases found so far where it
+  differs from a reader, each to go red first; there may be more. A CommonMark parser would
+  answer the class; it is a new dependency.
+  - Judged although it is code: indented code opening a quote right after a paragraph, in a quote
+    that follows a list item with no blank line, or after a heading that ends a list with no
+    blank line before it.
+  - No anchor: a setext heading whose text starts with a mark such as `*`, one whose
+    continuation is indented four columns, and one in a quote opened on a list marker's line.
+  - A wrong anchor: a setext heading of several lines gives the last line's, and a rule outside a
+    list item under its continuation line gives one, so a dead link to it passes.
 - [x] ✅ **Task 2.19**: A submodule whose directory is absent ended the run; a link into it
-  passes. Red first: CI 52298160215, both architectures. A tracked entry that is not on disk is
-  taken for a submodule not checked out, so a link under the path of a tracked file deleted in
-  the working tree passes too.
+  passes. Red first: CI 52298160215, both architectures.
 - [x] ✅ **Task 2.20**: A URL of a scheme other than those of 2.10 (`magnet:`) is refused, with
   its case and its sentence in `CLAUDE/QA.md`.
 - [x] ✅ **Task 2.21**: The cases never red before (2.13's `<a name>`, 2.15, 2.16, 2.17's HTML

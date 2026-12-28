@@ -71,10 +71,10 @@ func (b *blocks) code(line string, number int) bool {
 		}
 		b.fence = "" // the quote ended, and the fence with it
 	}
-	if b.indentedCode(line) {
+	inner, depth := unquote(line, len(line))
+	if b.indentedCode(inner) {
 		return true
 	}
-	inner, depth := unquote(line, len(line))
 	mark := opensFence(inner)
 	if mark != "" {
 		b.fence, b.fenceLine, b.fenceDepth = mark, number, depth
@@ -82,8 +82,9 @@ func (b *blocks) code(line string, number int) bool {
 	return mark != ""
 }
 
-// indentedCode reports whether line is in an indented code block. Inside a list an indented line
-// is taken for the item's text, so that no link a reader sees goes unjudged.
+// indentedCode reports whether line, without its quote markers, is in an indented code block.
+// Inside a list an indented line is taken for the item's text, so that no link a reader sees goes
+// unjudged.
 func (b *blocks) indentedCode(line string) bool {
 	if strings.TrimSpace(line) == "" {
 		b.blank = true
@@ -132,7 +133,7 @@ func parse(text string) document {
 	doc := document{anchors: map[string]bool{}}
 	seen := map[string]int{}
 	code := blocks{blank: true}
-	paragraph := ""
+	var above paragraph
 	// A comment is blanked, keeping its newlines, so that line numbers stay true.
 	text = htmlComment.ReplaceAllStringFunc(text, func(c string) string {
 		return strings.Repeat("\n", strings.Count(c, "\n"))
@@ -140,30 +141,55 @@ func parse(text string) document {
 	for n, line := range strings.Split(text, "\n") {
 		line = strings.TrimSuffix(line, "\r")
 		if code.code(line, n+1) {
-			paragraph = ""
+			above = paragraph{}
 			continue
 		}
 		doc.links = append(doc.links, linksOf(line, n+1)...)
 		for _, m := range htmlID.FindAllStringSubmatch(codeSpan.ReplaceAllString(line, "code"), -1) {
 			doc.anchors[m[1]+m[2]] = true
 		}
-		if heading, ok := headingText(line); ok {
+		heading, ok := headingText(line)
+		if !ok {
+			heading, ok = above.underlinedBy(line)
+		}
+		if ok {
 			addAnchor(doc.anchors, seen, heading)
-			paragraph = ""
+			// An indented line right after a heading is code.
+			above, code.blank = paragraph{}, true
 			continue
 		}
-		if paragraph != "" && setextRule.MatchString(line) {
-			addAnchor(doc.anchors, seen, paragraph)
-			paragraph = ""
-			continue
-		}
-		paragraph = plainParagraphLine(line)
+		above = paragraphOn(line)
 	}
 	// A fence in a quote ends with the quote, so only an unquoted one can be left open.
 	if code.fence != "" && code.fenceDepth == 0 {
 		doc.unclosed = code.fenceLine
 	}
 	return doc
+}
+
+// paragraph is a line that a setext rule under it would make a heading, with the quote and list
+// item it is in: depth is the quote markers, indent the columns of a list marker.
+type paragraph struct {
+	text          string
+	depth, indent int
+}
+
+// paragraphOn is the paragraph on line, with an empty text when there is none.
+func paragraphOn(line string) paragraph {
+	inner, depth := unquote(line, len(line))
+	indent := len(listMarker.FindString(inner))
+	return paragraph{text: plainParagraphLine(inner[indent:]), depth: depth, indent: indent}
+}
+
+// underlinedBy is the heading text when line is a setext rule under p, in the same quote and
+// list item.
+func (p paragraph) underlinedBy(line string) (string, bool) {
+	inner, depth := unquote(line, len(line))
+	rule, inside := strings.CutPrefix(inner, strings.Repeat(" ", p.indent))
+	if p.text == "" || depth != p.depth || !inside || !setextRule.MatchString(rule) {
+		return "", false
+	}
+	return p.text, true
 }
 
 // plainParagraphLine is line when a setext rule under it would make it a heading, else "".

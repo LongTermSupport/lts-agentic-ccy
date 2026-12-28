@@ -76,19 +76,25 @@ type Result struct {
 }
 
 type judge struct {
-	fsys    fs.FS
-	tracked map[string]bool
-	dirs    map[string]bool
-	docs    map[string]document
+	fsys       fs.FS
+	tracked    map[string]bool
+	submodules map[string]bool
+	dirs       map[string]bool
+	docs       map[string]document
 }
 
 // Judge checks the links of every markdown file in tracked (slash paths from the root of fsys).
-func Judge(fsys fs.FS, tracked []string, skips []Skip) (Result, error) {
+// submodules are the tracked entries that are submodules.
+func Judge(fsys fs.FS, tracked, submodules []string, skips []Skip) (Result, error) {
 	j := judge{
-		fsys:    fsys,
-		tracked: map[string]bool{},
-		dirs:    map[string]bool{".": true},
-		docs:    map[string]document{},
+		fsys:       fsys,
+		tracked:    map[string]bool{},
+		submodules: map[string]bool{},
+		dirs:       map[string]bool{".": true},
+		docs:       map[string]document{},
+	}
+	for _, p := range submodules {
+		j.submodules[p] = true
 	}
 	for _, p := range tracked {
 		j.tracked[p] = true
@@ -218,23 +224,25 @@ func (j judge) fault(from, target string) (string, error) {
 	return "", nil
 }
 
-// behind reports whether to lies behind a tracked symlink to a directory, or in a submodule:
-// either is one entry of the tracked list. A tracked entry that is not on disk is taken for a
-// submodule that is not checked out.
+// behind reports whether to lies behind a tracked symlink to a directory, or in a submodule,
+// checked out or not: either is one entry of the tracked list.
 func (j judge) behind(to string) (bool, error) {
 	for dir := path.Dir(to); dir != "."; dir = path.Dir(dir) {
 		if !j.tracked[dir] {
 			continue
 		}
+		if j.submodules[dir] {
+			return true, nil
+		}
 		info, err := fs.Lstat(j.fsys, dir)
 		if errors.Is(err, fs.ErrNotExist) {
-			return true, nil
+			return false, nil
 		}
 		if err != nil {
 			return false, fmt.Errorf("stat %s: %w", dir, err)
 		}
 		if info.Mode()&fs.ModeSymlink == 0 {
-			return info.IsDir(), nil
+			return false, nil
 		}
 		_, err = fs.Stat(j.fsys, to)
 		if errors.Is(err, fs.ErrNotExist) || errors.Is(err, syscall.ENOTDIR) {
@@ -250,8 +258,8 @@ func (j judge) behind(to string) (bool, error) {
 
 // Run judges the tree, prints what each skip exempted and every finding, and returns the exit
 // status.
-func Run(fsys fs.FS, tracked []string, skips []Skip, out, errOut io.Writer) int {
-	res, err := Judge(fsys, tracked, skips)
+func Run(fsys fs.FS, tracked, submodules []string, skips []Skip, out, errOut io.Writer) int {
+	res, err := Judge(fsys, tracked, submodules, skips)
 	if err != nil {
 		fmt.Fprintf(errOut, "✗ doc-links: %v\n", err)
 		return ExitCannotRun
