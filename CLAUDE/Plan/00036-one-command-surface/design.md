@@ -13,7 +13,7 @@ the code, not from a run.
 | After a reboot         | the boot units: `restore`, `set-going`, `restart-vm --post-boot` (which verifies only after a `restart-vm`)                  |
 | Switch token           | `ccy-sessions retoken`, `record-token` (cc only, run by cc), `failover`; `ccy --token` at a new start                        |
 | See what runs          | `ccy-sessions -l`, `token-report`; the `ccy-teams` overview, `--graph`, `session list`                                       |
-| Stop                   | `ccy --stop` (`--retire` also removes the record); the picker's close and End; `end-stopped`; `ccy-teams shutdown`, `remove` |
+| Stop                   | `ccy --stop` (`--retire` also removes the record); the picker's close and End; `end-stopped`; `ccy-teams shutdown`           |
 
 Sources: `internal/sessions/usage.txt`, `internal/teams/usage.txt`, the launcher's help in
 `files/var/local/claude-yolo/claude-yolo`.
@@ -28,8 +28,8 @@ Where it confuses:
   restoring a homeserver backup. `ccy-sessions restore` starts sessions.
 - **Same word, two behaviours.** `ccy-sessions wind-down` compacts; `ccy-teams wind-down` tells the
   agents to commit and stop, then compacts the large sessions.
-- **Team or seat.** A restart is offered for a team; one session is restarted only as a side effect
-  of `retoken`.
+- **Team or seat.** A restart is offered by name for a team only. One running session is restarted
+  as part of something else: `retoken`, the token failover, or a launch's `--max-age`.
 - **`restore --dry-run`** prints a line for every record (`would start`, `would fail`, `skip`, and
   for a running one what restore would do if it were not), so the one that matters is lost.
 
@@ -88,7 +88,8 @@ Read by programs, so kept word for word: `restore --dry-run` stdout `would fail 
 
 The reported case is fixed (issue #117, changelog 3.124.688): the launcher replaces a bare
 `--teams` with the seats the chooser picked before it enters tmux, and the Go record writer
-(`registry.Store.Write`) refuses what a restore would refuse.
+(`registry.Store.Write`) refuses arguments a restore would not replay. A restore has further
+refusals (the checkout, the token's name, the seat list) that the writer does not apply.
 
 The Go writer is not the only one. A `ccy` session's record is first written, and later rewritten
 for network, SSH key and compose answers, by the launcher's bash `ccy_registry_write`
@@ -113,7 +114,7 @@ Infrastructure plays call ccy commands (sessions, restore, restart). So:
    the reason it gives.
 3. A team's running sessions: `ccy-teams restart team-A`. It lists what it will do and asks. Read
    the list before saying yes: see the `cc` question in section 6.
-4. A stopped session: `ccy-sessions restore NAME`; after a reboot, then
+4. A stopped session: `ccy-sessions restore NAME`; once the boot's set-going unit has run, then
    `ccy-sessions set-going NAME`. A record marked no-restore is skipped.
 5. A token that is used up: `ccy-sessions retoken NAME TOKEN --dry-run`, then without it.
 6. Check: `ccy-sessions verify-restore --wait 300` after a restore; `ccy-sessions -l` otherwise.
