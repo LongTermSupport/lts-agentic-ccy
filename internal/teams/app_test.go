@@ -92,7 +92,8 @@ func TestTheUsageTextsWindDownIsTheCommandsOwnSummary(t *testing.T) {
 		t.Fatal("the usage has no wind-down entry before approve")
 	}
 	got := strings.Join(strings.Fields(entry), " ")
-	want := strings.Join(strings.Fields(paragraphs[1]+" `ccy-teams wind-down --help` says the rest."), " ")
+	pointer := " `ccy-teams wind-down --help` says the rest."
+	want := strings.Join(strings.Fields(paragraphs[1]+pointer), " ")
 	if got != want {
 		t.Fatalf("usage says %q, want %q", got, want)
 	}

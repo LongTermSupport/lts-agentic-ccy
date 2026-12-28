@@ -95,7 +95,12 @@ const usageIndent = "                                   "
 
 // usage is the usage text, with the entries a command states itself put in from that command.
 var usage = strings.Replace(usageTemplate, "{{wind-down}}\n",
-	usageIndent+strings.ReplaceAll(winddown.Summary+" `ccy-teams wind-down --help`\nsays the rest.", "\n", "\n"+usageIndent)+"\n", 1)
+	usageDescription(winddown.Summary+" `ccy-teams wind-down --help`\nsays the rest."), 1)
+
+// usageDescription lays text out as one entry's description in the usage list.
+func usageDescription(text string) string {
+	return usageIndent + strings.ReplaceAll(text, "\n", "\n"+usageIndent) + "\n"
+}
 
 // App is one run of ccy-teams: the host and the flows built over it.
 type App struct {
