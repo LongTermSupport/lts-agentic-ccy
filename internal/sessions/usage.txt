@@ -143,7 +143,7 @@ Usage:
                                                   that would fail:
                                                   "would fail <name>: <why>"; exit 1 if any.
                                                   With no NAME it also prints on stdout
-                                                  "would start <seat> in <dir>, ..." for each
+                                                  would start <seat> in <dir>, ... for each
                                                   seat below it would start, and
                                                   "would not start <seat> in <dir>: <why>"
                                                   for one it would not; neither line makes
