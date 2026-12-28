@@ -193,12 +193,13 @@ and plugins.
   commit of task 2.6, the target to point it at. It is the first case of a check of anchors.
   - The check: the `doc-links` stage (`qa/doclinks`). It newly refuses, in tracked markdown, a
     relative link to a file or directory that is not tracked, and a `#anchor` with no such heading
-    in a markdown target. Not judged: links written under `CLAUDE/Plan/`, `.claude/` and
-    `CLAUDE/core/` (each a named `-skip` in `qa/go-qa.toml`), URLs with a scheme, anchors into
+    in a markdown target. Not judged: links written in a plan's `JOURNAL/`, under `.claude/` and
+    under `CLAUDE/core/` (each a named `-skip` in `qa/go-qa.toml`), URLs with a scheme, anchors into
     files that are not markdown, and HTML `href` and `src` attributes.
-  - What an unchecked plan link costs: a dead link written under `CLAUDE/Plan/` is reported by no
-    stage, so a reader following it from a plan finds nothing. Judged once with that skip taken out
-    (CI 52273379049, then reverted): 134 relative links in 279 files, no finding.
+  - What an unchecked journal link costs: a dead link written in a plan's `JOURNAL/` is reported
+    by no stage, so a reader following it finds nothing. Plan files and indexes are judged. Judged
+    once with the whole of `CLAUDE/Plan/` in (CI 52273379049): 134 relative links in 279 files,
+    no finding.
   - First run, the stage alone: red on two anchors, 74 relative links in 22 files:
     `../CLAUDE/QA.md#ccy-container-default-pids-limit` in `docs/ccy.md` and
     `../CLAUDE/QA.md#ccy-image-sources` in `docs/ccy-changelog.md`. Both are URLs now, so the

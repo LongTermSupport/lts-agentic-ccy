@@ -30,10 +30,24 @@ const markdownExt = ".md"
 
 var scheme = regexp.MustCompile(`^(?:[A-Za-z][A-Za-z0-9+.-]*:|//)`)
 
-// Skip is one exemption: the files under Prefix are not judged, for Reason.
+// anyDepth separates the two parts of a skip that names a directory at any depth under another.
+const anyDepth = "**/"
+
+// Skip is one exemption: the files under Prefix are not judged, for Reason. A Prefix of
+// "top/**/name/" covers only the files below a directory called name, at any depth under top.
 type Skip struct {
 	Prefix string
 	Reason string
+}
+
+// covers reports whether the skip exempts the file at p.
+func (s Skip) covers(p string) bool {
+	top, name, deep := strings.Cut(s.Prefix, anyDepth)
+	if !deep {
+		return strings.HasPrefix(p, s.Prefix)
+	}
+	below, under := strings.CutPrefix(p, top)
+	return under && strings.Contains("/"+below, "/"+name)
 }
 
 // ParseSkip reads "directory/=reason".
@@ -81,8 +95,7 @@ func Judge(fsys fs.FS, tracked []string, skips []Skip) (Result, error) {
 			continue
 		}
 		// A file under two skips counts for the first.
-		covers := func(s Skip) bool { return strings.HasPrefix(p, s.Prefix) }
-		if i := slices.IndexFunc(skips, covers); i >= 0 {
+		if i := slices.IndexFunc(skips, func(s Skip) bool { return s.covers(p) }); i >= 0 {
 			res.Skipped[i]++
 			continue
 		}
