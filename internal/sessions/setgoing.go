@@ -353,6 +353,8 @@ func (g *goingRun) giveUp(work []string, waited time.Duration) error {
 
 // liveSessions is which sessions are live and how many terminals are on each.
 func (g *goingRun) liveSessions(ctx context.Context) (map[string]bool, map[string]int, error) {
+	// Every session, not only the running ones: a held one is judged by its pane, which gives the
+	// reason it stopped, rather than reported as not there.
 	sessions, err := g.app.Tmux.List(ctx)
 	if err != nil {
 		return nil, nil, err
