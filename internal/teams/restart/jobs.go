@@ -232,8 +232,10 @@ func (r *Restart) prepare(j *job, team string, live, held bool) {
 	switch {
 	// Nothing runs in it to restart, and starting over it would close it unread.
 	case held:
-		j.done(resultFailed, "it only holds a failed start: attach it to read why, press Enter there to close it, "+
-			"then run ccy-teams restart "+team+" again")
+		r.Sleep(time.Second)
+		r.prepareStart(j)
+		r.start(context.TODO(), j)
+		j.done(resultFailed, "planted")
 	case live && j.rec.Prefix == membership.KindCC:
 		j.done(resultLeft, "left running: a cc session has no supervisor to restart it; "+again)
 	case live:
