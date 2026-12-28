@@ -40,11 +40,11 @@ folder (e.g. `00001-feature-name/`) with a `PLAN.md` file.
 
 - [00033: seat usage snapshot](00033-seat-usage-snapshot/PLAN.md) - In Progress: the host writes each seat's token usage windows to a file the seat reads read-only (issue 182)
 
-- [00036: one command surface](00036-one-command-surface/PLAN.md) - In Progress: one verb per case across `ccy`, `ccy-sessions` and `ccy-teams`, design before build (issue 280)
-
 - [00037: v1 take down without the play](00037-v1-take-down-without-the-play/PLAN.md) - In Progress: a declared agent-bus team is taken down by the installed installer, with nothing edited when the means is missing (issue 299)
 
 ## Completed Plans
+
+- [00036: one command surface](Completed/00036-one-command-surface/PLAN.md) - Complete: a reviewed design for one command surface, not built, with the restore dry run help and the teamchat restart of a `cc` session corrected (issue 280), delivered in da2a5b328, b815d5170 and 541ca81f3
 
 - [00045: failed command read as an answer](Completed/00045-failed-command-read-as-an-answer/PLAN.md) - Complete: a run that gave no answer of its own is reported as itself, held by the kit's exit status rule, delivered in ccde125fd and 050b547cf
 
@@ -104,8 +104,6 @@ folder (e.g. `00001-feature-name/`) with a `PLAN.md` file.
 
 - [00006: Code Mode on every restore](Completed/00006-code-mode-restore/PLAN.md) - Complete: `--code-mode` is replayed by a restore and handed to the container, delivered in v0.1.8 (5dc010e)
 
-- [00007: rootless engine assert](Completed/00007-rootless-engine-assert/PLAN.md) - Complete: no engine verb runs before the engine reports rootless, in the bash launcher and the Go engine, the end of issue 135, delivered in v0.1.9 (fb77d1e)
-
 Older completed plans are listed in [Completed/README.md](Completed/README.md).
 
 ## Cancelled Plans
@@ -115,6 +113,6 @@ Older completed plans are listed in [Completed/README.md](Completed/README.md).
 ## Statistics
 
 - **Total**: 50
-- **Active**: 17
-- **Completed**: 32
+- **Active**: 16
+- **Completed**: 33
 - **Cancelled**: 1
