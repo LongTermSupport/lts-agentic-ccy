@@ -129,7 +129,8 @@ see a held pane. These go by name and still count a held session as there (issue
     only a failed start can be attached; each reader that acts on an agent asks which those are.
     Done: a team shutdown on this host, red in run `52200186563`; a teamchat team's seat held
     under a failed start's name, red in run `52202297631`, and for its wind-down in run
-    `52204403609` with the held sessions dropped after they are read.
+    `52204403609` with the held sessions dropped after they are read; restarting an agent-bus
+    team, red in run `52206762362`, and its no-wait pin in run `52207802462`.
   - [x] ✅ **Task 4.4.11**: re-attaching from the team chooser (`teams/chooser/reattach`) keeps
     every session, since a held one is attached to read what failed; its test was red in run
     52197222869 with a re-attach reading running sessions only.
