@@ -208,7 +208,7 @@ Usage:
                                    conversation (180 s); one that cannot resume is not
                                    closed. A cc session holding one is left running:
                                    /exit it, then resume it with cc (ccy-teams seats
-                                   recent). LXC members are left out
+                                   recent, in its checkout). LXC members are left out
                                    and named. It lists what it will do and asks (default No; with no terminal, --yes is
                                    required). One line per session: done, failed or left
                                    as it is; exit 1 if any failed. Nothing goes on the bus
