@@ -87,6 +87,27 @@ func TestRestartVMDryRunBlocksOnARecordTheRestoreWouldRefuse(t *testing.T) {
 	contains(t, "blocker", h.stdout(), "BLOCKED ccy-a: the restore would not restore it:", "no longer exists")
 }
 
+// A session holding only a failed start runs no agent: the restart neither plans for it nor is
+// blocked by it.
+func TestRestartVMDryRunLeavesOutAHeldSession(t *testing.T) {
+	h, _ := restartRig(t, "ccy-a")
+	h.sessions("ccy-a 0 /srv/a", "ccy-b 0 /srv/b")
+	h.deadPanes = "ccy-b 1\n"
+	exitCodeIs(t, h.run("restart-vm", "--dry-run"), term.ExitOK, h)
+	contains(t, "plan", h.stdout(), "Plan for 1 session(s)")
+}
+
+// Which sessions are held being unreadable is a failure, and nothing is planned.
+func TestRestartVMRefusesWhenWhatIsHeldCannotBeRead(t *testing.T) {
+	h, _ := restartRig(t, "ccy-a")
+	h.sessions("ccy-a 0 /srv/a")
+	h.deadPanes = "maybe"
+	exitCodeIs(t, h.run("restart-vm", "--dry-run"), term.ExitFailure, h)
+	if strings.Contains(h.stdout(), "reboot") {
+		t.Fatalf("a step was planned: %q", h.stdout())
+	}
+}
+
 // With no live session there is nothing to restart, and that is not a failure.
 func TestRestartVMDryRunWithNoSessionSaysSoAndExitsZero(t *testing.T) {
 	h := newHarness(t)
