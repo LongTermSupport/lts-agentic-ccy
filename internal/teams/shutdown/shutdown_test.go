@@ -191,6 +191,21 @@ func TestASeatWhoseSessionHasEndedIsNothingToShutDown(t *testing.T) {
 	}
 }
 
+// A session holding only a failed start has no agent to shut down.
+func TestAHostSessionThatOnlyHoldsAFailedStartHasNothingToShutDown(t *testing.T) {
+	m := newMachine(t)
+	m.noLxc()
+	m.sessions[0].over = true
+	m.HoldSeat(m.t, m.Checkout(), "alpha", "1", false)
+	if got := m.run("alpha", "--yes"); got != term.ExitOK {
+		t.Fatalf("exit %d\n%s", got, m.ErrOut.String())
+	}
+	if m.Fake.Called("tmux -L ccy send-keys") {
+		t.Fatalf("something was typed: %v", m.Fake.Calls())
+	}
+	m.errHas(t, "1@alpha (proj.1+local.podman): no session running, nothing to shut down")
+}
+
 // SD5: members that could not be read are said, not taken as none.
 func TestUnreadMembersAreSaid(t *testing.T) {
 	m := newMachine(t)
