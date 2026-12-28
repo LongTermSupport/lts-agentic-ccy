@@ -64,7 +64,7 @@ func TestAV2CcSessionIsLeftRunning(t *testing.T) {
 		t.Errorf("exit %d\n%s", got, w.ErrOut.String())
 	}
 	w.errHas(t, "cc-v2: left running: a cc session has no supervisor to restart it; "+way,
-		"ops: 0 restarted, 0 failed, 1 left as they are.")
+		"ops: 0 restarted, 0 failed, 1 left as it is.")
 
 	help, err := os.ReadFile("../usage.txt")
 	if err != nil {
