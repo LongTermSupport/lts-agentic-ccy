@@ -35,7 +35,7 @@ surface with output a person can act on.
   stdout described wrongly, corrected before the design reached `main`.
 - [ ] ⬜ **Task 1.3**: settle with a test whether `ccy-teams restart` on a teamchat team closes a
   running `cc` session; fix it, red first, if it does.
-- [ ] ⬜ **Task 1.4**: the help of `ccy-sessions restore --dry-run` names every line it prints on
+- [ ] 🔄 **Task 1.4**: the help of `ccy-sessions restore --dry-run` names every line it prints on
   stdout, the seat pass's `would start` and `would not start` included, red first.
 
 ## Success Criteria
