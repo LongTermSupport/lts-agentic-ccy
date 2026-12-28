@@ -231,7 +231,7 @@ func (j judge) behind(to string) (bool, error) {
 		if !j.tracked[dir] {
 			continue
 		}
-		if j.submodules[dir] {
+		if j.submodules[""] {
 			return true, nil
 		}
 		info, err := fs.Lstat(j.fsys, dir)
