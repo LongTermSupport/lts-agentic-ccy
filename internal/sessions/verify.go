@@ -241,7 +241,7 @@ type hostView struct {
 
 // hostView reads the live list, the process table and each engine in use.
 func (a *App) hostView(ctx context.Context) (hostView, error) {
-	sessions, err := a.Tmux.Running(ctx)
+	sessions, err := a.Tmux.List(ctx)
 	if err != nil {
 		a.failErr(err)
 		return hostView{}, errReported
