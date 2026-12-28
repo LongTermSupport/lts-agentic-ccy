@@ -34,7 +34,7 @@ exceptions:
   - id: actionsqaci.docsOnlyPush
     path: .github/workflows/ci.yml
     hazard: "A push that changes only documentation starts a CI run"
-    scope: "Only ci.yml, which runs on every push because main requires its checks on every commit it moves to; on a docs-only push go-qa-ci's Scope jobs find documentation only, go-qa runs only its repo-wide defences (seconds) and the cross build's steps skip, so every required check still reports under its own name"
+    scope: "Only ci.yml, which runs on every push because main requires its checks on every commit it moves to; on a docs-only push go-qa-ci's Scope jobs find documentation only, go-qa runs only its repo-wide defences and the stages marked docs_only, and the cross build's steps skip, so every required check still reports under its own name"
     decision: https://github.com/LongTermSupport/lts-agentic-go-kit/issues/2
   - id: actionsqaci.docsOnlyPush
     path: .github/workflows/public-safety.yml
