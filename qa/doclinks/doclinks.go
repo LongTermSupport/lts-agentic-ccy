@@ -34,7 +34,7 @@ const markdownExt = ".md"
 
 var (
 	urlTarget = regexp.MustCompile(`^(?:[A-Za-z][A-Za-z0-9+.-]*://|//|(?i:mailto|tel):)`)
-	scheme    = regexp.MustCompile(`^(?:\./)?[A-Za-z][A-Za-z0-9+.-]*:`)
+	scheme    = regexp.MustCompile(`^[A-Za-z][A-Za-z0-9+.-]*:`)
 )
 
 // anyDepth separates the two parts of a skip that names a directory at any depth under another.
