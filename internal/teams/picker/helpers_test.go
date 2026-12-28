@@ -70,6 +70,8 @@ func newRig(t *testing.T) rig {
 	l := login.New(h, kit, b, o)
 	s := seats.New(h, kit, o)
 	w.On(h.Play, "", 0)
+	// No session holds only a failed start.
+	w.On("tmux -L ccy list-panes", "", 0)
 	p := New(h, kit, b, o, l, s, lxcadd.New(h, kit, o))
 	p.Shutdown = shutdown.New(h, kit, b)
 	p.Restart = restart.New(h, kit, b)

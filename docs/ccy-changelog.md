@@ -17,6 +17,11 @@ Two version numbers move independently — see
 
 ---
 
+## 0.1.110 — container 2.84.764
+
+- A team shutdown leaves out a session on this host that only holds a failed start: nothing is
+  typed into it.
+
 ## 0.1.109 — container 2.84.763
 
 - A team shutdown leaves out a container seat's session that only holds a failed start: it has
