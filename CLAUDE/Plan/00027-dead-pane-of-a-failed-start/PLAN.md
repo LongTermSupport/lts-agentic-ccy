@@ -131,7 +131,9 @@ see a held pane. These go by name and still count a held session as there (issue
     52197222869 with a re-attach reading running sessions only.
   - [ ] ⬜ **Task 4.4.12**: the team picker's running sessions (`teams/picker`).
   - [x] ✅ **Task 4.4.13**: shutting down a team in a container (`teams/shutdown/lxc`), red in
-    run `52197992565`: a session holding only a failed start has no agent to shut down.
+    run `52197992565`: a session holding only a failed start has no agent to shut down. A
+    container whose held sessions cannot be read is unreachable; with every session read again,
+    both tests were red in run `52198904040`.
 
   These keep the full list, by design: `sessions/table` shows a held session as `not started`;
   `sessions/forget` and `sessions/restore` close a held session, so they must see it;
