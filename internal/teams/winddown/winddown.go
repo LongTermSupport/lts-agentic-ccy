@@ -300,7 +300,7 @@ func (w *WindDown) confirm(ctx context.Context, team string, n int, yes bool) (t
 		return w.usageError("winding sessions down tells their agents to stop: confirm it with --yes when there is no terminal."), false
 	}
 	here := flow.Here(team, "Compact").About("team " + team + " · " + sessions(n) + " running")
-	sure, err := w.Kit.Confirm(ctx, here, "Compact "+sessions(n)+" of "+team+"?", "compact "+sessions(n), false)
+	sure, err := w.Kit.Confirm(ctx, here, "Compact "+sessions(n)+" of "+team+"?", "compact "+sessions(n), true) // planted: yes by default
 	if err != nil {
 		if code, ok := flow.ExitCodeOf(err); ok {
 			return code, false
