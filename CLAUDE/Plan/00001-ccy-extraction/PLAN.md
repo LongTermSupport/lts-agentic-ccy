@@ -167,16 +167,17 @@ and plugins.
   - The docs-only push is task 2.8, open
     ([the first runs](DELIVERED.md#task-27-the-first-runs-of-the-doc-links-stage)).
 - [ ] ⬜ **Task 2.8**: Docs-only runs carry the `doc-links` stage.
-  At go-qa-ci v0.14.0 they do not: the reusable workflow's docs-only mode names its tools with
+  At go-qa-ci v0.14.0 they did not: the reusable workflow's docs-only mode named its tools with
   `-t` (`record`, `suppression`, `summary`, `docs`, `ci`), and a named selection takes no other
-  project stage. So a link that dies by a docs-only change passes there, and fails the next run
-  that has code in it.
+  project stage. So a link that died by a docs-only change passed there, and failed the next run
+  that had code in it.
   - The way: go-qa-ci v0.16.0 lets a project stage mark itself `docs_only = true`. The pin here
     moves to it (the workflows and `qa/go.mod` together) and `doc-links` carries the mark.
   - The `qa/go.sum` lines of v0.16.0 equal the module checksum database's (`sum.golang.org`) and
     CI is green on them.
   - Acceptance: a docs-only push before the bump whose run lacks the stage; after it, a docs-only
     push whose run shows the stage by id. The task closes on that second run alone.
+  - Before: `e510a9eeb`, CI 52314080818, no `doc-links`. The bump is on `main` at `94598199a`.
 
 `doc-links` cases found by a second reading of `b5f6c4cd5`. The fixtures of 2.9 to 2.14 were red
 first (CI 52290095105, both architectures); 2.15 and 2.16 test behaviour already there.
