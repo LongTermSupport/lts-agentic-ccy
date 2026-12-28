@@ -141,6 +141,35 @@ func TestASkipExemptsItsOwnLinksAndIsCounted(t *testing.T) {
 	}
 }
 
+func TestASkipMayNameADirectoryAtAnyDepth(t *testing.T) {
+	t.Parallel()
+	root, tracked := tree(t, map[string]string{
+		"plans/1/PLAN.md":               "[x](gone.md)",
+		"plans/1/JOURNAL/j.md":          "[x](gone.md)",
+		"plans/done/2/JOURNAL/day/k.md": "[x](gone.md)",
+		"JOURNAL/elsewhere.md":          "[x](gone.md)",
+	})
+	skip, err := doclinks.ParseSkip("plans/**/JOURNAL/=entries are never edited")
+	if err != nil {
+		t.Fatal(err)
+	}
+	res, err := doclinks.Judge(os.DirFS(root), tracked, []doclinks.Skip{skip})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !slices.Equal(res.Skipped, []int{2}) {
+		t.Errorf("skipped %v, want the two journal files", res.Skipped)
+	}
+	var files []string
+	for _, f := range res.Findings {
+		file, _, _ := strings.Cut(f, ":")
+		files = append(files, file)
+	}
+	if want := []string{"JOURNAL/elsewhere.md", "plans/1/PLAN.md"}; !slices.Equal(files, want) {
+		t.Errorf("findings in %v, want %v", files, want)
+	}
+}
+
 func TestRunPassesAndCannotRun(t *testing.T) {
 	t.Parallel()
 	root, tracked := tree(t, map[string]string{"a.md": "[a](a.md)"})
