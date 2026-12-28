@@ -79,7 +79,7 @@ func tracked(root string) ([]string, error) {
 	if err != nil {
 		return nil, fmt.Errorf("git ls-files: %w", err)
 	}
-	res, err := proc.OS{}.Run(ctx, tree.Cmd("ls-files", "-z", "--cached", "--others"))
+	res, err := proc.OS{}.Run(ctx, tree.Cmd("ls-files", "-z", "--cached"))
 	if err != nil {
 		return nil, fmt.Errorf("git ls-files: %w", err)
 	}
