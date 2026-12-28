@@ -163,6 +163,8 @@ func TestVerifyRestoreReportsAnUnattendedStopAsNotStarted(t *testing.T) {
 	writeEntries(t, h, kept("ccy-t", "ccy", "/srv/t"), kept("ccy-u", "ccy", "/srv/u"), kept("ccy-v", "ccy", "/srv/v"))
 	h.sessions("ccy-t 0 /srv/t", "ccy-u 0 /srv/u")
 	h.tmuxOut("list-panes", "ccy-t 100\nccy-u 200\n")
+	// Both hold only a failed start, and are still judged by what their pane says.
+	h.deadPanes = "ccy-t 1\nccy-u 1\n"
 	held := "\nccy " + screen.UnattendedStopText + " " + screen.EndedText + "\n"
 	showScreen(h, "ccy-t", held)
 	showScreen(h, "ccy-u", held)
