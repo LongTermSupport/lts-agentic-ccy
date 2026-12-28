@@ -17,6 +17,11 @@ Two version numbers move independently — see
 
 ---
 
+## 0.1.107 — container 2.84.761
+
+- `ccy-sessions wind-down` leaves out a session that only holds a failed start: it has nothing to
+  compact, and no longer fails the wind-down.
+
 ## 0.1.106 — container 2.84.760
 
 - A session that only holds a failed start is left out of the warnings `ccy-sessions` sends

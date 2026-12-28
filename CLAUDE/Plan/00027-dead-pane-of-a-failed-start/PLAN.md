@@ -109,8 +109,10 @@ see a held pane. These go by name and still count a held session as there (issue
     one is stopped; a test pins that it is ended, seen red with the running list planted in
     run `52190635504`.
   - [ ] ⬜ **Task 4.4.4**: set-going (`sessions/setgoing`).
-  - [ ] ⬜ **Task 4.4.5**: wind-down (`sessions/winddown`, `teams/winddown/windstep`), each of
-    the two sites with its own fixture.
+  - [x] ✅ **Task 4.4.5**: wind-down (`sessions/winddown`, `teams/winddown/windstep`), each of
+    the two sites with its own fixture. A host wind-down leaves a held session out, red in run
+    `52190671019`; a team wind-down keeps every session, so a held pane's verdict says why,
+    pinned and seen red with the running list planted in run `52191427388`.
   - [ ] ⬜ **Task 4.4.6**: stop (`ccylaunch/stop`, `sessclose`), each of the two sites with its
     own fixture.
   - [ ] ⬜ **Task 4.4.7**: the restart of the VM (`sessions/restartvm`).
