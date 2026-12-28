@@ -139,8 +139,8 @@ see a held pane. These go by name and still count a held session as there (issue
     `52213285110` on both architectures under one combined plant, each package's tests red at its
     own site. A held pane of a claude that ran and ended in error is not tested. The start offer
     (`picker/offers.go`, through `board.HoldsLiveSeat`) counts no held session as holding a seat.
-    Every reader of the board's session answers, with what it does with a held session and why
-    it is unchanged, is in [board-readers.md](board-readers.md); `addDesired` is Task 4.4.15.
+    Every reader of the board's session answers, with what it does with a held session and, for
+    the unchanged ones, why, is in [board-readers.md](board-readers.md); `addDesired` is Task 4.4.15.
   - [ ] ⬜ **Task 4.4.15**: a held session's leftover membership takes its seat over another
     session's record (`discover/discover.go:89`), so the readers above can see the held name where
     a running session also holds the seat. Which
