@@ -17,6 +17,12 @@ Two version numbers move independently — see
 
 ---
 
+## 0.1.114 — container 2.84.768
+
+- The `ccy-teams` screen no longer offers to add a held session to a team: its seat offers to take a
+  running session instead, and it can still be attached to read what failed. The screen now closes,
+  saying why, when it cannot read which sessions are held.
+
 ## 0.1.113 — container 2.84.767
 
 - Nothing behaves differently. This says more of what 0.1.107 to 0.1.112 changed for a held session:

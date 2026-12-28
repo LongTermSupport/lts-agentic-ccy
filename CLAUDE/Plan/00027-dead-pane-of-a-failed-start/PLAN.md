@@ -143,7 +143,9 @@ see a held pane. These go by name and still count a held session as there (issue
   - [x] ✅ **Task 4.4.11**: re-attaching from the team chooser (`teams/chooser/reattach`) keeps
     every session, since a held one is attached to read what failed; its test was red in run
     52197222869 with a re-attach reading running sessions only.
-  - [ ] ⬜ **Task 4.4.12**: the team picker's running sessions (`teams/picker`).
+  - [x] ✅ **Task 4.4.12**: the team picker (`teams/picker`) treats a held session as not
+    running wherever it acts on the agent, and leaves when it cannot tell which are held. Attaching
+    and the seat's other lines read every session. Red in run `52226357419` on both architectures.
   - [x] ✅ **Task 4.4.13**: shutting down a team in a container (`teams/shutdown/lxc`), red in
     run `52197992565`: a session holding only a failed start has no agent to shut down. A
     container whose held sessions cannot be read is unreachable; with every session read again,

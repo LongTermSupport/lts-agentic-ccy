@@ -87,6 +87,9 @@ type Picker struct {
 	Humans HumanAdmin
 	// Session is the Running sessions view's hot control (Tab); teams.Wire sets it.
 	Session SessionControl
+	// Over is the sessions of ccy's tmux that are over: each holds only the dead pane of a start
+	// that failed.
+	Over func(context.Context) (map[string]bool, error)
 
 	Declare *declare.Client
 	Git     *gitx.Git
@@ -106,8 +109,8 @@ type Picker struct {
 func New(h *host.Host, kit *flow.Kit, b *board.Collector, o *ops.Ops, l *login.Login, s *seats.Seats, x *lxcadd.Adder) *Picker {
 	return &Picker{
 		Kit: kit, Board: b, Ops: o, Login: l, Seats: s, Lxc: x, Declare: h.Declare, Git: h.Git,
-		Checkouts: h.Checkouts,
-		Stdin:     h.Stdin, Stdout: h.Stdout, Here: h.Here, Home: h.Home, StateDir: h.StateDir,
+		Checkouts: h.Checkouts, Over: h.Tmux.DeadSessions,
+		Stdin:    h.Stdin, Stdout: h.Stdout, Here: h.Here, Home: h.Home, StateDir: h.StateDir,
 		Columns: func() int { return h.Columns(h.Stdout) },
 	}
 }
@@ -127,18 +130,26 @@ type run struct {
 	// lxcStarts is the LXC member rows of the pass whose menu offers starting its session, by
 	// team and handle (lxcStartKey); read once a pass, as the menus and footers have no context.
 	lxcStarts map[string]bool
+	// over is the sessions of the pass that are over (Picker.Over): listed by tmux, with no
+	// agent behind them.
+	over map[string]bool
 }
 
 // lxcStartKey is a row's key in run.lxcStarts.
 func lxcStartKey(row board.Row) string { return row.Team + "\x00" + row.Handle }
 
 // setSnap makes s the pass shown, with which of its LXC member rows offer starting a session
-// (lxcsession.Starter.OffersAll, asked once for the pass); none where no Starter is wired.
-func (r *run) setSnap(ctx context.Context, s *board.Snapshot) {
-	r.snap = s
+// (lxcsession.Starter.OffersAll, asked once for the pass), none where no Starter is wired, and
+// with the sessions that are over.
+func (r *run) setSnap(ctx context.Context, s *board.Snapshot) error {
+	over, err := r.p.Over(ctx)
+	if err != nil {
+		return fmt.Errorf("which sessions hold only a failed start could not be read: %w", err)
+	}
+	r.snap, r.over = s, over
 	r.lxcStarts = map[string]bool{}
 	if r.p.LxcSession == nil {
-		return
+		return nil
 	}
 	var rows []board.Row
 	for _, row := range s.Rows {
@@ -149,6 +160,7 @@ func (r *run) setSnap(ctx context.Context, s *board.Snapshot) {
 	for i, offers := range r.p.LxcSession.OffersAll(ctx, rows) {
 		r.lxcStarts[lxcStartKey(rows[i])] = offers
 	}
+	return nil
 }
 
 // Run is ccy-teams with no argument: the list of teams, seats and people, and a key for
@@ -295,7 +307,10 @@ func (r *run) once(ctx context.Context, first bool) error {
 	if err != nil {
 		return err
 	}
-	r.setSnap(ctx, s)
+	if err = r.setSnap(ctx, s); err != nil {
+		p.Kit.Term.PrintError(err.Error())
+		return flow.Leave(term.ExitFailure)
+	}
 	if len(s.Rows) == 0 {
 		return p.offerCreate(ctx)
 	}
