@@ -17,6 +17,11 @@ Two version numbers move independently — see
 
 ---
 
+## 0.1.116 — container 2.84.770
+
+- `ccy-teams --help` says what `wind-down` does in the same few lines `ccy-teams wind-down --help`
+  starts with, and points there for the rest.
+
 ## 0.1.115 — container 2.84.769
 
 - Opening `ccy-teams` in a checkout offers to start a ccy session when the only session holding a

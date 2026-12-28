@@ -143,7 +143,16 @@ func New(h *host.Host, kit *flow.Kit, b *board.Collector) *WindDown {
 	}
 }
 
+// Summary is what wind-down does in a few lines. Its own help starts with it and ccy-teams' usage
+// text carries it.
+const Summary = `Tells every running session of the team on this desktop to commit
+its work, push what passes its QA gate and stop, then compacts the
+large ones. It lists what it will do and asks first; nothing is
+ended.`
+
 const helpText = `Usage: ccy-teams wind-down <team> [--yes]
+
+` + Summary + `
 
 Tells every running session of the team on this desktop, the coordinator included, that we are
 about to shut down: the work is not done, so commit what is in progress, stop sub-agents, push
@@ -162,7 +171,7 @@ tmux session of its service unit), through sudo lxc-attach as its user. A member
 is stopped or was held back is offline: it is named, with nothing to wind down. An LXC member's
 transcript is in its container, so it is compacted whatever its size, and the end of its
 compaction is read from its pane. One on another machine is named, with the text to give it by
-hand. Without --yes it asks first.
+hand. Without --yes it asks first (default No); with no terminal, --yes is required.
 
 A v2 (teamchat) team is wound down the same way, in the sessions ccy-teams shutdown would find
 for it: each host seat's ccy session on this desktop's ccy tmux, and each LXC seat's session in

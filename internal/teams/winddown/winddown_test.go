@@ -310,6 +310,9 @@ func TestTheQuestionDefaultsToNo(t *testing.T) {
 		t.Fatalf("question %q rows %q", args, c.Script.Rows[0])
 	}
 	c.Script.HeadingAt(0, "Teams › alpha › Compact\nteam alpha · 1 session running")
+	if !slices.Contains(c.Script.FzfArgs[0], "--bind=start:last") {
+		t.Fatalf("the cursor does not start on the way out: %q", c.Script.FzfArgs[0])
+	}
 }
 
 func TestYesWindsDown(t *testing.T) {

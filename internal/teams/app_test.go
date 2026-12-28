@@ -72,6 +72,33 @@ func TestHelpPrintsTheUsageToStdout(t *testing.T) {
 	}
 }
 
+// The usage text's wind-down entry is the summary `wind-down --help` starts with, and a pointer to
+// it: nothing is stated there that the command does not state itself.
+func TestTheUsageTextsWindDownIsTheCommandsOwnSummary(t *testing.T) {
+	printed := func(args ...string) string {
+		h := newHarness(t)
+		if code := h.app.Run(args); code != term.ExitOK {
+			t.Fatalf("%v: exit %d, stderr %q", args, code, h.ErrOut.String())
+		}
+		return h.Out.String()
+	}
+	paragraphs := strings.Split(printed("wind-down", "--help"), "\n\n")
+	if len(paragraphs) < 2 {
+		t.Fatalf("wind-down help has no summary: %q", paragraphs)
+	}
+	_, entry, found := strings.Cut(printed("--help"), "  ccy-teams wind-down <team> [--yes]\n")
+	entry, _, ended := strings.Cut(entry, "  ccy-teams approve ")
+	if !found || !ended {
+		t.Fatal("the usage has no wind-down entry before approve")
+	}
+	got := strings.Join(strings.Fields(entry), " ")
+	pointer := " `ccy-teams wind-down --help` says the rest."
+	want := strings.Join(strings.Fields(paragraphs[1]+pointer), " ")
+	if got != want {
+		t.Fatalf("usage says %q, want %q", got, want)
+	}
+}
+
 func TestUsageErrors(t *testing.T) {
 	cases := map[string][]string{
 		"ccy-teams: unknown option '--nope'. See ccy-teams --help.\n":              {"--nope"},
