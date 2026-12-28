@@ -1,13 +1,54 @@
 package hot
 
 import (
+	"os"
 	"slices"
 	"strings"
 	"testing"
 
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/teams/membership"
 	"github.com/LongTermSupport/lts-agentic-go-kit/term"
+	"github.com/LongTermSupport/lts-agentic-teamchat/member/state"
 )
+
+// newHeldTeamchatCCRig is a cc session on teamchat's team alpha whose every pane is over.
+func newHeldTeamchatCCRig(t *testing.T) (*rig, *fakeV2) {
+	t.Helper()
+	r := newCCRig(t, membership.Seat{Team: "alpha", Seat: "1"})
+	if err := os.RemoveAll(r.dir()); err != nil {
+		t.Fatal(err)
+	}
+	r.labelled("")
+	v2 := &fakeV2{
+		t: t, applied: true, pool: map[string][2]string{"beta": {"2", "proj.2+local.host"}},
+		desired: state.Desired{
+			Generation: 1, Seats: []state.DesiredSeat{{Team: mustTeam(t, "alpha"), Seat: "1"}},
+			Farewell: []state.Farewell{}, Inbound: state.InboundAccept,
+		},
+	}
+	r.x.Teamchat = func(_, _, kind string) (TeamchatSeats, bool, error) {
+		v2.kind = MemberType(kind)
+		return v2, true, nil
+	}
+	r.m.deadPanes = ccSession + ":1\n"
+	return r, v2
+}
+
+func TestAddAndMoveOfAHeldTeamchatCCSessionAreRefused(t *testing.T) {
+	for _, args := range [][]string{
+		{"add", ccSession, "beta", "--yes"},
+		{"move", ccSession, "alpha", "beta", "--yes"},
+	} {
+		r, v2 := newHeldTeamchatCCRig(t)
+		if code := r.run(t, args...); code != exitConfig ||
+			!strings.Contains(r.ErrOut.String(), "its tmux session is not running") {
+			t.Errorf("%s: exit %d:\n%s", args[0], code, r.ErrOut.String())
+		}
+		if len(v2.calls) != 0 {
+			t.Errorf("%s: nothing is joined or left for a session with no agent: %v", args[0], v2.calls)
+		}
+	}
+}
 
 // Issue 363: a cc session that holds only the dead pane of a failed start keeps its tmux name, a
 // pane with a pid, and whatever membership was written under the name. It has no agent.
