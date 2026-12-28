@@ -190,7 +190,9 @@ func keeperNow(k seat.Keeper) string {
 // lock is free and whose name no live ccy session has has no session (a session in over holds
 // only a failed start, and is not live); any other holder not live (whyV2NotLive), a live holder
 // not on ccy's tmux, or a holding record that cannot be read, is out of reach.
-func (p *plan) heldNotClosed(snap *board.Snapshot, over map[string]bool, handle string, holdings []seat.Holding, notLive []keptBy) bool {
+func (p *plan) heldNotClosed(
+	snap *board.Snapshot, over map[string]bool, handle string, holdings []seat.Holding, notLive []keptBy,
+) bool {
 	of := func(h seat.Holding) bool { return h.Seat.Name.String() == handle }
 	if i := slices.IndexFunc(notLive, func(k keptBy) bool { return of(k.h) }); i >= 0 {
 		session := notLive[i].h.Record.Session.String()
