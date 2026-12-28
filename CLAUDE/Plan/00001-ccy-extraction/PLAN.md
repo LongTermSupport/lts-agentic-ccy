@@ -171,11 +171,10 @@ and plugins.
   `-t` (`record`, `suppression`, `summary`, `docs`, `ci`), and a named selection takes no other
   project stage. So a link that dies by a docs-only change passes there, and fails the next run
   that has code in it.
-  - The way: go-qa-ci lets a project stage mark itself to run on docs-only runs, then the pin here
-    is bumped and `doc-links` carries the mark.
-  - Acceptance: a branch off `main`, once the stage is there, with a plant of one dead link in a
-    docs file, red on both architectures by the stage's own message, then a revert whose tree
-    equals the tree before the plant.
+  - The way: go-qa-ci v0.16.0 lets a project stage mark itself `docs_only = true`. The pin here
+    moves to it (the workflows and `qa/go.mod` together) and `doc-links` carries the mark.
+  - Acceptance: a docs-only push before the bump whose run lacks the stage; after it, a docs-only
+    push whose run shows the stage by id. The task closes on that second run alone.
 
 `doc-links` cases found by a second reading of `b5f6c4cd5`. The fixtures of 2.9 to 2.14 were red
 first (CI 52290095105, both architectures); 2.15 and 2.16 test behaviour already there.
@@ -197,7 +196,9 @@ first (CI 52290095105, both architectures); 2.15 and 2.16 test behaviour already
   code block inside a quote or right after a heading, and an anchor from an underlined (setext)
   heading in a quote or list item. They should pass, red first.
 - [x] ✅ **Task 2.19**: A submodule whose directory is absent ended the run; a link into it
-  passes. Red first: CI 52298160215, both architectures.
+  passes. Red first: CI 52298160215, both architectures. A tracked entry that is not on disk is
+  taken for a submodule not checked out, so a link under the path of a tracked file deleted in
+  the working tree passes too.
 - [x] ✅ **Task 2.20**: A URL of a scheme other than those of 2.10 (`magnet:`) is refused, with
   its case and its sentence in `CLAUDE/QA.md`.
 - [x] ✅ **Task 2.21**: The cases never red before (2.13's `<a name>`, 2.15, 2.16, 2.17's HTML
