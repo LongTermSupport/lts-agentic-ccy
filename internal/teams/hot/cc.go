@@ -177,7 +177,7 @@ func (x *Hot) ccRepair(t *target) term.ExitCode {
 // session's first pane by name (where a cc session on teamchat is found, addCCOnTeamchat), and a
 // line for each cc membership that could not be read.
 func (x *Hot) runningCC(ctx context.Context, runtime string) (map[string]int, map[string]int, []string, error) {
-	panes, err := x.livePanes(ctx)
+	panes, err := x.Host.Tmux.Panes(ctx)
 	if err != nil {
 		return nil, nil, nil, err
 	}

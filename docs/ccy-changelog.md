@@ -21,8 +21,10 @@ Two version numbers move independently — see
 
 - The `ccy-teams` screen no longer offers to add a held session to a team: its seat offers to take a
   running session instead, and it can still be attached to read what failed.
-- A held cc session is no longer listed by `ccy-teams session list` or the screen's Running sessions,
-  and adding it to a team is refused as not running.
+- A held cc session on an agent-bus team is no longer listed by `ccy-teams session list` or the
+  screen's Running sessions, adding it to a team is refused as not running, and it no longer counts as
+  running in a team being taken down.
+- Wind-down is not changed.
 
 ## 0.1.113 — container 2.84.767
 

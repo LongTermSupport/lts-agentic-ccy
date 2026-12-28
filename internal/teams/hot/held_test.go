@@ -30,6 +30,14 @@ func TestAHeldCCSessionIsNotListedNorInItsTeam(t *testing.T) {
 	}
 }
 
+// The screen's Running sessions view is drawn from Sessions.
+func TestAHeldCCSessionIsNotAmongTheRunningSessions(t *testing.T) {
+	r := newHeldCCRig(t)
+	if rows, err := r.x.Sessions(t.Context()); err != nil || len(rows) != 0 {
+		t.Fatalf("a failed start is no running session: %+v %v", rows, err)
+	}
+}
+
 func TestAddToAHeldCCSessionIsRefused(t *testing.T) {
 	r := newHeldCCRig(t)
 	if code := r.run(t, "add", ccSession, "alpha/3", "--yes"); code != exitConfig ||
