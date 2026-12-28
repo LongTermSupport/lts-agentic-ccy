@@ -43,9 +43,9 @@ what it judges.
 
 The `doc-links` stage (`detectors` phase, `qa/go-qa.toml`) runs `qa/cmd/qa-doc-links` (rule in
 the package doc of `qa/doclinks`): in tracked markdown a relative link names a tracked file or
-directory, and a `#anchor` names a heading there. A CI run of a change to documentation alone
-does not run it (Plan 00001 Task 2.8). To fix a finding, point the link at where the target is
-now, or drop the sentence. The directories its `-skip` entries exempt, each with its reason, are
+directory, and a `#anchor` names a heading there. It is marked `docs_only`, so a CI run of a
+change to documentation alone runs it too. To fix a finding, point the link at where the target
+is now, or drop the sentence. The directories its `-skip` entries exempt, each with its reason, are
 in the stage; a new entry is the owner's decision.
 
 It also reports an unquoted code fence that is never closed, a `-skip` that covers no markdown
