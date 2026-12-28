@@ -8,7 +8,7 @@ the code, not from a run.
 | Case                   | Commands that do it                                                                                                          |
 | ---------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
 | Start a seat           | `ccy --teams seat-1@team-A`; the `ccy-sessions` or `ccy-teams` picker; `ccy-sessions declare`, then `restore NAME`           |
-| Restart a stopped seat | `ccy-sessions restore [NAME]`; `ccy-teams seats recent`; the plain `ccy --teams` launch                                      |
+| Restart a stopped seat | `ccy-sessions restore [NAME]`; `ccy-teams seats recent` (a seat no session holds); plain `ccy --teams`                       |
 | Restart a running one  | `ccy-teams restart team-A` (a team); `ccy-sessions retoken NAME TOKEN` (one); `ccy-sessions restart-vm` (all, with a reboot) |
 | After a reboot         | the boot units: `restore`, `set-going`, `restart-vm --post-boot` (which verifies only after a `restart-vm`)                  |
 | Switch token           | `ccy-sessions retoken`, `record-token` (cc only, run by cc), `failover`; `ccy --token` at a new start                        |
@@ -24,14 +24,18 @@ Where it confuses:
   closed (`/compact`, then `/exit`) and started again from its record. A member with no session, on
   another machine or in an LXC container is named and left. Its help opens with the agent-bus
   behaviour (in place, through the supervisor; stopped ones started), which is refused today.
-- **A verb that does nothing.** `ccy-teams restore` is always refused; its help still describes
-  restoring a homeserver backup. `ccy-sessions restore` starts sessions.
+- **A verb that does nothing.** `ccy-teams restore` is refused for every team
+  (`internal/teams/app.go`, `dispatch`); its help says it is refused for a v1 team and still
+  describes restoring a homeserver backup. `ccy-sessions restore` starts sessions.
 - **Same word, two behaviours.** `ccy-sessions wind-down` compacts; `ccy-teams wind-down` tells the
-  agents to commit and stop, then compacts the large sessions.
+  agents to commit and stop, then compacts the large sessions (`Summary` in
+  `internal/teams/winddown`, which its help carries).
 - **Team or seat.** A restart is offered by name for a team only. One running session is restarted
   as part of something else: `retoken`, the token failover, or a launch's `--max-age`.
-- **`restore --dry-run`** prints a line for every record (`would start`, `would fail`, `skip`, and
-  for a running one what restore would do if it were not), so the one that matters is lost.
+- **`restore --dry-run`** prints on stderr a line for every record it judges (`would start`,
+  `skip`, a failure's sentence, and for a running one what restore would do if it were not), so the
+  one that matters is lost. On stdout it prints only the `would fail` lines, as its help says
+  (`internal/sessions/restore.go`).
 
 ## 2. Proposed surface
 
@@ -76,13 +80,14 @@ ccy-project-c  seat-3@team-A   blocked   token used up until <t>  ccy-sessions r
 1 running, 1 stopped, 1 blocked
 ```
 
-`restore --dry-run` uses the same table (`would start` / `already running` / `would fail`). The
-command line a restore replays stays unprinted, as today.
+`restore --dry-run` puts the same table (`would start` / `already running` / `would fail`) on
+stderr, in place of its prose; its stdout stays as it is. The command line a restore replays stays
+unprinted, as today.
 
 Read by programs, so kept word for word: `restore --dry-run` stdout `would fail <name>: <why>`;
 `restore --check` `<name> RESTORABLE` or `<name> UNRESTORABLE <why>`; the `verify-restore` lines;
-`declare`, `retoken`, `forget` result lines. The table goes where the prose goes today, or behind
-`status`; a `--json` form is added before any program is asked to read it.
+`declare`, `retoken`, `forget` result lines. `status` prints the table too; a `--json` form is
+added before any program is asked to read it.
 
 ## 4. The bare `--teams` record defect
 
@@ -128,7 +133,7 @@ Phases: (1) the `restore --dry-run` table; (2) `status`; (3) `restart` and `stop
 | ----------------------------------------------------------------- | -------------------------------------------------------- |
 | New verbs on `ccy-sessions`, or a new front command?              | `ccy-sessions`: no new name to learn                     |
 | Is wind-down (commit and stop) a session verb or a team one?      | Session verb, `stand-down`; `wind-down` stays compaction |
-| Does a team restart close a running `cc` session? (Plan task 1.3) | It leaves it running and says so, as the help promises   |
+| Does a team restart close a running `cc` session? (Plan task 1.3) | It leaves it running and says so, as the v1 help says    |
 | Does the bash record writer apply the replay refusal?             | Yes, when the writer is ported to Go                     |
 | Do forwarders ever go?                                            | Only on the owner's word                                 |
 
