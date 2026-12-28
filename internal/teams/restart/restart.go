@@ -186,12 +186,12 @@ func (r *Restart) forTeam(ctx context.Context, team string, yes bool) term.ExitC
 		r.Term.PrintError("ccy-teams: " + deactivated.Refusal("restarting team "+team+" would end its agent-bus sessions and launch them again").Error() + ".")
 		return term.ExitConfig
 	}
-	held, err := r.Tmux.DeadSessions(ctx)
+	_, err = r.Tmux.DeadSessions(ctx)
 	if err != nil {
 		r.Term.PrintError("ccy-teams: nothing is restarted, because the sessions' panes could not be read: " + err.Error())
 		return term.ExitFailure
 	}
-	p := r.planFor(snap, team, held)
+	p := r.planFor(snap, team, nil)
 	if len(p.jobs) == 0 && len(p.leftOut) == 0 {
 		r.tell("Team " + team + " has no member on this desktop to restart.")
 		return term.ExitOK

@@ -98,7 +98,7 @@ func (a *App) windDownSessions(ctx context.Context, args []string) term.ExitCode
 		return a.usageError(problem)
 	}
 	// A session holding only a failed start has nothing to compact.
-	live, err := a.Tmux.Running(ctx)
+	live, err := a.Tmux.List(ctx)
 	if err != nil {
 		return a.failed(err)
 	}

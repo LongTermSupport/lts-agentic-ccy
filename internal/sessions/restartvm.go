@@ -267,7 +267,7 @@ func (a *App) restartInventory(ctx context.Context, guests restartvm.Contract) (
 // containerInventory is the part of the inventory the host's own tmux and registry answer.
 func (a *App) containerInventory(ctx context.Context) ([]restartvm.Session, error) {
 	// A session holding only a failed start runs no agent: nothing to wind down or bring back.
-	live, err := a.Tmux.Running(ctx)
+	live, err := a.Tmux.List(ctx)
 	if err != nil {
 		return nil, err
 	}
