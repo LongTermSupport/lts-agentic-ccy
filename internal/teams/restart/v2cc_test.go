@@ -53,7 +53,9 @@ func TestAV2CcSessionIsLeftRunning(t *testing.T) {
 	w.record(name, "cc", "8@"+teamtest.V2Team)
 	w.converse(name, "cc")
 	w.r.V2 = v2Finder{shutdown.V2Found{Sessions: []shutdown.V2Session{{
-		Name: name, Handle: "proj.8+local.host", Where: "seat proj.8+local.host, its cc session on this host",
+		Name:   name,
+		Handle: "proj.8+local.host",
+		Where:  "seat proj.8+local.host, its cc session on this host",
 	}}}}
 
 	got := w.run(teamtest.V2Team, "--yes")
