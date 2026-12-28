@@ -126,7 +126,8 @@ see a held pane. These go by name and still count a held session as there (issue
   - [ ] ⬜ **Task 4.4.10**: the board (`teams/board/collect`).
   - [ ] ⬜ **Task 4.4.11**: re-attaching from the team chooser (`teams/chooser/reattach`).
   - [ ] ⬜ **Task 4.4.12**: the team picker's running sessions (`teams/picker`).
-  - [ ] ⬜ **Task 4.4.13**: shutting down a team in a container (`teams/shutdown/lxc`).
+  - [x] ✅ **Task 4.4.13**: shutting down a team in a container (`teams/shutdown/lxc`), red in
+    run `52197992565`: a session holding only a failed start has no agent to shut down.
 
   These keep the full list, by design: `sessions/table` shows a held session as `not started`;
   `sessions/forget` and `sessions/restore` close a held session, so they must see it;
