@@ -35,6 +35,8 @@ func (a *App) endStopped(ctx context.Context, args []string) term.ExitCode {
 	if len(args) > 0 && !dry {
 		return a.usageError(cmdEndStopped + " takes no argument but --dry-run.")
 	}
+	// Every session, not only the running ones: one holding only a failed start is stopped, and
+	// is among those to end.
 	sessions, err := a.Tmux.List(ctx)
 	if err != nil {
 		a.failErr(err)
