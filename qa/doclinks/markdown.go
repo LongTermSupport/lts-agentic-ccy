@@ -91,7 +91,7 @@ func (b *blocks) indentedCode(line string) bool {
 	}
 	deep := strings.HasPrefix(line, codeIndent) || strings.HasPrefix(line, "\t")
 	switch {
-	case deep && !b.inList:
+	case deep && !b.inList && (b.blank || b.indented):
 		b.blank, b.indented = false, true
 		return true
 	case listMarker.MatchString(line):
