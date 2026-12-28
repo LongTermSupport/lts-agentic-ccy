@@ -149,6 +149,7 @@ func TestARestartInPlaceNotDoneInTimeIsWithdrawnAndFails(t *testing.T) {
 func (m *machine) failedStart(name string) {
 	s := m.find(name)
 	s.over, s.supervised, s.containerGone = true, false, true
+	s.pane = "ccy exited with status 1. " + screen.EndedText + "\n"
 }
 
 // A session that only holds a failed start is named with what to do.

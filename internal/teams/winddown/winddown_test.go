@@ -466,7 +466,7 @@ func TestAFailedStartUnderACrashedHoldersNameIsNotWoundDown(t *testing.T) {
 	m.WriteV2Status(t, teamtest.V2Team, true, teamtest.V2Member(handle, "podman", false))
 	m.On("systemctl is-active teamchat-server@"+teamtest.V2Team+".service", "active\n", 0)
 	m.crashedHolding(handle, "ccy-failed")
-	failed := &session{name: "ccy-failed", dir: "/srv/proj", pane: paneReady, over: true}
+	failed := &session{name: "ccy-failed", dir: "/srv/proj", pane: paneEnded, over: true}
 	m.sessions = append(m.sessions, failed)
 	if got := m.run(teamtest.V2Team, "--yes"); got != term.ExitOK {
 		t.Fatalf("exit %d\n%s", got, m.ErrOut.String())

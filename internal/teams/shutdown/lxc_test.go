@@ -159,12 +159,14 @@ func TestAnLxcMemberWithNoSessionInItsContainerHasNothingToShutDown(t *testing.T
 	m.errHas(t, "proj.box+role.lxc: no session running in container box, nothing to shut down")
 }
 
-// A session holding only a failed start has no agent to shut down.
+// A session holding only a failed start has no agent to shut down: nothing is typed into the
+// container and the run exits 0.
 func TestAnLxcMemberWhoseSessionOnlyHoldsAFailedStartHasNothingToShutDown(t *testing.T) {
 	m := newMachine(t)
 	m.withRecord(lxcItem("joined"))
 	m.withContainers(true)
-	m.withLxcSession("").over = true
+	held := m.withLxcSession("")
+	held.over, held.pane = true, paneEnded
 	if got := m.run("alpha", "--yes"); got != term.ExitOK {
 		t.Fatalf("exit %d\n%s", got, m.ErrOut.String())
 	}
