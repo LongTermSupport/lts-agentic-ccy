@@ -102,7 +102,8 @@ type Shutdown struct {
 // New is the Shutdown of a host, reading the machine through the table's collector.
 func New(h *host.Host, kit *flow.Kit, b *board.Collector) *Shutdown {
 	return &Shutdown{
-		Kit: kit, Collect: b.Collect, Closer: sessclose.New(h.Tmux, h.Registry, h.Getenv), Over: h.Tmux.DeadSessions, Bus: h.Bus,
+		Kit: kit, Collect: b.Collect, Closer: sessclose.New(h.Tmux, h.Registry, h.Getenv),
+		Over: h.Tmux.DeadSessions, Bus: h.Bus,
 		Lxc: &lxcfreeze.Lister{Sudo: h.Sudo, LookPath: h.LookPath}, Sudo: h.Sudo, AppliedDir: h.AppliedDir,
 		TeamchatRoot: h.TeamchatRoot, Keeper: seat.KeeperOf,
 		SeatStore: func() (paths.Store, error) {

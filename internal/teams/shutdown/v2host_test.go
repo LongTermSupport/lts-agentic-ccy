@@ -306,6 +306,41 @@ func TestACrashedHoldersSeatHasNoSession(t *testing.T) {
 	m.errLacks(t, whyV2HeldOffTmux, "not reachable", "keeps the seat for")
 }
 
+// A crashed holder's seat whose session's name is on tmux only as a failed start, held to be read,
+// has no session running: nothing is typed and the run exits 0.
+func TestAFailedStartUnderACrashedHoldersNameHasNothingToShutDown(t *testing.T) {
+	m := newMachine(t)
+	m.withV2(lxcstate.StatusJoined, "", teamtest.V2Member(v2HostHandle, "podman", false))
+	m.withContainers(false)
+	m.withCrashedHolding(v2HostHandle, "ccy-failed")
+	m.sessions = append(m.sessions, &session{name: "ccy-failed", dir: "/srv/proj", pane: paneReady, over: true})
+	if got := m.run(teamtest.V2Team, "--yes"); got != term.ExitOK {
+		t.Fatalf("exit %d\n%s", got, m.ErrOut.String())
+	}
+	if got := m.typedInto("ccy-failed"); len(got) != 0 {
+		t.Fatalf("typed into %q", got)
+	}
+	m.errHas(t, v2HostHandle+": "+whyNoSession+" on this host: the seat's holding names session ccy-failed")
+	m.errLacks(t, "not shut down")
+}
+
+// Which sessions hold only a failed start cannot be read: a v2 team's host members are not
+// reachable, exit 1, and nothing is typed.
+func TestAV2ShutdownRefusesWhenTheHostsHeldSessionsCannotBeRead(t *testing.T) {
+	m := newMachine(t)
+	m.withV2(lxcstate.StatusJoined, "", teamtest.V2Member(v2HostHandle, "podman", false))
+	m.withContainers(false)
+	m.withV2HostSession()
+	m.sessions[len(m.sessions)-1].overUnread = true
+	if got := m.run(teamtest.V2Team, "--yes"); got != term.ExitFailure {
+		t.Fatalf("exit %d\n%s", got, m.ErrOut.String())
+	}
+	if got := m.typedInto("ccy-v2host"); len(got) != 0 {
+		t.Fatalf("typed into %q", got)
+	}
+	m.errHas(t, v2HostHandle+": not shut down: ", "panes cannot be read")
+}
+
 // TC12: a v2 launch writes the holding before its keeper makes the seat lock, so a holding with
 // no seat lock yet may be a session still starting, the team's own: whether there is a session
 // or not, nothing is typed and the seat is not reachable, exit 1, never "no session running".

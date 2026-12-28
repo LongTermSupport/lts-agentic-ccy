@@ -45,7 +45,7 @@ func (s *Shutdown) ResolveV2(ctx context.Context, snap *board.Snapshot, team str
 // planV2 is what a shutdown acts on for a v2 team: its host seats and its LXC seats.
 func (s *Shutdown) planV2(ctx context.Context, snap *board.Snapshot, team string) plan {
 	var p plan
-	s.resolveV2Host(snap, team, &p)
+	s.resolveV2Host(ctx, snap, team, &p)
 	s.resolveV2Lxc(ctx, snap, team, &p)
 	return p
 }
