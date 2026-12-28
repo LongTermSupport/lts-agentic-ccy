@@ -45,7 +45,9 @@ The `doc-links` stage (`detectors` phase, `qa/go-qa.toml`) runs `qa/cmd/qa-doc-l
 the package doc of `qa/doclinks`): in tracked markdown a relative link names a tracked file or
 directory, and a `#anchor` names a heading there. A CI run of a change to documentation alone
 does not run it (Plan 00001 Task 2.8). To fix a finding, point the link at where the target is
-now, or drop the sentence. The directories its `-skip`
+now, or drop the sentence. Two links it does not report until fixed: any link after a code fence
+that is never closed (Plan 00001 Task 2.9), and a relative target with a colon in its first
+segment (Task 2.10). The directories its `-skip`
 entries exempt, each with its reason, are in the stage; a new entry is the owner's decision.
 
 ## command-class

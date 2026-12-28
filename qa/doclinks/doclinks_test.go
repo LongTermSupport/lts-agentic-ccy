@@ -84,6 +84,7 @@ func TestPasses(t *testing.T) {
 		{"a link in a tilde fence", "~~~~\n```\n[a](gone.md)\n~~~~"},
 		{"a link in a code span", "write `[a](gone.md)` like this"},
 		{"a link in a comment", "<!-- [a](gone.md) -->"},
+		{"an HTML link is not judged", `<a href="gone.md">a</a> <img src="gone.png">`},
 		{"a line anchor into a file that is not markdown", "[a](../main.go#L3)"},
 		{"a title and angle brackets", `[a](<b.md> "B") [c](b.md 'B')`},
 	}
