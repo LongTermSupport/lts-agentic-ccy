@@ -164,7 +164,8 @@ func TestAnLxcMemberWhoseSessionOnlyHoldsAFailedStartHasNothingToShutDown(t *tes
 	m := newMachine(t)
 	m.withRecord(lxcItem("joined"))
 	m.withContainers(true)
-	m.withLxcSession("").over = true
+	held := m.withLxcSession("")
+	held.over, held.pane = true, paneEnded
 	if got := m.run("alpha", "--yes"); got != term.ExitOK {
 		t.Fatalf("exit %d\n%s", got, m.ErrOut.String())
 	}

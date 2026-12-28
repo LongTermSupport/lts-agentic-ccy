@@ -313,7 +313,7 @@ func TestAFailedStartUnderACrashedHoldersNameHasNothingToShutDown(t *testing.T) 
 	m.withV2(lxcstate.StatusJoined, "", teamtest.V2Member(v2HostHandle, "podman", false))
 	m.withContainers(false)
 	m.withCrashedHolding(v2HostHandle, "ccy-failed")
-	m.sessions = append(m.sessions, &session{name: "ccy-failed", dir: "/srv/proj", pane: paneReady, over: true})
+	m.sessions = append(m.sessions, &session{name: "ccy-failed", dir: "/srv/proj", pane: paneEnded, over: true})
 	if got := m.run(teamtest.V2Team, "--yes"); got != term.ExitOK {
 		t.Fatalf("exit %d\n%s", got, m.ErrOut.String())
 	}
