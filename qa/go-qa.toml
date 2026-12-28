@@ -131,10 +131,9 @@ go -C qa vet -vettool="$d/driver" ./...
 # allowlist at the merge base, so an entry can never be added.
 #
 # NOT WIRED YET: the gate (qa/cmd/qa-bash-limits) is built and tested, but run here it reports
-# CLAUDE/Plan/mkplan.bash, 1117 lines, because the gate counts a daemon-owned file exempt only
-# while a hooks-daemon upgrade commit names it in UPGRADE_METADATA modified_files, and this
-# repository's install commit carries none. Wire the stage below once such a commit exists, or the
-# owner decides to allowlist the file (Plan 00001 Task 1.4).
+# bash files over the limits and .claude/init.sh, a daemon-owned file that no hooks-daemon upgrade
+# commit names in UPGRADE_METADATA modified_files. Plan 00001 Task 1.4 records what wiring the
+# stage below waits on.
 #
 # [[stage]]
 # name = "bash-limits"
