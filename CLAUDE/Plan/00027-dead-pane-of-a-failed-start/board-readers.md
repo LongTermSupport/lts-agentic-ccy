@@ -68,4 +68,4 @@ by the lock, whatever the panes say.
 
 ## Open
 
-`board/snapshot.go:292` `addDesired` filters on `Live` alone: Task 4.4.15.
+`board/snapshot.go:293` `addDesired` filters on `Live` alone: Task 4.4.15.
