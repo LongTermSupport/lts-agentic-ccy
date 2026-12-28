@@ -65,6 +65,24 @@ func TestVerdictGoldenCases(t *testing.T) {
 	}
 }
 
+// A claude that ran and ended in error leaves its input box on the screen above the trampoline's
+// line, so the box must not make the pane read as a session still working.
+func TestAHeldPaneWithClaudesScreenAboveReadsAsEnded(t *testing.T) {
+	pane := screentest.Ready + "\nccy exited with status 1. " + screen.EndedText + "\n"
+	if got := screen.ClaudeState(pane); got != screen.Ready {
+		t.Fatalf("the fixture's box reads %q, so there is no claude screen above the line", got)
+	}
+	for _, prefix := range []string{"ccy", "cc"} {
+		got := Judge(prefix, true, pane, ContainerUp, GoingOutcome{})
+		if got.String() != "DEAD launcher-exited" || !got.Ended() {
+			t.Errorf("%s: got %q", prefix, got)
+		}
+	}
+	if got := screen.Classify(pane); got != screen.Ended {
+		t.Errorf("Classify = %q, want %q", got, screen.Ended)
+	}
+}
+
 // Ended is a pane held on the trampoline's line, whichever way the launcher returned.
 func TestEndedIsAHeldPane(t *testing.T) {
 	for v, want := range map[Verdict]bool{
