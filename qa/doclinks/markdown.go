@@ -199,9 +199,6 @@ func closesFence(line, mark string) bool {
 func linksOf(line string, number int) []link {
 	bare := codeSpan.ReplaceAllString(line, "code")
 	var links []link
-	for _, m := range regexp.MustCompile(`href="([^"]*)"`).FindAllStringSubmatch(bare, -1) {
-		links = append(links, link{line: number, target: m[1]})
-	}
 	for _, m := range inlineLink.FindAllStringSubmatch(bare, -1) {
 		links = append(links, link{line: number, target: strings.Trim(m[1], "<>")})
 	}
