@@ -10,6 +10,36 @@ import (
 	"github.com/LongTermSupport/lts-agentic-go-kit/term"
 )
 
+// The record's prefix says which launcher a session is, not its name; a session with no record
+// cannot be told apart and is never closed.
+func TestAV2SessionIsToldCcOrCcyByItsRecord(t *testing.T) {
+	cases := []struct {
+		name, session, recorded string
+		closed                  int
+	}{
+		{"a cc name recorded as ccy is closed as ccy is", "cc-v2", "ccy", 1},
+		{"a ccy name recorded as cc is left running", "ccy-named", "cc", 0},
+		{"a cc name with no record is not closed", "cc-v2", "", 0},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			w := newV2World(t)
+			w.sessions = append(w.sessions, &session{name: c.session, prefix: "ccy", seat: "8", live: true})
+			if c.recorded != "" {
+				w.record(c.session, c.recorded, "8@"+teamtest.V2Team)
+				w.converse(c.session, c.recorded)
+			}
+			w.r.V2 = v2Finder{shutdown.V2Found{Sessions: []shutdown.V2Session{{
+				Name: c.session, Handle: "proj.8+local.host", Where: "seat proj.8+local.host",
+			}}}}
+			w.run(teamtest.V2Team, "--yes")
+			if len(w.closer.closed) != c.closed {
+				t.Fatalf("closed %+v, want %d\n%s", w.closer.closed, c.closed, w.ErrOut.String())
+			}
+		})
+	}
+}
+
 // A cc session runs in a person's own terminal and has no supervisor to restart it, so a restart of
 // a teamchat team leaves it running and says so, with the way on that works there: a second
 // restart would start nothing. The help says the same, and names a command it lists.
