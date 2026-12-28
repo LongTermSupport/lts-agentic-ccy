@@ -51,6 +51,10 @@ type session struct {
 	// background task running: paneBackgroundWork, whose Enter goes on with the exit, or
 	// paneBackgroundStay, whose cursor is on Stay.
 	backgroundWork string
+	// over is a session holding only a failed start.
+	over bool
+	// overUnread fails the question of what its server's sessions hold.
+	overUnread bool
 	// seats are the seat names in the team that the session's process holds.
 	seats []string
 	// enters counts Enter presses, escapes Escape presses.
@@ -186,9 +190,9 @@ func (m *machine) tmuxOn(key string, args []string) execx.Result {
 		}
 		return execx.Result{Stdout: []byte(b.String())}
 	case "list-panes":
-		// Which sessions hold only a failed start: here none does.
+		// Which sessions hold only a failed start.
 		if strings.Contains(args[len(args)-1], "pane_dead") {
-			return execx.Result{}
+			return m.overOn(key)
 		}
 		return m.panesOn(key)
 	case "capture-pane":
@@ -205,6 +209,19 @@ func (m *machine) tmuxOn(key string, args []string) execx.Result {
 		m.end(s)
 	}
 	return execx.Result{}
+}
+
+func (m *machine) overOn(key string) execx.Result {
+	var b strings.Builder
+	for _, s := range m.sessions {
+		if s.server == key && s.overUnread {
+			return execx.Result{ExitCode: 1, Stderr: []byte("panes cannot be read")}
+		}
+		if s.server == key && s.over {
+			b.WriteString(s.name + ":1\n")
+		}
+	}
+	return execx.Result{Stdout: []byte(b.String())}
 }
 
 func (m *machine) panesOn(key string) execx.Result {

@@ -17,6 +17,11 @@ Two version numbers move independently — see
 
 ---
 
+## 0.1.109 — container 2.84.763
+
+- A team shutdown leaves out a container seat's session that only holds a failed start: it has
+  no agent to shut down.
+
 ## 0.1.108 — container 2.84.762
 
 - `ccy-sessions restart-vm` leaves out a session that only holds a failed start: it is neither
