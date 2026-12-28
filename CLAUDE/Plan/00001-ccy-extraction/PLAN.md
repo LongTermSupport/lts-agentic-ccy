@@ -217,9 +217,9 @@ and plugins.
     docs file, red on both architectures by the stage's own message, then a revert whose tree
     equals the tree before the plant.
 
-`doc-links` cases found by a second reading of `b5f6c4cd5` (line numbers as of that commit), each
-2.9 to 2.16 are each fixed with a fixture that is red first. Files are under `qa/doclinks/`
-unless said.
+`doc-links` cases found by a second reading of `b5f6c4cd5` (line numbers as of that commit). Each
+change of behaviour in 2.9 to 2.14 has a fixture that is red first; 2.15 and 2.16 add tests of
+behaviour already there. Files are under `qa/doclinks/` unless said.
 
 - [ ] ⬜ **Task 2.9**: `markdown.go` `parse` (58-64): after a fence that is never closed, no link is
   judged and nothing says so. It should report the unclosed fence.
