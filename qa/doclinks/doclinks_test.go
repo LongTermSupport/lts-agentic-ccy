@@ -207,7 +207,8 @@ func TestASkipThatCoversNothingIsAFinding(t *testing.T) {
 func TestALinkThroughASymlinkOrASubmodule(t *testing.T) {
 	t.Parallel()
 	root, tracked := tree(t, map[string]string{
-		"a.md":       "[a](link/x.md) [b](sub/y.md) [c](link/gone.md) [d](real/x.md/z)",
+		"a.md": "[a](link/x.md) [b](sub/y.md) [c](link/gone.md) [d](real/x.md/z)" +
+			" [e](absent/y.md)", // a submodule whose directory is not there
 		"real/x.md":  "x",
 		"sub/.empty": "x",
 	})
@@ -215,7 +216,7 @@ func TestALinkThroughASymlinkOrASubmodule(t *testing.T) {
 		t.Fatal(err)
 	}
 	tracked = append(slices.DeleteFunc(tracked, func(p string) bool { return p == "sub/.empty" }),
-		"link", "sub")
+		"link", "sub", "absent")
 	res, err := doclinks.Judge(os.DirFS(root), tracked, nil)
 	if err != nil {
 		t.Fatal(err)
