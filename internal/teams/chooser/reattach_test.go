@@ -54,10 +54,26 @@ func TestTmuxReattachAttachesOrSwitchesToTheRunningSession(t *testing.T) {
 	}
 }
 
-// tmuxWorld is a world whose ccy tmux runs one session, ccy-proj.
+// A session holding only a failed start is attached like any other: its pane says what failed.
+func TestTmuxReattachAttachesAHeldSession(t *testing.T) {
+	w := tmuxWorld(t)
+	w.On("tmux -L ccy list-panes", "ccy-proj:1\n", 0)
+	w.On("tmux -L ccy list-clients", "", 0)
+	w.On("tmux -L ccy set-hook", "", 0)
+	w.On("tmux -L ccy attach-session", "", 0)
+	if err := TmuxReattach(w.Host.Tmux, w.Host.Getenv)(context.Background(), "ccy-proj"); err != nil {
+		t.Fatal(err)
+	}
+	if !w.Fake.Called("tmux -L ccy attach-session -t =ccy-proj") {
+		t.Fatalf("not attached: %v", w.Fake.Calls())
+	}
+}
+
+// tmuxWorld is a world whose ccy tmux runs one session, ccy-proj, with no pane over.
 func tmuxWorld(t *testing.T) *teamtest.World {
 	t.Helper()
 	w := teamtest.New(t)
 	w.On("tmux -L ccy list-sessions", "ccy-proj:0:"+w.Checkout()+"\n", 0)
+	w.On("tmux -L ccy list-panes", "", 0)
 	return w
 }
