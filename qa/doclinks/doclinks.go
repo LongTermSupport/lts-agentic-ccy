@@ -2,7 +2,7 @@
 // tracked markdown file a relative link names a tracked file or directory, and a #anchor names a
 // heading of the markdown file it points into, by GitHub's slug rules. A link with a URL scheme
 // is not judged: the gate uses no network. An anchor into a file that is not markdown (a line
-// anchor) is not judged either. A skip exempts the links written in a file under it, never a
+// anchor) is not judged either, nor is an HTML href or src attribute. A skip exempts the links written in a file under it, never a
 // link that points into it.
 package doclinks
 

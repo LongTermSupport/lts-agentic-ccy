@@ -187,15 +187,17 @@ and plugins.
 - [x] ✅ **Task 2.6**: `docs/ccy.md` links to files this repository does not hold point at
   fedora-desktop at a fixed commit, to be re-pointed on purpose when those files move.
   `docs-qa --sweep` went from 20 findings to none.
-- [ ] ⬜ **Task 2.7**: A dead anchor the sweep does not see (it checks files, not headings).
+- [x] ✅ **Task 2.7**: A dead anchor the sweep does not see (it checks files, not headings).
   `docs/ccy.md` links `../CLAUDE/QA.md#ccy-container-default-pids-limit`; this repository's
   `CLAUDE/QA.md` has no such heading. The heading is in fedora-desktop's `CLAUDE/QA.md` at the
   commit of task 2.6, the target to point it at. It is the first case of a check of anchors.
   - The check: the `doc-links` stage (`qa/doclinks`). It newly refuses, in tracked markdown, a
     relative link to a file or directory that is not tracked, and a `#anchor` with no such heading
     in a markdown target. Not judged: links written under `CLAUDE/Plan/`, `.claude/` and
-    `CLAUDE/core/` (each a named `-skip` in `qa/go-qa.toml`), URLs with a scheme, and anchors into
-    files that are not markdown.
+    `CLAUDE/core/` (each a named `-skip` in `qa/go-qa.toml`), URLs with a scheme, anchors into
+    files that are not markdown, and HTML `href` and `src` attributes.
+  - What an unchecked plan link costs: a dead link written under `CLAUDE/Plan/` is reported by no
+    stage, so a reader following it from a plan finds nothing.
 
 ### Phase 3: release (fedora-desktop Plan 00270 Task 4.2)
 
