@@ -61,7 +61,7 @@ func run(args []string) int {
 	root, err := reporoot.Find(cwd)
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "✗ doc-links: %v\n", err)
-		return doclinks.ExitCannotRun
+		return doclinks.ExitFailed
 	}
 	files, err := tracked(root)
 	if err != nil {
