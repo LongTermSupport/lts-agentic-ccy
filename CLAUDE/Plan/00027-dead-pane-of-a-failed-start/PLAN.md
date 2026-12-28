@@ -125,7 +125,9 @@ see a held pane. These go by name and still count a held session as there (issue
     one still has its name; pinned, seen red with the running list planted in run `52193873211`.
   - [x] ✅ **Task 4.4.9**: verify (`sessions/verify`) keeps every session, so a held pane is judged
     by what it says; pinned, seen red with the running list planted in run `52195442943`.
-  - [ ] ⬜ **Task 4.4.10**: the board (`teams/board/collect`).
+  - [ ] ⬜ **Task 4.4.10**: the board (`teams/board/collect`) keeps every session, so one holding
+    only a failed start can be attached; each reader that acts on an agent asks which those are.
+    Done: a team shutdown on this host, red in run `52200186563`.
   - [x] ✅ **Task 4.4.11**: re-attaching from the team chooser (`teams/chooser/reattach`) keeps
     every session, since a held one is attached to read what failed; its test was red in run
     52197222869 with a re-attach reading running sessions only.
