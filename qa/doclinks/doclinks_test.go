@@ -99,6 +99,7 @@ func TestPasses(t *testing.T) {
 		{"a heading in a quote", "> ## Quoted\n\n[a](#quoted)"},
 		{"a heading on a list marker's line", "- ## Listed\n\n[a](#listed)"},
 		{"an HTML id", "<a id=\"here\"></a> <h2 id='there'>x</h2>\n\n[a](#here) [b](#there)"},
+		{"the name of an HTML anchor", "<a name=\"named\"></a>\n\n[a](#named)"},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {

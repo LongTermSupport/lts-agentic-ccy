@@ -180,19 +180,22 @@ and plugins.
 `doc-links` cases found by a second reading of `b5f6c4cd5`. The fixtures of 2.9 to 2.14 were red
 first (CI 52290095105, both architectures); 2.15 and 2.16 test behaviour already there.
 
-- [x] ✅ **Task 2.9**: A code fence that nothing closes is a finding.
+- [x] ✅ **Task 2.9**: An unquoted code fence that nothing closes is a finding.
 - [x] ✅ **Task 2.10**: A target whose first segment reads as a scheme is refused unless it is a
   URL (`scheme://`, `//`, `mailto:`, `tel:`).
 - [x] ✅ **Task 2.11**: A skip that covers no markdown file is a finding.
-- [x] ✅ **Task 2.12**: An indented code block outside a list, and a fence inside a quote, hold no
-  links.
-- [x] ✅ **Task 2.13**: A heading in a quote or on a list marker's line, an HTML `id` and an
+- [x] ✅ **Task 2.12**: An indented code block that follows a blank line, unquoted and outside a
+  list, and a fence inside a quote, hold no links.
+- [x] ✅ **Task 2.13**: A `#` heading in a quote or on a list marker's line, an HTML `id` and an
   `<a name>` give an anchor.
 - [x] ✅ **Task 2.14**: A link through a tracked symlink or into a submodule passes; an anchor
   there is not judged.
 - [x] ✅ **Task 2.15**: The package doc says anchors are compared by case, with a case for it.
 - [x] ✅ **Task 2.16**: `qa/cmd/qa-doc-links` has tests of the refused arguments, a closed stdout,
   a directory that is no repository and the tracked list.
+- [ ] ⬜ **Task 2.18**: Still refused though a reader would not be misled: a link in an indented
+  code block inside a quote or right after a heading, and an anchor from an underlined (setext)
+  heading in a quote or list item. They should pass, red first.
 - [x] ✅ **Task 2.17**: "HTML `href` and `src` are not judged" has its case in `TestPasses`, which
   records behaviour the stage already had. The skip reason for `.claude/` holds: its markdown came
   with the daemon install and its upgrades (`2978e0a57`, `acda2f2c3`, `0654df3bb`), none of it the

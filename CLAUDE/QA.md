@@ -49,8 +49,9 @@ now, or drop the sentence. The directories its `-skip` entries exempt, each with
 in the stage; a new entry is the owner's decision.
 
 What it does not do: a link in an indented code block inside a list is judged, since an indented
-line there is taken for the item's text; an anchor behind a symlinked directory or in a submodule
-is not judged.
+line there is taken for the item's text; so is one in such a block inside a quote or right after
+a heading, and an underlined heading in a quote or list item gives no anchor (Plan 00001 Task
+2.18). An anchor behind a symlinked directory or in a submodule is not judged.
 
 ## command-class
 
