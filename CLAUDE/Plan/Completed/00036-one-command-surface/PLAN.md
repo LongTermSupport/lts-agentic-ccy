@@ -1,6 +1,6 @@
 # Plan 00036: one command surface
 
-**Status**: In Progress
+**Status**: Complete (delivered in da2a5b328, b815d5170 and 541ca81f3)
 **Created**: 2026-12-23
 **Owner**: dev
 **Priority**: Medium
@@ -48,7 +48,9 @@ surface with output a person can act on.
 
 ## Success Criteria
 
-- [ ] A reviewed design with a recommended default for each open question.
+- [x] A reviewed design with a recommended default for each open question. Limits: the review read
+  help texts and a few lines of code, not behaviour (task 1.2); the defaults are recommendations,
+  not human decisions; the surface itself is not built and needs a plan of its own.
 
 ## Delivery & Milestones
 

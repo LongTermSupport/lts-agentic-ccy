@@ -21,8 +21,9 @@ Sources: `internal/sessions/usage.txt`, `internal/teams/usage.txt`, the launcher
 Where it confuses:
 
 - **`ccy-teams restart` starts no stopped session.** It restarts the team's live sessions: each is
-  closed (`/compact`, then `/exit`) and started again from its record. A member with no session, on
-  another machine or in an LXC container is named and left. Its help opens with the agent-bus
+  closed (`/compact`, then `/exit`) and started again from its record, a `cc` session excepted,
+  which is left running (Plan task 1.3). A member with no session, on another machine or in an LXC
+  container is named and left. Its help opens with the agent-bus
   behaviour (in place, through the supervisor; stopped ones started), which is refused today.
 - **A verb that does nothing.** `ccy-teams restore` is refused for every team
   (`internal/teams/app.go`, `dispatch`); its help says it is refused for a v1 team and still
@@ -37,8 +38,8 @@ Where it confuses:
   one that matters is lost. On stdout it prints `would fail <name>: <why>` for each record that
   would fail (`internal/sessions/restore.go`) and, with no NAME, also `would start …` and
   `would not start …` for seats in the seat checkouts, including one a record starts under another
-  team (`internal/sessions/seatpass.go`, `seat` and `notStartedSeat`). Its help names only the
-  `would fail` lines on stdout (Plan task 1.4).
+  team (`internal/sessions/seatpass.go`, `seat` and `notStartedSeat`). Its help names all three
+  kinds of line (Plan task 1.4).
 
 ## 2. Proposed surface
 
@@ -57,8 +58,9 @@ recorded, one or a team's. `ccy-teams` defines teams and seats and runs the home
 `NAME` is the session name, not the seat.
 
 - `restart` starts a stopped session and, for a running one, does what the team restart and
-  `retoken` do today: close it and start it again, resuming its conversation. One with no
-  conversation to resume is left running and reported. Starting the stopped ones of a team is new
+  `retoken` do today: close it and start it again, resuming its conversation (a `cc` session is
+  left running by the team restart). One with no conversation to resume is left running and
+  reported. Starting the stopped ones of a team is new
   behaviour, not a rename.
 - `stop` closes the session and then does what `restore-off` does today, so it does not come back at
   the next boot; `restart` turns restore on again. `restore-off` stays, for a session that is to keep
@@ -122,7 +124,7 @@ Infrastructure plays call ccy commands (sessions, restore, restart). So:
 2. Ask what a restore would refuse: `ccy-sessions restore --check`. Fix each `UNRESTORABLE` line by
    the reason it gives.
 3. A team's running sessions: `ccy-teams restart team-A`. It lists what it will do and asks. Read
-   the list before saying yes: see the `cc` question in section 6.
+   the list before saying yes: a `cc` session is named there as left running.
 4. A stopped session: `ccy-sessions restore NAME`; once the boot's set-going unit has run, then
    `ccy-sessions set-going NAME`. A record marked no-restore is skipped.
 5. A token that is used up: `ccy-sessions retoken NAME TOKEN --dry-run`, then without it.
@@ -137,9 +139,9 @@ Phases: (1) the `restore --dry-run` table; (2) `status`; (3) `restart` and `stop
 | ----------------------------------------------------------------- | -------------------------------------------------------- |
 | New verbs on `ccy-sessions`, or a new front command?              | `ccy-sessions`: no new name to learn                     |
 | Is wind-down (commit and stop) a session verb or a team one?      | Session verb, `stand-down`; `wind-down` stays compaction |
-| Does a team restart close a running `cc` session? (Plan task 1.3) | It leaves it running and says so, as the v1 help says    |
+| Does a team restart close a running `cc` session? (Plan task 1.3) | It leaves it running and says so: built by task 1.3      |
 | Does the bash record writer apply the replay refusal?             | Yes, when the writer is ported to Go                     |
 | Do forwarders ever go?                                            | Only on the owner's word                                 |
 
-Not verified: nothing was run; the plays were not read; the finding of the teamchat restart was not
-seen to filter out a `cc` session, and no test settles what it does with one.
+Not verified: nothing was run against a real session; the plays were not read. Task 1.3 settled by
+test, on fakes, that a teamchat restart closed a `cc` session; it now leaves one running.
