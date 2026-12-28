@@ -12,8 +12,9 @@ import (
 // closeDeadStarts takes out of the live set each session whose tmux session holds only the dead
 // pane of a failed start (issue 102): it has no container and no agent, so it is not running,
 // and its "did not start" pane would otherwise hold the name against the start for good. The
-// session is closed so the start can take the name, after its last lines are said, since they
-// are the only record of why the start failed; a dry run says it would. A session with any live
+// session is closed so the start can take the name, and its last lines, read before the close,
+// are said after it, since they are the only record of why the start failed; a dry run says it
+// would. A session with any live
 // pane is never in the dead set, and is read again just before it is closed, so one that came
 // back to life between the two reads is left alone.
 //
@@ -49,8 +50,8 @@ func (r *restoreRun) closeDeadStarts(ctx context.Context) error {
 	return nil
 }
 
-// closeIfStillDead closes the session when a second read still finds every pane dead, saying its
-// last lines first, and reports whether it did. Why it could not is said here; what that stops is
+// closeIfStillDead closes the session when a second read still finds every pane dead, then says
+// its last lines, read before the close, and reports whether it did. Why it could not is said here; what that stops is
 // for the caller to say.
 func (a *App) closeIfStillDead(ctx context.Context, name string) (bool, error) {
 	closed, err := heldsession.Close(ctx, a.Tmux, name)
