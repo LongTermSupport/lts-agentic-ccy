@@ -25,8 +25,13 @@ surface with output a person can act on.
 
 ### Phase 1: design
 
-- [ ] ⬜ **Task 1.1**: draft the design in `design.md`, the bare `--teams` record defect included.
-- [ ] ⬜ **Task 1.2**: independent review of the draft; take or answer each finding.
+- [ ] 🔄 **Task 1.1**: draft the design in `design.md`, the bare `--teams` record defect included.
+  Drafted, and its statements about today's commands corrected against the code.
+- [ ] ⬜ **Task 1.2**: independent review of the draft; take or answer each finding. The review
+  taken in `2dc3ae5dd` has no recorded author, so a fresh one is taken, by someone who did not
+  write the draft.
+- [ ] ⬜ **Task 1.3**: settle with a test whether `ccy-teams restart` on a teamchat team closes a
+  running `cc` session; fix it, red first, if it does.
 
 ## Success Criteria
 
