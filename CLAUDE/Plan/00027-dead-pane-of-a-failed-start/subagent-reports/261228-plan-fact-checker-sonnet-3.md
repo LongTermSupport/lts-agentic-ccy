@@ -1,5 +1,7 @@
 # Fact check: held cc session claims (Task 4.4.12 and the first Task 4.4.13)
 
+The refuted claim below and the repeated task number are fixed by the commits after this report.
+
 Checked against the current tree. `PLAN.md` now names three runs where the supplied diff names
 one; the current text is what is judged. Nothing was executed: verdicts are from reading.
 

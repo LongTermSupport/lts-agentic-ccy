@@ -14,9 +14,8 @@ import (
 // and its "did not start" pane would otherwise hold the name against the start for good. The
 // session is closed so the start can take the name, and its last lines, read before the close,
 // are said after it, since they are the only record of why the start failed; a dry run says it
-// would. A session with any live
-// pane is never in the dead set, and is read again just before it is closed, so one that came
-// back to life between the two reads is left alone.
+// would. A session with any live pane is never in the dead set, and is read again just before it
+// is closed, so one that came back to life between the two reads is left alone.
 //
 // A seat that was quit on purpose and left in a kept pane reads dead too: the restore starts a
 // seat whose record says restore, so a person who wants one to stay down forgets it or marks it
@@ -26,7 +25,8 @@ func (r *restoreRun) closeDeadStarts(ctx context.Context) error {
 	dead, err := a.Tmux.DeadSessions(ctx)
 	if err != nil {
 		a.failErr(err)
-		a.fail("the dead panes could not be read, so nothing is restored: a session held by one would be skipped as running.")
+		a.fail("the dead panes could not be read, so nothing is restored: " +
+			"a session held by one would be skipped as running.")
 		return errReported
 	}
 	for _, name := range slices.Sorted(maps.Keys(dead)) {
