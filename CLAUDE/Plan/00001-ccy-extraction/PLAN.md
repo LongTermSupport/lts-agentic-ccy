@@ -177,28 +177,22 @@ and plugins.
     docs file, red on both architectures by the stage's own message, then a revert whose tree
     equals the tree before the plant.
 
-`doc-links` cases found by a second reading of `b5f6c4cd5` (line numbers as of that commit). Each
-change of behaviour in 2.9 to 2.14 has a fixture that is red first; 2.15 and 2.16 add tests of
-behaviour already there. Files are under `qa/doclinks/` unless said.
+`doc-links` cases found by a second reading of `b5f6c4cd5`. The fixtures of 2.9 to 2.14 were red
+first (CI 52290095105, both architectures); 2.15 and 2.16 test behaviour already there.
 
-- [ ] ⬜ **Task 2.9**: `markdown.go` `parse` (58-64): after a fence that is never closed, no
-  link is judged and nothing says so. It should report the unclosed fence.
-- [ ] ⬜ **Task 2.10**: `doclinks.go` `scheme` (31): a relative target whose first segment is
-  shaped like a scheme (`notes:v2.md`) is taken for a URL and passes. It should be refused.
-- [ ] ⬜ **Task 2.11**: `doclinks.go` (97-101, 205-208): a skip that covers no markdown file, as a
-  mistyped prefix does, passes with a count of 0, and no test holds that. It should be refused,
-  once every skip in the stage is shown to count above 0.
-- [ ] ⬜ **Task 2.12**: `markdown.go` `parse` (68): an inline link in an indented code block, or
-  in a fence inside a quote, is judged. It should not be.
-- [ ] ⬜ **Task 2.13**: `markdown.go` `atxHeading` (36): a heading inside a quote or on a list
-  marker's line, and an HTML `id` anchor, give no anchor, so a link to one is called dead. They
-  should give it.
-- [ ] ⬜ **Task 2.14**: `doclinks.go` (182-185): a link through a tracked symlink to a directory,
-  or into a submodule, would be called not tracked (the repository has neither). It should pass.
-- [ ] ⬜ **Task 2.15**: `doclinks.go` (192): anchors are compared by case and the package doc does
-  not say so. It should say it, with a case for it.
-- [ ] ⬜ **Task 2.16**: `qa/cmd/qa-doc-links/main.go` has no test: the flags, the refused argument,
-  a closed stdout, a failing `git`. It should have one for each.
+- [x] ✅ **Task 2.9**: A code fence that nothing closes is a finding.
+- [x] ✅ **Task 2.10**: A target whose first segment reads as a scheme is refused unless it is a
+  URL (`scheme://`, `//`, `mailto:`, `tel:`).
+- [x] ✅ **Task 2.11**: A skip that covers no markdown file is a finding.
+- [x] ✅ **Task 2.12**: An indented code block outside a list, and a fence inside a quote, hold no
+  links.
+- [x] ✅ **Task 2.13**: A heading in a quote or on a list marker's line, an HTML `id` and an
+  `<a name>` give an anchor.
+- [x] ✅ **Task 2.14**: A link through a tracked symlink or into a submodule passes; an anchor
+  there is not judged.
+- [x] ✅ **Task 2.15**: The package doc says anchors are compared by case, with a case for it.
+- [x] ✅ **Task 2.16**: `qa/cmd/qa-doc-links` has tests of the refused arguments, a closed stdout,
+  a directory that is no repository and the tracked list.
 - [x] ✅ **Task 2.17**: "HTML `href` and `src` are not judged" has its case in `TestPasses`, which
   records behaviour the stage already had. The skip reason for `.claude/` holds: its markdown came
   with the daemon install and its upgrades (`2978e0a57`, `acda2f2c3`, `0654df3bb`), none of it the

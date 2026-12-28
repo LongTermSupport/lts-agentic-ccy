@@ -48,15 +48,9 @@ does not run it (Plan 00001 Task 2.8). To fix a finding, point the link at where
 now, or drop the sentence. The directories its `-skip` entries exempt, each with its reason, are
 in the stage; a new entry is the owner's decision.
 
-Limits until fixed (Plan 00001 Tasks 2.9 to 2.16):
-
-- A dead link passes anywhere after a code fence that is never closed, and as a relative target
-  whose first segment is shaped like a URL scheme (`notes:v2.md`).
-- A link a reader would follow or never see may be refused: one in an indented code block or in a
-  fence inside a quote; an anchor from a heading inside a quote or on a list marker's line, or from
-  an HTML `id`; an anchor written in another case; a path through a symlinked directory or into a
-  submodule.
-- The command, `qa/cmd/qa-doc-links`, has no test of its own.
+What it does not do: a link in an indented code block inside a list is judged, since an indented
+line there is taken for the item's text; an anchor behind a symlinked directory or in a submodule
+is not judged.
 
 ## command-class
 
