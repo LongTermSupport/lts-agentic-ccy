@@ -44,7 +44,7 @@ func (f Front) stopSessions(ctx context.Context) term.ExitCode {
 	}
 	// Every session, not only the running ones: one holding only a failed start is still there to
 	// be closed.
-	list, err := f.tmux().Running(ctx)
+	list, err := f.tmux().List(ctx)
 	if err != nil {
 		return f.fail("ccy: " + err.Error() + ". Nothing was closed.")
 	}
