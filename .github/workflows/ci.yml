@@ -23,9 +23,10 @@ name: CI
 # because a commit `main` moves to must carry the required checks (the actionsqaci.docsOnlyPush
 # exception in .github/actions-qa-ci.yml), and each reusable workflow's Scope job decides how much
 # runs: a docs-only change runs go-qa's repo-wide defences and the stages qa/go-qa.toml marks
-# docs_only, and skips the cross build's steps;a code change runs go-qa's diff mode (the changed packages and their importers);
-# the full suite runs on a change to a workflow, qa/, go.mod, go.sum or a golangci configuration, a
-# release tag, a release/** branch, a manual run and the weekly schedule.
+# docs_only, and skips the cross build's steps; a code change runs go-qa's diff mode (the changed
+# packages and their importers); the full suite runs on a change to a workflow, qa/, go.mod, go.sum
+# or a golangci configuration, a release tag, a release/** branch, a manual run and the weekly
+# schedule.
 on:
   push:
     branches: ["**"]
