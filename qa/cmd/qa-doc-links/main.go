@@ -15,7 +15,6 @@ import (
 	"github.com/LongTermSupport/lts-agentic-ccy/qa/doclinks"
 	"github.com/LongTermSupport/lts-agentic-ccy/qa/internal/cmdmain"
 	"github.com/LongTermSupport/lts-agentic-ccy/qa/internal/reporoot"
-	kitmain "github.com/LongTermSupport/lts-agentic-go-kit/qakit/cmdmain"
 	"github.com/LongTermSupport/lts-agentic-go-kit/qakit/gittree"
 	"github.com/LongTermSupport/lts-agentic-go-kit/qakit/proc"
 )
@@ -32,9 +31,6 @@ func main() {
 }
 
 func run(args []string) int {
-	if kitmain.RefuseClosedStdout() {
-		return doclinks.ExitCannotRun
-	}
 	var skips []doclinks.Skip
 	flags := flag.NewFlagSet("qa-doc-links", flag.ContinueOnError)
 	flags.Func("skip", `exempt a directory, as "directory/=reason"`, func(arg string) error {
