@@ -170,8 +170,8 @@ and plugins.
   - Acceptance: CI green on `ci/import`; `main` fast-forwarded to it.
 - [ ] ⬜ **Task 2.5**: A seat never runs unguarded silently ([ccy issue 124](https://github.com/LongTermSupport/lts-agentic-ccy/issues/124)).
   The supervisor decision is `internal/ccystart` (`ccystart.go`, the "Supervisor:" block): with no
-  `.claude/ccy/claude-supervise.py`, a launch without `--teams` prints "not present … UNGUARDED" and
-  starts claude anyway. Step (1) below is released (0.1.13); step (2) is open.
+  `.claude/ccy/claude-supervise.py`, a launch without `--teams` prints "not present … UNGUARDED"
+  and starts claude anyway. Step (1) below is released (0.1.13); step (2) is open.
   Done in the import's own commit series (after Task 2.1), in two steps. (1) Fail closed: a launch
   with `--teams` and no supervisor stops with an error naming `ccy.deploy_supervisor: true` and the
   opt-out; `CCY_NO_SUPERVISOR=1` stays the one explicit way to run unsupervised, and a plain
@@ -187,6 +187,10 @@ and plugins.
 - [x] ✅ **Task 2.6**: `docs/ccy.md` links to files this repository does not hold point at
   fedora-desktop at a fixed commit, to be re-pointed on purpose when those files move.
   `docs-qa --sweep` went from 20 findings to none.
+- [ ] ⬜ **Task 2.7**: A dead anchor the sweep does not see (it checks files, not headings).
+  `docs/ccy.md` links `../CLAUDE/QA.md#ccy-container-default-pids-limit`; this repository's
+  `CLAUDE/QA.md` has no such heading. The heading is in fedora-desktop's `CLAUDE/QA.md` at the
+  commit of task 2.6, the target to point it at. It is the first case of a check of anchors.
 
 ### Phase 3: release (fedora-desktop Plan 00270 Task 4.2)
 
@@ -211,8 +215,9 @@ and plugins.
 - [x] ✅ **Task 3.2**: `CCY_VERSION` becomes the release tag. The version-bump rule (a change to
   the image sources needs a version bump) moves here as a project rule against the last tag.
   - Acceptance: the rule's proof fails a fixture change to the image sources without a bump.
-  - Done: `CCY_VERSION` is the release number (v0.1.1 when this was done); `qa/imagebump` and the `image-version-bump`
-    stage fail an image-source change under the last tag's number, proved on a real git repository.
+  - Done: `CCY_VERSION` is the release number (v0.1.1 when this was done); `qa/imagebump` and the
+    `image-version-bump` stage fail an image-source change under the last tag's number, proved on a
+    real git repository.
 - [ ] ⬜ **Task 3.3**: Tag `v0.1.0` (the owner tags, or approves the tag).
   - Acceptance: the GitHub release holds the binaries for both architectures, the tarball,
     `sha256sums.txt` and the signature; each checksum and the signature verify.
