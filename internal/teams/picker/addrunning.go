@@ -60,10 +60,11 @@ func (r *run) restoredBy(row board.Row) string {
 	return row.Record
 }
 
-// live is whether the tmux session name is running.
+// live is whether the tmux session name is running: listed, and not over. A session that is over
+// is still listed, to be attached, but has no agent to add to a team or to take a seat over from.
 func (r *run) live(name string) bool {
 	_, ok := r.snap.Live[name]
-	return ok
+	return ok && !r.snap.Over[name]
 }
 
 // alreadyIn is why s cannot be added to the team of cell: it is in it.

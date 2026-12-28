@@ -247,6 +247,11 @@ func (x *Hot) Run(ctx context.Context, args []string) term.ExitCode {
 
 // change runs one verb on a resolved session, under its change lock.
 func (x *Hot) change(ctx context.Context, t *target, r request) term.ExitCode {
+	if t.cc() && (r.verb == verbAdd || r.verb == verbMove) {
+		if code, held := x.ccHeld(ctx, t); held {
+			return code
+		}
+	}
 	if t.v2 != nil {
 		return x.changeV2(ctx, t, r)
 	}

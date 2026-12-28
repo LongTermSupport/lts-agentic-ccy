@@ -38,20 +38,21 @@ func fail(msg string) execx.Result {
 
 func TestListParsesSessions(t *testing.T) {
 	f := &execx.Fake{}
-	f.On(listArgs, execx.Result{Stdout: []byte("ccy-proj:1:/srv/my proj\nccy-proj-2:0:/srv/other\n\n")})
+	f.On(listArgs, execx.Result{Stdout: []byte("ccy-proj:1:/srv/my proj\n:ccy-proj-2:0:/srv/a:b\n\n")})
 	got, err := newTmux(f).List(context.Background())
 	if err != nil {
 		t.Fatal(err)
 	}
 	want := []tmuxccy.Session{
 		{Name: "ccy-proj", Attached: 1, Path: "/srv/my proj"},
-		{Name: "ccy-proj-2", Attached: 0, Path: "/srv/other"},
+		{Name: "ccy-proj-2", Attached: 0, Path: "/srv/a:b", Over: true},
 	}
 	if len(got) != 2 || got[0] != want[0] || got[1] != want[1] {
 		t.Fatalf("got %+v", got)
 	}
 	call := f.Calls()[0]
-	if call.Line() != "tmux -L ccy list-sessions -F #{session_name}:#{session_attached}:#{session_path}" {
+	if call.Line() != "tmux -L ccy list-sessions -F "+
+		"#{?#{m:*0*,#{W:#{P:#{?#{||:#{pane_dead},#{@ccy-ended}},1,0}}}},,:}#{session_name}:#{session_attached}:#{session_path}" {
 		t.Fatalf("argv %q", call.Line())
 	}
 }

@@ -19,8 +19,8 @@ no agent. A session with any live pane is never dead, so nothing running is ever
 A dead session is not only a failed start: a seat quit on purpose in a kept pane reads dead too,
 and the restore starts it again. That is wanted: a record saying restore means the seat runs
 after a restore; whoever wants one down forgets it or turns its restore off. The closed pane's
-text is the only record of why a start failed, so the restore says its last lines (bounded,
-nothing token-shaped) before closing, and reads the session again just before the close so a pane
+text is the only record of why a start failed, so the restore reads its last lines (bounded,
+nothing token-shaped) before closing and says them after, and reads the session again just before the close so a pane
 that came back to life is left alone.
 
 ## Goals
@@ -88,9 +88,8 @@ see a held pane. These go by name and still count a held session as there (issue
   error and Enter ends it. Red by plant, run 52181046569.
 
 - [x] ✅ **Task 4.3**: retire, declare and re-token count a held session as not running. Red by
-  plant, runs 52181046569 (retire, declare) and 52182453709 (re-token). Adding a seat to a
-  running session, routes, end-stopped, set-going, wind-down and stop are not yet judged: they
-  are sites of Task 4.4.
+  plant, runs 52181046569 (retire, declare) and 52182453709 (re-token). The other commands are
+  sites of Task 4.4.
 
 - [ ] ⬜ **Task 4.4**: the class, "a command judges a session present by its name alone". No
   detector can express it while the tmux list gives a held session like any other. What would
@@ -130,12 +129,11 @@ see a held pane. These go by name and still count a held session as there (issue
     Done: a team shutdown on this host, red in run `52200186563`; a teamchat team's seat held
     under a failed start's name, red in run `52202297631`, and for its wind-down in run
     `52204403609` with the held sessions dropped after they are read; restarting an agent-bus
-    team, red in run `52206762362`; planted in run `52207802462` (the words red at
-    `restart_test.go` 162 and 196, the no-wait pin at 177 and 183, the unreadable list at 207) and
-    in run `52208314408` (the unreadable list's words, at 209). An agent-bus team's wind-down
+    team, red in run `52206762362`; planted in runs `52207802462` (the words, the no-wait pin and
+    the unreadable list red) and `52208314408` (the unreadable list's words). An agent-bus team's wind-down
     keeps every session: it reads each pane and fails a held one by name
-    (`TestAPaneHeldAfterAnUnattendedStopFails`); it never reads the held list. Each command that
-    leaves a held session out is tested with the pane one shows
+    (`TestAPaneHeldAfterAnUnattendedStopFails`); it never reads the held list. The wind-down,
+    restart-VM, team shutdown and team restart sites are tested with the pane a held session shows
     (`TestWindDownWithAHeldPaneHasNoLiveSession`, `TestRestartVMWithAHeldPaneHasNoSession`, and
     the shutdown, teamchat wind-down and restart tests), green in run `52212899825`, red in run
     `52213285110` on both architectures under one combined plant, each package's tests red at its
@@ -143,7 +141,16 @@ see a held pane. These go by name and still count a held session as there (issue
   - [x] ✅ **Task 4.4.11**: re-attaching from the team chooser (`teams/chooser/reattach`) keeps
     every session, since a held one is attached to read what failed; its test was red in run
     52197222869 with a re-attach reading running sessions only.
-  - [ ] ⬜ **Task 4.4.12**: the team picker's running sessions (`teams/picker`).
+  - [x] ✅ **Task 4.4.12**: the team picker's running sessions (`teams/picker`, `teams/hot`). The
+    seat's menu treats a held session as not running, red in run `52226357419`, reading it from the
+    board's one tmux list; attaching and the seat's other lines read every session. Hot control
+    leaves a held cc session out of its session list and refuses adding or moving it, red in runs
+    `52227305172` (list), `52229890162` (the screen's view) and `52233346758` (add, move and the
+    teamchat listing). Wind-down is unchanged (`TestAPaneHeldAfterAnUnattendedStopFails`,
+    `TestWindDownWithAHeldPaneHasNoLiveSession`).
+  - [ ] ⬜ **Task 4.4.14**: whether a held cc session counts when its team is taken down is the
+    owner's to decide. Until then it counts
+    (`TestTakingATeamDownStillCountsAHeldCCSession`).
   - [x] ✅ **Task 4.4.13**: shutting down a team in a container (`teams/shutdown/lxc`), red in
     run `52197992565`: a session holding only a failed start has no agent to shut down. A
     container whose held sessions cannot be read is unreachable; with every session read again,

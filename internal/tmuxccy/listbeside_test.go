@@ -52,6 +52,15 @@ func TestEverySessionIsListedBesideAKeptDeadPaneWithRealTmux(t *testing.T) {
 	if got := slices.Sorted(maps.Keys(over)); !slices.Equal(got, []string{exited}) {
 		t.Errorf("not running: %q, want only %q", got, exited)
 	}
+	sessions, err := tm.List(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, s := range sessions {
+		if s.Over != (s.Name == exited) {
+			t.Errorf("List says %q is over: %v", s.Name, s.Over)
+		}
+	}
 	for listing, names := range map[string][]string{
 		"Panes": paneNames(ctx, t, tm),
 		"List":  listNames(ctx, t, tm, dir),
