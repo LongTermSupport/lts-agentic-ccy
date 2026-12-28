@@ -212,7 +212,7 @@ func (j judge) fault(from, target string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	if !doc.anchors[strings.ToLower(anchor)] {
+	if !doc.anchors[anchor] {
 		return to + " has no heading with the anchor #" + anchor, nil
 	}
 	return "", nil
