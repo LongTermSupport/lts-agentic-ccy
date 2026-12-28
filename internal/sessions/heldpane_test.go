@@ -2,8 +2,11 @@ package sessions
 
 import (
 	"testing"
+	"time"
 
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/registry"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/screen"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/sessclose"
 	"github.com/LongTermSupport/lts-agentic-go-kit/term"
 )
 
@@ -15,11 +18,27 @@ func heldPanes() map[string]string {
 	}
 }
 
+// uncompacted is a conversation with work since its last compaction, so that a wind-down has
+// something to do in it and reads its pane.
+type uncompacted struct{}
+
+func (uncompacted) CompactedLast(string) (bool, error)         { return false, nil }
+func (uncompacted) CompactedSince(string, int64) (bool, error) { return false, nil }
+
 // heldOnly is a host whose one session, recorded, is held and shows pane, with the real closer.
 func heldOnly(t *testing.T, pane string) *harness {
 	t.Helper()
 	h := newHarness(t)
 	h.app.Warning = quietWarning{}
+	locate := func() (*registry.Store, error) { return registry.Locate(h.app.Getenv) }
+	closer := sessclose.New(h.app.Tmux, locate, h.app.Getenv)
+	closer.Transcripts = uncompacted{}
+	closer.Now = func() time.Time { return h.clock }
+	closer.Sleep = func(d time.Duration) { h.clock = h.clock.Add(d) }
+	closer.Transcript = func(rec registry.Record) (string, error) {
+		return "/t/" + rec.Name + ".jsonl", nil
+	}
+	h.app.WindDown = closer
 	h.write("ccy-a/.git/HEAD", "ref: refs/heads/main\n")
 	writeRestartRecord(t, h, "ccy-a", h.root+"/ccy-a")
 	h.sessions("ccy-a 0 /srv/a")
