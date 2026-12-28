@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"maps"
 	"os"
 	"path/filepath"
 	"slices"
@@ -77,6 +78,12 @@ func (x *Hot) Sessions(ctx context.Context) ([]Session, error) {
 		return nil, err
 	}
 	x.addCCOnTeamchat(runtime, cc, live, records)
+	// A held session keeps its pane after a failed start, and is not running.
+	over, err := x.Host.Tmux.DeadSessions(ctx)
+	if err != nil {
+		return nil, errors.New("the cc sessions could not be listed: " + err.Error())
+	}
+	maps.DeleteFunc(cc, func(name string, _ int) bool { return over[name] })
 	for name := range cc {
 		if _, taken := running[name]; !taken {
 			running[name] = ""

@@ -45,6 +45,17 @@ func TestAHeldCCSessionIsNotAmongTheRunningSessions(t *testing.T) {
 	}
 }
 
+func TestMovingAHeldCCSessionIsRefused(t *testing.T) {
+	r := newHeldCCRig(t)
+	if code := r.run(t, "move", ccSession, "beta", "alpha/3", "--yes"); code != exitConfig ||
+		!strings.Contains(r.ErrOut.String(), "its tmux session is not running") {
+		t.Fatalf("exit %d:\n%s", code, r.ErrOut.String())
+	}
+	if r.Fake.Called("agent-bus seat") {
+		t.Fatalf("no seat is taken for a session with no agent: %v", r.Fake.Calls())
+	}
+}
+
 func TestAddToAHeldCCSessionIsRefused(t *testing.T) {
 	r := newHeldCCRig(t)
 	if code := r.run(t, "add", ccSession, "alpha/3", "--yes"); code != exitConfig ||
