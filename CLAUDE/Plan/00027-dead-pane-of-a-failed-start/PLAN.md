@@ -124,7 +124,7 @@ see a held pane. These go by name and still count a held session as there (issue
     one still has its name; pinned, seen red with the running list planted in run `52193873211`.
   - [x] ✅ **Task 4.4.9**: verify (`sessions/verify`) keeps every session, so a held pane is judged
     by what it says; pinned, seen red with the running list planted in run `52195442943`.
-  - [ ] ⬜ **Task 4.4.10**: the board (`teams/board/collect`) keeps every session, so one holding
+  - [x] ✅ **Task 4.4.10**: the board (`teams/board/collect`) keeps every session, so one holding
     only a failed start can be attached; each reader that acts on an agent asks which those are.
     Done: a team shutdown on this host, red in run `52200186563`; a teamchat team's seat held
     under a failed start's name, red in run `52202297631`, and for its wind-down in run
@@ -138,7 +138,8 @@ see a held pane. These go by name and still count a held session as there (issue
     the shutdown, teamchat wind-down and restart tests), green in run `52212899825`, red in run
     `52213285110` on both architectures under one combined plant, each package's tests red at its
     own site. A held pane of a claude that ran and ended in error is not tested. The start offer
-    (`picker/offers.go`, through `board.HoldsLiveSeat`) counts no held session as holding a seat.
+    (`picker/offers.go`, through `board.HoldsLiveSeat`) counts no held session as holding a seat, red in run
+    `52240080849`, green in run `52240558791`.
     Every reader of the board's session answers, with what it does with a held session and, for
     the unchanged ones, why, is in [board-readers.md](board-readers.md); `addDesired` is Task 4.4.15.
   - [ ] ⬜ **Task 4.4.15**: a held session's leftover membership takes its seat over another
@@ -148,7 +149,8 @@ see a held pane. These go by name and still count a held session as there (issue
     Task 4.4.14. Today's answer is pinned, no behaviour changed: the board names the held session
     (`TestAHeldSessionsMembershipStillTakesTheSeatFromARunningOne`), a take-down leaves the
     running one alone (`TestATakeDownLeavesARunningSessionWhoseSeatAHeldMembershipNames`) and a
-    wind-down goes to the held name (`TestAWindDownGoesToTheHeldNameOnARunningSessionsSeat`).
+    wind-down goes to the held name (`TestAWindDownGoesToTheHeldNameOnARunningSessionsSeat`),
+    each red by plant in run `52241347924`. Open until the owner decides; until then as pinned.
   - [x] ✅ **Task 4.4.11**: re-attaching from the team chooser (`teams/chooser/reattach`) keeps
     every session, since a held one is attached to read what failed; its test was red in run
     52197222869 with a re-attach reading running sessions only.
