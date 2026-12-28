@@ -2,6 +2,7 @@ package winddown
 
 import (
 	"context"
+	"os"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -498,8 +499,15 @@ func (m *machine) crashedHolding(handle, session string) {
 		m.t.Fatal(err)
 	}
 	held := filepath.Join(store.Pool(), strings.Repeat("a", 32), teamtest.V2Team, handle, "held", "held.json")
+	lock := store.SessionSeat(name, team).Lock()
+	// The seat store refuses a directory of its own that is not mode 0700.
+	for _, dir := range []string{filepath.Dir(held), filepath.Dir(lock)} {
+		if err = os.MkdirAll(dir, 0o700); err != nil {
+			m.t.Fatal(err)
+		}
+	}
 	teamtest.MustWrite(m.t, held, `{"v":1,"session":"`+session+`","claim":"0123456789abcdef","since_ms":1760000000000}`)
-	teamtest.MustWrite(m.t, store.SessionSeat(name, team).Lock(), "")
+	teamtest.MustWrite(m.t, lock, "")
 }
 
 // The coordinator of a v2 team is the seat its status record gives that role: it is told so in
