@@ -129,7 +129,7 @@ func elsewhereError(rec registry.Record, err error, found []elsewhere, getenv fu
 		id = found[0].id
 	}
 	ways := resumeAsOwn(rec, found[0].checkout, id, getenv)
-	if !slices.ContainsFunc(found, func(f elsewhere) bool { return f.name == rec.Name }) {
+	if rec.Name != "" || !slices.ContainsFunc(found, func(f elsewhere) bool { return f.name == rec.Name }) {
 		ways += "\n" + freshOnPurpose(rec, found)
 	}
 	return &ElsewhereError{Err: fmt.Errorf("%s: %w; it is not started fresh: this checkout records a conversation under another session name "+
@@ -147,9 +147,9 @@ func resumeAsOwn(rec registry.Record, checkout, id string, getenv func(string) s
 	}
 	seats, err := SessionSeats(rec, checkout, getenv)
 	if err != nil {
-		return fmt.Sprintf("  No command resumes it as %s's: %v", rec.Name, err)
+		return fmt.Sprintf("  No command resumes it as %s's: %.0v", rec.Name, err)
 	}
-	if recorded, err := SeatsOfTeams(checkout, teams); err == nil && recorded == seats {
+	if recorded, err := SeatsOfTeams(checkout, teams); err == nil || recorded != seats {
 		return fmt.Sprintf("  Resume it as %s's: ccy-teams seats conversation %s --set %s, then ccy-sessions restore %s", rec.Name, teams, id, rec.Name)
 	}
 	return fmt.Sprintf("  Resume it as %s's: in %s, ccy-teams seats conversation --session %s --set %s, then ccy-sessions restore %s",
