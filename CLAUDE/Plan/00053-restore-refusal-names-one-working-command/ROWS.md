@@ -1,53 +1,44 @@
 # Plan 00053: rows for Task 1.2
 
-A draft for the reviewer, before any code. Every row runs on a made-up session record,
-conversation record and seat state.
+The reviewer chose A: the refusal's text changes and nothing newly becomes accepted. No code
+before the reviewer's yes on these rows with R1 red in CI and the plants shown. Every row runs on
+a made-up session record, conversation record and seat state.
 
-## The choices
+## The choice
 
-| Choice                                                                           | What it changes                           | What becomes accepted |
-| -------------------------------------------------------------------------------- | ----------------------------------------- | --------------------- |
-| A. `seats conversation <list> --set <id>`, the list as the session record has it | the refusal's text only, if row R1 passes | nothing new           |
-| B. The launch's repair, `--teams <list> --resume <id> --rebind`                  | the refusal's text only, if row R1 passes | nothing new           |
-| C. `retire-conversation` accepts the session's own name                          | what the command accepts                  | a refused state       |
-| D. Name `forget`, saying it removes the session record                           | the refusal's text only                   | nothing new           |
+A is `ccy-teams seats conversation <list> --set <id>`, then the restore, with the list as the
+session record has it. Today the refusal gives that command the team names alone, which are looked
+up in the seat records, and there are none. A list that names its seats is taken as given (read
+from the code, not run). It is chosen only if row R1 passes with the command as it is.
 
-Read from the code, nothing run:
+## Rows for A
 
-- Today the refusal gives that command the team names alone, which are looked up in the seat
-  records, and there are none. A list that names its seats is taken as given. A covers both
-  launchers, and only a session record whose list names every seat.
-- B covers seated ccy launches only: a host `cc` launch has no `--rebind`. With a team named
-  alone, the launch picks the seat, which need not be the one the restore looks up.
-- D cannot meet the plan's first goal, since it leaves no record to restore.
-
-A is preferred. It is chosen only if row R1 passes on the code as it is.
-
-## Rows for A or B
-
-- **R1**: in the refused state, with no seat record, the named command is accepted, the session
-  record is unchanged and the next restore starts the session on that conversation.
-- **R2**: the refusal names that one command and no other.
-- **R3**: run once for a ccy record and once for a host `cc` record, each with a numbered seat.
-- **R4**: a refusal over a conversation under another session's name reads as before.
+- **R1**: in the refused state, with no seat record, the test runs the command the refusal names
+  and asserts its exit and effect, that the session record is unchanged, and that the next restore
+  starts the session on that conversation. Red first: today's text names a command that fails.
+- **R2**: the refusal names that one command and no other. Plant: the old command text put back.
+- **R3**: R1 once for a ccy record and once for a host `cc` record, each with a numbered seat.
+- **R4**: a refusal over a conversation under another session's name reads as before. A pin: it
+  passes before and after, and proves nothing about the change.
 - **R5**: a session record whose list names a team alone: the refusal names no command that would
-  be refused.
+  be refused. Plant: the command named for such a list.
+- **R6**: a record whose list names a seat that does not exist: the refusal names no command that
+  would be refused, or says what is missing.
 
-## Rows for C, if neither A nor B passes
+## C, the fallback
 
-`retire-conversation` moves the conversation record aside, beside itself; it touches no transcript
-and no session record.
+`retire-conversation` accepts the session's own name. It is built only if A fails, and it turns a
+refusal into an allow, so it is the owner's to decide. `retire-conversation` moves the
+conversation record aside, beside itself; it touches no transcript and no session record.
 
-- **A1**, accepted: a session record that no longer reads that conversation record; the session
-  record is kept.
+- **A1**, accepted: a session record that no longer reads that conversation record.
 - **S1**, refused: a session record that still reads it.
-- **S2**, refused: the conversation has no transcript or cannot be read. This is new behaviour:
-  today the command does not look.
+- **S2**, refused: the conversation has no transcript or cannot be read. New behaviour: today the
+  command does not look.
 - **S3**, refused: a record under another session's name, where that session has a session record.
+- **K1**: after A1 the moved file holds the same bytes.
+- **K2**: after A1 the transcript and the session record are unchanged.
+- **K3**: moving the file back restores the earlier state.
 
-Each condition gets a plant: the condition taken out turns its strict row red. The change is
-listed for the owner as one that turns a refusal into an allow.
-
-Open for the reviewer: the reviewer asked that a conversation recorded nowhere else stays refused.
-In A1's state this record may be the only place that names it, so that twin could leave A1 with
-nothing to accept. The transcript and the retired file both stay.
+Each condition gets a plant: taken out, its strict row turns red. If moving the record aside would
+leave the restore no way to reach the conversation, that is a loss and C refuses it.
