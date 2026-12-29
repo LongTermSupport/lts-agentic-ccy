@@ -42,11 +42,11 @@ folder (e.g. `00001-feature-name/`) with a `PLAN.md` file.
 
 - [00037: v1 take down without the play](00037-v1-take-down-without-the-play/PLAN.md) - In Progress: a declared agent-bus team is taken down by the installed installer, with nothing edited when the means is missing (issue 299)
 
-- [00053: restore refusal names one working command](00053-restore-refusal-names-one-working-command/PLAN.md) - In Progress: the restore's refusal over a conversation record names one command that is accepted in that state
-
 - [00054: stop closes a session with no turn](00054-stop-closes-a-session-with-no-turn/PLAN.md) - Not Started: `ccy --stop` closes a session that has had no turn; starts once 00053 has landed
 
 ## Completed Plans
+
+- [00053: restore refusal names one working command](Completed/00053-restore-refusal-names-one-working-command/PLAN.md) - Complete: the restore's refusal over a conversation record names one command that is accepted in that state, delivered in e74c2f940
 
 - [00036: one command surface](Completed/00036-one-command-surface/PLAN.md) - Complete: a reviewed design for one command surface, not built, with the restore dry run help and the teamchat restart of a `cc` session corrected (issue 280), delivered in da2a5b328, b815d5170 and 541ca81f3
 
@@ -100,8 +100,6 @@ folder (e.g. `00001-feature-name/`) with a `PLAN.md` file.
 
 - [00015: fedora-desktop suites covered or ported](Completed/00015-fedora-desktop-suites-covered-or-ported/PLAN.md) - Complete: each of the 17 fedora-desktop test suites ends COVERED by a named ccy test or PORTED to Go before the cut-over, delivered in 97002cc, 772f48f, 1514123 and b358a2b
 
-- [00002: seat floors and models](Completed/00002-seat-floors-and-models/PLAN.md) - Complete: the launcher's half of teamchat's team policy, delivered in v0.1.5 (fba2575)
-
 - [00003: session token failover](Completed/00003-session-token-failover/PLAN.md) - Complete: the Go port of the session token failover tool, delivered in v0.1.7 (f310211)
 
 - [00005: gosec file modes](Completed/00005-gosec-file-modes/PLAN.md) - Complete: G302 and G306 leave the gosec exclusions through `rootfs.Chmod`, the end of issue 151, delivered in d16b4db
@@ -117,6 +115,6 @@ Older completed plans are listed in [Completed/README.md](Completed/README.md).
 ## Statistics
 
 - **Total**: 52
-- **Active**: 18
-- **Completed**: 33
+- **Active**: 17
+- **Completed**: 34
 - **Cancelled**: 1
