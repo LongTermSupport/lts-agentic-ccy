@@ -67,18 +67,12 @@ func TestRestoreRefusalNamesOneCommandAlone(t *testing.T) {
 	}
 }
 
-// R3's strict twin: with a list naming a seat the pool does not hold, the refusal names a command
-// that is accepted, or none and says what is missing.
-func TestRestoreRefusalNamesNoCommandThatWouldBeRefused(t *testing.T) {
+// R6: with a list naming a seat the pool does not hold, the refusal names a command, and it is
+// accepted: the seats form sets such a seat, and this changes nothing about that.
+func TestRestoreRefusalForASeatThePoolDoesNotHoldNamesACommand(t *testing.T) {
 	c := refuse(t, madeUp{launcher: membership.KindCcy, list: "9@team-a"})
 	c.mustNotNameRetiringItsOwnName(t)
-	if strings.Contains(c.refusal, seatsCommand) {
-		c.runNamedSeatsCommand(t)
-		return
-	}
-	if !saysWhatIsMissing(c.refusal, c.rec.Name, "9@team-a") {
-		t.Errorf("the refusal names no command and does not say what is missing: %s", c.refusal)
-	}
+	c.runNamedSeatsCommand(t)
 }
 
 // R5 and R7: where no seats command can be given, the refusal names none and says what is

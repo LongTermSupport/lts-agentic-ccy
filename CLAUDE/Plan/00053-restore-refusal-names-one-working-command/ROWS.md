@@ -64,8 +64,10 @@ configuration. Every row gets a plant after the change.
 E1 and E2 run for ccy and `cc`, each record naming a numbered seat.
 
 The session's name picks the record, and the record alone picks the teams and seats: no team is
-given beside it, so it cannot name another team's seats. A list naming a seat the checkout's pool
-does not hold is set as the seats form sets it today, no more and no less.
+given beside it, so it cannot name another team's seats: the form takes no team, and sets what
+the seats form sets for the record's own list. A list naming a seat the checkout's pool does not
+hold is set as the seats form sets it today; narrowing that is a unit of its own. So R6 changes its
+answer: the refusal names the command and it is accepted.
 
 ## Before the red rows
 
