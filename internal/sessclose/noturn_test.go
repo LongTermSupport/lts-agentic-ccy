@@ -27,7 +27,8 @@ func lookedUp(t *testing.T, prefix string) lookedUpSession {
 	t.Helper()
 	home, checkout := t.TempDir(), t.TempDir()
 	getenv := homeAt(home)
-	s := lookedUpSession{name: prefix + "-proj", checkout: checkout, sid: "11111111-2222-4333-8444-555555555555"}
+	const sid = "11111111-2222-4333-8444-555555555555"
+	s := lookedUpSession{name: prefix + "-proj", checkout: checkout, sid: sid}
 	s.world = newWorld(t, s.name)
 	rec := registry.Record{
 		Name: s.name, Dir: checkout, Launcher: "/x/" + prefix, Prefix: prefix,
@@ -96,7 +97,8 @@ var thereButUnreadable = map[string]func(path string) error{
 func (s lookedUpSession) closedWithoutACompaction(t *testing.T, r Result) {
 	t.Helper()
 	typed := s.typedInto(s.name)
-	if r.Outcome != Exited || r.Compacted || !slices.Equal(typed, []string{"/exit"}) || s.killed(s.name) {
+	exitAlone := slices.Equal(typed, []string{"/exit"})
+	if r.Outcome != Exited || r.Compacted || !exitAlone || s.killed(s.name) {
 		t.Fatalf("result %+v typed %q", r, typed)
 	}
 	if r.Note != "record kept; not compacted: it has no transcript, so it has had no turn" {
@@ -137,8 +139,9 @@ func TestTheSameSessionWithATranscriptIsStillCompacted(t *testing.T) {
 		s := lookedUp(t, prefix)
 		written(t, s.path)
 		r := one(t, s.close(Target{Name: s.name}))
-		if r.Outcome != Exited || !r.Compacted || !slices.Equal(s.typedInto(s.name), []string{CompactText, "/exit"}) {
-			t.Fatalf("%s: result %+v typed %q", prefix, r, s.typedInto(s.name))
+		typed := s.typedInto(s.name)
+		if r.Outcome != Exited || !r.Compacted || !slices.Equal(typed, []string{CompactText, "/exit"}) {
+			t.Fatalf("%s: result %+v typed %q", prefix, r, typed)
 		}
 	}
 }
