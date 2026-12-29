@@ -38,7 +38,8 @@ and no person types a seat number.
 - [x] ✅ **Task 2.1**: design and rows in [ROWS.md](ROWS.md), with the reviewer's yes and the
   coordinator's GO.
 - [x] ✅ **Task 2.2**: the rows red in CI (run 52503616131).
-- [ ] ⬜ **Task 2.3**: the input form, the refusal text, the usage text and the documentation.
+- [x] ✅ **Task 2.3**: the input form, the refusal text, the usage text and the documentation
+  (0677773ef; manual full run 52508527341 green).
 - [ ] ⬜ **Task 2.4**: plants per condition, and the reviewer's verdict on the exact head.
 
 ## Success Criteria
