@@ -56,13 +56,16 @@ func TestSeatsBySessionNameAreRefused(t *testing.T) {
 	const absent = "ccy-nobody-proj-1"
 	ccy := madeUp{launcher: membership.KindCcy, list: "1@team-a"}
 	cases := map[string]refusedByName{
-		"no record of that name":       {m: ccy, name: absent, wants: []string{absent, "no session record"}},
-		"a record of another checkout": {m: ccy, elsewhere: true},
+		"no record of that name":       {m: ccy, name: absent, reason: "no session record"},
+		"a record of another checkout": {m: ccy, elsewhere: true, saysDir: true, reason: "another checkout"},
 		"a record naming no seat": {
-			m: madeUp{launcher: membership.KindCcy, list: "team-a"}, wants: []string{"team-a"},
+			m: madeUp{launcher: membership.KindCcy, list: "team-a"}, reason: "names no seat",
 		},
-		"a cc record below the checkout's top":           {m: madeUp{launcher: membership.KindCC, list: "1@team-a", below: "sub"}},
-		"a record of a team the checkout has no seat of": {m: ccy, name: otherTeamSession, wants: []string{"team-b"}},
+		"a cc record below the checkout's top": {
+			m: madeUp{launcher: membership.KindCC, list: "1@team-a", below: "sub"}, saysDir: true,
+			reason: "below the checkout's top",
+		},
+		"a record of a team the checkout has no seat of": {m: ccy, name: otherTeamSession, reason: "no seat of team-b"},
 	}
 	for label, row := range cases {
 		t.Run(label, row.assert)
@@ -72,13 +75,14 @@ func TestSeatsBySessionNameAreRefused(t *testing.T) {
 const otherTeamSession = "ccy-team-b-proj-1"
 
 // refusedByName is one refused row: the name given (the refused session's when empty), whether it
-// is run in another checkout, and what the refusal says besides the name. A row with nothing
-// besides says the record's directory.
+// is run in another checkout, and what the refusal says: the name, its own reason and, where
+// saysDir, the record's directory.
 type refusedByName struct {
 	m         madeUp
 	name      string
 	elsewhere bool
-	wants     []string
+	saysDir   bool
+	reason    string
 }
 
 func (row refusedByName) assert(t *testing.T) {
@@ -90,15 +94,16 @@ func (row refusedByName) assert(t *testing.T) {
 	}); err != nil {
 		t.Fatal(err)
 	}
-	name, from, wants := c.rec.Name, c.checkout, row.wants
+	name, from := c.rec.Name, c.checkout
 	if row.name != "" {
 		name = row.name
 	}
 	if row.elsewhere {
 		from = gitCheckout(t)
 	}
-	if len(wants) == 0 {
-		wants = []string{c.rec.Dir}
+	wants := []string{name, row.reason}
+	if row.saysDir {
+		wants = append(wants, c.rec.Dir)
 	}
 	before, there := tree(t, c.checkout), tree(t, from)
 	cmd, out, errOut := seatConversation(from)
@@ -106,7 +111,7 @@ func (row refusedByName) assert(t *testing.T) {
 	if code := cmd.Run([]string{sessionFlag, name, "--set", seatConvID}); code != term.ExitFailure || out.Len() != 0 {
 		t.Errorf("exit %d, stdout %q, want a refusal: %s", code, out.String(), errOut.String())
 	}
-	for _, want := range append([]string{name}, wants...) {
+	for _, want := range wants {
 		if !strings.Contains(errOut.String(), want) {
 			t.Errorf("the refusal does not say %q: %s", want, errOut.String())
 		}
@@ -117,7 +122,8 @@ func (row refusedByName) assert(t *testing.T) {
 }
 
 // E3's and E4's usage twins, pins that pass before and after the change: the form takes no list
-// beside the name, and no name without --set.
+// beside the name, and no name without --set. Before the form exists they pass because the flag
+// is unknown, so their proof is a plant.
 func TestSeatsBySessionNameTakeOneFormAlone(t *testing.T) {
 	c := refuse(t, madeUp{launcher: membership.KindCcy, list: "1@team-a"})
 	before := tree(t, c.checkout)
