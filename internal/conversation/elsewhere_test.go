@@ -142,6 +142,55 @@ func TestStartPlanStartsFreshBesideAnOldRecordWithNoTranscript(t *testing.T) {
 	}
 }
 
+// Where the checkout's session records cannot be listed, whether the conversation is under
+// another name cannot be told, so a marked record is refused, never started fresh.
+func TestStartPlanRefusesWhenTheSessionRecordsCannotBeListed(t *testing.T) {
+	w := newWorld(t)
+	w.poolSeat("team-a")
+	rec := record("ccy-team-a-proj-1", "ccy", w.checkout, "--teams", "1@team-a")
+	rec.FreshIfNoConversation = true
+	write(t, membership.SessionDir(w.checkout, ""), "made up\n")
+	got, err := StartPlan(rec, w.where())
+	if got.Fresh {
+		t.Fatalf("started fresh: %+v", got)
+	}
+	mustSay(t, err, "could not be told", "could not list the session records")
+}
+
+// The same where the registry, which says whose each record is, cannot be read.
+func TestStartPlanRefusesWhenTheRegistryCannotBeRead(t *testing.T) {
+	rec := renamed(t)
+	rec.FreshIfNoConversation = true
+	state := t.TempDir()
+	write(t, filepath.Join(state, "sessions"), "made up\n")
+	where := Where{ClaudeHome: "/nonexistent", Getenv: func(k string) string {
+		switch k {
+		case "HOME":
+			return "/nonexistent"
+		case "CCY_STATE_DIR":
+			return state
+		}
+		return ""
+	}}
+	got, err := StartPlan(rec, where)
+	if got.Fresh {
+		t.Fatalf("started fresh: %+v", got)
+	}
+	mustSay(t, err, "could not be told", filepath.Join(state, "sessions"))
+}
+
+// A record whose compose answer is not one declare takes gets no declare command: the refusal
+// says why.
+func TestStartPlanRefusalSaysWhyItPrintsNoDeclareCommand(t *testing.T) {
+	rec := renamed(t)
+	rec.Compose = "bogus"
+	_, err := StartPlan(rec, none)
+	mustSay(t, err, "then declare it again marked --fresh-if-no-conversation (its record's compose outcome 'bogus' is not one of")
+	if err != nil && strings.Contains(err.Error(), "ccy-sessions declare --name") {
+		t.Errorf("a declare command is printed all the same: %v", err)
+	}
+}
+
 // A record under another name that cannot be read might be this session's, so it stops a fresh
 // start and is named.
 func TestStartPlanRefusesBesideAnOldRecordThatCannotBeRead(t *testing.T) {
