@@ -34,7 +34,9 @@ every seat, and for a `cc` record that ran below its checkout's top.
 
 ## The text the refusal prints
 
-- With a seat record that names the record's seats: the command by team, as before.
+- Where the checkout's seat records give the record's own seats by team name (one record a team,
+  the same seat): the command by team, as before. With two seats of a team recorded, the team's
+  name picks none, and the next line applies.
 - Otherwise: `in <dir>, ccy-teams seats conversation --session <name> --set <id>`, then the
   restore.
 - Where neither would be accepted: a line that says what is missing, naming the record.
