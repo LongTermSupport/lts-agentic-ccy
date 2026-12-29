@@ -35,9 +35,9 @@ and no person types a seat number.
 
 ### Phase 2: the command takes the session's name
 
-- [ ] ⬜ **Task 2.1**: design and rows in [ROWS.md](ROWS.md), with the reviewer's yes and the
+- [x] ✅ **Task 2.1**: design and rows in [ROWS.md](ROWS.md), with the reviewer's yes and the
   coordinator's GO.
-- [ ] ⬜ **Task 2.2**: the rows red in CI.
+- [x] ✅ **Task 2.2**: the rows red in CI (run 52503616131).
 - [ ] ⬜ **Task 2.3**: the input form, the refusal text, the usage text and the documentation.
 - [ ] ⬜ **Task 2.4**: plants per condition, and the reviewer's verdict on the exact head.
 
