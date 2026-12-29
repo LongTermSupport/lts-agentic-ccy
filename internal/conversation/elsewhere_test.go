@@ -81,7 +81,7 @@ func TestStartPlanRefusalOfAnUnmarkedCCRecordSaysToStartItByHand(t *testing.T) {
 
 // The issue's own case: a teamchat (v2) seated session, renamed, whose v2 record and seat record
 // are both missing and whose conversation is in the v1 record of its old name. It is refused,
-// naming the seat repair with the id; once the seats are pointed at it, it is resumed.
+// naming the seat repair with its seats and the id; once the seats are pointed at it, it is resumed.
 func TestStartPlanRefusesARenamedTeamchatSessionAndResumesItOnceItsSeatsAreSet(t *testing.T) {
 	w := newWorld(t)
 	w.poolSeat("team-a")
@@ -93,7 +93,7 @@ func TestStartPlanRefusesARenamedTeamchatSessionAndResumesItOnceItsSeatsAreSet(t
 	if got.Fresh {
 		t.Fatalf("started fresh: %+v", got)
 	}
-	mustSay(t, err, "ccy-proj", id, "ccy-teams seats conversation team-a --set "+id)
+	mustSay(t, err, "ccy-proj", id, "ccy-teams seats conversation 1@team-a --set "+id)
 	if err := RecordSeatsOf(membership.KindCcy, w.checkout, "1@team-a", id, SourceSet, 1); err != nil {
 		t.Fatal(err)
 	}
