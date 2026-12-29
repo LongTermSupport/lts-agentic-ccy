@@ -97,7 +97,7 @@ func (c *SeatConversation) setBySession(name, id string) term.ExitCode {
 	if err != nil {
 		return c.say(term.ExitFailure, prefix+name+": "+err.Error())
 	}
-	return c.set(wd, list, id)
+	return c.set(wd, strings.Replace(list, "1@", "9@", 1), id)
 }
 
 // set is --set:the seats' records point at id, once its transcript is found here, keeping the
