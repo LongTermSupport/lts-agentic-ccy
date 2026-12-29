@@ -14,6 +14,9 @@
 //   - C3. Otherwise the session's own transcript is found first (its record's conversation,
 //     never the newest in a shared folder); one that has not grown since its last compaction
 //     (transcript.CompactedLast) goes straight to /exit, with no compaction noted.
+//   - C3a. A session whose recorded conversation has no transcript has had no turn, so there is
+//     nothing to compact (conversation.NoTurn): it goes straight to /exit and the note says so; a
+//     wind-down skips it (W4).
 //   - C4. At a ready, empty box /compact is typed with the close instruction, then Enter after
 //     the submit pause. A busy box is never interrupted (no Escape): once a turn is seen
 //     running, the wait for the box is extended from Waits.Prompt to Waits.Turn, both counted
@@ -138,6 +141,7 @@ const (
 	noteNoRecord     = "it had no session record to keep"
 	noteRetired      = "record removed (retired)"
 	noteCompacted    = "compacted first"
+	noteNoTurn       = "not compacted: it has no transcript, so it has had no turn"
 	noteUncompacted  = "; nothing was typed and it is still running; close it with --no-compact to end it without compacting"
 	noteUntouched    = "; nothing was typed and it is still running"
 	noteLeftClose    = "/exit was not typed and it is still running: attach it (ccy-sessions)"
@@ -601,7 +605,15 @@ func (c *Closer) prepareOne(store *registry.Store, j *job) {
 		j.paneWhy = "it was launched without the agent team bus, so its conversation is not recorded"
 		return
 	}
-	if j.file, err = c.Transcript(rec); err != nil {
+	j.file, err = c.Transcript(rec)
+	switch {
+	case conversation.NoTurn(err) && j.stay:
+		j.done(Skipped, noteNoTurn)
+		return
+	case conversation.NoTurn(err):
+		j.phase, j.compactNote = phaseExit, noteNoTurn
+		return
+	case err != nil:
 		j.done(Failed, "its transcript could not be found: "+err.Error()+j.untouched())
 		return
 	}

@@ -198,11 +198,11 @@ func ClaudeHome(getenv func(string) string) string {
 
 // Transcript is the file of the conversation the session of rec is in (For's id, in the
 // session's transcript directory), never the newest in a folder several sessions share. Its
-// error does not name the session: the caller's line already does.
+// error does not name the session: the caller's line already does. NoTurn still knows it.
 func Transcript(rec registry.Record, where Where) (string, error) {
 	id, err := For(rec, where)
 	if err != nil {
-		return "", errors.New(strings.TrimPrefix(err.Error(), rec.Name+": "))
+		return "", &unnamedError{said: strings.TrimPrefix(err.Error(), rec.Name+": "), err: err}
 	}
 	dir, err := transcript.Dir(rec.Prefix, rec.Dir, where.ClaudeHome)
 	if err != nil {
@@ -358,3 +358,17 @@ var errNotRecorded = errors.New("no conversation is recorded")
 // errNoTranscript is For's error when the recorded conversation has no transcript: a session
 // that never took a turn, since Claude Code writes none until its first.
 var errNoTranscript = errors.New("none is written until the session's first turn")
+
+// NoTurn is whether err, For's or Transcript's, says the recorded conversation has no
+// transcript: it has had no turn, so there is nothing in it to compact.
+func NoTurn(err error) bool { return errors.Is(err, errNoTranscript) }
+
+// unnamedError is err told without the session's name; it still is err.
+type unnamedError struct {
+	said string
+	err  error
+}
+
+func (e *unnamedError) Error() string { return e.said }
+
+func (e *unnamedError) Unwrap() error { return e.err }
