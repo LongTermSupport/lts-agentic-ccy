@@ -185,7 +185,8 @@ func TestStartPlanRefusalSaysWhyItPrintsNoDeclareCommand(t *testing.T) {
 	rec := renamed(t)
 	rec.Compose = "bogus"
 	_, err := StartPlan(rec, none)
-	mustSay(t, err, "then declare it again marked --fresh-if-no-conversation (its record's compose outcome 'bogus' is not one of")
+	mustSay(t, err, "then declare it again marked --fresh-if-no-conversation "+
+		"(its record's compose outcome 'bogus' is not one of")
 	if err != nil && strings.Contains(err.Error(), "ccy-sessions declare --name") {
 		t.Errorf("a declare command is printed all the same: %v", err)
 	}

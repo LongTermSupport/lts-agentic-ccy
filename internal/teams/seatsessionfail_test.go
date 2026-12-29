@@ -23,7 +23,9 @@ const seatRecords = ".claude/ccy/seat-conversations"
 func TestSeatsBySessionNameAcceptATeamWithASeatRecordAndNoPoolSeat(t *testing.T) {
 	c := sessionCase(t)
 	const gone = "1a2b3c4d-5e6f-4071-8293-a4b5c6d7e8f9"
-	if err := conversation.RecordSeatsOf(membership.KindCcy, c.checkout, "1@team-b", gone, conversation.SourceExit, 1791000000000); err != nil {
+	err := conversation.RecordSeatsOf(membership.KindCcy, c.checkout, "1@team-b", gone,
+		conversation.SourceExit, 1791000000000)
+	if err != nil {
 		t.Fatal(err)
 	}
 	c.mustSet(t, []string{sessionFlag, otherTeamSession, "--set", seatConvID})
@@ -39,7 +41,9 @@ func TestSeatsBySessionNameRefuseARecordWithNoTeamsList(t *testing.T) {
 func TestSeatsBySessionNameRefuseACCRecordOutsideAnyCheckout(t *testing.T) {
 	c := sessionCase(t)
 	const name = "cc-proj"
-	c.declare(t, registry.Record{Name: name, Dir: t.TempDir(), Prefix: membership.KindCC, Args: []string{"--teams", "1@team-a"}})
+	c.declare(t, registry.Record{
+		Name: name, Dir: t.TempDir(), Prefix: membership.KindCC, Args: []string{"--teams", "1@team-a"},
+	})
 	c.mustRefuse(t, name, c.where.Getenv, "is not in a git checkout")
 }
 
@@ -69,7 +73,8 @@ func TestSeatsBySessionNameReportAnUnreadableWorkingDirectory(t *testing.T) {
 	code := cmd.Run([]string{sessionFlag, c.rec.Name, "--set", seatConvID})
 	want := "--session: the working directory: made-up directory failure"
 	if code != term.ExitFailure || out.Len() != 0 || !strings.Contains(errOut.String(), want) {
-		t.Errorf("exit %d, stdout %q, want a refusal saying %q: %s", code, out.String(), want, errOut.String())
+		t.Errorf("exit %d, stdout %q, want a refusal saying %q: %s",
+			code, out.String(), want, errOut.String())
 	}
 	if !maps.Equal(before, tree(t, c.checkout)) {
 		t.Error("something was written")
@@ -99,7 +104,10 @@ func TestSeatsBySessionNameRefuseWhenTheSeatRecordsCannotBeWritten(t *testing.T)
 func sessionCase(t *testing.T) refusedRestore {
 	t.Helper()
 	c := refuse(t, madeUp{launcher: membership.KindCcy, list: "1@team-a"})
-	c.declare(t, registry.Record{Name: otherTeamSession, Dir: c.checkout, Prefix: membership.KindCcy, Args: []string{"--teams", "1@team-b"}})
+	c.declare(t, registry.Record{
+		Name: otherTeamSession, Dir: c.checkout, Prefix: membership.KindCcy,
+		Args: []string{"--teams", "1@team-b"},
+	})
 	return c
 }
 
@@ -119,7 +127,8 @@ func (c refusedRestore) mustRefuse(t *testing.T, name string, getenv func(string
 	before := tree(t, c.checkout)
 	cmd, out, errOut := seatConversation(c.checkout)
 	cmd.Getenv = getenv
-	if code := cmd.Run([]string{sessionFlag, name, "--set", seatConvID}); code != term.ExitFailure || out.Len() != 0 {
+	code := cmd.Run([]string{sessionFlag, name, "--set", seatConvID})
+	if code != term.ExitFailure || out.Len() != 0 {
 		t.Errorf("exit %d, stdout %q, want a refusal: %s", code, out.String(), errOut.String())
 	}
 	if !strings.Contains(errOut.String(), reason) {
