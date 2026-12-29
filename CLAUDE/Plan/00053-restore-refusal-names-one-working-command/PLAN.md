@@ -20,7 +20,7 @@ name one command, and that command is to be accepted in that state.
 
 ## Non-Goals
 
-- Changing when the restore refuses.
+- Changing when the restore refuses: its refusal stays, and only the command it names changes.
 - Touching a real session, record or conversation.
 
 ## Tasks
@@ -29,12 +29,9 @@ name one command, and that command is to be accepted in that state.
 
 - [ ] ⬜ **Task 1.1**: a failing test over a made-up record and conversation that runs what the
   refusal names and expects the restore to start the session.
-- [ ] ⬜ **Task 1.2**: choose the command with the reviewer before any code. One of:
-  - the retire command accepts the state and the session record is kept. It then accepts what it
-    refused, so it needs both tests, red first: a record that no longer reads that conversation is
-    accepted and kept, and a record that still reads it is still refused. The change is listed for
-    the owner as one that turns a refusal into an allow;
-  - the refusal names only `forget`, saying that it removes the session record.
+- [ ] ⬜ **Task 1.2**: choose the command with the reviewer before any code, from the choices and
+  rows in [ROWS.md](ROWS.md). A choice that accepts what was refused needs its allowed row and its
+  refused twins, red first, and is listed for the owner.
 - [ ] ⬜ **Task 1.3**: the refusal names that one command, the command accepts the state, and the
   documentation of the restore says so.
 
