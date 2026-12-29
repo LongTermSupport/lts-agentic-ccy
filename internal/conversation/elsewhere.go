@@ -6,6 +6,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/registry"
@@ -110,9 +111,11 @@ func ownedNames(self string, getenv func(string) string) (map[string]bool, error
 }
 
 // elsewhereError is StartPlan's refusal of rec, whose own lookup found nothing (err), while its
-// checkout records the conversations found under other names: each is named, with how to resume
-// it as rec's, and how to start rec fresh on purpose.
-func elsewhereError(rec registry.Record, err error, found []elsewhere) error {
+// checkout records the conversations found under other names, or under rec's own on the other
+// system: each is named, with how to resume it as rec's and, when none is under rec's own name,
+// how to start rec fresh on purpose. A conversation under rec's own name has no such way:
+// retire-conversation moves no record of a session that has a session record.
+func elsewhereError(rec registry.Record, err error, found []elsewhere, getenv func(string) string) error {
 	lines := make([]string, 0, len(found))
 	for _, f := range found {
 		if f.err != nil {
@@ -125,14 +128,32 @@ func elsewhereError(rec registry.Record, err error, found []elsewhere) error {
 	if len(found) == 1 && found[0].err == nil {
 		id = found[0].id
 	}
-	list := discover.RecordTeams(rec)
-	resume := fmt.Sprintf("  Resume it as %s's: %s --resume %s in %s, and the session records it under its own name", rec.Name, rec.Prefix, id, rec.Dir)
-	if teams := membership.Teams(list); teams != "" {
-		resume = fmt.Sprintf("  Resume it as %s's: ccy-teams seats conversation %s --set %s, then ccy-sessions restore %s", rec.Name, teams, id, rec.Name)
+	ways := resumeAsOwn(rec, found[0].checkout, id, getenv)
+	if !slices.ContainsFunc(found, func(f elsewhere) bool { return f.name == rec.Name }) {
+		ways += "\n" + freshOnPurpose(rec, found)
 	}
-	return &ElsewhereError{Err: fmt.Errorf("%s: %w; it is not started fresh: this checkout records a conversation under another session name, "+
-		"which a rename (or a move of its teams to teamchat) leaves behind, so it may be this session's:\n%s\n%s\n%s",
-		rec.Name, err, strings.Join(lines, "\n"), resume, freshOnPurpose(rec, found))}
+	return &ElsewhereError{Err: fmt.Errorf("%s: %w; it is not started fresh: this checkout records a conversation under another session name "+
+		"(or under this one on the other system), which a rename or a move of its teams to teamchat leaves behind, so it may be this session's:\n%s\n%s",
+		rec.Name, err, strings.Join(lines, "\n"), ways)}
+}
+
+// resumeAsOwn is how to resume conversation id of checkout as rec's: for a teamed session the
+// repair of its seats, by team where the seat records give rec's own seats by team name and by
+// session name otherwise, or what is missing for either; for any other, the launcher's --resume.
+func resumeAsOwn(rec registry.Record, checkout, id string, getenv func(string) string) string {
+	teams := membership.Teams(discover.RecordTeams(rec))
+	if teams == "" {
+		return fmt.Sprintf("  Resume it as %s's: %s --resume %s in %s, and the session records it under its own name", rec.Name, rec.Prefix, id, rec.Dir)
+	}
+	seats, err := SessionSeats(rec, checkout, getenv)
+	if err != nil {
+		return fmt.Sprintf("  No command resumes it as %s's: %v", rec.Name, err)
+	}
+	if recorded, err := SeatsOfTeams(checkout, teams); err == nil && recorded == seats {
+		return fmt.Sprintf("  Resume it as %s's: ccy-teams seats conversation %s --set %s, then ccy-sessions restore %s", rec.Name, teams, id, rec.Name)
+	}
+	return fmt.Sprintf("  Resume it as %s's: in %s, ccy-teams seats conversation --session %s --set %s, then ccy-sessions restore %s",
+		rec.Name, checkout, rec.Name, id, rec.Name)
 }
 
 // ElsewhereError is StartPlan's refusal of a record whose checkout records a conversation under

@@ -12,7 +12,7 @@ import (
 // verbSeatConversation is `ccy-teams seats conversation <list>`.
 const verbSeatConversation = "conversation"
 
-const seatConversationUsage = "ccy-teams seats conversation <team>[,<team>...] [--set <id>]"
+const seatConversationUsage = "ccy-teams seats conversation <team>[,<team>...] [--set <id>], or --session <name> --set <id>"
 
 // SeatConversation is `ccy-teams seats conversation <team>[,...]` (issues 409 and 417): the
 // conversation the seats of the working directory's checkout resume on their own launcher (conversation.ForSeatsOf), alone
@@ -20,7 +20,8 @@ const seatConversationUsage = "ccy-teams seats conversation <team>[,<team>...] [
 // 00265 R90: a person names the team, never the seat); a seat list is still taken, for scripts.
 // Every refusal is on stderr, exit 1, with the two ways on. With `--set <id>` it is the repair:
 // the seats' records point at id, whose transcript must be in this checkout, and the next plain
-// `ccy --teams <team>` resumes it.
+// `ccy --teams <team>` resumes it. `--session <name> --set <id>` is that repair with the list of
+// the session's record (conversation.SessionSeats), so a person types no seat.
 type SeatConversation struct {
 	Stdout, Stderr io.Writer
 	Getenv         func(string) string
@@ -31,6 +32,9 @@ type SeatConversation struct {
 // Run is the command over its arguments (after `seats conversation`).
 func (c *SeatConversation) Run(args []string) term.ExitCode {
 	const prefix = "ccy-teams seats conversation: "
+	if len(args) == 4 && args[0] == "--session" && args[2] == "--set" && registry.SessionID(args[3]) {
+		return c.setBySession(args[1], args[3])
+	}
 	set := ""
 	if list, value, found := cutSet(args); found && registry.SessionID(value) {
 		args, set = list, value
@@ -71,7 +75,29 @@ func cutSet(args []string) ([]string, string, bool) {
 	return args[:1], args[2], true
 }
 
-// set is --set: the seats' records point at id, once its transcript is found here, keeping the
+// setBySession is set with the seat list of name's session record.
+func (c *SeatConversation) setBySession(name, id string) term.ExitCode {
+	const prefix = "ccy-teams seats conversation --session: "
+	wd, err := c.Getwd()
+	if err != nil {
+		return c.say(term.ExitFailure, prefix+"the working directory: "+err.Error())
+	}
+	store, err := registry.Locate(c.Getenv)
+	if err != nil {
+		return c.say(term.ExitFailure, prefix+err.Error())
+	}
+	rec, err := store.Get(name)
+	if err != nil {
+		return c.say(term.ExitFailure, prefix+err.Error())
+	}
+	list, err := conversation.SessionSeats(rec, wd, c.Getenv)
+	if err != nil {
+		return c.say(term.ExitFailure, prefix+name+": "+err.Error())
+	}
+	return c.set(wd, list, id)
+}
+
+// set is --set:the seats' records point at id, once its transcript is found here, keeping the
 // launcher (ccy or cc) their records already name, or for seats with none yet the launcher whose
 // transcript holds id (conversation.RepairLauncher).
 func (c *SeatConversation) set(wd, list, id string) term.ExitCode {

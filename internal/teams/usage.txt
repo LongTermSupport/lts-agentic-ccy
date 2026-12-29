@@ -349,7 +349,14 @@ Usage:
                                    its transcript is not here. --set points the seats at <id>,
                                    whose transcript must be here: in this checkout for ccy, in
                                    the host's Claude home for the checkout's top for cc
-  ccy-teams seats recent           list the working directory's checkout's teamchat seats, ccy
+  ccy-teams seats conversation --session <name> --set <id>
+                                   --set with the seat list of <name>'s session record, so no
+                                   seat is typed; run in that session's checkout. Refused,
+                                   exit 1, nothing written: no record of that name; a record
+                                   of another checkout; a list that names no seat; a team the
+                                   checkout has no seat of; a cc session that ran below the
+                                   checkout's top
+  ccy-teams seats recent          list the working directory's checkout's teamchat seats, ccy
                                    and cc, that last ran here, newest first, in words, and
                                    resume the one you pick with its own launcher (ccy or cc),
                                    which goes on with its recorded conversation. A seat a
