@@ -356,7 +356,7 @@ Usage:
                                    of another checkout; a list that names no seat; a team the
                                    checkout has no seat of; a cc session that ran below the
                                    checkout's top
-  ccy-teams seats recent          list the working directory's checkout's teamchat seats, ccy
+  ccy-teams seats recent           list the working directory's checkout's teamchat seats, ccy
                                    and cc, that last ran here, newest first, in words, and
                                    resume the one you pick with its own launcher (ccy or cc),
                                    which goes on with its recorded conversation. A seat a

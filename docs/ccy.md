@@ -492,8 +492,8 @@ is declared again with the mark first; the message gives the line). `ccy-session
 retires the forgotten session's own conversation record, so it holds back nothing. A teamed session
 is repaired with `ccy-teams seats conversation <team> --set ID` where the checkout's seat records
 give its own seats by team, and with `ccy-teams seats conversation --session NAME --set ID`
-otherwise; where neither would be accepted the refusal says what is missing. A conversation under the
-session's own name, on the agent bus, gets that repair alone. A session ended by
+otherwise; where neither would be accepted the refusal says what is missing. A conversation under
+the session's own name, on the agent bus, gets that repair alone. A session ended by
 `/exit` leaves its conversation record, and the refusal names it (fedora-desktop#431). The session
 record is another thing: `/exit` typed in the session removes it, as every returned launcher does
 (above); a close (`ccy-sessions`, `ccy --stop`, `ccy-teams restart`) writes it back.
