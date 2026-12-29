@@ -24,6 +24,9 @@ from the code, not run). It is chosen only if row R1 passes with the command as 
   be refused. Plant: the command named for such a list.
 - **R6**: a record whose list names a seat that does not exist: the refusal names no command that
   would be refused, or says what is missing.
+- **R7**: a host `cc` record that ran below its checkout's top: the refusal names no command that
+  would be refused, or says what is missing. Read from the code, A does not work there: the command
+  takes the directory it is given as the checkout's top.
 
 ## C, the fallback
 
