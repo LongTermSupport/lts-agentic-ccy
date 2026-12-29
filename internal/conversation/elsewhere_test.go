@@ -93,7 +93,7 @@ func TestStartPlanRefusesARenamedTeamchatSessionAndResumesItOnceItsSeatsAreSet(t
 	if got.Fresh {
 		t.Fatalf("started fresh: %+v", got)
 	}
-	mustSay(t, err, "ccy-proj", id, "ccy-teams seats conversation team-a --set "+id)
+	mustSay(t, err, "ccy-proj", id, "ccy-teams seats conversation --session ccy-team-a-proj-1 --set "+id)
 	if err := RecordSeatsOf(membership.KindCcy, w.checkout, "1@team-a", id, SourceSet, 1); err != nil {
 		t.Fatal(err)
 	}
