@@ -32,8 +32,10 @@ type SeatConversation struct {
 // Run is the command over its arguments (after `seats conversation`).
 func (c *SeatConversation) Run(args []string) term.ExitCode {
 	const prefix = "ccy-teams seats conversation: "
-	if len(args) == 4 && args[0] == "--session" && args[2] == "--set" && registry.SessionID(args[3]) {
-		return c.setBySession(args[1], args[3])
+	if len(args) == 4 {
+		if form := [4]string(args); form[0] == "--session" && form[2] == "--set" && registry.SessionID(form[3]) {
+			return c.setBySession(form[1], form[3])
+		}
 	}
 	set := ""
 	if list, value, found := cutSet(args); found && registry.SessionID(value) {
