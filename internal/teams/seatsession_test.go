@@ -53,68 +53,66 @@ func TestSeatsBySessionNameWriteWhatTheSeatsFormWrites(t *testing.T) {
 // (another checkout), E3 (a record naming no seat), E4 (cc below the top) and E7 (a record of a
 // team the checkout has no seat of).
 func TestSeatsBySessionNameAreRefused(t *testing.T) {
-	const absent, otherTeam = "ccy-nobody-proj-1", "ccy-team-b-proj-1"
-	cases := map[string]struct {
-		m     madeUp
-		name  func(c refusedRestore) string
-		from  func(t *testing.T, c refusedRestore) string
-		wants func(c refusedRestore) []string
-	}{
-		"no record of that name": {
-			m:     madeUp{launcher: membership.KindCcy, list: "1@team-a"},
-			name:  func(refusedRestore) string { return absent },
-			wants: func(refusedRestore) []string { return []string{absent, "no session record"} },
-		},
-		"a record of another checkout": {
-			m:     madeUp{launcher: membership.KindCcy, list: "1@team-a"},
-			from:  func(t *testing.T, _ refusedRestore) string { return gitCheckout(t) },
-			wants: func(c refusedRestore) []string { return []string{c.rec.Name, c.rec.Dir} },
-		},
+	const absent = "ccy-nobody-proj-1"
+	ccy := madeUp{launcher: membership.KindCcy, list: "1@team-a"}
+	cases := map[string]refusedByName{
+		"no record of that name":       {m: ccy, name: absent, wants: []string{absent, "no session record"}},
+		"a record of another checkout": {m: ccy, elsewhere: true},
 		"a record naming no seat": {
-			m:     madeUp{launcher: membership.KindCcy, list: "team-a"},
-			wants: func(c refusedRestore) []string { return []string{c.rec.Name, "team-a"} },
+			m: madeUp{launcher: membership.KindCcy, list: "team-a"}, wants: []string{"team-a"},
 		},
-		"a cc record below the checkout's top": {
-			m:     madeUp{launcher: membership.KindCC, list: "1@team-a", below: "sub"},
-			wants: func(c refusedRestore) []string { return []string{c.rec.Name, c.rec.Dir} },
-		},
-		"a record of a team the checkout has no seat of": {
-			m: madeUp{launcher: membership.KindCcy, list: "1@team-a"},
-			name: func(refusedRestore) string { return otherTeam },
-			wants: func(refusedRestore) []string { return []string{otherTeam, "team-b"} },
-		},
+		"a cc record below the checkout's top":           {m: madeUp{launcher: membership.KindCC, list: "1@team-a", below: "sub"}},
+		"a record of a team the checkout has no seat of": {m: ccy, name: otherTeamSession, wants: []string{"team-b"}},
 	}
 	for label, row := range cases {
-		t.Run(label, func(t *testing.T) {
-			c := refuse(t, row.m)
-			if err := c.store.Write(registry.Record{
-				Name: otherTeam, Dir: c.checkout, Launcher: "/usr/local/bin/ccy", Prefix: membership.KindCcy,
-				Restore: true, Args: []string{"--teams", "1@team-b"},
-			}); err != nil {
-				t.Fatal(err)
-			}
-			name, from := c.rec.Name, c.checkout
-			if row.name != nil {
-				name = row.name(c)
-			}
-			if row.from != nil {
-				from = row.from(t, c)
-			}
-			before, there := tree(t, c.checkout), tree(t, from)
-			cmd, out, errOut := seatConversation(from)
-			cmd.Getenv = c.where.Getenv
-			if code := cmd.Run([]string{sessionFlag, name, "--set", seatConvID}); code != term.ExitFailure || out.Len() != 0 {
-				t.Errorf("exit %d, stdout %q, want a refusal: %s", code, out.String(), errOut.String())
-			}
-			for _, want := range row.wants(c) {
-				if !strings.Contains(errOut.String(), want) {
-					t.Errorf("the refusal does not say %q: %s", want, errOut.String())
-				}
-			}
-			if !maps.Equal(before, tree(t, c.checkout)) || !maps.Equal(there, tree(t, from)) {
-				t.Error("something was written")
-			}
-		})
+		t.Run(label, row.assert)
+	}
+}
+
+const otherTeamSession = "ccy-team-b-proj-1"
+
+// refusedByName is one refused row: the name given (the refused session's when empty), whether it
+// is run in another checkout, and what the refusal says besides the name. A row with nothing
+// besides says the record's directory.
+type refusedByName struct {
+	m         madeUp
+	name      string
+	elsewhere bool
+	wants     []string
+}
+
+func (row refusedByName) assert(t *testing.T) {
+	t.Helper()
+	c := refuse(t, row.m)
+	if err := c.store.Write(registry.Record{
+		Name: otherTeamSession, Dir: c.checkout, Launcher: "/usr/local/bin/ccy", Prefix: membership.KindCcy,
+		Restore: true, Args: []string{"--teams", "1@team-b"},
+	}); err != nil {
+		t.Fatal(err)
+	}
+	name, from, wants := c.rec.Name, c.checkout, row.wants
+	if row.name != "" {
+		name = row.name
+	}
+	if row.elsewhere {
+		from = gitCheckout(t)
+	}
+	if len(wants) == 0 {
+		wants = []string{c.rec.Dir}
+	}
+	before, there := tree(t, c.checkout), tree(t, from)
+	cmd, out, errOut := seatConversation(from)
+	cmd.Getenv = c.where.Getenv
+	if code := cmd.Run([]string{sessionFlag, name, "--set", seatConvID}); code != term.ExitFailure || out.Len() != 0 {
+		t.Errorf("exit %d, stdout %q, want a refusal: %s", code, out.String(), errOut.String())
+	}
+	for _, want := range append([]string{name}, wants...) {
+		if !strings.Contains(errOut.String(), want) {
+			t.Errorf("the refusal does not say %q: %s", want, errOut.String())
+		}
+	}
+	if !maps.Equal(before, tree(t, c.checkout)) || !maps.Equal(there, tree(t, from)) {
+		t.Error("something was written")
 	}
 }
 
