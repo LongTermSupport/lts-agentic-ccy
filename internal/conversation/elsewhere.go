@@ -8,7 +8,6 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
-	"syscall"
 
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/registry"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/teams/discover"
@@ -47,7 +46,7 @@ func recordedElsewhere(rec registry.Record, where Where) ([]elsewhere, error) {
 	}
 	dir := membership.SessionDir(checkout, "")
 	entries, err := os.ReadDir(dir)
-	if errors.Is(err, fs.ErrNotExist) || errors.Is(err, syscall.ENOTDIR) {
+	if errors.Is(err, fs.ErrNotExist) {
 		return nil, nil
 	}
 	if err != nil {
@@ -96,7 +95,7 @@ func ownedNames(self string, getenv func(string) string) (map[string]bool, error
 		return nil, err
 	}
 	reading, err := registry.New(dir).ReadAll()
-	if err != nil && !errors.Is(err, syscall.ENOTDIR) {
+	if err != nil {
 		return nil, err
 	}
 	owned := map[string]bool{}
@@ -185,7 +184,7 @@ func freshOnPurpose(rec registry.Record, found []elsewhere) string {
 		if rec.Compose != "" {
 			compose, err := registry.ComposeArgs(rec.Compose)
 			if err != nil {
-				return fmt.Sprintf("  If none is %s's: %s, then declare it again marked --fresh-if-no-conversation", rec.Name, steps)
+				return fmt.Sprintf("  If none is %s's: %s, then declare it again marked --fresh-if-no-conversation (its record's %v)", rec.Name, steps, err)
 			}
 			declare = append(declare, compose...)
 		}

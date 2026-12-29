@@ -1,9 +1,7 @@
 package teams
 
 import (
-	"errors"
 	"io"
-	"syscall"
 
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/conversation"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/registry"
@@ -84,11 +82,11 @@ func (c *SeatConversation) setBySession(name, id string) term.ExitCode {
 	const prefix = "ccy-teams seats conversation --session: "
 	wd, err := c.Getwd()
 	if err != nil {
-		return c.say(term.ExitFailure, prefix+"the directory: "+err.Error())
+		return c.say(term.ExitFailure, prefix+"the working directory: "+err.Error())
 	}
 	store, err := registry.Locate(c.Getenv)
 	if err != nil {
-		return c.say(term.ExitFailure, prefix+"no registry")
+		return c.say(term.ExitFailure, prefix+err.Error())
 	}
 	rec, err := store.Get(name)
 	if err != nil {
@@ -110,8 +108,7 @@ func (c *SeatConversation) set(wd, list, id string) term.ExitCode {
 	if err != nil {
 		return c.say(term.ExitFailure, prefix+err.Error())
 	}
-	err = conversation.RecordSeatsOf(launcher, wd, list, id, conversation.SourceSet, c.NowMS())
-	if err != nil && !errors.Is(err, syscall.EISDIR) {
+	if err := conversation.RecordSeatsOf(launcher, wd, list, id, conversation.SourceSet, c.NowMS()); err != nil {
 		return c.say(term.ExitFailure, prefix+err.Error())
 	}
 	if _, err := io.WriteString(c.Stdout, id+"\n"); err != nil {
