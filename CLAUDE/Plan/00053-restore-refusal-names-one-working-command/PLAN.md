@@ -8,36 +8,42 @@
 ## Overview
 
 `ccy-sessions restore` refuses to start a session fresh when its checkout records a conversation
-that may be the session's own, and names the commands that resume it or start fresh. For a session
-record with such a conversation under the session's own name, on the other bus, the refusal is to
-name one command, and that command is to be accepted in that state.
+that may be the session's own, and names how to resume it. For a teamed session with no seat
+record the command it names is refused. The seats command is to take the session's name as well,
+reading the seats from the session's record, so the refusal can name a command that is accepted
+and no person types a seat number.
 
 ## Goals
 
-- In that state the refusal names one command, and running it leads to a restore that starts the
-  session.
-- A test runs the named command against a made-up session record and a made-up conversation.
+- The refusal names a command that is accepted, after which the restore starts the session.
+- Where no command would be accepted, it says what is missing.
+- No text has a person type a seat number.
 
 ## Non-Goals
 
-- Changing when the restore refuses: its refusal stays, and only the command it names changes.
+- Changing when the restore refuses.
+- Setting anything the seats form does not set today.
 - Touching a real session, record or conversation.
 
 ## Tasks
 
-### Phase 1: the named command works
+### Phase 1: the text change that was tried
 
-- [x] ✅ **Task 1.1**: a failing test over a made-up record and conversation that runs what the
-  refusal names and expects the restore to start the session.
-- [x] ✅ **Task 1.2**: the reviewer chose the existing `seats conversation --set` command given the
-  session record's own seat list, a change of text only; rows, plants and the fallback are in
-  [ROWS.md](ROWS.md).
-- [ ] ⬜ **Task 1.3**: the refusal names that one command, the command accepts the state, and the
-  documentation of the restore says so.
+- [x] ✅ **Task 1.1**: rows red on made-up state for a refusal that names the seat list.
+- [x] ✅ **Task 1.2**: that text change. It is refused by the seat number rule and is reverted
+  before Phase 2.
+
+### Phase 2: the command takes the session's name
+
+- [ ] ⬜ **Task 2.1**: design and rows in [ROWS.md](ROWS.md), with the reviewer's yes and the
+  coordinator's GO.
+- [ ] ⬜ **Task 2.2**: the rows red in CI.
+- [ ] ⬜ **Task 2.3**: the input form, the refusal text, the usage text and the documentation.
+- [ ] ⬜ **Task 2.4**: plants per condition, and the reviewer's verdict on the exact head.
 
 ## Success Criteria
 
-- [ ] The test of Task 1.1 failed before the change and passes after it, in CI.
+- [ ] Every change row was red in CI before the change and passes after it, the analyzer with it.
 - [ ] The reviewer's verdict is recorded before the landing.
 
 ## Delivery & Milestones
