@@ -1,0 +1,3 @@
+## 21:01 · finding · —
+
+Task 1.2 review done by a fresh session that did not write the design. Verdict: the shape holds, and the design as first written was not to be built. Its findings are answered in DESIGN.md and the acceptance rows: file references kept as plain text and measured before any job; the run's loaded set compared with an exact declared set, since structured output adds a tool; the container's image, mounts, logging and network fixed; the sign-in value's kind and route stated; output and failure handling closed; rows judged from what a stand-in model service receives. The four filed input points are each held by a row (network, sign-in value, deny list, start report). Nothing was measured; no run is approved.
