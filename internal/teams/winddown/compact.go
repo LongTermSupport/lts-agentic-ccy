@@ -51,7 +51,11 @@ func (w *WindDown) prepareCompaction(ctx context.Context, jobs []*job) string {
 			j.noCompact = "the session records could not be read: " + storeErr.Error()
 			continue
 		}
-		if j.file, err = w.transcriptOf(store, j.name); err != nil {
+		j.file, err = w.transcriptOf(store, j.name)
+		switch {
+		case conversation.NoTurn(err):
+			j.noTurn = true
+		case err != nil:
 			j.noCompact = err.Error()
 		}
 	}
@@ -114,6 +118,8 @@ func (w *WindDown) answered(j *job) {
 	switch {
 	case j.noCompact != "":
 		j.fail(j.after("it was not compacted: " + j.noCompact))
+	case j.noTurn:
+		j.finish(false, "not compacted: it had no turn before this wind-down")
 	case j.lxc || w.aboveFloor(j):
 		j.enter(phaseCompactWait)
 	}

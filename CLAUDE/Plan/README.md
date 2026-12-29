@@ -42,7 +42,7 @@ folder (e.g. `00001-feature-name/`) with a `PLAN.md` file.
 
 - [00037: v1 take down without the play](00037-v1-take-down-without-the-play/PLAN.md) - In Progress: a declared agent-bus team is taken down by the installed installer, with nothing edited when the means is missing (issue 299)
 
-- [00054: stop closes a session with no turn](00054-stop-closes-a-session-with-no-turn/PLAN.md) - Not Started: `ccy --stop` closes a session that has had no turn; starts once 00053 has landed
+- [00054: stop closes a session with no turn](00054-stop-closes-a-session-with-no-turn/PLAN.md) - In Progress: `ccy --stop` closes a session that has had no turn
 
 ## Completed Plans
 

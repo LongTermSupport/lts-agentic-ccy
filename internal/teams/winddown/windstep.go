@@ -67,7 +67,8 @@ type job struct {
 	// The compaction (Task 3.20). lxc is a member whose transcript is in its container, so its
 	// end is read from its pane; file is a host session's transcript and floor the compact floor,
 	// or noCompact why it cannot be compacted. tokens is its context when it answered, and
-	// compactAt when /compact was typed. lxc, wound and compacted are with the flags below.
+	// compactAt when /compact was typed. noTurn is a host session with nothing to compact. It,
+	// lxc, wound and compacted are with the flags below.
 	file        string
 	floor       compactfloor.Floor
 	floorTokens int64
@@ -89,6 +90,7 @@ type job struct {
 	lxc               bool
 	wound             bool
 	compacted         bool
+	noTurn            bool
 }
 
 func (j *job) fail(note string) { j.result, j.note = resultFailed, note }

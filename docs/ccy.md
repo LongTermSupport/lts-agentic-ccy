@@ -207,7 +207,8 @@ Arrow keys choose, and Enter on a session lists what can be done to it: attach i
 take it over (Ctrl-T), close it (`/compact`, then `/exit`, as you would type them: it ends
 cleanly and its next resume starts from the summary; or without compacting, `/exit` only), or
 end it (Ctrl-X, which kills it and everything in it). Each asks first. `ccy --stop SESSION... [--no-compact] [--retire]` is the same close from the command line, and `ccy-teams shutdown` closes a
-team's sessions the same way. A compaction not complete within 600 s fails the close and
+team's sessions the same way. A session that has not had a turn has nothing to compact and is
+sent `/exit` only, the result saying so. A compaction not complete within 600 s fails the close and
 leaves the session running, named. Before `/compact` and before `/exit` the close waits for
 the prompt and never interrupts a turn: a session seen in a turn is given up to 300 s, counted
 from the start of that wait, to finish it; one never seen busy whose prompt is not ready within
