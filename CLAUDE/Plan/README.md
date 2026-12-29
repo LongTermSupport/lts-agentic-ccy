@@ -42,7 +42,7 @@ folder (e.g. `00001-feature-name/`) with a `PLAN.md` file.
 
 - [00037: v1 take down without the play](00037-v1-take-down-without-the-play/PLAN.md) - In Progress: a declared agent-bus team is taken down by the installed installer, with nothing edited when the means is missing (issue 299)
 
-- [00053: restore refusal names one working command](00053-restore-refusal-names-one-working-command/PLAN.md) - Not Started: the restore's refusal over a conversation record names one command that is accepted in that state
+- [00053: restore refusal names one working command](00053-restore-refusal-names-one-working-command/PLAN.md) - In Progress: the restore's refusal over a conversation record names one command that is accepted in that state
 
 ## Completed Plans
 

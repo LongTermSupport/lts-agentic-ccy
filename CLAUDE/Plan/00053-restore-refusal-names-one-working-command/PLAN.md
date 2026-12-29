@@ -1,6 +1,6 @@
 # Plan 00053: restore refusal names one working command
 
-**Status**: Not Started
+**Status**: In Progress
 **Created**: 2026-12-29
 **Owner**: dev
 **Priority**: High
@@ -29,9 +29,9 @@ name one command, and that command is to be accepted in that state.
 
 - [ ] ⬜ **Task 1.1**: a failing test over a made-up record and conversation that runs what the
   refusal names and expects the restore to start the session.
-- [ ] ⬜ **Task 1.2**: choose the command with the reviewer before any code, from the choices and
-  rows in [ROWS.md](ROWS.md). A choice that accepts what was refused needs its allowed row and its
-  refused twins, red first, and is listed for the owner.
+- [x] ✅ **Task 1.2**: the reviewer chose the existing `seats conversation --set` command given the
+  session record's own seat list, a change of text only; rows, plants and the fallback are in
+  [ROWS.md](ROWS.md).
 - [ ] ⬜ **Task 1.3**: the refusal names that one command, the command accepts the state, and the
   documentation of the restore says so.
 
