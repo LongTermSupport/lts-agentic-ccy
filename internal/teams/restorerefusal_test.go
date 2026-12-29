@@ -15,74 +15,164 @@ import (
 	"github.com/LongTermSupport/lts-agentic-teamchat/transcript"
 )
 
+// The commands a restore's refusal can name.
+const (
+	seatsCommand  = "ccy-teams seats conversation "
+	retireCommand = "ccy-sessions " + conversation.RetireVerb + " "
+)
+
+// refusedRestore is one made-up seated session the restore refuses: its teams are on teamchat, it
+// has no seat record, and a conversation of its checkout is recorded on the agent bus.
+type refusedRestore struct {
+	rec      registry.Record
+	checkout string
+	where    conversation.Where
+	store    *registry.Store
+	refusal  string
+}
+
+// madeUp is what a case varies: the launcher, the --teams list, the directory below the
+// checkout's top the session ran in ("" for the top), the session name the conversation is
+// recorded under ("" for the session's own) and the record's fresh mark.
+type madeUp struct {
+	launcher, list, below, recordedAs string
+	marked                            bool
+}
+
 // Plan 00053 R1 and R3: the command the restore's refusal names is accepted, leaves the session
 // record as it was, and the restore then resumes that conversation.
 func TestRestoreRefusalNamesACommandThatIsAccepted(t *testing.T) {
 	for _, launcher := range []string{membership.KindCcy, membership.KindCC} {
-		t.Run(launcher, func(t *testing.T) { namedCommandCase(t, launcher) })
+		t.Run(launcher, func(t *testing.T) {
+			c := refuse(t, madeUp{launcher: launcher, list: "1@team-a"})
+			c.runNamedSeatsCommand(t)
+		})
 	}
 }
 
-// namedCommandCase is one made-up seated session of launcher whose teams are on teamchat, with no
-// seat record, and its conversation recorded under its own name on the agent bus.
-func namedCommandCase(t *testing.T, launcher string) {
+// R2: the refusal names the seats command once and no other command.
+func TestRestoreRefusalNamesOneCommandAlone(t *testing.T) {
+	for _, marked := range []bool{true, false} {
+		c := refuse(t, madeUp{launcher: membership.KindCcy, list: "1@team-a", marked: marked})
+		if n := strings.Count(c.refusal, seatsCommand); n != 1 {
+			t.Errorf("marked %v: the seats command is named %d times, want once: %s", marked, n, c.refusal)
+		}
+		for _, other := range []string{retireCommand, "ccy-sessions declare", "--resume"} {
+			if strings.Contains(c.refusal, other) {
+				t.Errorf("marked %v: the refusal also names %q: %s", marked, other, c.refusal)
+			}
+		}
+	}
+}
+
+// R3's strict twin, R5 and R7: where the seats command cannot be given whole, or names a seat the
+// checkout has not got, the refusal names no command that would be refused.
+func TestRestoreRefusalNamesNoCommandThatWouldBeRefused(t *testing.T) {
+	cases := map[string]madeUp{
+		"a list naming a seat the pool does not hold": {launcher: membership.KindCcy, list: "9@team-a"},
+		"a list naming a team alone":                  {launcher: membership.KindCcy, list: "team-a"},
+		"a cc session below the checkout's top":       {launcher: membership.KindCC, list: "1@team-a", below: "sub"},
+	}
+	for name, m := range cases {
+		t.Run(name, func(t *testing.T) {
+			c := refuse(t, m)
+			if strings.Contains(c.refusal, retireCommand+c.checkout+" "+c.rec.Name) {
+				t.Errorf("the refusal names retiring the session's own name, which its record refuses: %s", c.refusal)
+			}
+			if strings.Contains(c.refusal, seatsCommand) {
+				c.runNamedSeatsCommand(t)
+			}
+		})
+	}
+}
+
+// R4, a pin that passes before and after the change: a conversation under another session's name
+// is still named, with its id and the command that retires it.
+func TestRestoreRefusalOverAnotherNameStillNamesIt(t *testing.T) {
+	c := refuse(t, madeUp{launcher: membership.KindCcy, list: "1@team-a", recordedAs: "ccy-proj"})
+	for _, want := range []string{"ccy-proj: conversation " + seatConvID, retireCommand + c.checkout + " ccy-proj"} {
+		if !strings.Contains(c.refusal, want) {
+			t.Errorf("the refusal does not say %q: %s", want, c.refusal)
+		}
+	}
+}
+
+// refuse builds m and takes the restore's refusal of it.
+func refuse(t *testing.T, m madeUp) refusedRestore {
 	t.Helper()
 	home, checkout, state := t.TempDir(), gitCheckout(t), t.TempDir()
-	where := conversation.Where{ClaudeHome: filepath.Join(home, ".claude"), Getenv: func(k string) string {
-		switch k {
-		case "HOME":
-			return home
-		case "CCY_STATE_DIR":
-			return state
-		}
-		return ""
+	c := refusedRestore{checkout: checkout, where: conversation.Where{
+		ClaudeHome: filepath.Join(home, ".claude"), Getenv: func(k string) string {
+			switch k {
+			case "HOME":
+				return home
+			case "CCY_STATE_DIR":
+				return state
+			}
+			return ""
+		},
 	}}
 	poolTeamchatSeat(t, home, checkout, "team-a")
-	rec := registry.Record{
-		Name: launcher + "-team-a-proj-1", Dir: checkout, Launcher: "/usr/local/bin/" + launcher, Prefix: launcher,
-		Restore: true, Args: []string{"--teams", "1@team-a"},
+	c.rec = registry.Record{
+		Name: m.launcher + "-team-a-proj-1", Dir: filepath.Join(checkout, m.below),
+		Launcher: "/usr/local/bin/" + m.launcher, Prefix: m.launcher,
+		Restore: true, FreshIfNoConversation: m.marked, Args: []string{"--teams", m.list},
 	}
-	store, err := registry.Locate(where.Getenv)
+	if err := os.MkdirAll(c.rec.Dir, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	store, err := registry.Locate(c.where.Getenv)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := store.Write(rec); err != nil {
+	c.store = store
+	if err := store.Write(c.rec); err != nil {
 		t.Fatal(err)
 	}
-	before, err := store.ReadAll()
-	if err != nil {
-		t.Fatal(err)
+	recordedAs := m.recordedAs
+	if recordedAs == "" {
+		recordedAs = c.rec.Name
 	}
-	plantOwnAgentBusConversation(t, where, rec)
-
-	_, refusal := conversation.StartPlan(rec, where)
+	c.plantAgentBusConversation(t, recordedAs)
+	got, refusal := conversation.StartPlan(c.rec, c.where)
 	if refusal == nil {
-		t.Fatal("StartPlan started the session, want a refusal")
+		t.Fatalf("StartPlan started the session (%+v), want a refusal", got)
 	}
-	args := namedSeatsCommand(t, refusal.Error())
+	c.refusal = refusal.Error()
+	return c
+}
 
-	c, out, errOut := seatConversation(checkout)
-	c.Getenv = where.Getenv
-	if code := c.Run(args); code != term.ExitOK || out.String() != seatConvID+"\n" {
-		t.Fatalf("the named command %q was not accepted: exit %d: %s\nthe refusal: %v", args, code, errOut.String(), refusal)
+// runNamedSeatsCommand runs the seats command the refusal names and asserts that it is accepted,
+// that the session record is unchanged, and that the restore then resumes the conversation.
+func (c refusedRestore) runNamedSeatsCommand(t *testing.T) {
+	t.Helper()
+	before, err := c.store.ReadAll()
+	if err != nil {
+		t.Fatal(err)
 	}
-	after, err := store.ReadAll()
+	args := namedSeatsCommand(t, c.refusal)
+	cmd, out, errOut := seatConversation(c.checkout)
+	cmd.Getenv = c.where.Getenv
+	if code := cmd.Run(args); code != term.ExitOK || out.String() != seatConvID+"\n" {
+		t.Fatalf("the named command %q was not accepted: exit %d: %s\nthe refusal: %s", args, code, errOut.String(), c.refusal)
+	}
+	after, err := c.store.ReadAll()
 	if err != nil {
 		t.Fatal(err)
 	}
 	if !reflect.DeepEqual(before.Records, after.Records) || len(after.Problems) != 0 {
 		t.Fatalf("the session record changed: %+v, was %+v", after, before)
 	}
-	got, err := conversation.StartPlan(rec, where)
+	got, err := conversation.StartPlan(c.rec, c.where)
 	if err != nil || got.Fresh || got.ID != seatConvID {
 		t.Fatalf("after the named command: StartPlan = %+v, %v; want %s resumed", got, err, seatConvID)
 	}
 }
 
-// namedSeatsCommand is the arguments of the `ccy-teams seats conversation` command text names.
+// namedSeatsCommand is the arguments of the seats command text names.
 func namedSeatsCommand(t *testing.T, text string) []string {
 	t.Helper()
-	_, rest, found := strings.Cut(text, "ccy-teams seats conversation ")
+	_, rest, found := strings.Cut(text, seatsCommand)
 	if !found {
 		t.Fatalf("the refusal names no seats conversation command: %s", text)
 	}
@@ -118,17 +208,17 @@ func poolTeamchatSeat(t *testing.T, home, checkout, team string) {
 	}
 }
 
-// plantOwnAgentBusConversation records seatConvID under rec's own name on the agent bus, with its
-// transcript where rec's launcher keeps it.
-func plantOwnAgentBusConversation(t *testing.T, where conversation.Where, rec registry.Record) {
+// plantAgentBusConversation records seatConvID under session on the agent bus, with its
+// transcript where the case's launcher keeps it.
+func (c refusedRestore) plantAgentBusConversation(t *testing.T, session string) {
 	t.Helper()
-	dir, err := transcript.Dir(rec.Prefix, rec.Dir, where.ClaudeHome)
+	dir, err := transcript.Dir(c.rec.Prefix, c.rec.Dir, c.where.ClaudeHome)
 	if err != nil {
 		t.Fatal(err)
 	}
-	record := filepath.Join(membership.SessionDir(rec.Dir, rec.Name), conversation.File)
+	record := filepath.Join(membership.SessionDir(c.checkout, session), conversation.File)
 	files := map[string]string{
-		record: `{"v":1,"session":"` + rec.Name + `","session_id":"` + seatConvID +
+		record: `{"v":1,"session":"` + session + `","session_id":"` + seatConvID +
 			`","source":"startup","written_ms":1791000000000}`,
 		filepath.Join(dir, seatConvID+".jsonl"): "{}\n",
 	}
