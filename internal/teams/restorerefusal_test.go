@@ -67,24 +67,79 @@ func TestRestoreRefusalNamesOneCommandAlone(t *testing.T) {
 	}
 }
 
-// R3's strict twin, R5 and R7: where the seats command cannot be given whole, or names a seat the
-// checkout has not got, the refusal names no command that would be refused.
+// R3's strict twin: with a list naming a seat the pool does not hold, the refusal names a command
+// that is accepted, or none and says what is missing.
 func TestRestoreRefusalNamesNoCommandThatWouldBeRefused(t *testing.T) {
-	cases := map[string]madeUp{
-		"a list naming a seat the pool does not hold": {launcher: membership.KindCcy, list: "9@team-a"},
-		"a list naming a team alone":                  {launcher: membership.KindCcy, list: "team-a"},
-		"a cc session below the checkout's top":       {launcher: membership.KindCC, list: "1@team-a", below: "sub"},
+	c := refuse(t, madeUp{launcher: membership.KindCcy, list: "9@team-a"})
+	c.mustNotNameRetiringItsOwnName(t)
+	if strings.Contains(c.refusal, seatsCommand) {
+		c.runNamedSeatsCommand(t)
+		return
 	}
-	for name, m := range cases {
+	if !saysWhatIsMissing(c.refusal, c.rec.Name, "9@team-a") {
+		t.Errorf("the refusal names no command and does not say what is missing: %s", c.refusal)
+	}
+}
+
+// R5 and R7: where no seats command can be given, the refusal names none and says what is
+// missing, naming the record.
+func TestRestoreRefusalWithNoCommandSaysWhatIsMissing(t *testing.T) {
+	cases := map[string]struct {
+		m       madeUp
+		missing func(c refusedRestore) string
+	}{
+		"a list naming a team alone": {
+			madeUp{launcher: membership.KindCcy, list: "team-a"},
+			func(refusedRestore) string { return "team-a" },
+		},
+		"a cc session below the checkout's top": {
+			madeUp{launcher: membership.KindCC, list: "1@team-a", below: "sub"},
+			func(c refusedRestore) string { return c.rec.Dir },
+		},
+	}
+	for name, row := range cases {
 		t.Run(name, func(t *testing.T) {
-			c := refuse(t, m)
-			if strings.Contains(c.refusal, retireCommand+c.checkout+" "+c.rec.Name) {
-				t.Errorf("the refusal names retiring the session's own name, which its record refuses: %s", c.refusal)
-			}
+			c := refuse(t, row.m)
+			c.mustNotNameRetiringItsOwnName(t)
 			if strings.Contains(c.refusal, seatsCommand) {
-				c.runNamedSeatsCommand(t)
+				t.Errorf("the refusal names a seats command that would be refused: %s", c.refusal)
+			}
+			if !saysWhatIsMissing(c.refusal, c.rec.Name, row.missing(c)) {
+				t.Errorf("the refusal does not say what is missing: %s", c.refusal)
 			}
 		})
+	}
+}
+
+// The strict twin of the check above: a text with no command and no reason does not pass it.
+func TestSaysWhatIsMissingNeedsAReason(t *testing.T) {
+	const lead = "  No command resumes it as ccy-a's: "
+	for text, want := range map[string]bool{
+		"ccy-a: refused":                     false,
+		"ccy-a: refused\n" + lead:            false,
+		"ccy-a: refused team-a\n" + lead:     false,
+		"ccy-a: refused\n" + lead + "team-a": true,
+	} {
+		if got := saysWhatIsMissing(text, "ccy-a", "team-a"); got != want {
+			t.Errorf("saysWhatIsMissing(%q) = %v, want %v", text, got, want)
+		}
+	}
+}
+
+// saysWhatIsMissing is whether text has the line saying no command resumes name's session, with a
+// reason on that line that names missing.
+func saysWhatIsMissing(text, name, missing string) bool {
+	_, rest, found := strings.Cut(text, "  No command resumes it as "+name+"'s: ")
+	reason, _, _ := strings.Cut(rest, "\n")
+	return found && strings.Contains(reason, missing)
+}
+
+// mustNotNameRetiringItsOwnName fails if the refusal names retiring the session's own name, which
+// is refused while the session has a record.
+func (c refusedRestore) mustNotNameRetiringItsOwnName(t *testing.T) {
+	t.Helper()
+	if strings.Contains(c.refusal, retireCommand+c.checkout+" "+c.rec.Name) {
+		t.Errorf("the refusal names retiring the session's own name, which its record refuses: %s", c.refusal)
 	}
 }
 

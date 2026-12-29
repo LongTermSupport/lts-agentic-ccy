@@ -39,6 +39,9 @@ from the code, not run). It is chosen only if row R1 passes with the command as 
   the command named is accepted, as in R1. The same text change covers it, and R4 stays a pin on
   what does not change.
 
+Where a row lets the refusal name no command (R5, R6, R7), it must then say what is missing, on a
+line naming the record. A text with no command and no reason fails the row.
+
 ## C, the fallback
 
 `retire-conversation` accepts the session's own name. It is built only if A fails, and it turns a
