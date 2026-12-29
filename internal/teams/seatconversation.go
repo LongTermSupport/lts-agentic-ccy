@@ -2,6 +2,7 @@ package teams
 
 import (
 	"io"
+	"strings"
 
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/conversation"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/registry"
