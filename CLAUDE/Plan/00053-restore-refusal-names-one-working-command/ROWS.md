@@ -15,7 +15,8 @@ from the code, not run). It is chosen only if row R1 passes with the command as 
 
 - **R1**: in the refused state, with no seat record, the test runs the command the refusal names
   and asserts its exit and effect, that the session record is unchanged, and that the next restore
-  starts the session on that conversation. Red first: today's text names a command that fails.
+  starts the session on that conversation. Red first: today's text names a command that fails, so
+  the half after that command is shown only once the text has changed.
 - **R2**: the refusal names that one command and no other. Plant: the old command text put back.
 - **R3**: R1 once for a ccy record and once for a host `cc` record, each with a numbered seat.
 - **R4**: a refusal over a conversation under another session's name reads as before. A pin: it
