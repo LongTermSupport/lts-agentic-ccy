@@ -6,7 +6,6 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
-	"slices"
 	"strings"
 
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/registry"
@@ -111,10 +110,8 @@ func ownedNames(self string, getenv func(string) string) (map[string]bool, error
 }
 
 // elsewhereError is StartPlan's refusal of rec, whose own lookup found nothing (err), while its
-// checkout records the conversations found under other names, or under rec's own on the other
-// system: each is named, with how to resume it as rec's and, when none is under rec's own name,
-// how to start rec fresh on purpose. A conversation under rec's own name has no such way: its
-// record is not one retire-conversation moves while the session has a record.
+// checkout records the conversations found under other names: each is named, with how to resume
+// it as rec's, and how to start rec fresh on purpose.
 func elsewhereError(rec registry.Record, err error, found []elsewhere) error {
 	lines := make([]string, 0, len(found))
 	for _, f := range found {
@@ -130,38 +127,12 @@ func elsewhereError(rec registry.Record, err error, found []elsewhere) error {
 	}
 	list := discover.RecordTeams(rec)
 	resume := fmt.Sprintf("  Resume it as %s's: %s --resume %s in %s, and the session records it under its own name", rec.Name, rec.Prefix, id, rec.Dir)
-	if membership.Teams(list) != "" {
-		if seats, missing := seatsArgument(rec, found[0].checkout, list); missing != nil {
-			resume = fmt.Sprintf("  No command resumes it as %s's: %v", rec.Name, missing)
-		} else {
-			resume = fmt.Sprintf("  Resume it as %s's: ccy-teams seats conversation %s --set %s, then ccy-sessions restore %s", rec.Name, seats, id, rec.Name)
-		}
+	if teams := membership.Teams(list); teams != "" {
+		resume = fmt.Sprintf("  Resume it as %s's: ccy-teams seats conversation %s --set %s, then ccy-sessions restore %s", rec.Name, teams, id, rec.Name)
 	}
-	if !slices.ContainsFunc(found, func(f elsewhere) bool { return f.name == rec.Name }) {
-		resume += "\n" + freshOnPurpose(rec, found)
-	}
-	return &ElsewhereError{Err: fmt.Errorf("%s: %w; it is not started fresh: this checkout records a conversation under another session name "+
-		"(or under this one on the other system), which a rename or a move of its teams to teamchat leaves behind, so it may be this session's:\n%s\n%s",
-		rec.Name, err, strings.Join(lines, "\n"), resume)}
-}
-
-// seatsArgument is the list `seats conversation <list> --set` is to be given so that rec's next
-// restore finds what it sets in checkout: the team names where the checkout's seat records name
-// rec's own seats by them, else rec's list, which must name every seat. The error says what is
-// missing when no list does.
-func seatsArgument(rec registry.Record, checkout, list string) (string, error) {
-	if rec.Prefix == membership.KindCC && filepath.Clean(rec.Dir) != checkout {
-		return "", fmt.Errorf("it ran in %s, below its checkout's top, and seats conversation --set sets a cc conversation of the top only", rec.Dir)
-	}
-	if _, err := membership.ParseSeats(list); err != nil {
-		return "", fmt.Errorf("its --teams list %q does not name its seats: %w", list, err)
-	}
-	teams := membership.Teams(list)
-	// A team with no seat record, or several, cannot be named alone: the seats are named instead.
-	if recorded, err := SeatsOfTeams(checkout, teams); err == nil && recorded == list {
-		return teams, nil
-	}
-	return list, nil
+	return &ElsewhereError{Err: fmt.Errorf("%s: %w; it is not started fresh: this checkout records a conversation under another session name, "+
+		"which a rename (or a move of its teams to teamchat) leaves behind, so it may be this session's:\n%s\n%s\n%s",
+		rec.Name, err, strings.Join(lines, "\n"), resume, freshOnPurpose(rec, found))}
 }
 
 // ElsewhereError is StartPlan's refusal of a record whose checkout records a conversation under
