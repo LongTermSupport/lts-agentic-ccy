@@ -287,6 +287,16 @@ func TestImageBuildLockBothBuildsAreGivenTheSourceCommitOfTheContext(t *testing.
 	want("the commits the two builds were given", iblSourceCommit+" "+iblSourceCommit, strings.Join(strings.Fields(fileText(t, filepath.Join(w.state, "commits.log"))), " "))
 }
 
+func TestImageBuildLockBothBuildsInstallTheClaudeCodeVersionTheHostNames(t *testing.T) {
+	t.Parallel()
+
+	w := newIblWorld(t)
+	want := newWant(t)
+
+	want("the launch", "0", strconv.Itoa(w.launch("base.bash", []string{"TEST_BUILD_SLEEP=0"}, "force").code))
+	want("the versions the two builds were given", "2.1.300 2.1.300", strings.Join(strings.Fields(fileText(t, filepath.Join(w.state, "claude-versions.log"))), " "))
+}
+
 func TestImageBuildLockWithNoSourceCommitTheLaunchFailsNamesTheFileAndBuildsNothing(t *testing.T) {
 	t.Parallel()
 
@@ -341,6 +351,17 @@ func TestImageBuildLockTheImageCarriesItsImageSourceCommitUnderNoNameThatReadsAs
 
 	ok("the image is labelled with its image-source commit", strings.Contains(full, `LABEL ccy-image-source-commit="${CCY_SOURCE_COMMIT}"`))
 	ok("under no other name for it", !strings.Contains(full, "LABEL ccy-source-commit="))
+}
+
+func TestImageBuildLockTheImageLabelsTheClaudeCodeVersionItsInstallAskedFor(t *testing.T) {
+	t.Parallel()
+
+	dockerfile := fileText(t, filepath.Join(launcherDir(t), "Dockerfile"))
+	ok := newWantTrue(t)
+
+	ok("the label follows the install it describes", strings.Contains(dockerfile,
+		`RUN npm install -g "@anthropic-ai/claude-code@${CLAUDE_CODE_VERSION}"`+"\n"+
+			`LABEL claude-code-version="${CLAUDE_CODE_VERSION}"`+"\n"))
 }
 
 func TestImageBuildLockTheBuilderChecksTheTeamchatBinaryAgainstThePinOfItsArchitecture(t *testing.T) {

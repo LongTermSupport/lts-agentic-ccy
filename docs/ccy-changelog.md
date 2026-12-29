@@ -17,6 +17,12 @@ Two version numbers move independently — see
 
 ---
 
+## 0.1.117 — container 2.84.771
+
+- An image build installs one exact Claude Code version: the one the host names in
+  `~/.config/claude-yolo/claude-code-version`, else the registry's newest, asked before the build.
+  The image is labelled `claude-code-version` with what the build asked for. Issue 272.
+
 ## 0.1.116 — container 2.84.770
 
 - `ccy-teams --help` says what `wind-down` does in the same few lines `ccy-teams wind-down --help`

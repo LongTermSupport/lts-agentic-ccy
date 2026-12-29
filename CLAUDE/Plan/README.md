@@ -40,6 +40,8 @@ folder (e.g. `00001-feature-name/`) with a `PLAN.md` file.
 
 - [00033: seat usage snapshot](00033-seat-usage-snapshot/PLAN.md) - In Progress: the host writes each seat's token usage windows to a file the seat reads read-only (issue 182)
 
+- [00035: no update or commit at start](00035-no-update-or-commit-at-start/PLAN.md) - In Progress: a start never updates Claude Code, and a host names the version (issue 272)
+
 - [00037: v1 take down without the play](00037-v1-take-down-without-the-play/PLAN.md) - In Progress: a declared agent-bus team is taken down by the installed installer, with nothing edited when the means is missing (issue 299)
 
 - [00055: reader job runner design](00055-reader-job-runner-design/PLAN.md) - In Progress: the design of a job on untrusted text that returns only a structured result (issue 374)
@@ -118,7 +120,7 @@ Older completed plans are listed in [Completed/README.md](Completed/README.md).
 
 ## Statistics
 
-- **Total**: 55
-- **Active**: 19
+- **Total**: 56
+- **Active**: 20
 - **Completed**: 35
 - **Cancelled**: 1
