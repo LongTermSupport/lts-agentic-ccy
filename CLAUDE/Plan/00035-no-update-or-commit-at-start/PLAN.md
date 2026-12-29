@@ -82,6 +82,7 @@ the release that removes the start update.
   version as a variable after a literal package name). The image is labelled
   `claude-code-version` with the version the build asked for (the launcher always asks for an
   exact one; a build by hand is labelled `latest`), not with a second read inside the build.
+  Limit: the label is checked in the build file, not in a built image.
   Left: the install-time label. ⛔ To settle first: a label that changes on every build gives the
   base image a new ID on every managed run, which rebuilds project images; a label kept in a
   cached layer keeps an old time while the schedule runs.
