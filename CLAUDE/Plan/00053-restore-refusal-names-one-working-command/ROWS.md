@@ -54,6 +54,7 @@ Made-up records, conversations and seat state. Each change row is red by run id 
 | E4  | a `cc` record below the top is refused with a reason                                              | `--session` without `--set` is refused            |
 | E5  | the refusal names this command and no other, and no seat number                                   | with a seat record it names the team (pin)        |
 | E6  | with no command to give, the refusal says what is missing                                         | a text with no command and no reason fails        |
+| E7  | a record of another team (one the checkout has no seat of) is refused with a reason               | a record of the checkout's own team is accepted   |
 | P1  | the seats form behaves as before (pin: the existing tests)                                        |                                                   |
 | P2  | a refusal over another name still names it and its retire command (pin)                           |                                                   |
 
