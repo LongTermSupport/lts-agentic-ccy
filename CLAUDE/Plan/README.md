@@ -42,6 +42,8 @@ folder (e.g. `00001-feature-name/`) with a `PLAN.md` file.
 
 - [00037: v1 take down without the play](00037-v1-take-down-without-the-play/PLAN.md) - In Progress: a declared agent-bus team is taken down by the installed installer, with nothing edited when the means is missing (issue 299)
 
+- [00055: reader job runner design](00055-reader-job-runner-design/PLAN.md) - In Progress: the design of a job on untrusted text that returns only a structured result (issue 374)
+
 ## Completed Plans
 
 - [00054: stop closes a session with no turn](Completed/00054-stop-closes-a-session-with-no-turn/PLAN.md) - Complete: a session that has had no turn is closed without a compaction, the two wind-downs the same, delivered in f8bd1b35d
@@ -112,7 +114,7 @@ Older completed plans are listed in [Completed/README.md](Completed/README.md).
 
 ## Statistics
 
-- **Total**: 52
-- **Active**: 16
+- **Total**: 53
+- **Active**: 17
 - **Completed**: 35
 - **Cancelled**: 1
