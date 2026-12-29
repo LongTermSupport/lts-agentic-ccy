@@ -41,6 +41,10 @@ and no person types a seat number.
 - [x] ✅ **Task 2.3**: the input form, the refusal text, the usage text and the documentation
   (0677773ef; manual full run 52508527341 green).
 - [ ] ⬜ **Task 2.4**: plants per condition, and the reviewer's verdict on the exact head.
+- [x] ✅ **Task 2.5**: rows for the refusals and reports the coverage floor found unrun, proven
+  by plant, not red first (rows head 0b81408a029c green with coverage, run 52522634438; plants
+  run 52523786947, the 11 rows red and no other; reverted tree-equal). The plants were committed
+  before the reviewer had read the base run; read afterwards, base green.
 
 ## Success Criteria
 
