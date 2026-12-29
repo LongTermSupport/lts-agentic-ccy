@@ -27,7 +27,7 @@ name one command, and that command is to be accepted in that state.
 
 ### Phase 1: the named command works
 
-- [ ] ⬜ **Task 1.1**: a failing test over a made-up record and conversation that runs what the
+- [x] ✅ **Task 1.1**: a failing test over a made-up record and conversation that runs what the
   refusal names and expects the restore to start the session.
 - [x] ✅ **Task 1.2**: the reviewer chose the existing `seats conversation --set` command given the
   session record's own seat list, a change of text only; rows, plants and the fallback are in
