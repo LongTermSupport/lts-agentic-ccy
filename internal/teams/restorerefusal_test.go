@@ -70,7 +70,7 @@ func namedCommandCase(t *testing.T, launcher string) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !reflect.DeepEqual(before, after) {
+	if !reflect.DeepEqual(before.Records, after.Records) || len(after.Problems) != 0 {
 		t.Fatalf("the session record changed: %+v, was %+v", after, before)
 	}
 	got, err := conversation.StartPlan(rec, where)
