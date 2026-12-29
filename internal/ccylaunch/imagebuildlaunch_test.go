@@ -353,6 +353,17 @@ func TestImageBuildLockTheImageCarriesItsImageSourceCommitUnderNoNameThatReadsAs
 	ok("under no other name for it", !strings.Contains(full, "LABEL ccy-source-commit="))
 }
 
+func TestImageBuildLockTheImageLabelsTheClaudeCodeVersionItsInstallAskedFor(t *testing.T) {
+	t.Parallel()
+
+	dockerfile := fileText(t, filepath.Join(launcherDir(t), "Dockerfile"))
+	ok := newWantTrue(t)
+
+	ok("the label follows the install it describes", strings.Contains(dockerfile,
+		`RUN npm install -g "@anthropic-ai/claude-code@${CLAUDE_CODE_VERSION}"`+"\n"+
+			`LABEL claude-code-version="${CLAUDE_CODE_VERSION}"`+"\n"))
+}
+
 func TestImageBuildLockTheBuilderChecksTheTeamchatBinaryAgainstThePinOfItsArchitecture(t *testing.T) {
 	t.Parallel()
 

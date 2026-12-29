@@ -354,6 +354,7 @@ RUN curl -fsSL https://astral.sh/uv/install.sh -o /tmp/uv-install.sh \
 # The launcher passes the exact version (issue 272); a build by hand takes the newest.
 ARG CLAUDE_CODE_VERSION="latest"
 RUN npm install -g "@anthropic-ai/claude-code@${CLAUDE_CODE_VERSION}"
+LABEL claude-code-version="${CLAUDE_CODE_VERSION}"
 
 # Install system dependencies for Chromium (required by agent-browser)
 RUN apt-get update && apt-get install -y --no-install-recommends \

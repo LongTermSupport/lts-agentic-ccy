@@ -21,7 +21,7 @@ Two version numbers move independently — see
 
 - An image build installs one exact Claude Code version: the one the host names in
   `~/.config/claude-yolo/claude-code-version`, else the registry's newest, asked before the build.
-  Issue 272.
+  The image is labelled `claude-code-version` with what the build asked for. Issue 272.
 
 ## 0.1.116 — container 2.84.770
 

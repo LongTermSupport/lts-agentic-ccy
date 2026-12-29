@@ -79,8 +79,12 @@ the release that removes the start update.
   Done: `~/.config/claude-yolo/claude-code-version`, its validation and `latest` resolution
   (`internal/claudeversion`), printed by `container-images claude-version`; the image build passes
   it as `CLAUDE_CODE_VERSION`. The gate's `command-class` reads that install line (a whole
-  version as a variable after a literal package name). Left: the version bump, and the version
-  and install-time labels.
+  version as a variable after a literal package name). The image is labelled
+  `claude-code-version` with the version the build asked for (the launcher always asks for an
+  exact one; a build by hand is labelled `latest`), not with a second read inside the build.
+  Left: the install-time label. ⛔ To settle first: a label that changes on every build gives the
+  base image a new ID on every managed run, which rebuilds project images; a label kept in a
+  cached layer keeps an old time while the schedule runs.
 - [ ] ⬜ **Task 2.2**: the managed command, including project images; `--rebuild=claude` uses the
   build; documentation.
 
