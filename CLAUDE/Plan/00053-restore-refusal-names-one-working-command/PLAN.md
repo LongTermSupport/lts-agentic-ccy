@@ -29,8 +29,12 @@ name one command, and that command is to be accepted in that state.
 
 - [ ] ⬜ **Task 1.1**: a failing test over a made-up record and conversation that runs what the
   refusal names and expects the restore to start the session.
-- [ ] ⬜ **Task 1.2**: choose the command: it keeps the conversation reachable, needs no seat record
-  and leaves the session record in place; the reviewer reads the choice before the code.
+- [ ] ⬜ **Task 1.2**: choose the command with the reviewer before any code. One of:
+  - the retire command accepts the state and the session record is kept. It then accepts what it
+    refused, so it needs both tests, red first: a record that no longer reads that conversation is
+    accepted and kept, and a record that still reads it is still refused. The change is listed for
+    the owner as one that turns a refusal into an allow;
+  - the refusal names only `forget`, saying that it removes the session record.
 - [ ] ⬜ **Task 1.3**: the refusal names that one command, the command accepts the state, and the
   documentation of the restore says so.
 
