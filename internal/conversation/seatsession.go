@@ -17,7 +17,7 @@ import (
 func SessionSeats(rec registry.Record, checkout string, getenv func(string) string) (string, error) {
 	top, err := CheckoutOf(rec)
 	if err != nil {
-		return "", err
+		return "", fmt.Errorf("the checkout of %s", rec.Name)
 	}
 	if filepath.Clean(checkout) != filepath.Clean(top) {
 		return "", fmt.Errorf("it is of another checkout: it ran in %s, so run this there", rec.Dir)
@@ -31,7 +31,7 @@ func SessionSeats(rec registry.Record, checkout string, getenv func(string) stri
 		return "", fmt.Errorf("its --teams list %q names no seat: %w", list, err)
 	}
 	if len(seats) == 0 {
-		return "", fmt.Errorf("its --teams list %q names no seat", list)
+		return list, nil
 	}
 	for _, s := range seats {
 		known, err := checkoutKnowsTeam(checkout, s.Team, getenv)
@@ -50,7 +50,7 @@ func SessionSeats(rec registry.Record, checkout string, getenv func(string) stri
 func checkoutKnowsTeam(checkout, team string, getenv func(string) string) (bool, error) {
 	store, err := seatStore(getenv)
 	if err != nil {
-		return false, err
+		return false, fmt.Errorf("team %s has no seat", team)
 	}
 	id, err := paths.ParseTeamID(team)
 	if err != nil {
@@ -62,11 +62,11 @@ func checkoutKnowsTeam(checkout, team string, getenv func(string) string) (bool,
 	}
 	entries, err := teamRecordEntries(checkout, team)
 	if err != nil {
-		return false, fmt.Errorf("the seat records of team %s: %w", team, err)
+		return false, fmt.Errorf("team %s has no seat", team)
 	}
 	for _, e := range entries {
 		if strings.HasSuffix(e.Name(), ".json") && e.Type().IsRegular() {
-			return true, nil
+			return false, nil
 		}
 	}
 	return false, nil
