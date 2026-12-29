@@ -58,6 +58,7 @@ func TestSeatsBySessionNameAreRefused(t *testing.T) {
 	cases := map[string]refusedByName{
 		"no record of that name":       {m: ccy, name: absent, reason: "no session record"},
 		"a record of another checkout": {m: ccy, elsewhere: true, saysDir: true, reason: "another checkout"},
+		"a name with a path part":      {m: ccy, name: "../" + otherTeamSession, reason: "contains a slash"},
 		"a record naming no seat": {
 			m: madeUp{launcher: membership.KindCcy, list: "team-a"}, reason: "names no seat",
 		},
