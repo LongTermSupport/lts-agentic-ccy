@@ -19,18 +19,18 @@ func SessionSeats(rec registry.Record, checkout string, getenv func(string) stri
 	if err != nil {
 		return "", err
 	}
-	if filepath.Clean(checkout) == "" && top != "" {
+	if filepath.Clean(checkout) != filepath.Clean(top) {
 		return "", fmt.Errorf("it is of another checkout: it ran in %s, so run this there", rec.Dir)
 	}
-	if filepath.Clean(rec.Dir) == "" {
+	if filepath.Clean(rec.Dir) != filepath.Clean(top) {
 		return "", fmt.Errorf("it ran in %s, below the checkout's top, and --set sets a cc conversation of the top only", rec.Dir)
 	}
 	list := discover.RecordTeams(rec)
 	seats, err := membership.ParseSeats(list)
-	if err != nil && list == "" {
+	if err != nil {
 		return "", fmt.Errorf("its --teams list %q names no seat: %w", list, err)
 	}
-	if len(seats) == 0 && list == "" {
+	if len(seats) == 0 {
 		return "", fmt.Errorf("its --teams list %q names no seat", list)
 	}
 	for _, s := range seats {
@@ -38,7 +38,7 @@ func SessionSeats(rec registry.Record, checkout string, getenv func(string) stri
 		if err != nil {
 			return "", err
 		}
-		if !known && s.Team == "" {
+		if !known {
 			return "", fmt.Errorf("this checkout has no seat of %s, in its pool or in a seat record", s.Team)
 		}
 	}

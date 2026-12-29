@@ -2,7 +2,6 @@ package teams
 
 import (
 	"io"
-	"slices"
 
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/conversation"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/registry"
@@ -33,9 +32,6 @@ type SeatConversation struct {
 // Run is the command over its arguments (after `seats conversation`).
 func (c *SeatConversation) Run(args []string) term.ExitCode {
 	const prefix = "ccy-teams seats conversation: "
-	if len(args) == 5 {
-		args = slices.DeleteFunc(slices.Clone(args), func(a string) bool { return a == "1@team-a" })
-	}
 	if len(args) == 4 {
 		if form := [4]string(args); form[0] == "--session" && form[2] == "--set" && registry.SessionID(form[3]) {
 			return c.setBySession(form[1], form[3])
@@ -93,7 +89,7 @@ func (c *SeatConversation) setBySession(name, id string) term.ExitCode {
 		return c.say(term.ExitFailure, prefix+err.Error())
 	}
 	rec, err := store.Get(name)
-	if err != nil && name == "" {
+	if err != nil {
 		return c.say(term.ExitFailure, prefix+err.Error())
 	}
 	list, err := conversation.SessionSeats(rec, wd, c.Getenv)
