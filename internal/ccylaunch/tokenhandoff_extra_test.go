@@ -38,6 +38,8 @@ printf 'rc=%s GH_TOKEN=%s\n' "$?" "${GH_TOKEN-unset}"
 
 // A PATH entry must not be able to plant an id that says the user is someone else.
 func TestAPlantedIdOnPathCannotChangeWhoTheUserIs(t *testing.T) {
+	t.Parallel()
+
 	w := newHandoffWorld(t)
 	file := w.handoff("PlantI", 0o700, 0o600)
 
@@ -58,6 +60,8 @@ func TestAPlantedIdOnPathCannotChangeWhoTheUserIs(t *testing.T) {
 
 // A launcher before 3.99.13.17 wrote the token with no trailing newline; it is still taken.
 func TestAHandoffFileWithNoTrailingNewlineIsTaken(t *testing.T) {
+	t.Parallel()
+
 	w := newHandoffWorld(t)
 	file := w.plant(filepath.Join(w.runtime, "ccy-gh-token.NoNewl"), w.token)
 
@@ -78,10 +82,14 @@ func TestAHandoffFileWithNoTrailingNewlineIsTaken(t *testing.T) {
 // Each documented base is taken from: the runtime directory and TMPDIR are covered elsewhere, and
 // /tmp is the last resort.
 func TestAHandoffUnderSlashTmpIsTaken(t *testing.T) {
+	t.Parallel()
+
 	takeFromBase(t, "/tmp")
 }
 
 func TestAHandoffUnderTheUsersRunDirectoryIsTaken(t *testing.T) {
+	t.Parallel()
+
 	base := "/run/user/" + strconv.Itoa(os.Getuid())
 	if info, err := os.Stat(base); err != nil || !info.IsDir() {
 		t.Skipf("%s does not exist here; a test never makes a directory outside its own", base)
@@ -122,6 +130,8 @@ func takeFromBase(t *testing.T, base string) {
 
 // A launcher that dies before the file is taken must not leave a token on disk.
 func TestALauncherThatDiesBeforeTheFileIsTakenLeavesNoTokenBehind(t *testing.T) {
+	t.Parallel()
+
 	w := newHandoffWorld(t)
 
 	got := w.bashIn(handoffDieAfterGive, w.environ("XDG_RUNTIME_DIR="+w.runtime, "GH_TOKEN="+w.token), w.lib)
@@ -139,6 +149,8 @@ func TestALauncherThatDiesBeforeTheFileIsTakenLeavesNoTokenBehind(t *testing.T) 
 }
 
 func TestDroppingAHandoffRemovesItsDirectoryAndForgetsThePath(t *testing.T) {
+	t.Parallel()
+
 	w := newHandoffWorld(t)
 
 	got := w.bashIn(handoffDropCall, w.environ("XDG_RUNTIME_DIR="+w.runtime, "GH_TOKEN="+w.token), w.lib)
@@ -150,6 +162,8 @@ func TestDroppingAHandoffRemovesItsDirectoryAndForgetsThePath(t *testing.T) {
 // Insulation runs only after the token was handed off: when the hand-off cannot be written the
 // launch ends there, and tmux is never started without it.
 func TestInsulationDoesNotRunWhenTheHandoffCouldNotBeMade(t *testing.T) {
+	t.Parallel()
+
 	w := newHandoffWorld(t)
 
 	got := w.bashIn(handoffInsulate,
@@ -166,6 +180,8 @@ func TestInsulationDoesNotRunWhenTheHandoffCouldNotBeMade(t *testing.T) {
 // When insulation applies it is handed the token through the file, and the same launcher takes it
 // back once insulation returns.
 func TestInsulationHandsTheTokenOnAndTheLauncherTakesItBack(t *testing.T) {
+	t.Parallel()
+
 	w := newHandoffWorld(t)
 
 	got := w.bashIn(handoffInsulate, w.environ("XDG_RUNTIME_DIR="+w.runtime, "GH_TOKEN="+w.token), w.lib)

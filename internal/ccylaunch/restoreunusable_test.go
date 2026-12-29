@@ -14,6 +14,8 @@ import (
 // through the staged helper.
 
 func TestTheLauncherRefusesAnUnusableRestorePassphraseFile(t *testing.T) {
+	t.Parallel()
+
 	cases := []struct {
 		name    string
 		content string
@@ -61,6 +63,8 @@ _probe_agent_add_key /keys/id
 `
 
 func TestAnOrdinaryLaunchsSSHAddIsGivenNoAskpass(t *testing.T) {
+	t.Parallel()
+
 	f := newAskpassFixture(t)
 
 	res := f.world.bashIn(ordinaryAddKeyCall, f.world.environ("HOME="+f.world.scratch), f.world.lib, f.xdg)
@@ -88,6 +92,8 @@ kill "$SSH_AGENT_PID"
 `
 
 func TestTheEntrypointUnlocksARealKeyThroughTheStagedHelper(t *testing.T) {
+	t.Parallel()
+
 	f := newAskpassFixture(t)
 	key := lockedKey(t, f.world.scratch, "locked", askpassPassphrase)
 

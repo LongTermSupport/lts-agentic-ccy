@@ -498,7 +498,7 @@ func (a App) refreshOne(ctx context.Context, dir, name string) error {
 	}
 	c, err := a.inspect(ctx, name)
 	var exit *execx.ExitError
-	if errors.As(err, &exit) && strings.Contains(strings.ToLower(exit.Stderr), "no such") {
+	if errors.As(err, &exit) && execx.ExitedNonZero(err) && strings.Contains(strings.ToLower(exit.Stderr), "no such") {
 		return os.RemoveAll(dir)
 	}
 	if err != nil {

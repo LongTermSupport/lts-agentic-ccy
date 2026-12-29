@@ -12,6 +12,8 @@ import (
 // and a session that has no tmux name. cc_teams_* run as cc runs them, against the fake programs.
 
 func TestARefusedSeatCheckSeatTakeOrBlockSaysWhichAndKeepsItsExit(t *testing.T) {
+	t.Parallel()
+
 	w := newCcWorld(t)
 	checkout := w.repoDir("refused")
 
@@ -48,6 +50,8 @@ func TestARefusedSeatCheckSeatTakeOrBlockSaysWhichAndKeepsItsExit(t *testing.T) 
 }
 
 func TestPrepareRefusesWithoutTheKitACheckoutOrATmuxSessionBeforeAnythingRuns(t *testing.T) {
+	t.Parallel()
+
 	w := newCcWorld(t)
 	tmp := w.privateDir()
 	repo := w.repoDir("prep")

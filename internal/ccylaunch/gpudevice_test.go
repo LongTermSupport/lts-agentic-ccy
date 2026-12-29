@@ -27,6 +27,8 @@ func gpuFlagsOf(t *testing.T, dir string) (text, argv string) {
 // of argv elements, absent gives nothing and is not an error, because a missing GPU is the answer.
 // Ports scripts/test-ccy-gpu-device.bash of fedora-desktop.
 func TestTheGPUFlagsAreAFunctionOfThePath(t *testing.T) {
+	t.Parallel()
+
 	dir := t.TempDir()
 	dri := filepath.Join(dir, "dri")
 
@@ -53,6 +55,8 @@ func TestTheGPUFlagsAreAFunctionOfThePath(t *testing.T) {
 // The launcher carries no unconditional device line and puts the flags in its run argv; a helper
 // that is defined and not consumed would leave the abort in place.
 func TestTheLauncherConsumesTheGPUFlagsAndNothingElseNamesTheDevice(t *testing.T) {
+	t.Parallel()
+
 	raw, err := os.ReadFile(filepath.Join(launcherDir(t), "claude-yolo"))
 	if err != nil {
 		t.Fatal(err)

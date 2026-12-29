@@ -145,7 +145,7 @@ func (l *Login) setUpV2Element(ctx context.Context, team, launcher string) (flow
 
 // execMessage is an exit error's own words (the child's stderr) when it has them.
 func execMessage(err error) string {
-	if exit, ok := errors.AsType[*execx.ExitError](err); ok && strings.TrimSpace(exit.Stderr) != "" {
+	if exit, ok := errors.AsType[*execx.ExitError](err); ok && execx.ExitedNonZero(err) && strings.TrimSpace(exit.Stderr) != "" {
 		return strings.TrimSpace(exit.Stderr)
 	}
 	return err.Error()

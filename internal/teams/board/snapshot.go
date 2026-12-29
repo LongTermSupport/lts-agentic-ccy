@@ -70,6 +70,7 @@ type Snapshot struct {
 	Status           map[string]declare.Status
 
 	Live        map[string]int    // tmux session name -> attached clients
+	Over        map[string]bool   // the names in Live with every pane over: listed, with no agent
 	SeatSession map[string]string // "<dir>|<seat>@<team>" -> registry session name
 	SeatRestore map[string]bool   // same key -> whether the session is started again after a reboot
 	// SessionRestore is whether each ccy or cc session's record starts it again after a reboot,
@@ -108,7 +109,7 @@ func NewSnapshot() *Snapshot {
 		Port: map[string]string{}, URL: map[string]string{}, Server: map[string]string{}, Description: map[string]string{},
 		DescriptionState: map[string]declare.DescriptionState{},
 		Loaded:           map[string]bool{}, Active: map[string]string{}, Status: map[string]declare.Status{},
-		Live: map[string]int{}, SeatSession: map[string]string{}, SeatRestore: map[string]bool{}, SessionRestore: map[string]bool{}, Seats: discover.New(),
+		Live: map[string]int{}, Over: map[string]bool{}, SeatSession: map[string]string{}, SeatRestore: map[string]bool{}, SessionRestore: map[string]bool{}, Seats: discover.New(),
 		Members: map[string]agentbus.Roster{}, LXC: map[string]lxcrecord.Record{}, MembersUnknown: map[string]string{}, SignedIn: map[string]string{},
 		Sessions: map[string]int{}, V2Shadowed: map[string]bool{}, V2SeatsOnly: map[string]bool{},
 		V2Store: map[string]system.StoreTeam{},
@@ -200,13 +201,14 @@ func (s *Snapshot) StateOf(team string) string {
 	return ""
 }
 
-// HoldsLiveSeat is whether a session still running holds a seat of team in the checkout at top.
+// HoldsLiveSeat is whether a session still running holds a seat of team in the checkout at top;
+// one that is over has no agent to hold it.
 func (s *Snapshot) HoldsLiveSeat(top, team string) bool {
 	for key, session := range s.SeatSession {
 		if !strings.HasPrefix(key, top+"|") || !strings.HasSuffix(key, "@"+team) {
 			continue
 		}
-		if _, live := s.Live[session]; live {
+		if _, live := s.Live[session]; live && !s.Over[session] {
 			return true
 		}
 	}

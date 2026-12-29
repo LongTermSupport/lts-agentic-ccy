@@ -11,6 +11,7 @@ import (
 	"os/exec"
 
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/ccylaunch"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/gitenv"
 	"github.com/LongTermSupport/lts-agentic-ccy/version"
 	"github.com/LongTermSupport/lts-agentic-go-kit/execx"
 	"github.com/LongTermSupport/lts-agentic-go-kit/term"
@@ -26,6 +27,13 @@ func main() {
 }
 
 func run(args []string, launcherVersion string) term.ExitCode {
+	// Before the environment is read: the bash launcher asks git about the project.
+	if err := gitenv.Clear(); err != nil {
+		if _, werr := fmt.Fprintf(os.Stderr, "ccy: %v\n", err); werr != nil {
+			return term.ExitFailure
+		}
+		return term.ExitFailure
+	}
 	self, err := os.Executable()
 	if err != nil {
 		if _, werr := fmt.Fprintf(os.Stderr, "ccy: cannot find this program's own path: %v\n", err); werr != nil {

@@ -49,13 +49,31 @@ func (x *Hot) locateCC(ctx context.Context, t *target) (term.ExitCode, bool) {
 		return term.ExitFailure, false
 	}
 	if pid == 0 {
-		x.mark(markFailed, "session "+t.session+": a cc session, but its tmux session is not running on ccy's server, "+
-			"so it cannot be changed while it runs")
+		x.mark(markFailed, "session "+t.session+ccNotRunningText)
 		return exitConfig, false
 	}
 	t.kind, t.pane = membership.KindCC, pid
 	return term.ExitOK, true
 }
+
+// ccHeld refuses a cc session that holds only the dead pane of a failed start: its pane has a pid
+// and it has no agent to add to a team.
+func (x *Hot) ccHeld(ctx context.Context, t *target) (term.ExitCode, bool) {
+	over, err := x.Host.Tmux.DeadSessions(ctx)
+	if err != nil {
+		x.mark(markFailed, "session "+t.session+": "+err.Error())
+		return term.ExitFailure, true
+	}
+	if over[t.session] {
+		x.mark(markFailed, "session "+t.session+ccNotRunningText)
+		return exitConfig, true
+	}
+	return term.ExitOK, false
+}
+
+// ccNotRunningText ends the refusal of a cc session with nothing running in its tmux session.
+const ccNotRunningText = ": a cc session, but its tmux session is not running on ccy's server, " +
+	"so it cannot be changed while it runs"
 
 // panePID is the pid of the session's first pane on ccy's tmux server, or 0 when it has none.
 func (x *Hot) panePID(ctx context.Context, session string) (int, error) {

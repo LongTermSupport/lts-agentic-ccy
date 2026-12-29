@@ -35,6 +35,8 @@ type session struct {
 	// containerGone is a live tmux session whose container is not running.
 	containerGone bool
 	paneGone      bool
+	// over is a pane that only holds a failed start; overUnread makes asking which are fail.
+	over, overUnread bool
 }
 
 // machine is teamtest's populated world, with ccy-proj on seat 1 of alpha running in a
@@ -161,7 +163,22 @@ func (m *machine) fakeTmux() {
 		var b strings.Builder
 		for _, s := range m.sessions {
 			if s.live {
-				b.WriteString(s.name + " 0 " + m.Checkout() + "\n")
+				b.WriteString(s.name + ":0:" + m.Checkout() + "\n")
+			}
+		}
+		return execx.Result{Stdout: []byte(b.String())}, nil
+	})
+	m.Fake.OnFunc([]string{"tmux", "-L", "ccy", "list-panes"}, func(execx.Cmd) (execx.Result, error) {
+		var b strings.Builder
+		for _, s := range m.sessions {
+			switch {
+			case !s.live:
+			case s.overUnread:
+				return execx.Result{ExitCode: 1, Stderr: []byte("panes cannot be read")}, nil
+			case s.over:
+				b.WriteString(s.name + ":1\n")
+			default:
+				b.WriteString(s.name + ":0\n")
 			}
 		}
 		return execx.Result{Stdout: []byte(b.String())}, nil

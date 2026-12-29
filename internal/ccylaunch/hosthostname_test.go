@@ -21,6 +21,8 @@ func hostHostnameOf(t *testing.T, raw string) bashResult {
 // so the value does not depend on how the host's DNS is configured.
 // Ports scripts/test-ccy-host-hostname.bash of fedora-desktop.
 func TestAHostnameIsReducedToItsMachineLabel(t *testing.T) {
+	t.Parallel()
+
 	for raw, want := range map[string]string{
 		"workbox":                 "workbox",
 		"node7":                   "node7",
@@ -43,6 +45,8 @@ func TestAHostnameIsReducedToItsMachineLabel(t *testing.T) {
 // The value becomes a `podman run -e` argument, so only an RFC 1123 label travels with it; an
 // empty value is refused too, because it would look exactly like a launcher too old to set it.
 func TestAHostnameThatIsNotALabelIsRefused(t *testing.T) {
+	t.Parallel()
+
 	for name, raw := range map[string]string{
 		"empty":                    "",
 		"only a domain":            ".example.com",
@@ -73,6 +77,8 @@ func TestAHostnameThatIsNotALabelIsRefused(t *testing.T) {
 }
 
 func TestARefusalSaysWhyOnStderr(t *testing.T) {
+	t.Parallel()
+
 	for _, raw := range []string{"", "box;evil"} {
 		res := hostHostnameOf(t, raw)
 

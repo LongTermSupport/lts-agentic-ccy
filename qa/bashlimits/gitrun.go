@@ -4,9 +4,11 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"path/filepath"
 	"strings"
 
-	"github.com/LongTermSupport/lts-agentic-ccy/qa/internal/proc"
+	"github.com/LongTermSupport/lts-agentic-go-kit/qakit/gittree"
+	"github.com/LongTermSupport/lts-agentic-go-kit/qakit/proc"
 )
 
 // Git runs git in a directory and returns its standard output. This module is the nested QA
@@ -28,12 +30,17 @@ func (e *RefusedError) Error() string {
 	return fmt.Sprintf("git %s: %s", strings.Join(e.Args, " "), strings.TrimSpace(e.Stderr))
 }
 
-// OSGit runs the git on PATH through the shared process seam.
+// OSGit runs the git on PATH through the shared process seam, only in a top level: git answers
+// for the work tree it finds, which from below a root can be an outer checkout's.
 type OSGit struct{}
 
 // Run implements Git.
 func (OSGit) Run(ctx context.Context, dir string, args ...string) (string, error) {
-	res, err := proc.OS{}.Run(ctx, proc.Cmd{Argv: append([]string{"git"}, args...), Dir: dir})
+	tree, err := gittree.Open(ctx, proc.OS{}, filepath.EvalSymlinks, dir)
+	if err != nil {
+		return "", fmt.Errorf("git %s: %w", strings.Join(args, " "), err)
+	}
+	res, err := proc.OS{}.Run(ctx, tree.Cmd(args...))
 	if err != nil {
 		return "", fmt.Errorf("git %s: %w", strings.Join(args, " "), err)
 	}

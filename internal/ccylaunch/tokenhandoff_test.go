@@ -217,6 +217,8 @@ func (w *handoffWorld) wantRefused(what, path string, got bashResult) {
 
 // What a launcher that takes a genuine hand-off holds: the token, nowhere else, and no file left.
 func TestAGenuineHandoffIsTakenAndRemoved(t *testing.T) {
+	t.Parallel()
+
 	w := newHandoffWorld(t)
 	file := w.handoff("GoodOn", 0o700, 0o600)
 
@@ -239,6 +241,8 @@ func TestAGenuineHandoffIsTakenAndRemoved(t *testing.T) {
 // the user's, 0700 and no link, the file the user's, 0600, one link and no link. Anything else is
 // refused loudly, unread and left where it is, and the launch ends.
 func TestAHandoffItCannotTrustEndsTheLaunchUnread(t *testing.T) {
+	t.Parallel()
+
 	w := newHandoffWorld(t)
 
 	outside := filepath.Join(w.scratch, "real")
@@ -315,6 +319,8 @@ func TestAHandoffItCannotTrustEndsTheLaunchUnread(t *testing.T) {
 // An empty file is ccy's in shape but holds no token: refused loudly, and removed with its
 // directory. A file of one newline is as empty as an empty one.
 func TestAnEmptyHandoffFileEndsTheLaunchAndIsRemoved(t *testing.T) {
+	t.Parallel()
+
 	for name, content := range map[string]string{"empty": "", "a newline only": "\n"} {
 		t.Run(name, func(t *testing.T) {
 			w := newHandoffWorld(t)
@@ -343,6 +349,8 @@ func TestAnEmptyHandoffFileEndsTheLaunchAndIsRemoved(t *testing.T) {
 
 // The user is what id -u says, not the EUID an environment exports (bash takes EUID from it).
 func TestTheUserIsWhatIdSaysNotAnExportedEUID(t *testing.T) {
+	t.Parallel()
+
 	w := newHandoffWorld(t)
 	file := w.handoff("Forgd1", 0o700, 0o600)
 
@@ -360,6 +368,8 @@ func TestTheUserIsWhatIdSaysNotAnExportedEUID(t *testing.T) {
 // Another user's hand-off is refused whatever EUID the environment exports. Needs root to give
 // the file away, as the bash test does.
 func TestAnotherUsersHandoffIsRefusedUnderAForgedEUID(t *testing.T) {
+	t.Parallel()
+
 	if os.Geteuid() != 0 {
 		t.Skip("giving a file to another user needs root")
 	}
@@ -380,6 +390,8 @@ func TestAnotherUsersHandoffIsRefusedUnderAForgedEUID(t *testing.T) {
 // The pane's environment is the tmux server's, not the outer launcher's: a hand-off made under
 // TMPDIR with no runtime directory is still taken by a launcher that has one.
 func TestAHandoffMadeUnderTMPDIRIsTakenWhereARuntimeDirectoryExists(t *testing.T) {
+	t.Parallel()
+
 	w := newHandoffWorld(t)
 
 	altTmp := filepath.Join(w.scratch, "alt-tmp")

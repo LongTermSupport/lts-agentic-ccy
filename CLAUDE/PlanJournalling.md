@@ -196,10 +196,11 @@ reads the real clock, normalises it to UTC and writes the heading itself, so
 the caller never supplies a time:
 
 ```bash
-# 1. Write the entry BODY (no heading) with the Write tool to a FRESH file, e.g.
-#    untracked/scratch/journal-190-260924-1405.md
+# 1. Make a scratch entry (it prints the path), and write the entry BODY (no heading)
+#    with the Write tool to a FRESH file inside it:
+.claude/hooks-daemon/bin/hooks-daemon scratch new journal-190 --ttl 60m
 # 2. Append it:
-CLAUDE/Plan/mkplan.bash --journal 190 finding untracked/scratch/journal-190-260924-1405.md --title "rate limit is per token"
+CLAUDE/Plan/mkplan.bash --journal 190 finding <that path>/entry.md --title "rate limit is per token"
 ```
 
 Add `--ref T2.1` for a task reference. The script writes a new entry file
@@ -290,7 +291,7 @@ This keeps the log an honest record of what was believed when, and lets the
 daemon's `journal-append-only` check confirm each edit only adds.
 
 ```bash
-CLAUDE/Plan/mkplan.bash --journal 190 correction untracked/scratch/journal-190-fix.md --ref 09:00
+CLAUDE/Plan/mkplan.bash --journal 190 correction <scratch entry>/fix.md --ref 09:00
 ```
 
 The `--ref` is `HH:MM` for an entry of today, or `YY-MM-DD/HH:MM` for one of an

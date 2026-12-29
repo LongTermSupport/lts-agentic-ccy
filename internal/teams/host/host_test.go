@@ -18,7 +18,7 @@ func newHost(t *testing.T) *Host {
 	t.Helper()
 	root := t.TempDir()
 	lib := filepath.Join(root, "lib")
-	for _, path := range []string{filepath.Join(lib, "tmux-session.bash"), filepath.Join(root, "helpers", "agent_bus", "declare.py")} {
+	for _, path := range []string{filepath.Join(lib, "tmux-session.bash"), config.Load(root, func(string) string { return "" }).HostVars} {
 		if err := os.MkdirAll(filepath.Dir(path), 0o750); err != nil {
 			t.Fatal(err)
 		}
@@ -145,11 +145,26 @@ func TestNeedCheckout(t *testing.T) {
 		t.Fatal(err)
 	}
 	h.RootDir = filepath.Join(t.TempDir(), "gone")
-	if err := h.NeedCheckout(); err == nil {
-		t.Fatal("a checkout with no declare.py is refused")
+	h.HostVars = filepath.Join(h.RootDir, "localhost.yml")
+	if err := h.NeedCheckout(); !errors.Is(err, ErrCheckoutGone) {
+		t.Fatalf("err = %v, want the checkout having gone", err)
 	}
 	if !strings.Contains(said(h).String(), "has gone; re-run playbooks/imports/play-claude-yolo.yml") {
 		t.Fatalf("stderr %q", said(h).String())
+	}
+}
+
+// A checkout that is there with no host_vars in it has not gone: the refusal names the file.
+func TestNeedCheckoutNamesAMissingHostVars(t *testing.T) {
+	h := newHost(t)
+	h.HostVars = filepath.Join(h.RootDir, "no-such-dir", "localhost.yml")
+	err := h.NeedCheckout()
+	if err == nil || errors.Is(err, ErrCheckoutGone) {
+		t.Fatalf("err = %v, want a refusal that is not the checkout having gone", err)
+	}
+	got := said(h).String()
+	if !strings.Contains(got, h.HostVars+" does not exist (copy localhost.yml.dist to make it)") || strings.Contains(got, "has gone") {
+		t.Fatalf("stderr %q", got)
 	}
 }
 
@@ -161,7 +176,7 @@ func TestNeedCheckoutSaysACheckoutItCannotLookAt(t *testing.T) {
 	if err := os.Symlink("loop", loop); err != nil {
 		t.Fatal(err)
 	}
-	h.RootDir = filepath.Join(loop, "checkout")
+	h.HostVars = filepath.Join(loop, "checkout", "localhost.yml")
 	err := h.NeedCheckout()
 	if err == nil || errors.Is(err, ErrCheckoutGone) {
 		t.Fatalf("err = %v, want a refusal that is not the checkout having gone", err)

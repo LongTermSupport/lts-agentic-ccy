@@ -10,9 +10,9 @@ import (
 	"strconv"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/rootfs"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/testbound"
 )
 
 // Ports the Quick Launch summary layer of scripts/test-ccy-teams.bash of fedora-desktop: the loop
@@ -110,7 +110,7 @@ func (w *summaryWorld) run(script, stdin string, extra ...string) scriptResult {
 		w.t.Fatal(err)
 	}
 
-	ctx, cancel := context.WithTimeout(w.t.Context(), 60*time.Second)
+	ctx, cancel := context.WithTimeout(w.t.Context(), testbound.Wait)
 	defer cancel()
 
 	cmd := exec.CommandContext(ctx, "bash", path)
@@ -156,6 +156,7 @@ func (w *summaryWorld) tokenPick(answer, githubDone string) scriptResult {
 }
 
 func TestQuickSummaryIsALoopAroundCcyTeams(t *testing.T) {
+	t.Parallel()
 	w := newSummaryWorld(t)
 	want := newWant(t)
 	wantTrue := newWantTrue(t)
@@ -186,6 +187,7 @@ func TestQuickSummaryIsALoopAroundCcyTeams(t *testing.T) {
 }
 
 func TestQuickSummaryATokenRenewedOrCreatedThereIsMadeAfterTheGitHubStep(t *testing.T) {
+	t.Parallel()
 	w := newSummaryWorld(t)
 	want := newWant(t)
 	wantTrue := newWantTrue(t)
@@ -212,6 +214,7 @@ func TestQuickSummaryATokenRenewedOrCreatedThereIsMadeAfterTheGitHubStep(t *test
 }
 
 func TestQuickTheLaunchMakesTheRecordedTokenAfterTheGitHubStep(t *testing.T) {
+	t.Parallel()
 	w := newSummaryWorld(t)
 	want := newWant(t)
 	wantTrue := newWantTrue(t)

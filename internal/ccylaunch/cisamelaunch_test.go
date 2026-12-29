@@ -136,6 +136,8 @@ func projectNameOf(t *testing.T, r *run) string {
 }
 
 func TestACIJobCarriesWhatAnInteractiveLaunchCarriesOrNamesWhyNot(t *testing.T) {
+	t.Parallel()
+
 	r := ciRun(t, "--prompt", "hi")
 	r.env(ghTokenEnv + "=gh-placeholder")
 	passes(t, r)
@@ -177,6 +179,8 @@ func TestACIJobCarriesWhatAnInteractiveLaunchCarriesOrNamesWhyNot(t *testing.T) 
 }
 
 func TestEveryDifferenceIsNamedInTheCIRunnerDoc(t *testing.T) {
+	t.Parallel()
+
 	b, err := os.ReadFile(filepath.Join(modroot.Dir(t), "docs", "ci-runner.md"))
 	if err != nil {
 		t.Fatal(err)
@@ -192,6 +196,8 @@ func TestEveryDifferenceIsNamedInTheCIRunnerDoc(t *testing.T) {
 }
 
 func TestACIJobLabelsItsProjectAsAnInteractiveLaunchDoes(t *testing.T) {
+	t.Parallel()
+
 	r := ciRun(t, "--prompt", "hi")
 	passes(t, r)
 
@@ -201,6 +207,8 @@ func TestACIJobLabelsItsProjectAsAnInteractiveLaunchDoes(t *testing.T) {
 }
 
 func TestACheckoutWithAProjectDockerfileRunsInItsProjectImage(t *testing.T) {
+	t.Parallel()
+
 	r := ciRun(t, "--prompt", "hi")
 	withProjectDockerfile(t, r)
 	passes(t, r)
@@ -214,6 +222,8 @@ func TestACheckoutWithAProjectDockerfileRunsInItsProjectImage(t *testing.T) {
 // that points at itself above it makes the look fail, and the job stops naming the path rather
 // than running in the stock image.
 func TestACheckoutWhoseProjectDockerfileCannotBeLookedAtFailsNamingIt(t *testing.T) {
+	t.Parallel()
+
 	r := ciRun(t, "--prompt", "hi")
 	r.link(t, ".claude/ccy", "ccy")
 
@@ -235,6 +245,8 @@ func TestACheckoutWhoseProjectDockerfileCannotBeLookedAtFailsNamingIt(t *testing
 // A plain file where .claude should be is a checkout with no project Dockerfile, as an absent
 // one is: the image choice does not refuse it (a later look at the checkout's other files may).
 func TestACheckoutWhoseDotClaudeIsAPlainFileHasNoProjectDockerfile(t *testing.T) {
+	t.Parallel()
+
 	r := ciRun(t, "--prompt", "hi")
 	r.write(t, ".claude", "not a directory\n")
 	r.start(t)
@@ -247,6 +259,8 @@ func TestACheckoutWhoseDotClaudeIsAPlainFileHasNoProjectDockerfile(t *testing.T)
 // An MCP config the job cannot look at is refused with the reason the look gave, not as a file
 // that is merely missing.
 func TestAnMCPConfigThatCannotBeLookedAtIsRefusedWithTheReason(t *testing.T) {
+	t.Parallel()
+
 	loop := filepath.Join(t.TempDir(), "mcp.json")
 	if err := os.Symlink("mcp.json", loop); err != nil {
 		t.Fatal(err)
@@ -265,6 +279,8 @@ func TestAnMCPConfigThatCannotBeLookedAtIsRefusedWithTheReason(t *testing.T) {
 }
 
 func TestANamedImageOverridesTheProjectImage(t *testing.T) {
+	t.Parallel()
+
 	r := ciRun(t, "--prompt", "hi")
 	r.env(ciImageEnv + "=registry-A/image-B:1")
 	withProjectDockerfile(t, r)
@@ -276,6 +292,8 @@ func TestANamedImageOverridesTheProjectImage(t *testing.T) {
 }
 
 func TestACIJobOnAnEngineThatIsNotRootlessRunsNothing(t *testing.T) {
+	t.Parallel()
+
 	r := ciRun(t, "--prompt", "hi")
 	r.runner.On([]string{"podman", "info", "--format", "{{.Host.Security.Rootless}}"}, execx.Result{Stdout: []byte("false\n")})
 

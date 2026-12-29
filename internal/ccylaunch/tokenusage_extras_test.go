@@ -23,6 +23,8 @@ const (
 )
 
 func TestTheOverageStateAndItsReasonAreShownWhenTheAPISentThem(t *testing.T) {
+	t.Parallel()
+
 	r := usageRun(t, []string{"work.2030-06-01.token"}, "200", withHeaders(overageRejected, overageReason))
 
 	r.answered(t, term.ExitOK)
@@ -33,6 +35,8 @@ func TestTheOverageStateAndItsReasonAreShownWhenTheAPISentThem(t *testing.T) {
 }
 
 func TestTheOverageStateAloneIsShownWithoutAReason(t *testing.T) {
+	t.Parallel()
+
 	r := usageRun(t, []string{"work.2030-06-01.token"}, "200", withHeaders(overageRejected))
 
 	r.answered(t, term.ExitOK)
@@ -43,6 +47,8 @@ func TestTheOverageStateAloneIsShownWithoutAReason(t *testing.T) {
 }
 
 func TestNoOverageLineIsShownWhenTheAPISentNone(t *testing.T) {
+	t.Parallel()
+
 	r := usageRun(t, []string{"work.2030-06-01.token"}, "200", usageHeaders)
 
 	r.answered(t, term.ExitOK)
@@ -53,6 +59,8 @@ func TestNoOverageLineIsShownWhenTheAPISentNone(t *testing.T) {
 }
 
 func TestTheWeeklyBarSaysWhenTheWarningMarkIsPastAndTheFiveHourBarDoesNot(t *testing.T) {
+	t.Parallel()
+
 	r := usageRun(t, []string{"work.2030-06-01.token"}, "200", withHeaders(pastTheMark))
 
 	r.answered(t, term.ExitOK)
@@ -68,6 +76,8 @@ func TestTheWeeklyBarSaysWhenTheWarningMarkIsPastAndTheFiveHourBarDoesNot(t *tes
 }
 
 func TestNoMarkerWhenTheWarningMarkIsNotPast(t *testing.T) {
+	t.Parallel()
+
 	r := usageRun(t, []string{"work.2030-06-01.token"}, "200", withHeaders(notPastTheMark))
 
 	r.answered(t, term.ExitOK)
@@ -80,6 +90,8 @@ func TestNoMarkerWhenTheWarningMarkIsNotPast(t *testing.T) {
 // The cache entry is shared with the token menu's own reader, which reads four lines: the new
 // facts go on a fifth, so an older reader never sees them.
 func TestTheNewFactsAreKeptOnAFifthCacheLineAndTheFirstFourAreAsBefore(t *testing.T) {
+	t.Parallel()
+
 	r := usageRun(t, []string{"work.2030-06-01.token"}, "200", withHeaders(overageRejected, overageReason, pastTheMark))
 
 	r.answered(t, term.ExitOK)
@@ -100,6 +112,8 @@ func TestTheNewFactsAreKeptOnAFifthCacheLineAndTheFirstFourAreAsBefore(t *testin
 }
 
 func TestAnAnswerWithNoNewFactsLeavesTheCacheEntryAtFourLines(t *testing.T) {
+	t.Parallel()
+
 	r := usageRun(t, []string{"work.2030-06-01.token"}, "200", usageHeaders)
 
 	r.answered(t, term.ExitOK)
@@ -115,6 +129,8 @@ func TestAnAnswerWithNoNewFactsLeavesTheCacheEntryAtFourLines(t *testing.T) {
 
 // A value that is not a plain word or number may identify an account, so it is never kept.
 func TestAValueThatIsNotAPlainWordIsNotKept(t *testing.T) {
+	t.Parallel()
+
 	r := usageRun(t, []string{"work.2030-06-01.token"}, "200",
 		withHeaders("anthropic-ratelimit-unified-overage-status: someone@example.invalid\r\n"))
 
@@ -130,6 +146,8 @@ func TestAValueThatIsNotAPlainWordIsNotKept(t *testing.T) {
 }
 
 func TestTheJSONReportCarriesTheNewFactsOnlyWhenTheyWereSent(t *testing.T) {
+	t.Parallel()
+
 	r := usageRun(t, []string{"work.2030-06-01.token"}, "200", withHeaders(overageRejected, overageReason, pastTheMark), "--json")
 
 	r.answered(t, term.ExitOK)

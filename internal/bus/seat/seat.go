@@ -80,7 +80,7 @@ func Checkout(ctx context.Context, git TopLeveler, dir string) (string, error) {
 		return "", refusalf("git is not installed: a checkout cannot be found")
 	}
 	exit, ok := errors.AsType[*execx.ExitError](err)
-	if !ok {
+	if !ok || !execx.ExitedNonZero(err) {
 		return "", fmt.Errorf("git rev-parse --show-toplevel: %w", err)
 	}
 	// syscall.Getwd is the kernel's path, as python's os.getcwd; os.Getwd may answer $PWD.

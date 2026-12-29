@@ -91,6 +91,8 @@ func ciFails(t *testing.T, r *run, want term.ExitCode, words ...string) {
 }
 
 func TestACIJobRunsHeadlessWithTheFixedFlagSet(t *testing.T) {
+	t.Parallel()
+
 	r := ciRun(t, "--prompt", "review this", "--container-name", "job-A")
 	r.env("GH_TOKEN=gh-placeholder")
 
@@ -125,6 +127,8 @@ func TestACIJobRunsHeadlessWithTheFixedFlagSet(t *testing.T) {
 }
 
 func TestTheContainersExitStatusIsCcysAndANamedContainerIsNeverRemoved(t *testing.T) {
+	t.Parallel()
+
 	r := ciRun(t, "--prompt", "p", "--container-name", "job-A")
 	r.job(7, helpWithFlg)
 
@@ -140,6 +144,8 @@ func TestTheContainersExitStatusIsCcysAndANamedContainerIsNeverRemoved(t *testin
 }
 
 func TestClassBDeniesBash(t *testing.T) {
+	t.Parallel()
+
 	r := ciRun(t, "--prompt", "p")
 	r.set(ciClassEnv, "B")
 	ciFails(t, r, term.ExitOK)
@@ -150,6 +156,8 @@ func TestClassBDeniesBash(t *testing.T) {
 }
 
 func TestEveryMissingInputIsNamedAndNothingRuns(t *testing.T) {
+	t.Parallel()
+
 	cases := map[string]struct {
 		mutate func(*run)
 		code   term.ExitCode
@@ -181,6 +189,8 @@ func TestEveryMissingInputIsNamedAndNothingRuns(t *testing.T) {
 // A flag the path does not have is said to be unknown, wherever it stands: said to "need a value" it
 // reads as a real flag that was left incomplete (found on a host run of `ccy --bogus`).
 func TestAnUnknownFlagIsNeverSaidToNeedAValue(t *testing.T) {
+	t.Parallel()
+
 	for _, args := range [][]string{{"--bogus"}, {"--prompt", "p", "--bogus"}} {
 		r := ciRun(t, "--prompt", "p")
 		r.front.Args = args
@@ -194,6 +204,8 @@ func TestAnUnknownFlagIsNeverSaidToNeedAValue(t *testing.T) {
 
 // The other direction: a flag the path has, left without its value, still says it needs one.
 func TestAKnownFlagWithoutItsValueIsSaidToNeedOne(t *testing.T) {
+	t.Parallel()
+
 	cases := map[string][]string{
 		"prompt last":         {"--prompt"},
 		"container name last": {"--prompt", "p", "--container-name"},
@@ -211,12 +223,16 @@ func TestAKnownFlagWithoutItsValueIsSaidToNeedOne(t *testing.T) {
 }
 
 func TestAMissingImageIsAConfigFailureNamingHowToBuildIt(t *testing.T) {
+	t.Parallel()
+
 	r := ciRun(t, "--prompt", "p")
 	r.runner.On([]string{"podman", "image", "inspect"}, execx.Result{ExitCode: 125, Stderr: []byte("Error: no such image\n")})
 	ciFails(t, r, term.ExitConfig, "claude-yolo:latest", "--rebuild")
 }
 
 func TestAnMCPConfigIsMountedReadOnlyAndStrict(t *testing.T) {
+	t.Parallel()
+
 	r := ciRun(t, "--prompt", "p")
 	mcp := filepath.Join(t.TempDir(), "mcp.json")
 
@@ -236,6 +252,8 @@ func TestAnMCPConfigIsMountedReadOnlyAndStrict(t *testing.T) {
 }
 
 func TestTheObservedToolsAreAssertedAgainstTheDeclaredSet(t *testing.T) {
+	t.Parallel()
+
 	dir := t.TempDir()
 	observed, declared := filepath.Join(dir, "observed"), filepath.Join(dir, "declared")
 
@@ -256,6 +274,8 @@ func TestTheObservedToolsAreAssertedAgainstTheDeclaredSet(t *testing.T) {
 }
 
 func TestWithoutTheVariableTheBashLauncherIsStillHandedTheRun(t *testing.T) {
+	t.Parallel()
+
 	dir := install(t)
 	r := newRun(dir, "--prompt", "p")
 	r.start(t)

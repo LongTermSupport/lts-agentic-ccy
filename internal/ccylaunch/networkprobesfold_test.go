@@ -19,6 +19,7 @@ import (
 
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/modroot"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/rootfs"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/testbound"
 )
 
 // A `--version` run answers as FAKE_IMAGE_*, a `--network` run (the wget probe) as FAKE_NET_*.
@@ -87,7 +88,7 @@ func npNewProbeWorld(t *testing.T) *npProbeWorld {
 		}
 	}
 
-	ctx, cancel := context.WithTimeout(t.Context(), allowedBuildTimeout)
+	ctx, cancel := context.WithTimeout(t.Context(), testbound.Build)
 	defer cancel()
 
 	build := exec.CommandContext(ctx, "go", "build", "-trimpath", "-buildvcs=false", "-o", filepath.Join(root, "claude-yolo"), "./cmd/claude-yolo")
@@ -142,6 +143,8 @@ func expect(t *testing.T, label string, wantRC, gotRC int, out string, present [
 const probeRegistry = `{"name":"@anthropic-ai/claude-code","version":"2.1.3"}`
 
 func TestTheVersionProbesSayWhatFailed(t *testing.T) {
+	t.Parallel()
+
 	w := npNewProbeWorld(t)
 	update := func(env ...string) (string, int) { return w.run("update-run", w.update, env...) }
 
@@ -166,6 +169,8 @@ func TestTheVersionProbesSayWhatFailed(t *testing.T) {
 }
 
 func TestTheNetworkCheckSaysWhatFailed(t *testing.T) {
+	t.Parallel()
+
 	w := npNewProbeWorld(t)
 	network := func(env ...string) (string, int) { return w.run("network-run", w.network, env...) }
 

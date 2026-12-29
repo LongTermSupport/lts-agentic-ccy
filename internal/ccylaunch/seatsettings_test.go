@@ -12,6 +12,8 @@ import (
 // The image writes the seat settings where the start looks for them, selecting the style and
 // nothing else, unwritable: teamchat run refuses settings another user could have written.
 func TestTheImageWritesTheSeatSettingsTheStartHandsToTeamchat(t *testing.T) {
+	t.Parallel()
+
 	settings, err := seatstyle.Select([]byte("{}"))
 	if err != nil {
 		t.Fatal(err)

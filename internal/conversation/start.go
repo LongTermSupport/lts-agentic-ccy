@@ -62,7 +62,7 @@ func StartPlan(rec registry.Record, where Where) (Start, error) {
 			return Start{}, byHand(rec, fmt.Errorf("%w; and whether this checkout records it under another session name could not be told: %w", err, scanErr))
 		}
 		if len(found) > 0 {
-			return Start{}, elsewhereError(rec, err, found)
+			return Start{}, elsewhereError(rec, err, found, where.Getenv)
 		}
 	}
 	switch {

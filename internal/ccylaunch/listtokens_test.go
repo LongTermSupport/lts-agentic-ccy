@@ -43,6 +43,8 @@ func (r *run) token(t *testing.T, name string) {
 
 // F10: --list-tokens alone lists the pool as the bash does, expiry coloured on a terminal.
 func TestListTokensIsAnswered(t *testing.T) {
+	t.Parallel()
+
 	dir := install(t)
 	r := tokenRun(t, dir, []string{"work.2030-06-01.token", "old.2030-01-14.token", "soon.2030-01-20.token", "plain.token"}, "--list-tokens")
 	r.front.IsTerminal = func(any) bool { return true }
@@ -69,6 +71,8 @@ func TestListTokensIsAnswered(t *testing.T) {
 
 // D2 (T3): output that is not a terminal, or NO_COLOR, gets no colour.
 func TestListTokensColourOnlyOnATerminal(t *testing.T) {
+	t.Parallel()
+
 	dir := install(t)
 	for name, change := range map[string]func(r *run){
 		"not a terminal": func(*run) {},
@@ -93,6 +97,8 @@ func TestListTokensColourOnlyOnATerminal(t *testing.T) {
 // D1: a typical desktop (a UTF-8 locale that is not C, a zone, names with capitals, digits
 // and dashes) is answered by the front, in byte order.
 func TestListTokensAnswersATypicalDesktop(t *testing.T) {
+	t.Parallel()
+
 	dir := install(t)
 	r := tokenRun(t, dir, []string{"work-2.2030-06-01.token", "Work.2030-07-01.token", "play_3.2030-12-31.token"}, "--list-tokens")
 	r.front.Environ = []string{"HOME=" + r.home, "PATH=/usr/bin", "LANG=en_GB.UTF-8", "LC_COLLATE=en_GB.UTF-8", "TZ=Europe/London", machineConfig(dir)}
@@ -107,6 +113,8 @@ func TestListTokensAnswersATypicalDesktop(t *testing.T) {
 }
 
 func TestListTokensOfAnEmptyPoolExitsOne(t *testing.T) {
+	t.Parallel()
+
 	dir := install(t)
 	r := tokenRun(t, dir, nil, "--list-tokens")
 	if code := r.start(t); code != term.ExitFailure {
@@ -120,6 +128,8 @@ func TestListTokensOfAnEmptyPoolExitsOne(t *testing.T) {
 // F4 for --list-tokens: a file the bash would read otherwise, an older or newer bash, or
 // another argument: the bash answers.
 func TestListTokensHandsOverWhereTheBashReadsOtherwise(t *testing.T) {
+	t.Parallel()
+
 	dir := install(t)
 	cases := map[string]func(t *testing.T, r *run){
 		"a name only the bash dates": func(t *testing.T, r *run) {

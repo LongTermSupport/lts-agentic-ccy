@@ -51,7 +51,11 @@ func (w *WindDown) prepareCompaction(ctx context.Context, jobs []*job) string {
 			j.noCompact = "the session records could not be read: " + storeErr.Error()
 			continue
 		}
-		if j.file, err = w.transcriptOf(store, j.name); err != nil {
+		j.file, err = w.transcriptOf(store, j.name)
+		switch {
+		case conversation.NoTurn(err):
+			j.noTurn = true
+		case err != nil:
 			j.noCompact = err.Error()
 		}
 	}
@@ -80,24 +84,20 @@ func (w *WindDown) compactStep(ctx context.Context, j *job, state screen.State, 
 			w.answered(j)
 		}
 	case phaseCompactWait:
-		return w.takeTurn(ctx, j, state, now)
+		return w.compactWhenIdle(ctx, j, state)
 	case phaseCompact:
 		return w.compacting(ctx, j, state, now)
-	case phaseIdle, phaseGoal, phaseText, phaseQueued:
+	case phaseIdle, phaseGoal, phaseText:
 	}
 	return nil
 }
 
-// takeTurn types /compact into an idle, empty box once the session has the turn. A box not so
-// within the settle bound (busy again, or a line left in it) is not interrupted: the session goes
-// back to the queue and the turn passes on (WC4). A host session's context is read again first,
-// as it may have been compacted since it answered.
-func (w *WindDown) takeTurn(ctx context.Context, j *job, state screen.State, now time.Time) error {
+// compactWhenIdle types /compact into an idle, empty box, whatever the other sessions are doing
+// (WC4). A box not so (busy again, or a line left in it) is waited for and never interrupted. A
+// host session's context is read again first, as it may have been compacted since it answered.
+func (w *WindDown) compactWhenIdle(ctx context.Context, j *job, state screen.State) error {
 	switch state {
 	case screen.Busy, screen.Typed, screen.NotDrawn:
-		if !now.Before(j.turnBy) {
-			j.phase, j.passes = phaseQueued, j.passes+1
-		}
 		return nil
 	case screen.Ready:
 	}
@@ -118,8 +118,10 @@ func (w *WindDown) answered(j *job) {
 	switch {
 	case j.noCompact != "":
 		j.fail(j.after("it was not compacted: " + j.noCompact))
+	case j.noTurn:
+		j.finish(false, "not compacted: it had no turn before this wind-down")
 	case j.lxc || w.aboveFloor(j):
-		j.phase = phaseQueued
+		j.enter(phaseCompactWait)
 	}
 }
 
@@ -206,12 +208,8 @@ func (w *WindDown) windowEnded(j *job) {
 	switch j.phase {
 	case phaseCompact:
 		j.finish(false, "its compaction had not finished "+window)
-	case phaseQueued, phaseCompactWait:
-		if j.passes > 0 {
-			j.finish(false, "not compacted: its box was not idle and empty when its turn to compact came, "+window)
-			return
-		}
-		j.finish(false, "not compacted: its turn to compact had not come, or its box was not idle, "+window)
+	case phaseCompactWait:
+		j.finish(false, "not compacted: its box was not idle and empty to type /compact into, "+window)
 	case phaseIdle, phaseGoal, phaseText, phaseAnswer:
 		j.finish(false, "not compacted: it was still answering the wind-down "+window)
 	}

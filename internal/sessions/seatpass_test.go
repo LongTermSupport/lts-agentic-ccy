@@ -181,6 +181,25 @@ func TestRestoreStartsEverySeatNoRecordCovers(t *testing.T) {
 	}
 }
 
+// A session holding only a failed start still has its name, so a seat's new session takes another.
+func TestRestoreDoesNotTakeAHeldSessionsName(t *testing.T) {
+	h := newHarness(t)
+	restoreHost(h)
+	w := newSeatWorld(t, h)
+	w.seat(t, "repo.1+site.podman")
+	w.roles["repo.1+site.podman"] = "coordinator"
+	w.ran(t, "1@alpha", seatConvA, "Plan the release")
+	held := "ccy-alpha-" + projectName(w.checkout) + "-coordinator"
+	h.sessions(held + " 0 " + w.checkout)
+	h.deadPanes = held + " 1\n"
+
+	exitCodeIs(t, h.run("restore"), 0, h)
+	if n := h.count("systemd-run"); n != 1 {
+		t.Fatalf("started %d sessions, want the coordinator's alone:\n%s", n, strings.Join(h.ran(), "\n"))
+	}
+	lacks(t, "restore", h.stderr(), "restored "+held+" in ")
+}
+
 // A seat that belongs to several teams has one conversation in the checkout: the restore starts it
 // once, under the first team, and names the other team's seat as covered, so two sessions never
 // write one checkout (issue 235).
@@ -210,6 +229,41 @@ func TestRestoreStartsAMultiTeamSeatOnce(t *testing.T) {
 		t.Fatalf("%d records were written for one seat: %+v", len(reading.Records), reading.Records)
 	}
 	contains(t, "restore", h.stderr(), "it is already started under 1@alpha")
+}
+
+// A record that names the seat under one team covers it under every team, so the pass starts no
+// second session for the other team's seat (issue 235).
+func TestARecordUnderOneTeamCoversTheSeatUnderEveryTeam(t *testing.T) {
+	h := newHarness(t)
+	restoreHost(h)
+	w := newSeatWorld(t, h)
+	w.seatOf(t, "alpha", "repo.1+site.podman")
+	w.seatOf(t, "beta", "repo.1+site.podman")
+	w.ran(t, "1@alpha", seatConvA, "Plan the release")
+	w.ran(t, "1@beta", seatConvA, "Plan the release")
+	record(t, h, registry.Record{
+		Name: "ccy-kept", Dir: w.checkout, Launcher: "/launch/ccy", Prefix: "ccy", Restore: true,
+		Args: []string{"--teams", "1@alpha"},
+	})
+
+	exitCodeIs(t, h.run("restore"), 0, h)
+
+	regdir, err := registry.Dir(h.app.Getenv)
+	if err != nil {
+		t.Fatal(err)
+	}
+	reading, err := registry.New(regdir).ReadAll()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if n := h.count("systemd-run"); n != 1 || len(reading.Records) != 1 {
+		t.Fatalf("started %d sessions and hold %d records for one seat: %+v", n, len(reading.Records), reading.Records)
+	}
+	// Said once, for the team the record does not name; the team it names is silent.
+	contains(t, "restore", h.stderr(), "the record ccy-kept already starts this seat, under 1@alpha")
+	if n := strings.Count(h.stderr(), "already starts this seat"); n != 1 {
+		t.Fatalf("said %d times: %s", n, h.stderr())
+	}
 }
 
 // A restore of named sessions is about those records alone: no seat is started.

@@ -271,7 +271,7 @@ func wordColour(word string) string {
 		return cGreen
 	case strings.HasPrefix(word, "out of date"), word == declare.WordNotBuilt:
 		return cYellow
-	case word == declare.WordUpToDate:
+	case word == declare.WordBuilt, word == declare.WordUpToDate:
 		return cGreen
 	case strings.HasPrefix(word, "down"), strings.HasPrefix(word, "decide:"),
 		isOneOf(word, "not installed", "not in room", "unknown", "need sudo", "unreadable"):

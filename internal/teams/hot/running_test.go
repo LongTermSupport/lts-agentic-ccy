@@ -288,6 +288,12 @@ func TestListShowsACCSessionOnTeamchat(t *testing.T) {
 	if len(got) != 1 || !reflect.DeepEqual(got[0], want) {
 		t.Fatalf("sessions %+v\nwant %+v", got, want)
 	}
+	// Held after a failed start it keeps its pane, is not running, and is not listed.
+	r.m.deadPanes = ccSession + ":1\n"
+	if got, err = r.x.Sessions(t.Context()); err != nil || len(got) != 0 {
+		t.Fatalf("held: %+v %v", got, err)
+	}
+	r.m.deadPanes = ""
 	// Its pane gone, it is not running, so not listed.
 	r.m.pane = 0
 	if got, err = r.x.Sessions(t.Context()); err != nil || len(got) != 0 {

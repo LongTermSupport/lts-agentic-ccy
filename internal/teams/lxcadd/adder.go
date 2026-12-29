@@ -126,7 +126,7 @@ func New(h *host.Host, kit *flow.Kit, o *ops.Ops) *Adder {
 	apply := func(ctx context.Context, teams ...string) error { return o.ApplyTeams(ctx, teams) }
 	return &Adder{
 		Declare: h.Declare, Gum: h.Gum, Paths: &pathinput.Asker{In: h.Stdin, Out: h.Stderr}, ReadTimeout: readTimeout, Lister: &lxcfreeze.Lister{Sudo: h.Sudo, LookPath: h.LookPath},
-		Roster: h.Bus.List, Roles: roles.New(h, kit, apply, o.Locked), SudoReady: kit.SudoReady,
+		Roster: h.Bus.List, Roles: roles.New(h, kit, apply, o.CheckApplyPlay, o.Locked), SudoReady: kit.SudoReady,
 		ApplyTeams: apply,
 		Locked:     o.Locked,
 		NewTerm:    h.FreshTerm, LookPath: h.LookPath, Stdin: h.Stdin, Stdout: h.Stdout,

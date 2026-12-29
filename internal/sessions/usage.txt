@@ -142,6 +142,12 @@ Usage:
                                                   prints one line on stdout for each record
                                                   that would fail:
                                                   "would fail <name>: <why>"; exit 1 if any.
+                                                  With no NAME it also prints on stdout
+                                                  "would start <seat> in <dir>, ..." for each
+                                                  seat below it would start, and
+                                                  "would not start <seat> in <dir>: <why>"
+                                                  for one it would not; neither line makes
+                                                  it exit 1.
                                                   A record with no conversation to resume and
                                                   not marked fresh-if-no-conversation is
                                                   stale: no restore can start it, and its
@@ -291,6 +297,12 @@ Usage:
                                                   as it was. --dry-run prints the steps and
                                                   does none. One line on stdout: "<name>
                                                   RETOKENED <old> -> <new>"
+  ccy-sessions restore-off [--] NAME              keep session NAME out of later restores,
+                                                  keeping its record (a launch of it
+                                                  without --no-restore turns it on again).
+                                                  Exit 64 for a name with no record, 1 for
+                                                  a name no record can have. One line on
+                                                  stdout: "<name> RESTORE-OFF"
   ccy-sessions forget [--] NAME                   remove session NAME's record, so no later
                                                   restore tries it (the way out for a stale
                                                   record): the file the record was read from,

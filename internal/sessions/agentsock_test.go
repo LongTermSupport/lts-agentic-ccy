@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/registry"
+	"github.com/LongTermSupport/lts-agentic-go-kit/execx"
 )
 
 // listenAt makes a live unix socket at dir/name, as an ssh-agent's, and removes it at the end.
@@ -119,6 +120,86 @@ func TestARestoredHostSeatWithNoAgentStartsAndSaysWhy(t *testing.T) {
 	}
 
 	contains(t, "progress", h.stderr(), "cc-a", "no SSH agent socket")
+}
+
+// The seat's agent is asked for its keys, and what is wrong with it is said; the seat starts
+// either way. What the agent lists is its owner's and is never printed.
+func TestARestoredHostSeatsAgentIsAskedForItsKeys(t *testing.T) {
+	const listed = "256 SHA256:0000 someone@somewhere (ED25519)"
+
+	for _, c := range []struct {
+		name string
+		exit int
+		says string
+	}{
+		{"holds keys", 0, ""},
+		{"holds none", 1, "holds no keys"},
+		{"does not answer", 2, "does not answer"},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			h := newHarness(t)
+			restoreHost(h)
+			h.fake.On([]string{"ssh-add", "-l"}, execx.Result{ExitCode: c.exit, Stdout: []byte(listed + "\n")})
+			h.env["SSH_AUTH_SOCK"] = listenAt(t, shortDir(t), "agent.sock")
+
+			a := realDir(t, h, "a")
+			record(t, h, registry.Record{Name: "cc-a", Dir: a, Launcher: "/launch/cc", Prefix: "cc", Restore: true, Args: []string{"--bus"}})
+			exitCodeIs(t, h.run("restore"), 0, h)
+
+			if calls := startedSessions(h); len(calls) != 1 {
+				t.Fatalf("the seat starts whatever its agent holds: %v", h.ran())
+			}
+
+			said := h.stderr()
+			if strings.Contains(said, "someone@somewhere") || strings.Contains(said, "SHA256:") {
+				t.Fatalf("the agent's listing was printed: %q", said)
+			}
+
+			if c.says == "" {
+				if strings.Contains(said, "SSH agent") {
+					t.Fatalf("an agent with keys needs no word: %q", said)
+				}
+
+				return
+			}
+
+			contains(t, "progress", said, "cc-a", c.says)
+		})
+	}
+}
+
+// A socket that takes no connection does not stop the seat: it starts without it, and the
+// restore names the socket.
+func TestARestoredHostSeatStartsWhenTheSocketCannotBeConnectedTo(t *testing.T) {
+	h := newHarness(t)
+	restoreHost(h)
+
+	odd := filepath.Join(shortDir(t), "odd.sock")
+
+	l, err := net.ListenUnixgram("unixgram", &net.UnixAddr{Name: odd, Net: "unixgram"})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	t.Cleanup(func() {
+		if err := l.Close(); err != nil {
+			t.Error(err)
+		}
+	})
+
+	h.env["SSH_AUTH_SOCK"] = odd
+	h.env["XDG_RUNTIME_DIR"] = shortDir(t)
+
+	a := realDir(t, h, "a")
+	record(t, h, registry.Record{Name: "cc-a", Dir: a, Launcher: "/launch/cc", Prefix: "cc", Restore: true, Args: []string{"--bus"}})
+	exitCodeIs(t, h.run("restore"), 0, h)
+
+	calls := startedSessions(h)
+	if len(calls) != 1 || strings.Contains(strings.Join(calls[0].Args, " "), "SSH_AUTH_SOCK=") {
+		t.Fatalf("the seat starts without the socket: %v", h.ran())
+	}
+
+	contains(t, "progress", h.stderr(), "cc-a", "could not be connected to")
 }
 
 // A ccy session is a container: it takes the agent only when asked (--ssh-agent), so the restore

@@ -8,6 +8,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/LongTermSupport/lts-agentic-go-kit/qakit/proc"
 )
 
 const allowlistRel = "qa/bash-limits.allowlist"
@@ -21,8 +23,10 @@ func script(n int) string {
 func gitIn(t *testing.T, dir string, args ...string) {
 	t.Helper()
 	full := append([]string{"-c", "user.name=t", "-c", "user.email=t@example.com", "-c", "commit.gpgsign=false"}, args...)
-	if _, err := (OSGit{}).Run(context.Background(), dir, full...); err != nil {
-		t.Fatalf("git %v: %v", args, err)
+	// Not OSGit: "init" runs where there is no work tree yet.
+	res, err := proc.OS{}.Run(context.Background(), proc.Cmd{Argv: append([]string{"git"}, full...), Dir: dir})
+	if err != nil || res.CutShort() != nil || res.Code != 0 {
+		t.Fatalf("git %v: %v %v %s", args, err, res.CutShort(), res.Stderr)
 	}
 }
 
@@ -292,11 +296,15 @@ func TestDeletedTrackedFileIsSkipped(t *testing.T) {
 	}
 }
 
-func TestRootDefaultsToTheGitTopLevel(t *testing.T) {
+// git is asked only about a root that is its work tree's top level (issue 308): a directory
+// below it, which a copy of a commit inside another checkout also is, is refused.
+func TestARunBelowTheTopLevelIsRefused(t *testing.T) {
 	root := repo(t)
 	put(t, root, "files/bin/long", script(81))
-	sub := filepath.Join(root, "files", "bin")
-	wantFail(t, "from a subdirectory", run(t, sub), "grew past")
+	r := run(t, filepath.Join(root, "files", "bin"))
+	if r.code != ExitCannotRun || !strings.Contains(r.err, "is not the top level") {
+		t.Fatalf("exit %d: %s", r.code, r.err)
+	}
 }
 
 func TestExplicitRootAndAllowlist(t *testing.T) {

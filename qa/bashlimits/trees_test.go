@@ -7,9 +7,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/LongTermSupport/lts-agentic-ccy/qa/internal/proc"
 	"github.com/LongTermSupport/lts-agentic-ccy/qa/internal/qatrees"
 	"github.com/LongTermSupport/lts-agentic-ccy/qa/internal/reporoot"
+	"github.com/LongTermSupport/lts-agentic-go-kit/qakit/proc"
 )
 
 // excludedBash is every bash file git tracks in this repository that qa/trees.tsv keeps

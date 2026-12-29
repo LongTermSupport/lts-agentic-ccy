@@ -7,8 +7,8 @@ import (
 	"os"
 	"strings"
 	"testing"
-	"time"
 
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/testbound"
 	"github.com/LongTermSupport/lts-agentic-go-kit/clock"
 	"github.com/LongTermSupport/lts-agentic-go-kit/stdinread"
 	"github.com/LongTermSupport/lts-agentic-go-kit/term"
@@ -32,7 +32,7 @@ func TestRestartArgsOnAnOpenPipeIsBounded(t *testing.T) {
 	var out bytes.Buffer
 	done := make(chan term.ExitCode, 1)
 	go func() { done <- h.f.RestartArgs(context.Background(), []string{"ccy-proj"}, r, &out) }()
-	ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
+	ctx, cancel := context.WithTimeout(context.Background(), testbound.Wait)
 	defer cancel()
 	// The give-up is armed after the notice, so once it is, both are.
 	if err := f.AwaitDue(ctx, stdinread.PipedGiveUp); err != nil {

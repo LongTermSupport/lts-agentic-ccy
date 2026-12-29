@@ -22,7 +22,8 @@ import (
 	"strings"
 	"sync"
 	"testing"
-	"time"
+
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/testbound"
 )
 
 const (
@@ -139,7 +140,7 @@ func (m *model) stream(w http.ResponseWriter, block, delta map[string]any, stop 
 // claude runs the installed Claude Code in dir with Env over an empty home, against server.
 func claude(t *testing.T, home, dir, server string, args ...string) (string, error) {
 	t.Helper()
-	ctx, cancel := context.WithTimeout(t.Context(), 2*time.Minute)
+	ctx, cancel := context.WithTimeout(t.Context(), testbound.Wait)
 	defer cancel()
 	cmd := exec.CommandContext(ctx, "claude", args...)
 	cmd.Dir = dir

@@ -150,8 +150,9 @@ func (p *plan) acting() int {
 }
 
 // planFor is a job for each session a record names for a seat of team, and the members left out
-// (B2, B3); each job is then worked out from its record and whether it runs.
-func (r *Restart) planFor(snap *board.Snapshot, team string) plan {
+// (B2, B3); each job is then worked out from its record and whether it runs. held names the
+// sessions that only hold a failed start.
+func (r *Restart) planFor(snap *board.Snapshot, team string, held map[string]bool) plan {
 	var p plan
 	for _, row := range snap.Rows {
 		if row.Team != team {
@@ -175,7 +176,7 @@ func (r *Restart) planFor(snap *board.Snapshot, team string) plan {
 	}
 	for _, j := range p.jobs {
 		_, live := snap.Live[j.name]
-		r.prepare(j, team, live)
+		r.prepare(j, team, live, held[j.name])
 	}
 	return p
 }
@@ -218,7 +219,7 @@ func seatsOf(snap *board.Snapshot, name, team string) []seatRef {
 }
 
 // prepare works out from the record what is done to the session, or why nothing can be.
-func (r *Restart) prepare(j *job, team string, live bool) {
+func (r *Restart) prepare(j *job, team string, live, held bool) {
 	store, err := r.Registry()
 	if err == nil {
 		j.rec, j.file, err = store.Find(j.name)
@@ -229,6 +230,10 @@ func (r *Restart) prepare(j *job, team string, live bool) {
 	}
 	again := "/exit it, then run ccy-teams restart " + team + " again to start it"
 	switch {
+	// Nothing runs in it to restart, and starting over it would close it unread.
+	case held:
+		j.done(resultFailed, "it only holds a failed start: attach it to read why, press Enter there to close it, "+
+			"then run ccy-teams restart "+team+" again")
 	case live && j.rec.Prefix == membership.KindCC:
 		j.done(resultLeft, "left running: a cc session has no supervisor to restart it; "+again)
 	case live:
@@ -353,11 +358,9 @@ func (r *Restart) start(ctx context.Context, j *job) {
 	env := []string{"env", "CCY_SESSION_RESTORE=1"}
 	if j.rec.Prefix == membership.KindCC {
 		// A host seat reaches git over ssh through the user's agent (lts-agentic-ccy#226).
-		sock, err := tmuxccy.AgentSocket(r.Getenv)
-		if err != nil {
-			j.done(resultFailed, "could not start it: "+err.Error())
-
-			return
+		sock, note := tmuxccy.HostAgent(ctx, r.Runner, r.Getenv)
+		if note != "" {
+			r.tell("note " + j.name + ": " + note)
 		}
 
 		if sock != "" {

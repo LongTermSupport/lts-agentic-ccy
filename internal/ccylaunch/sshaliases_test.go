@@ -170,6 +170,8 @@ func (w *sshWorld) call(extra []string, words ...string) bashResult {
 }
 
 func TestResolveGithubSSHAlias(t *testing.T) {
+	t.Parallel()
+
 	w := newSSHWorld(t)
 	key := filepath.Join(w.keys, "project_a")
 
@@ -201,6 +203,8 @@ func TestResolveGithubSSHAlias(t *testing.T) {
 }
 
 func TestRemoteSSHHostAndAliasOwnerRepo(t *testing.T) {
+	t.Parallel()
+
 	w := newSSHWorld(t)
 
 	for url, want := range map[string]string{
@@ -259,6 +263,8 @@ func gitRepoWithRemote(t *testing.T, dir, url string) {
 }
 
 func TestDetectProjectGithubAlias(t *testing.T) {
+	t.Parallel()
+
 	w := newSSHWorld(t)
 	key := filepath.Join(w.keys, "project_a")
 
@@ -302,6 +308,8 @@ func TestDetectProjectGithubAlias(t *testing.T) {
 }
 
 func TestRenderSSHAliasStanzaAndExports(t *testing.T) {
+	t.Parallel()
+
 	w := newSSHWorld(t)
 
 	stanza := func(args ...string) string {
@@ -356,6 +364,8 @@ func TestRenderSSHAliasStanzaAndExports(t *testing.T) {
 }
 
 func TestSSHAgentUsable(t *testing.T) {
+	t.Parallel()
+
 	w := newSSHWorld(t)
 
 	sock := filepath.Join(w.scratch, "agent.sock")
@@ -389,6 +399,8 @@ func greeting(who string) string {
 }
 
 func TestGithubProbeIdentity(t *testing.T) {
+	t.Parallel()
+
 	w := newSSHWorld(t)
 	key := filepath.Join(w.keys, "project_a")
 
@@ -428,6 +440,8 @@ func TestGithubProbeIdentity(t *testing.T) {
 }
 
 func TestAGithubProbeOfARejectedKeyGivesNothingAndPassesOnSSHsReply(t *testing.T) {
+	t.Parallel()
+
 	w := newSSHWorld(t)
 
 	got := w.call([]string{"STUB_GREETING=git@github.com: Permission denied (publickey)."},
@@ -447,6 +461,8 @@ func TestAGithubProbeOfARejectedKeyGivesNothingAndPassesOnSSHsReply(t *testing.T
 // bounded there and says why it gave up; the exit status is CCY_EXIT_UNATTENDED_STOP. The stub
 // hangs for 30 s and the bound is 2 s, so an unbounded probe could not return this status.
 func TestAnUnattendedGithubProbeThatNeverAnswersGivesUpWithTheUnattendedStop(t *testing.T) {
+	t.Parallel()
+
 	w := newSSHWorld(t)
 
 	sock := filepath.Join(w.scratch, "agent.sock")
@@ -487,6 +503,8 @@ ssh_agent_holds_key "$@"
 // What ssh_agent_holds_key matches on decides which key is mounted from the agent: the output of
 // ssh-add must be kept, and a key is held only on its whole fingerprint.
 func TestSSHAgentUsableKeepsWhatSSHAddSaid(t *testing.T) {
+	t.Parallel()
+
 	w := newSSHWorld(t)
 
 	sock := filepath.Join(w.scratch, "agent.sock")
@@ -535,6 +553,8 @@ func fingerprintLine(t *testing.T, key string) string {
 }
 
 func TestSSHAgentHoldsKey(t *testing.T) {
+	t.Parallel()
+
 	if _, err := exec.LookPath("ssh-keygen"); err != nil {
 		t.Fatalf("ssh-keygen is required for this test: %v", err)
 	}
@@ -592,6 +612,8 @@ func TestSSHAgentHoldsKey(t *testing.T) {
 }
 
 func TestGithubIdentityIsDeployKey(t *testing.T) {
+	t.Parallel()
+
 	w := newSSHWorld(t)
 
 	for identity, want := range map[string]int{"owner/repo": 0, "someone": 1, "": 1} {

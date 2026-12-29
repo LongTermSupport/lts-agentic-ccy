@@ -9,8 +9,10 @@ import (
 
 // Cmd is a command for the runner.
 type Cmd struct {
-	Name string
-	Args []string
+	Name  string
+	Args  []string
+	Dir   string
+	Unset []string
 }
 
 // Run starts the command; the owner is the one place allowed to.

@@ -32,6 +32,26 @@ func TestResolveV2NamesTheHostSessionAndWhatItCannotReach(t *testing.T) {
 	}
 }
 
+// A cc session holding a seat is handed over as a ccy one is: what acts on the finding tells them
+// apart.
+func TestResolveV2HandsOverACcSessionThatHoldsASeat(t *testing.T) {
+	const name = "cc-v2host"
+	m := newMachine(t)
+	m.withV2(lxcstate.StatusJoined, "", teamtest.V2Member(v2HostHandle, "podman", false))
+	m.withContainers(false)
+	m.withV2Holding(v2HostHandle, heldBy(name))
+	m.keepSeatLock(name)
+	m.sessions = append(m.sessions, &session{name: name, dir: "/srv/proj", pane: paneReady})
+	snap, err := m.s.Collect(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	found := m.s.ResolveV2(t.Context(), snap, teamtest.V2Team)
+	if len(found.Sessions) != 1 || found.Sessions[0].Name != name || found.Sessions[0].Guest != nil {
+		t.Fatalf("sessions %+v", found.Sessions)
+	}
+}
+
 // A seat of an LXC container that runs is a session with a guest to type into.
 func TestResolveV2GivesAnLxcSeatsGuest(t *testing.T) {
 	m := newMachine(t)

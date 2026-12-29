@@ -3,7 +3,6 @@ package ccylaunch
 import (
 	"path/filepath"
 	"regexp"
-	"slices"
 	"strings"
 	"testing"
 
@@ -15,6 +14,8 @@ import (
 // bash refuses is a leak the bash test cannot see. It is empty only when everything git lists is a
 // file a project may track.
 func TestTrackedSafelyIsEmptyOnlyForFilesAProjectMayTrack(t *testing.T) {
+	t.Parallel()
+
 	const (
 		mustNot = "a file that must not be tracked is tracked under .claude/ccy"
 		quoted  = "git quotes"
@@ -54,6 +55,8 @@ func TestTrackedSafelyIsEmptyOnlyForFilesAProjectMayTrack(t *testing.T) {
 }
 
 func TestTrackedSafelyIsNotEmptyWhenGitCannotBeAsked(t *testing.T) {
+	t.Parallel()
+
 	r := repoRun(t, nil, "--prevent")
 	r.runner.On([]string{"git", "ls-files"}, execx.Result{Stderr: []byte("fatal: detected dubious ownership"), ExitCode: 128})
 
@@ -72,23 +75,18 @@ func safeTrackedPaths() []string {
 	return paths
 }
 
-// The front and the bash library each hold the list of files a project may track; the front's copy
-// decides whether the bash runs at all, so the two must not differ by a name.
-func TestTheFrontsSafeListIsTheBashLibrarysCaseList(t *testing.T) {
+// The front holds the one list of files a project may track; the bash library asks it and keeps
+// no list of its own.
+func TestTheBashLibraryAsksTheFrontWhichTrackedFilesAreRefused(t *testing.T) {
+	t.Parallel()
+
 	lib := fileText(t, filepath.Join(launcherDir(t), "lib", "common.bash"))
 
-	found := regexp.MustCompile(`(?m)^\s+(\.gitignore\|[^)\n]*)\)\n`).FindAllStringSubmatch(lib, -1)
-	if len(found) != 1 {
-		t.Fatalf("%d case lists begin with .gitignore in common.bash, want 1", len(found))
+	if ask := `"$SCRIPT_DIR/claude-yolo" ` + checkoutFilesFlag + ` "$PWD" tracked <<< "$tracked_files") || return 1`; !strings.Contains(lib, ask) {
+		t.Fatalf("common.bash does not ask the front: want %q", ask)
 	}
 
-	bash := strings.Split(found[0][1], "|")
-	front := append(slices.Clone(safeTracked), "claude-supervise*")
-
-	slices.Sort(bash)
-	slices.Sort(front)
-
-	if !slices.Equal(bash, front) {
-		t.Fatalf("common.bash lets %q be tracked, the front's list (and the supervisor prefix) is %q", bash, front)
+	if list := regexp.MustCompile(`(?m)^\s+\.gitignore\|[^)\n]*\)`).FindString(lib); list != "" {
+		t.Fatalf("common.bash states the list again: %q", list)
 	}
 }

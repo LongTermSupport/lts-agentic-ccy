@@ -7,16 +7,18 @@ agent-bus (v1) teams are deactivated (Plan 00282): a new team is a teamchat (v2)
 with `ccy-teams create` (--teamchat is accepted and changes nothing). Everything that would
 start or join a v1 team is refused, exit 78: apply and lxc-add of a v1 team, restore, cc --bus,
 a launch on a v1 team, session add and move on a v1 session, and the list's start, LXC,
-settings, update and restart lines on a v1 team. `ccy-teams remove <team>` (and backup) still take a
-running v1 team down. What follows describes v1 as it was built.
+settings, update and restart lines on a v1 team, and its Element client, password and
+coordinator lines. `ccy-teams remove <team>` (and backup) still take a running v1 team down:
+remove declares it absent and runs the installed agent-bus-install, and changes nothing when
+that is missing. Neither needs v1's files in the fedora-desktop checkout. An LXC container's
+agent stays joined inside its container. What follows describes v1 as it was built.
 
 A team is declared in the untracked host_vars localhost.yml (agent_bus_teams) and made by
 play-agent-bus.yml. A ccy session joins one with `ccy --teams <team>`, an LXC
 container's agent through agent_bus_lxc_members (ccy-teams lxc-add writes the entry). ccy-teams holds no team logic of its own:
 it acts through agent-bus, agent-bus-install, ccy and the session registry. It edits the
-v1 host_vars only to declare a team absent (remove), and every such
-change is applied at once: it runs play-agent-bus.yml for that team alone (its own
-shebang, through run.bash's single-play mode), so no team is left declared but not built.
+v1 host_vars only to declare a team absent (remove), after which
+agent-bus-install takes the team down.
 An LXC container's agent is added the same way (lxc-add), with no hand edit of the host_vars.
 
 Each team is a row (its homeserver up, down or not installed yet, its port, and APPLIED:
@@ -204,34 +206,14 @@ Usage:
                                    closed as shutdown closes it (/compact, then /exit)
                                    and started again from its record, resuming its
                                    conversation (180 s); one that cannot resume is not
-                                   closed. LXC members are left out and named. It lists what it will
-                                   do and asks (default No; with no terminal, --yes is
+                                   closed. A cc session holding one is left running:
+                                   /exit it, then resume it with cc (ccy-teams seats
+                                   recent, in its checkout). LXC members are left out
+                                   and named. It lists what it will do and asks (default No; with no terminal, --yes is
                                    required). One line per session: done, failed or left
                                    as it is; exit 1 if any failed. Nothing goes on the bus
   ccy-teams wind-down <team> [--yes]
-                                   tell every running session of the team on this
-                                   desktop, the coordinator included, that we are about
-                                   to shut down and the work is not done: into each tmux
-                                   pane, at an idle moment (a busy one is waited for, up
-                                   to 300 s, never interrupted), it types /goal clear, then
-                                   the instruction to commit work in progress, stop
-                                   sub-agents, push what passes its QA gate, write down
-                                   where unfinished work stands, and stop. It is your turn
-                                   in the session, not a team message. An LXC member in a
-                                   running container gets the same in its service unit's
-                                   agent-bus-claude tmux session, through sudo lxc-attach
-                                   as its user. It lists what it will do, and the members
-                                   it cannot type into (a stopped or held-back container,
-                                   another machine), and asks (default
-                                   No; with no terminal, --yes is required). One line per
-                                   member; exit 1 unless every running session got both
-                                   lines and none was out of reach, whose text it prints
-                                   to give by hand. Once a session has answered, it is
-                                   typed /compact when its context is at or above
-                                   set-going's compact floor (an LXC member whatever its
-                                   size), one at a time, the coordinator first, inside a
-                                   15-minute window; a compaction that failed or could not
-                                   be judged is exit 1. Nothing is ended; shutdown does that
+{{wind-down}}
   ccy-teams approve mounts|compose|last-launch [<checkout>]
                                    approve the content of a checkout's .claude/ccy/mounts (the
                                    host paths its sessions bind), of its compose files (which
@@ -367,6 +349,13 @@ Usage:
                                    its transcript is not here. --set points the seats at <id>,
                                    whose transcript must be here: in this checkout for ccy, in
                                    the host's Claude home for the checkout's top for cc
+  ccy-teams seats conversation --session <name> --set <id>
+                                   --set with the seat list of <name>'s session record, so no
+                                   seat is typed; run in that session's checkout. Refused,
+                                   exit 1, nothing written: no record of that name; a record
+                                   of another checkout; a list that names no seat; a team the
+                                   checkout has no seat of; a cc session that ran below the
+                                   checkout's top
   ccy-teams seats recent           list the working directory's checkout's teamchat seats, ccy
                                    and cc, that last ran here, newest first, in words, and
                                    resume the one you pick with its own launcher (ccy or cc),
@@ -473,14 +462,27 @@ Usage:
                                    <launcher>-<team>-<project>-<seat>, several seats joined
                                    with '_'; with no seat, a list seat-check refuses, a team
                                    alone or a name over 120 characters, <launcher>-<project>. The first of the name,
-                                   <name>-2, <name>-3 ... no session on ccy's tmux server has.
+                                   <name>-2, <name>-3 ... no running session on ccy's tmux
+                                   server has. A session of that name holding only a failed
+                                   start is closed first and its last lines printed on stderr.
                                    ccy and cc call it each time they start a session
+  ccy-teams internal offer-row <name> <attached> <dir> [extra]
+                                   print one row of the launcher's attach menu: the name, its
+                                   state (detached, open elsewhere, or not started for one
+                                   holding only a failed start), [extra] and the directory
   ccy-teams internal project-mounts
                                    print the run arguments (-v and <src>:<dst>:<opt>, one per
                                    line) of this checkout's .claude/ccy/mounts: every line
                                    valid, every source there, and its content admitted at
                                    CCY_PIN_LEVEL (approve mounts), else exit 1 naming the
                                    file and the verb. CCY_NO_PROJECT_MOUNTS=1 ignores the file
+  ccy-teams internal extra-mounts
+                                   print this launch's CCY_EXTRA_MOUNTS words: those of
+                                   ~/.config/claude-yolo/extra-mounts, then the environment's;
+                                   exit 1 naming a word it cannot judge or a source not there
+  ccy-teams internal relabel-owner-args <uid-map> <gid-map>
+                                   print, one word per line, the find predicates that select
+                                   entries podman may not relabel under those id maps
   ccy-teams internal checkout-pin compose true|false
                                    before a compose up: the compose files' content admitted at
                                    CCY_PIN_LEVEL; a refusal with true (nobody attends) is
@@ -585,9 +587,9 @@ Usage:
   ccy-teams -h|--help              this text
 
 Backups stay on this machine (docs/agent-bus.md, "Backups are the root of trust").
-The APPLIED column, from `declare.py status` against the installer's stamps (readable
-without sudo): up to date, out of date (config, software or both), not built, removed,
-or needs your decision (declared absent but still built, or built but not declared).
+The APPLIED column of an agent-bus (v1) team, from the host_vars against the installer's
+stamps and homeserver units (readable without sudo): built, not built, removed, or needs your
+decision (declared absent but still built, or built but not declared).
 Exit 64 for a usage mistake, 130 when cancelled (Esc, Ctrl-C), 1 for a refusal or a failure;
 a No or Stop you choose at a question changes nothing and exits 0. 75 when something it
 needs is held by another run (a seat, the play lock), 77 when permission was refused, 78 when

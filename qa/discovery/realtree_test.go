@@ -1,4 +1,5 @@
-package discovery
+// Package discovery_test runs the kit's discovery over this repository's own trees table.
+package discovery_test
 
 import (
 	"bytes"
@@ -9,13 +10,19 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/LongTermSupport/lts-agentic-ccy/qa/internal/proc"
 	"github.com/LongTermSupport/lts-agentic-ccy/qa/internal/qatrees"
 	"github.com/LongTermSupport/lts-agentic-ccy/qa/internal/reporoot"
+	"github.com/LongTermSupport/lts-agentic-go-kit/qakit/discovery"
+	"github.com/LongTermSupport/lts-agentic-go-kit/qakit/proc"
 )
 
 // These tests run the real git and the repository's own trees table over a real work tree: what
-// the fake git of the other tests cannot show.
+// a fake git cannot show.
+
+// env is the discovery's view of a run in root.
+func env(out, errOut *bytes.Buffer, root string) discovery.Env {
+	return discovery.Env{Stdout: out, Stderr: errOut, Cwd: root, Runner: proc.OS{}, TreesFile: qatrees.File}
+}
 
 // repoTrees is the repository's own trees table.
 func repoTrees(t *testing.T) string {
@@ -69,10 +76,10 @@ func gitTree(t *testing.T) string {
 }
 
 // listOver runs the command over a root and returns the exit code, the paths and stderr.
-func listOver(t *testing.T, root, list string) (ExitCode, []string, string) {
+func listOver(t *testing.T, root, list string) (discovery.ExitCode, []string, string) {
 	t.Helper()
 	var out, errOut bytes.Buffer
-	code := Main([]string{"--root", root, list}, Env{Stdout: &out, Stderr: &errOut, Cwd: root, Runner: proc.OS{}})
+	code := discovery.Main([]string{"--root", root, list}, env(&out, &errOut, root))
 	var paths []string
 	for p := range strings.SplitSeq(out.String(), "\x00") {
 		if p != "" {
@@ -94,7 +101,7 @@ func TestTheCommandListsARealTree(t *testing.T) {
 	} {
 		t.Run(list, func(t *testing.T) {
 			code, paths, stderr := listOver(t, root, list)
-			if got := strings.Join(paths, "\n"); code != ExitOK || got != want {
+			if got := strings.Join(paths, "\n"); code != discovery.ExitOK || got != want {
 				t.Fatalf("exit %d\nstdout %q\nstderr %s\nwant %q", code, got, stderr, want)
 			}
 		})
@@ -107,14 +114,14 @@ func TestTheCommandKeepsSpacesAndLeavesAnEmptyListEmpty(t *testing.T) {
 		t.Fatal(err)
 	}
 	code, paths, stderr := listOver(t, root, "shell")
-	if code != ExitOK || !slices.Contains(paths, root+"/sp ace.bash") {
+	if code != discovery.ExitOK || !slices.Contains(paths, root+"/sp ace.bash") {
 		t.Fatalf("exit %d %q %s", code, paths, stderr)
 	}
 	if err := os.Remove(filepath.Join(root, "files/t.j2")); err != nil {
 		t.Fatal(err)
 	}
 	code, paths, stderr = listOver(t, root, "python-templates")
-	if code != ExitOK || len(paths) != 0 {
+	if code != discovery.ExitOK || len(paths) != 0 {
 		t.Fatalf("exit %d %q %s", code, paths, stderr)
 	}
 }
@@ -128,7 +135,7 @@ func TestTheCommandCannotRunWhenTheListCannotBeMade(t *testing.T) {
 		t.Fatal(err)
 	}
 	code, paths, stderr := listOver(t, root, "shell")
-	if code != ExitCannotRun || len(paths) != 0 || !strings.Contains(stderr, "ERROR: cannot list the files git would publish") {
+	if code != discovery.ExitCannotRun || len(paths) != 0 || !strings.Contains(stderr, "ERROR:") {
 		t.Fatalf("exit %d %q %s", code, paths, stderr)
 	}
 }
@@ -139,8 +146,8 @@ func TestTheRealTreeListsAgreeWithGit(t *testing.T) {
 	run := func(list string) []string {
 		t.Helper()
 		var out, errOut bytes.Buffer
-		code := Main([]string{list}, Env{Stdout: &out, Stderr: &errOut, Cwd: root, Runner: proc.OS{}})
-		if code != ExitOK {
+		code := discovery.Main([]string{list}, env(&out, &errOut, root))
+		if code != discovery.ExitOK {
 			t.Fatalf("%s: exit %d: %s", list, code, errOut.String())
 		}
 		var paths []string
@@ -181,8 +188,8 @@ func TestAnUntrackedNestedRepositoryStopsTheRunNamingIt(t *testing.T) {
 	for _, list := range []string{"shell", "python", "python-templates"} {
 		t.Run(list, func(t *testing.T) {
 			var out, errOut bytes.Buffer
-			code := Main([]string{"--root", root, list}, Env{Stdout: &out, Stderr: &errOut, Cwd: root, Runner: proc.OS{}})
-			if code != ExitCannotRun || out.Len() != 0 || !strings.Contains(errOut.String(), "ERROR:") || !strings.Contains(errOut.String(), "nested/") {
+			code := discovery.Main([]string{"--root", root, list}, env(&out, &errOut, root))
+			if code != discovery.ExitCannotRun || out.Len() != 0 || !strings.Contains(errOut.String(), "ERROR:") || !strings.Contains(errOut.String(), "nested/") {
 				t.Fatalf("exit %d\nstdout %q\nstderr %s", code, out.String(), errOut.String())
 			}
 		})

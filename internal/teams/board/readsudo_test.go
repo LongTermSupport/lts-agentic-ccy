@@ -26,7 +26,6 @@ func sudoLines(h rig) []string {
 func TestMembersAreReadWithSudoNOnlyAndNeverForADownHomeserver(t *testing.T) {
 	h := populated(t)
 	h.WriteHostVars(t, teamtest.HostVarsAlpha+"  - team: extra\n    port: 6168\n")
-	h.OnDeclare("status", "STATUS\talpha\tcurrent\t-\nSTATUS\textra\tcurrent\t-\n")
 	h.On("systemctl list-units", teamtest.UnitAlpha+"agent-bus-hs@extra.service loaded inactive dead x\n", 0)
 	if _, err := h.c.Collect(t.Context()); err != nil {
 		t.Fatalf("%v: %s", err, h.ErrOut.String())

@@ -82,6 +82,8 @@ const startClaude = "/usr/local/bin/_ccy-start-claude"
 // With no project file, the session's command goes to ccy-start-claude untouched, and the launcher's
 // variables reach it.
 func TestTheAgentBusStepHandsTheCommandToStartClaudeUntouched(t *testing.T) {
+	t.Parallel()
+
 	got := busRun(t, "", "", nil, "claude", "--dangerously-skip-permissions")
 
 	if got.code != 0 || got.seen["argv"] != startClaude+"|claude|--dangerously-skip-permissions" {
@@ -100,6 +102,8 @@ func TestTheAgentBusStepHandsTheCommandToStartClaudeUntouched(t *testing.T) {
 
 // A wrapper ccy.env sets without export still reaches ccy-start-claude: the entrypoint exports it.
 func TestAWrapperCcyEnvSetsWithoutExportReachesTheSession(t *testing.T) {
+	t.Parallel()
+
 	got := busRun(t, `CCY_CLAUDE_WRAPPER="python3 /x.py --"`, "", nil, "claude")
 
 	if got.code != 0 || got.seen["wrapper"] != "python3 /x.py --" {
@@ -111,6 +115,8 @@ func TestAWrapperCcyEnvSetsWithoutExportReachesTheSession(t *testing.T) {
 // changes or unsets a TEAMCHAT_ variable is refused, naming the variables. The v1 variables are no
 // longer this step's: ccy-start-claude refuses every v1 launch.
 func TestAProjectFileThatTouchesATeamchatVariableRefusesTheLaunch(t *testing.T) {
+	t.Parallel()
+
 	membership := "TEAMCHAT_MEMBERSHIP=/run/teamchat/membership"
 
 	for name, c := range map[string]struct {
@@ -147,6 +153,8 @@ func TestAProjectFileThatTouchesATeamchatVariableRefusesTheLaunch(t *testing.T) 
 // A file that leaves every TEAMCHAT_ variable as it was, even by setting one to its own value, is no
 // refusal; and a v1 variable it sets is left to ccy-start-claude.
 func TestAProjectFileThatLeavesTheTeamchatVariablesAloneIsNoRefusal(t *testing.T) {
+	t.Parallel()
+
 	for name, c := range map[string]struct {
 		env      string
 		launcher []string
@@ -166,6 +174,8 @@ func TestAProjectFileThatLeavesTheTeamchatVariablesAloneIsNoRefusal(t *testing.T
 // The image and the start command carry no v1 kit: the builder builds none, the image links none, the
 // build fails if its context still holds one, and ccy-start-claude names no path of it.
 func TestTheImageAndTheStartCommandCarryNoV1Kit(t *testing.T) {
+	t.Parallel()
+
 	dockerfile := fileText(t, filepath.Join(launcherDir(t), "Dockerfile"))
 	start := fileText(t, filepath.Join(modroot.Dir(t), "internal", "ccystart", "ccystart.go"))
 

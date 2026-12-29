@@ -23,14 +23,17 @@ func (r *opsRig) watch(t *testing.T, head string, teams ...string) {
 	t.Helper()
 	var text strings.Builder
 	text.WriteString(head + "agent_bus_element_teams:\n")
+	// Each is declared too, as a team must be to be taken down.
+	declared := "agent_bus_teams:\n"
 	for _, team := range teams {
 		name, client, own := strings.Cut(team, ":")
 		text.WriteString("  - team: " + name + "\n    base_url: http://192.0.2.10:6167\n")
 		if own {
 			text.WriteString("    client: " + client + "\n")
 		}
+		declared += "  - team: " + name + "\n"
 	}
-	teamtest.MustWrite(t, r.hostVars, text.String())
+	teamtest.MustWrite(t, r.hostVars, text.String()+declared)
 }
 
 func TestTheLauncherOfEachClient(t *testing.T) {

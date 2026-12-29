@@ -55,7 +55,7 @@ func (h rig) seatsOfAlpha() {
 func (h rig) withBeta(t *testing.T) {
 	t.Helper()
 	h.WriteHostVars(t, teamtest.HostVarsAlpha+"  - team: beta\n    port: 6168\n")
-	h.OnDeclare("status", "STATUS\talpha\tcurrent\t-\nSTATUS\tbeta\tcurrent\t-\n")
+	h.Stamp(t, "beta")
 	h.On("systemctl list-units", teamtest.UnitAlpha+"agent-bus-hs@beta.service loaded active running Homeserver beta\n", 0)
 	h.On(teamtest.SudoBus+"list beta", "MEMBER\tother.1+local.podman\tworker\tjoin\tactive\n", 0)
 }

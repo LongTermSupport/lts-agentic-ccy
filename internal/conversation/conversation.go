@@ -26,6 +26,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"slices"
@@ -198,11 +199,11 @@ func ClaudeHome(getenv func(string) string) string {
 
 // Transcript is the file of the conversation the session of rec is in (For's id, in the
 // session's transcript directory), never the newest in a folder several sessions share. Its
-// error does not name the session: the caller's line already does.
+// error does not name the session: the caller's line already does. NoTurn still knows it.
 func Transcript(rec registry.Record, where Where) (string, error) {
 	id, err := For(rec, where)
 	if err != nil {
-		return "", errors.New(strings.TrimPrefix(err.Error(), rec.Name+": "))
+		return "", &unnamedError{said: strings.TrimPrefix(err.Error(), rec.Name+": "), err: err}
 	}
 	dir, err := transcript.Dir(rec.Prefix, rec.Dir, where.ClaudeHome)
 	if err != nil {
@@ -269,10 +270,22 @@ func readRecorded(rec registry.Record, where Where) (entry, error) {
 		if !errors.Is(err, transcript.ErrAbsent) {
 			return entry{}, fmt.Errorf("the recorded conversation %s (%s): %w", r.id, loc.Path, err)
 		}
-		return entry{}, fmt.Errorf("the recorded conversation %s (%s) has no transcript (%w): %w", r.id, loc.Path, errNoTranscript, err)
+		missing := fmt.Errorf("the recorded conversation %s (%s) has no transcript (%w): %w", r.id, loc.Path, errNoTranscript, err)
+		// ErrAbsent also covers something at the path that is no transcript.
+		if _, err := os.Lstat(filepath.Join(dir, r.id+".jsonl")); errors.Is(err, fs.ErrNotExist) {
+			return entry{}, &nothingThereError{missing}
+		}
+		return entry{}, missing
 	}
 	return r, nil
 }
+
+// nothingThereError is errNoTranscript with nothing at all at the transcript's path.
+type nothingThereError struct{ err error }
+
+func (e *nothingThereError) Error() string { return e.err.Error() }
+
+func (e *nothingThereError) Unwrap() error { return e.err }
 
 // decodeV2 is the id in a teamchat session's record. The record is in the session's own
 // directory, so the path is the name check.
@@ -358,3 +371,20 @@ var errNotRecorded = errors.New("no conversation is recorded")
 // errNoTranscript is For's error when the recorded conversation has no transcript: a session
 // that never took a turn, since Claude Code writes none until its first.
 var errNoTranscript = errors.New("none is written until the session's first turn")
+
+// NoTurn is whether err, For's or Transcript's, says nothing is at the path of the recorded
+// conversation's transcript, which reads as no turn yet: there is nothing to compact.
+func NoTurn(err error) bool {
+	var nothing *nothingThereError
+	return errors.As(err, &nothing)
+}
+
+// unnamedError is err told without the session's name; it still is err.
+type unnamedError struct {
+	said string
+	err  error
+}
+
+func (e *unnamedError) Error() string { return e.said }
+
+func (e *unnamedError) Unwrap() error { return e.err }

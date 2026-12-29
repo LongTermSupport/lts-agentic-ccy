@@ -10,16 +10,12 @@ import (
 	"os/exec"
 	"path/filepath"
 	"testing"
-	"time"
 
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/modroot"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/testbound"
 )
 
-const (
-	linkedRelease = "v9.9.9"
-	buildTimeout  = 10 * time.Minute
-	runTimeout    = 30 * time.Second
-)
+const linkedRelease = "v9.9.9"
 
 // TestEveryCommandAnswersVersionWithItsRelease builds every command in this directory with a
 // release linked in, as the release build does, and runs each with --version: it prints the
@@ -34,7 +30,7 @@ func TestEveryCommandAnswersVersionWithItsRelease(t *testing.T) {
 	}
 
 	out := t.TempDir()
-	ctx, cancel := context.WithTimeout(context.Background(), buildTimeout)
+	ctx, cancel := context.WithTimeout(context.Background(), testbound.Build)
 	defer cancel()
 
 	build := exec.CommandContext(ctx, "go", "build", "-trimpath",
@@ -61,7 +57,7 @@ func TestEveryCommandAnswersVersionWithItsRelease(t *testing.T) {
 		t.Run(entry.Name(), func(t *testing.T) {
 			t.Parallel()
 
-			runCtx, runCancel := context.WithTimeout(context.Background(), runTimeout)
+			runCtx, runCancel := context.WithTimeout(context.Background(), testbound.Wait)
 			defer runCancel()
 
 			var stdout, stderr bytes.Buffer

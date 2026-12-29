@@ -13,6 +13,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/screen"
 	"github.com/LongTermSupport/lts-agentic-go-kit/execx"
 	"github.com/LongTermSupport/lts-agentic-go-kit/shellword"
 	"github.com/LongTermSupport/lts-agentic-go-kit/term"
@@ -48,7 +49,15 @@ type Session struct {
 	Name     string
 	Attached int
 	Path     string
+	// Over is a session every one of whose panes is over (DeadSessions), read by the same
+	// question as the rest of the line.
+	Over bool
 }
+
+// listFormat is a session's line, with a ':' before the name of one that is over, where no name
+// can start with one.
+const listFormat = "#{?#{m:*0*,#{W:#{P:#{?#{||:#{pane_dead},#{" + screen.EndedOption + "}},1,0}}}},,:}" +
+	"#{session_name}:#{session_attached}:#{session_path}"
 
 // Client is one terminal on a session: its tty and last activity (unix seconds).
 type Client struct {
@@ -134,7 +143,7 @@ func commandWords(ws []string) []string {
 
 // stderrOf is what a refused command wrote to stderr, which is how tmux says why.
 func stderrOf(err error) string {
-	if exitErr, ok := errors.AsType[*execx.ExitError](err); ok {
+	if exitErr, ok := errors.AsType[*execx.ExitError](err); ok && execx.ExitedNonZero(err) {
 		return strings.TrimSpace(exitErr.Stderr)
 	}
 	return ""
@@ -143,7 +152,7 @@ func stderrOf(err error) string {
 // List is every session on the server. No server yet is the normal first-run state and an
 // empty list; any other failure is real.
 func (t *Tmux) List(ctx context.Context) ([]Session, error) {
-	res, err := t.Run(ctx, "list-sessions", "-F", "#{session_name} #{session_attached} #{session_path}")
+	res, err := t.Run(ctx, "list-sessions", "-F", listFormat)
 	if err != nil {
 		if goneAnswer(err, serverGone) {
 			return nil, nil
@@ -155,8 +164,9 @@ func (t *Tmux) List(ctx context.Context) ([]Session, error) {
 		if strings.TrimSpace(line) == "" {
 			continue
 		}
-		// The path is last and may hold spaces.
-		fields := strings.SplitN(line, " ", 3)
+		// A name holds no ':', and the path, which may, is last.
+		rest, over := strings.CutPrefix(line, ":")
+		fields := strings.SplitN(rest, ":", 3)
 		if len(fields) != 3 {
 			return nil, fmt.Errorf("tmux list-sessions: unreadable line %q", line)
 		}
@@ -164,7 +174,7 @@ func (t *Tmux) List(ctx context.Context) ([]Session, error) {
 		if convErr != nil {
 			return nil, fmt.Errorf("tmux list-sessions: attached count in %q: %w", line, convErr)
 		}
-		sessions = append(sessions, Session{Name: fields[0], Attached: attached, Path: fields[2]})
+		sessions = append(sessions, Session{Name: fields[0], Attached: attached, Path: fields[2], Over: over})
 	}
 	return sessions, nil
 }

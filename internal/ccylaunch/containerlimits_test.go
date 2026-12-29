@@ -177,6 +177,8 @@ func checkLimitsSays(t *testing.T, label, stderr, pattern string) {
 // above podman's 2048 and still a bound one stops at.
 // Ports scripts/test-ccy-container-limits.bash of fedora-desktop.
 func TestThePidsLimitIsTheDefaultOrAnOverrideInRange(t *testing.T) {
+	t.Parallel()
+
 	w := newLimitsWorld(t)
 
 	checkLimits(t, "unset: the documented default", w.pidsUnset(), "0", "16384")
@@ -195,6 +197,8 @@ func TestThePidsLimitIsTheDefaultOrAnOverrideInRange(t *testing.T) {
 // The pids limit cannot be turned off and is refused before anything is built: 0 and -1 (no limit to
 // the engine), words, units, padding, leading zeros, injection, and values outside 256 to 32768.
 func TestAPidsLimitThatIsNotAWholeNumberInRangeIsRefused(t *testing.T) {
+	t.Parallel()
+
 	w := newLimitsWorld(t)
 
 	for _, bad := range []string{
@@ -214,6 +218,8 @@ func TestAPidsLimitThatIsNotAWholeNumberInRangeIsRefused(t *testing.T) {
 // line wins and a last line with no newline is read. A slice with no MemoryMax in the play's form
 // caps nothing, so the refusal names the play.
 func TestTheMemoryCapIsTheSlicesMemoryMaxAsSystemdReadsIt(t *testing.T) {
+	t.Parallel()
+
 	w := newLimitsWorld(t)
 
 	checkLimits(t, "the play's unit on 64 GiB: its MemoryMax", w.memory(limitsGiB64, limitsPlaySlice, "", false), "0", "49152")
@@ -239,6 +245,8 @@ func TestTheMemoryCapIsTheSlicesMemoryMaxAsSystemdReadsIt(t *testing.T) {
 // One under the floor is raised to it, one over the RAM is used as it is (a VM's RAM moves), and a
 // meminfo with no MemTotal skips only the check against the RAM, with a warning.
 func TestASliceOutOfBoundsIsWarnedOfNeverRefused(t *testing.T) {
+	t.Parallel()
+
 	w := newLimitsWorld(t)
 
 	checkLimits(t, "a slice under the floor: each container capped at the floor",
@@ -279,6 +287,8 @@ func TestASliceOutOfBoundsIsWarnedOfNeverRefused(t *testing.T) {
 // CCY_MEMORY_MAX overrides the slice's MemoryMax, as bytes or a number with k, m or g, in either
 // case; one outside the bounds is warned of and never refused.
 func TestAMemoryOverrideIsReadInBytesOrWithAUnit(t *testing.T) {
+	t.Parallel()
+
 	w := newLimitsWorld(t)
 
 	for value, want := range map[string]string{
@@ -299,6 +309,8 @@ func TestAMemoryOverrideIsReadInBytesOrWithAUnit(t *testing.T) {
 // fractions, leading zeros and signs, exponents, and a number too long to be a cap are refused, the
 // refusal naming the variable, what it takes and the machine's RAM.
 func TestAMemoryOverrideThatIsNotACapIsRefused(t *testing.T) {
+	t.Parallel()
+
 	w := newLimitsWorld(t)
 
 	for _, bad := range []string{
@@ -317,6 +329,8 @@ func TestAMemoryOverrideThatIsNotACapIsRefused(t *testing.T) {
 // MemoryMax, read where the play puts it; without the unit the launch is refused, naming the play;
 // and with no XDG_CONFIG_HOME the unit is looked for under HOME/.config.
 func TestTheSettledSetIsTheSlicePidsAndMemoryWithASoftLimit(t *testing.T) {
+	t.Parallel()
+
 	w := newLimitsWorld(t)
 
 	for override, want := range map[string]string{
@@ -362,6 +376,8 @@ func TestTheSettledSetIsTheSlicePidsAndMemoryWithASoftLimit(t *testing.T) {
 // next line, before any container runs, and the session container's run passes the whole set; every
 // container goes directly in the agents slice.
 func TestTheLauncherSettlesTheLimitsBeforeAnyRunAndPassesTheSet(t *testing.T) {
+	t.Parallel()
+
 	launcher := fileText(t, filepath.Join(launcherDir(t), "claude-yolo"))
 	lines := strings.Split(launcher, "\n")
 	count := func(match func(string) bool) int {

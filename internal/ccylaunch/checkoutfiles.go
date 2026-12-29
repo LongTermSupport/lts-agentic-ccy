@@ -1,11 +1,13 @@
 package ccylaunch
 
 import (
+	"bufio"
 	"errors"
 	"fmt"
 	"io/fs"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/checkoutpin"
@@ -27,6 +29,8 @@ import (
 //     (rewritten without its ignore-everything line, each missing exception added), its words on
 //     stdout; `--checkout-files CHECKOUT dist` is the prelude's ccy.env.local.dist and its
 //     ccy.env.local version check, its words on stderr. Each write replaces the file whole.
+//   - `--checkout-files CHECKOUT tracked` reads git's tracked paths under .claude/ccy from stdin,
+//     a line each, and prints those a project may not track.
 //
 // CHECKOUT and DIR are absolute; anything else is exit 64. Answered under CCY_LEGACY too: the bash
 // launcher asks them.
@@ -34,7 +38,7 @@ const (
 	privateMountsFlag = "--private-mounts"
 	checkoutFilesFlag = "--checkout-files"
 	privateUsage      = "usage: claude-yolo " + privateMountsFlag + " CHECKOUT DIR [RELABEL]\n"
-	filesUsage        = "usage: claude-yolo " + checkoutFilesFlag + " CHECKOUT gitignore|dist\n"
+	filesUsage        = "usage: claude-yolo " + checkoutFilesFlag + " CHECKOUT gitignore|dist|tracked\n"
 
 	// pinnedTermsRel is the private-terms list the install's IaC pins in the git common directory,
 	// which a launched checkout holds at its root.
@@ -140,10 +144,28 @@ func (f Front) privateMounts() term.ExitCode {
 	return term.ExitOK
 }
 
-// checkoutFiles is F25's writes.
+// refusedTracked prints each tracked path on Stdin that a project may not track.
+func (f Front) refusedTracked() term.ExitCode {
+	var p term.Printer
+	lines := bufio.NewScanner(f.Stdin)
+	for lines.Scan() {
+		if file := lines.Text(); file != "" && !mayBeTracked(file) {
+			p.Print(f.Stdout, file+"\n")
+		}
+	}
+	if err := errors.Join(lines.Err(), p.Err()); err != nil {
+		return f.fail("ccy: could not judge the tracked files: " + err.Error())
+	}
+	return term.ExitOK
+}
+
+// checkoutFiles is F25's writes, and the judgement of the tracked files.
 func (f Front) checkoutFiles() term.ExitCode {
-	if len(f.Args) != 3 || !filepath.IsAbs(f.Args[1]) || (f.Args[2] != "gitignore" && f.Args[2] != "dist") {
+	if len(f.Args) != 3 || !filepath.IsAbs(f.Args[1]) || !slices.Contains([]string{"gitignore", "dist", "tracked"}, f.Args[2]) {
 		return f.usage(filesUsage)
+	}
+	if f.Args[2] == "tracked" {
+		return f.refusedTracked()
 	}
 	checkout, err := checkoutpin.RealCheckout(f.Args[1])
 	if err != nil {

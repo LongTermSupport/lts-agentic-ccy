@@ -42,6 +42,8 @@ printf '200'
 
 // The warning a launch with --token NAME prints when NAME has more than one dated file.
 func TestTheShadowWarningNamesTheOtherDatedFilesOnly(t *testing.T) {
+	t.Parallel()
+
 	w := newTokenWorld(t)
 	old, renewal := day(t, -1), day(t, 365)
 	pool := w.pool("shadow", "w."+old+".token", "w."+renewal+".token", "w.backup.token", "wx."+renewal+".token")
@@ -100,6 +102,8 @@ func writeUsageFixture(t *testing.T, pool, bin, next, later string) {
 // The menu fetches every valid file at once, so two files of one name race into one entry; whichever
 // wins, the entry's file name and figures come from the same fetch.
 func TestOneCacheEntryNeverMixesTwoFilesFetches(t *testing.T) {
+	t.Parallel()
+
 	w := newTokenWorld(t)
 	next, later := day(t, 365), day(t, 500)
 	root := filepath.Join(w.root, "two", "ccy")

@@ -72,6 +72,8 @@ func goBehind(image string, requirements map[string]string) ([]string, error) {
 }
 
 func TestGoBehindNamesEveryRequirementAboveTheImage(t *testing.T) {
+	t.Parallel()
+
 	reqs := map[string]string{"go.mod go": "1.27", "go.mod toolchain": "1.26.11", "qa/go.mod go": "1.26.10"}
 
 	got, err := goBehind("1.26.0", reqs)
@@ -85,6 +87,8 @@ func TestGoBehindNamesEveryRequirementAboveTheImage(t *testing.T) {
 }
 
 func TestGoBehindAcceptsAnImageAtOrAboveEveryRequirement(t *testing.T) {
+	t.Parallel()
+
 	reqs := map[string]string{"a": "1.27", "b": "1.26.11", "c": "1.27.4"}
 
 	got, err := goBehind("1.27.4", reqs)
@@ -98,6 +102,8 @@ func TestGoBehindAcceptsAnImageAtOrAboveEveryRequirement(t *testing.T) {
 }
 
 func TestGoBehindIsPerNumberNotPerString(t *testing.T) {
+	t.Parallel()
+
 	got, err := goBehind("1.9.0", map[string]string{"a": "1.10"})
 	if err != nil {
 		t.Fatal(err)
@@ -109,6 +115,8 @@ func TestGoBehindIsPerNumberNotPerString(t *testing.T) {
 }
 
 func TestGoBehindRefusesATextThatIsNotAVersion(t *testing.T) {
+	t.Parallel()
+
 	if _, err := goBehind("1.27.4", map[string]string{"a": "latest"}); err == nil {
 		t.Fatal("a requirement that is not a version must fail, never pass")
 	}
@@ -170,6 +178,8 @@ func requirements(t *testing.T) map[string]string {
 }
 
 func TestTheImagesGoIsNotOlderThanAnyModuleHere(t *testing.T) {
+	t.Parallel()
+
 	image := imageGoVersion.FindStringSubmatch(fileText(t, filepath.Join(launcherDir(t), "Dockerfile")))
 	if image == nil {
 		t.Fatal(`the Dockerfile has no ARG GO_VERSION="X.Y.Z"`)
@@ -186,6 +196,8 @@ func TestTheImagesGoIsNotOlderThanAnyModuleHere(t *testing.T) {
 }
 
 func TestTheImagesGoHasAChecksumForBothArchitectures(t *testing.T) {
+	t.Parallel()
+
 	sums := map[string]bool{}
 	for _, match := range imageGoSum.FindAllStringSubmatch(fileText(t, filepath.Join(launcherDir(t), "Dockerfile")), -1) {
 		sums[match[1]] = true
@@ -201,6 +213,8 @@ func TestTheImagesGoHasAChecksumForBothArchitectures(t *testing.T) {
 // The builder stage compiles ccy's commands with the go.mod toolchain line and the same GOTOOLCHAIN
 // =local rule, so its tag follows that line; the image build also fails on a mismatch.
 func TestTheBuilderGoIsTheToolchainGoModPins(t *testing.T) {
+	t.Parallel()
+
 	builder := builderGoTag.FindStringSubmatch(fileText(t, filepath.Join(launcherDir(t), "Dockerfile")))
 	if builder == nil {
 		t.Fatal("the Dockerfile has no FROM golang:X.Y.Z AS ccy-builder")

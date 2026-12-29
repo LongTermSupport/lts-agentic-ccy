@@ -16,7 +16,7 @@ shift 2
 case "$STUB_MODE" in
 ok)
     case "$1" in
-    list-sessions) echo "ccy-a 0 /srv/project-a" ;;
+    list-sessions) echo "ccy-a:0:/srv/project-a" ;;
     list-clients) ;;
     esac
     ;;
@@ -47,11 +47,13 @@ printf 'rc=%s\nout=[%s]\n' "$rc" "$out"
 `
 
 func TestTheLibraryReadsTmuxsListOfSessionsAndTreatsNoServerAsEmpty(t *testing.T) {
+	t.Parallel()
+
 	for _, tc := range []struct {
 		name, mode string
 		want       []string
 	}{
-		{"a session is named unattached with its directory", "ok", []string{"rc=0\n", "out=[ccy-a 0 /srv/project-a]"}},
+		{"a session is named unattached with its directory", "ok", []string{"rc=0\n", "out=[ccy-a:0:/srv/project-a]"}},
 		{"no server running is an empty list", "noserver", []string{"rc=0\n", "out=[]"}},
 		{"a missing socket is an empty list", "nosocket", []string{"rc=0\n", "out=[]"}},
 		{"any other failure is an error that says what tmux said", "other", []string{"rc=1\n", "tmux list-sessions failed: protocol version mismatch"}},
@@ -71,6 +73,8 @@ func TestTheLibraryReadsTmuxsListOfSessionsAndTreatsNoServerAsEmpty(t *testing.T
 }
 
 func TestTheLibraryReadsATerminalListAndSaysGoneInSilence(t *testing.T) {
+	t.Parallel()
+
 	for _, tc := range []struct {
 		name, mode string
 		want       []string
@@ -102,13 +106,17 @@ ccy_registry_trampoline "$2/records/ccy-a" ccy-a ccy
 `
 
 func TestTheRegistrysTrampolineClearsAStaleStopFileAndNamesItBeforeRunningTheLauncher(t *testing.T) {
+	t.Parallel()
+
 	w := newSSHWorld(t)
-	stop := filepath.Join(w.scratch, "records") + "/../stopped/ccy-a"
+	records := filepath.Join(w.scratch, "records")
+	stop, mark := records+"/../stopped/ccy-a", records+"/../kept/ccy-a"
 
 	res := w.run(trampolineCall, nil, w.scratch)
 	if res.code != 0 {
 		t.Fatalf("the call failed: rc %d: %s%s", res.code, res.stdout, res.stderr)
 	}
 
-	expectText(t, res.stdout, []string{"rm -f -- " + stop + "; CCY_UNATTENDED_STOP_FILE=" + stop + " \"$@\";"}, nil)
+	// The kept mark of an earlier start is cleared with the stop file, before the launcher runs.
+	expectText(t, res.stdout, []string{"rm -f -- " + stop + " " + mark + "; CCY_UNATTENDED_STOP_FILE=" + stop + " \"$@\";"}, nil)
 }

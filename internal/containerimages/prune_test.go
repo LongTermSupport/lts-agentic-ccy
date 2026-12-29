@@ -12,6 +12,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/flock"
 	"github.com/LongTermSupport/lts-agentic-go-kit/execx"
 	"github.com/LongTermSupport/lts-agentic-go-kit/term"
 )
@@ -472,14 +473,15 @@ func TestNoBuildahContainerIsTouchedWhileACcyImageBuildHoldsItsLock(t *testing.T
 	if err != nil {
 		t.Fatal(err)
 	}
+	lock, err := flock.Take(held, syscall.LOCK_EX)
+	if err != nil {
+		t.Fatal(err)
+	}
 	defer func() {
-		if err := held.Close(); err != nil {
+		if err := lock.Release(); err != nil {
 			t.Error(err)
 		}
 	}()
-	if err := syscall.Flock(int(held.Fd()), syscall.LOCK_EX); err != nil {
-		t.Fatal(err)
-	}
 	if code := w.run("prune", "--yes"); code != term.ExitOK {
 		t.Fatalf("exit %d: %s", code, w.err.String())
 	}
@@ -715,14 +717,15 @@ func holdLock(t *testing.T, path string) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	lock, err := flock.Take(held, syscall.LOCK_EX)
+	if err != nil {
+		t.Fatal(err)
+	}
 	t.Cleanup(func() {
-		if err := held.Close(); err != nil {
+		if err := lock.Release(); err != nil {
 			t.Error(err)
 		}
 	})
-	if err := syscall.Flock(int(held.Fd()), syscall.LOCK_EX); err != nil {
-		t.Fatal(err)
-	}
 }
 
 // launched is a ccy launch of a claude-yolo:<project> image age ago: the launcher touches

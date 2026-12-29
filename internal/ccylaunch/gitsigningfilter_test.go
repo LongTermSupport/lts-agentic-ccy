@@ -115,6 +115,8 @@ func publicBlob(t *testing.T, pubFile string) []byte {
 // the request is sent as the protocol has it. Signing with the allowed key is the control: it shows
 // the request is well formed, so a refusal for the other key is the filter's.
 func TestTheOneKeyAgentRefusesToSignWithAKeyItDoesNotList(t *testing.T) {
+	t.Parallel()
+
 	agent := startSigningAgent(t)
 	dir := t.TempDir()
 	held, other := filepath.Join(dir, "held"), filepath.Join(dir, "other")

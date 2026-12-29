@@ -47,6 +47,8 @@ func newNetworkProbeWorld(t *testing.T) *sshWorld {
 // An engine that cannot answer for a network once read as an engine with no such network, or
 // with nothing running on it (issue 250).
 func TestNetworkProbesOfAnEngineThatCannotAnswerStop(t *testing.T) {
+	t.Parallel()
+
 	named := launcherPart(t, "# Handle network flags\n", "\nelif [[ \"$NO_NETWORK_MODE\" = true ]]; then")
 	named = strings.TrimSuffix(named, "\nelif [[ \"$NO_NETWORK_MODE\" = true ]]; then") + "\nfi\n"
 	saved := launcherPart(t, "    if ! PERSISTED_NETWORK=$(load_network_preference); then",
@@ -75,6 +77,8 @@ func TestNetworkProbesOfAnEngineThatCannotAnswerStop(t *testing.T) {
 // podman 4's network inspect has no .Containers, so the running containers of a network are
 // asked of ps, filtered by the network.
 func TestNetworkRunningContainersDoNotNeedInspect(t *testing.T) {
+	t.Parallel()
+
 	const asks = "network_has_running_containers net-A\nprintf 'rc=%s\\n' \"$?\"\n"
 
 	for running, want := range map[string]string{"0123abcd": "rc=0\n", "": "rc=1\n"} {
@@ -89,6 +93,8 @@ func TestNetworkRunningContainersDoNotNeedInspect(t *testing.T) {
 // The expected network name is judged against the list its caller already holds: asked again
 // inside a command substitution, a failure to list had no way out but "not created yet".
 func TestNetworkExpectedNameIsJudgedAgainstTheListGiven(t *testing.T) {
+	t.Parallel()
+
 	const asks = `mkdir -p "$2/parent-x/project-y" && cd "$2/parent-x/project-y" || exit 94
 get_expected_network_name "$(printf 'bridge\nproject-y-network\n')"
 printf '\nrc=%s\n' "$?"

@@ -16,6 +16,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/flock"
 	"github.com/LongTermSupport/lts-agentic-go-kit/fsx"
 	"github.com/LongTermSupport/lts-agentic-go-kit/term"
 )
@@ -351,14 +352,11 @@ func (s *Store) SetGoingRunning() (bool, error) {
 	if err != nil {
 		return false, fmt.Errorf("could not open set-going's lock %s: %w", lock, err)
 	}
-	lockErr := syscall.Flock(int(f.Fd()), syscall.LOCK_EX|syscall.LOCK_NB)
-	if errors.Is(lockErr, syscall.EWOULDBLOCK) {
-		return true, f.Close()
-	}
+	busy, lockErr := flock.Busy(f, syscall.LOCK_EX)
 	if lockErr != nil {
 		return false, errors.Join(fmt.Errorf("could not try set-going's lock %s: %w", lock, lockErr), f.Close())
 	}
-	return false, f.Close()
+	return busy, f.Close()
 }
 
 // acquire opens the lock file for append and takes an exclusive flock on it, polling until wait
@@ -370,9 +368,9 @@ func acquire(path string, wait time.Duration, openMsg, busyMsg string) (func() e
 	}
 	deadline := time.Now().Add(wait)
 	for {
-		lockErr := syscall.Flock(int(f.Fd()), syscall.LOCK_EX|syscall.LOCK_NB)
+		held, lockErr := flock.Take(f, syscall.LOCK_EX|syscall.LOCK_NB)
 		if lockErr == nil {
-			return f.Close, nil
+			return held.Release, nil
 		}
 		if !errors.Is(lockErr, syscall.EWOULDBLOCK) {
 			return nil, errors.Join(fmt.Errorf("could not lock %s: %w", path, lockErr), f.Close())

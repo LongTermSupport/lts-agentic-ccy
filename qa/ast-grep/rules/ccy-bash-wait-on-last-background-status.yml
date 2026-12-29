@@ -1,0 +1,27 @@
+# bash keeps the status of a process substitution only until another child takes its place, so
+# `wait "$!"` after one can fail although the reader succeeded (issues 24, 25).
+id: ccy-bash-wait-on-last-background-status
+language: bash
+severity: error
+message: the status read by wait "$!" can be lost and fail falsely
+note: |
+  Capture the output first, or for NUL separated output carry the status in the stream
+  (files/var/local/claude-yolo/lib/reader-status.bash). A job started with & waits on its saved pid.
+  See docs/defences/ccy-bash-wait-on-last-background-status.md.
+rule:
+  any:
+    - kind: command
+      regex: '^wait\b.*\$\{?!'
+    # pid=$! after a process substitution, for a later wait "$pid": the same lost status. A
+    # background job's saved pid follows its `&`, not a redirect.
+    - any:
+        - kind: variable_assignment
+        - kind: declaration_command
+      regex: '\$\{?!'
+      follows:
+        stopBy:
+          not:
+            kind: comment
+        has:
+          kind: process_substitution
+          stopBy: end

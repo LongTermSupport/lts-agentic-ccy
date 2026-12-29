@@ -77,6 +77,8 @@ func mustNotHold(t *testing.T, what, text string, unwanted ...string) {
 // diagnostic first prompt: it names the Dockerfile, gives the host path of the log, carries the last
 // 50 lines of it and not the older ones, and says to re-run ccy after the fix.
 func TestTheBuildFailurePromptCarriesTheEvidence(t *testing.T) {
+	t.Parallel()
+
 	log := buildLog(t, 60)
 
 	got := buildFailurePrompt(t, log, "")
@@ -96,6 +98,8 @@ func TestTheBuildFailurePromptCarriesTheEvidence(t *testing.T) {
 }
 
 func TestAShortBuildLogIsCarriedWhole(t *testing.T) {
+	t.Parallel()
+
 	got := buildFailurePrompt(t, buildLog(t, 3), "")
 
 	mustHold(t, "the prompt", got.stdout, "build line 1\n", "build line 2\n", "build line 3\n")
@@ -103,6 +107,8 @@ func TestAShortBuildLogIsCarriedWhole(t *testing.T) {
 
 // A seat with no team is told nothing about teams.
 func TestASeatWithNoTeamIsToldNothingAboutTeams(t *testing.T) {
+	t.Parallel()
+
 	got := buildFailurePrompt(t, buildLog(t, 60), "")
 
 	mustNotHold(t, "the prompt", got.stdout, "coordinator", "seat of team", "teamchat")
@@ -111,6 +117,8 @@ func TestASeatWithNoTeamIsToldNothingAboutTeams(t *testing.T) {
 // A team seat started on the fallback image once joined its team silently, without the project's
 // tools: its prompt now says that it does, why, and that it tells its coordinator before any work.
 func TestATeamSeatIsToldItRunsWithoutTheProjectsToolsAndToSaySoFirst(t *testing.T) {
+	t.Parallel()
+
 	got := buildFailurePrompt(t, buildLog(t, 60), "alpha,beta")
 
 	mustHold(t, "the prompt", got.stdout,
@@ -126,6 +134,8 @@ func TestATeamSeatIsToldItRunsWithoutTheProjectsToolsAndToSaySoFirst(t *testing.
 
 // A launch that skipped the project image (--disable-custom-docker) says so too, with its reason.
 func TestALaunchThatSkippedTheProjectImageTellsItsTeamSeatWhy(t *testing.T) {
+	t.Parallel()
+
 	lib := promptLibrary(t)
 
 	got := runBash(t, promptCall, lib, "ccy_base_image_team_note", "alpha", "the launch said --disable-custom-docker")
@@ -143,6 +153,8 @@ func TestALaunchThatSkippedTheProjectImageTellsItsTeamSeatWhy(t *testing.T) {
 // A prompt with no evidence would send the agent guessing: a log that cannot be read refuses it,
 // printing nothing on stdout and naming the log on stderr.
 func TestALogThatCannotBeReadIsRefusedAndNothingIsPrinted(t *testing.T) {
+	t.Parallel()
+
 	absent := filepath.Join(t.TempDir(), "absent.log")
 
 	got := buildFailurePrompt(t, absent, "alpha")

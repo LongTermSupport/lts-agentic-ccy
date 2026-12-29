@@ -11,6 +11,8 @@ import (
 // into the container, or nothing when the project's own autoCompactWindow is to apply; the
 // window in force and where it came from go to stderr.
 func TestCompactWindow(t *testing.T) {
+	t.Parallel()
+
 	cases := []struct {
 		name     string
 		export   string
@@ -72,6 +74,8 @@ func TestCompactWindow(t *testing.T) {
 // F27: settings that cannot be read, or a link at them, are exit 1 naming the file; a bad
 // argument list is exit 64.
 func TestCompactWindowRefuses(t *testing.T) {
+	t.Parallel()
+
 	r := filesRun(t, compactWindowFlag, "CHECKOUT")
 	r.write(t, ".claude/settings.json", "{")
 	r.answered(t, term.ExitFailure)

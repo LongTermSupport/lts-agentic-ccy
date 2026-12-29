@@ -7,9 +7,9 @@ import (
 	"testing"
 )
 
-// verify-restore recognises a waiting session only by ccy_known_prompts, so a prompt missing from
-// it reads as running (cc) or starting (ccy). Every prompting read in the launcher and its
-// libraries must print a registered CCY_PROMPT_* constant or be listed here with the reason a
+// verify-restore recognises a waiting session only by the CCY_PROMPT_ constants (screen.KnownPrompts
+// is held to them), so a prompt that is none of them reads as running (cc) or starting (ccy). Every
+// prompting read in the launcher and its libraries must print a CCY_PROMPT_* constant or be listed here with the reason a
 // restored launch cannot reach it; a read with no prompt at all is unlabelled and fails.
 type unreachablePrompt struct{ file, text, why string }
 
@@ -70,9 +70,9 @@ func promptText(site string) string {
 func registeredPromptConstants(t *testing.T, lib string) map[string]bool {
 	t.Helper()
 
-	res := runBash(t, `source "$1"; declare -f ccy_known_prompts`, lib)
+	res := runBash(t, `source "$1"; printf '%s\n' "${!CCY_PROMPT_@}"`, lib)
 	if res.code != 0 {
-		t.Fatalf("declare -f ccy_known_prompts: exit %d\n%s", res.code, res.stderr)
+		t.Fatalf("the prompt constants: exit %d\n%s", res.code, res.stderr)
 	}
 
 	registered := map[string]bool{}
@@ -81,7 +81,7 @@ func registeredPromptConstants(t *testing.T, lib string) map[string]bool {
 	}
 
 	if len(registered) == 0 {
-		t.Fatal("ccy_known_prompts registers no CCY_PROMPT_ constant")
+		t.Fatal("the library defines no CCY_PROMPT_ constant")
 	}
 
 	return registered
@@ -149,6 +149,8 @@ func scanPrompts(base, source string, registered, used map[string]bool) promptSc
 }
 
 func TestEveryPromptALaunchCanWaitAtIsOneVerifyRestoreKnows(t *testing.T) {
+	t.Parallel()
+
 	dir := launcherDir(t)
 
 	libs, err := filepath.Glob(filepath.Join(dir, "lib", "*.bash"))
@@ -190,6 +192,8 @@ func TestEveryPromptALaunchCanWaitAtIsOneVerifyRestoreKnows(t *testing.T) {
 
 // ccy_registry_wants_restore says whether a launch is recorded for restore after a reboot.
 func TestOnlyTheLaunchersOwnWordsOptASessionOutOfRestore(t *testing.T) {
+	t.Parallel()
+
 	lib := filepath.Join(launcherDir(t), "lib")
 	for _, f := range []string{"common-pure", "session-registry"} {
 		fileText(t, filepath.Join(lib, f+".bash"))
@@ -222,6 +226,8 @@ if ccy_registry_wants_restore "$@"; then echo yes; else echo no; fi`, append([]s
 // Where the registry lives is decided the same three ways in the launcher as in Go, and a relative
 // state home is refused: restore would otherwise read an empty directory and report success.
 func TestTheBashRegistryDirectoryFollowsTheStateHomes(t *testing.T) {
+	t.Parallel()
+
 	lib := filepath.Join(launcherDir(t), "lib")
 	for _, f := range []string{"common-pure", "session-registry"} {
 		fileText(t, filepath.Join(lib, f+".bash"))
@@ -249,46 +255,5 @@ env -u CCY_STATE_DIR -u XDG_STATE_HOME "${@:2}" bash -c 'source "$0/common-pure.
 
 	if res := where("CCY_STATE_DIR=relative"); res.code == 0 {
 		t.Errorf("a relative CCY_STATE_DIR was accepted: %q", res.stdout)
-	}
-}
-
-// verify-restore reports a waiting session by the name of its prompt, so the names are a contract:
-// each is registered once, with a text, and none vanishes or is renamed without this list saying so.
-var knownPromptNames = []string{
-	"migration", "quick-launch", "ssh-key", "ssh-no-key", "ssh-passphrase", "ssh-passphrase-retry", "github-443",
-	"token-expired", "token-none", "token-replace", "token-select", "token-recovery", "zombie-containers",
-	"existing-containers", "network-continue", "network-connect", "network-pick", "network-select",
-	"network-container", "network-engine-conflict", "relabel-fix", "network-prune", "compose-start",
-	"compose-start-saved", "compose-stop", "token-setup",
-}
-
-func TestEveryKnownPromptIsRegisteredOnceByNameWithAText(t *testing.T) {
-	lib := filepath.Join(launcherDir(t), "lib", "common-pure.bash")
-
-	res := runBash(t, `source "$1"; ccy_known_prompts`, lib)
-	if res.code != 0 {
-		t.Fatalf("ccy_known_prompts: exit %d\n%s", res.code, res.stderr)
-	}
-
-	var names []string
-
-	seen := map[string]bool{}
-
-	for _, line := range strings.Split(strings.TrimSuffix(res.stdout, "\n"), "\n") {
-		name, text, found := strings.Cut(line, "\t")
-		if !found || text == "" {
-			t.Errorf("a prompt with no text: %q", line)
-		}
-
-		if seen[name] {
-			t.Errorf("the prompt name %q is registered twice", name)
-		}
-
-		seen[name] = true
-		names = append(names, name)
-	}
-
-	if strings.Join(names, " ") != strings.Join(knownPromptNames, " ") {
-		t.Errorf("the registered prompt names changed:\n got %v\nwant %v", names, knownPromptNames)
 	}
 }

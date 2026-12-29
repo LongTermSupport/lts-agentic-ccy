@@ -52,6 +52,10 @@ fi
 # holding .git (check_git_repo), so /workspace is always meant to be a repository.
 # scripts/test-ccy-git-preflight.bash runs the block between the markers.
 # >>> GIT-PREFLIGHT
+# Git answers from inherited repository variables whatever folder it is asked about.
+local_git_vars="$(git rev-parse --local-env-vars)"
+mapfile -t local_git_vars <<<"$local_git_vars"
+unset "${local_git_vars[@]}"
 if ! git_preflight_error=$(git -C /workspace rev-parse --git-dir 2>&1 >/dev/null); then
     echo "ERROR: the container's git ($(git --version)) cannot read /workspace" >&2
     echo "" >&2

@@ -83,6 +83,8 @@ type session struct {
 	// busyAgain makes the session busy for good from the look after it has answered the
 	// wind-down (a cron tick or the supervisor putting it back to work).
 	busyAgain bool
+	// over is a pane tmux marks as holding nothing that runs.
+	over bool
 }
 
 // machine is teamtest's populated world with a stateful tmux and a clock.
@@ -236,7 +238,17 @@ func (m *machine) answer(sessions []*session, args []string) (execx.Result, erro
 	case "list-sessions":
 		var b strings.Builder
 		for _, s := range sessions {
-			b.WriteString(s.name + " 0 " + s.dir + "\n")
+			b.WriteString(s.name + ":0:" + s.dir + "\n")
+		}
+		return execx.Result{Stdout: []byte(b.String())}, nil
+	case "list-panes":
+		var b strings.Builder
+		for _, s := range sessions {
+			over := ":0\n"
+			if s.over {
+				over = ":1\n"
+			}
+			b.WriteString(s.name + over)
 		}
 		return execx.Result{Stdout: []byte(b.String())}, nil
 	case "capture-pane":

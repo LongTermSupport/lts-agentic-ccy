@@ -7,6 +7,7 @@ import (
 
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/checkoutpin"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/teams/hot"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/teams/offerrow"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/teams/seatadd"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/teams/seatmodel"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/teams/seatsweep"
@@ -62,11 +63,16 @@ func (a *App) internalRoutes() []route {
 		}},
 		{"claim-container-name", func(ctx context.Context, rest []string) term.ExitCode { return a.ContainerName.Run(ctx, rest) }},
 		{"project-mounts", func(ctx context.Context, rest []string) term.ExitCode { return a.Pin.ProjectMounts(ctx, rest) }},
+		{"extra-mounts", func(ctx context.Context, rest []string) term.ExitCode { return a.Pin.ExtraMounts(ctx, rest) }},
+		{"relabel-owner-args", func(_ context.Context, rest []string) term.ExitCode { return a.relabelOwnerArgs(rest) }},
 		{verbCheckoutPin, a.checkoutPin},
 		{"session-name", func(ctx context.Context, rest []string) term.ExitCode {
 			return sessionname.Command{
 				Server: a.Host.Tmux, Records: a.readRegistry, Roles: a.System.SeatRoles, Stdout: a.Payload, Stderr: a.Stderr,
 			}.Run(ctx, rest)
+		}},
+		{"offer-row", func(ctx context.Context, rest []string) term.ExitCode {
+			return offerrow.Command{Server: a.Host.Tmux, Home: a.Getenv("HOME"), Stdout: a.Payload, Stderr: a.Stderr}.Run(ctx, rest)
 		}},
 		{verbSeatResume, func(_ context.Context, rest []string) term.ExitCode { return a.SeatResume.Run(rest) }},
 		launch(verbLaunchArgs), launch(verbSeatCheck), launch("seat-take"), launch("bus-disconnected"), launch("cc-run"),

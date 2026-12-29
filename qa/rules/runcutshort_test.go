@@ -12,5 +12,5 @@ import (
 // on unread, a Code of another type), the runner's own package and a test file.
 func TestRunCutShort(t *testing.T) {
 	root := filepath.Join(analysistest.TestData(), "runcutshort")
-	analysistest.Run(t, root, RunCutShort, "fix/qa/internal/proc", "fix/qa/gate")
+	analysistest.Run(t, root, RunCutShort, kitModule+"/qakit/proc", "fix/qa/gate")
 }

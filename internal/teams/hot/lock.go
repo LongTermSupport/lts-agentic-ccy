@@ -10,6 +10,8 @@ import (
 	"path/filepath"
 	"strings"
 	"syscall"
+
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/flock"
 )
 
 // The two locks of SPEC-hot-control.md H20: one change at a time per session, one seat
@@ -30,7 +32,7 @@ type busyError struct{ holder string }
 func (e *busyError) Error() string { return "held by " + e.holder }
 
 // lock is one held flock.
-type lock struct{ f *os.File }
+type lock struct{ held *flock.Lock }
 
 // takeLock takes the flock on path without waiting, never through a symlink, and writes holder
 // into the file. A held lock is a *busyError naming what its holder wrote.
@@ -39,9 +41,10 @@ func takeLock(path, holder string) (*lock, error) {
 	if err != nil {
 		return nil, fmt.Errorf("could not open the lock %s: %w", path, err)
 	}
-	if err := syscall.Flock(int(f.Fd()), syscall.LOCK_EX|syscall.LOCK_NB); err != nil {
+	held, err := flock.Take(f, syscall.LOCK_EX|syscall.LOCK_NB)
+	if err != nil {
 		if !errors.Is(err, syscall.EWOULDBLOCK) {
-			return nil, errors.Join(fmt.Errorf("could not lock %s: %w", path, err), f.Close())
+			return nil, errors.Join(err, f.Close())
 		}
 		data, readErr := io.ReadAll(io.LimitReader(f, holderMax))
 		who := strings.TrimSpace(string(data))
@@ -50,7 +53,7 @@ func takeLock(path, holder string) (*lock, error) {
 		}
 		return nil, errors.Join(&busyError{holder: who}, f.Close())
 	}
-	l := &lock{f: f}
+	l := &lock{held: held}
 	if err := f.Truncate(0); err != nil {
 		return nil, errors.Join(fmt.Errorf("could not write the holder into %s: %w", path, err), l.release())
 	}
@@ -60,18 +63,14 @@ func takeLock(path, holder string) (*lock, error) {
 	return l, nil
 }
 
-// release unlocks, then closes; a second release does nothing.
+// release lets the lock go; a second release does nothing.
 func (l *lock) release() error {
-	if l == nil || l.f == nil {
+	if l == nil || l.held == nil {
 		return nil
 	}
-	f := l.f
-	l.f = nil
-	unlockErr := syscall.Flock(int(f.Fd()), syscall.LOCK_UN)
-	if unlockErr != nil {
-		unlockErr = fmt.Errorf("could not unlock %s: %w", f.Name(), unlockErr)
-	}
-	return errors.Join(unlockErr, f.Close())
+	held := l.held
+	l.held = nil
+	return held.Release()
 }
 
 // changePath is the session's change lock, beside the allocation locks and not in its

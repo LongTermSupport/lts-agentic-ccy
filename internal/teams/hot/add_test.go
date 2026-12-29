@@ -115,7 +115,7 @@ func TestAddOfAHeldSeatChangesNothing(t *testing.T) {
 
 func TestAddRefusesASeatAnotherLiveSessionWants(t *testing.T) {
 	r := newRig(t)
-	r.On("tmux -L ccy list-sessions", session+" 0 /x\nccy-other 0 /x\n", 0)
+	r.On("tmux -L ccy list-sessions", session+":0:/x\nccy-other:0:/x\n", 0)
 	if err := membership.Write(membership.Dir(r.runtime, "ccy-other"), membership.Desired{
 		V: 1, Session: "ccy-other", Kind: "ccy", Checkout: r.Checkout(), Generation: 1, WrittenMS: 1,
 		Seats: []membership.Seat{{Team: "alpha", Seat: "3"}}, Farewell: []membership.Farewell{},
@@ -138,6 +138,37 @@ func TestAddRefusesASeatAnotherLiveSessionWants(t *testing.T) {
 	}
 	if code := r.run(t, "add", session, "alpha/3", "--yes"); code != term.ExitOK {
 		t.Fatalf("a stale membership under a --no-bus session's name: exit %d:\n%s", code, r.ErrOut.String())
+	}
+}
+
+// A session holding only a failed start runs no agent, so the seat its membership names is free.
+func TestAddTakesASeatThatOnlyAHeldSessionNames(t *testing.T) {
+	r := newRig(t)
+	r.On("tmux -L ccy list-sessions", session+":0:/x\nccy-held:0:/x\n", 0)
+	r.m.deadPanes = "ccy-held:1\n"
+	if err := membership.Write(membership.Dir(r.runtime, "ccy-held"), membership.Desired{
+		V: 1, Session: "ccy-held", Kind: "ccy", Checkout: r.Checkout(), Generation: 1, WrittenMS: 1,
+		Seats: []membership.Seat{{Team: "alpha", Seat: "3"}}, Farewell: []membership.Farewell{},
+	}); err != nil {
+		t.Fatal(err)
+	}
+	held := registry.Record{Name: "ccy-held", Dir: r.Checkout(), Launcher: "/x/ccy", Prefix: "ccy", Args: []string{"--teams", "3@alpha"}}
+	if err := r.store.Write(held); err != nil {
+		t.Fatal(err)
+	}
+	if code := r.run(t, "add", session, "alpha/3", "--yes"); code != term.ExitOK {
+		t.Fatalf("exit %d:\n%s", code, r.ErrOut.String())
+	}
+}
+
+func TestAddWritesNothingWhenWhatIsHeldCannotBeRead(t *testing.T) {
+	r := newRig(t)
+	r.m.deadPanes = session + ":maybe\n"
+	if code := r.run(t, "add", session, "alpha/3", "--yes"); code != term.ExitFailure {
+		t.Fatalf("exit %d:\n%s", code, r.ErrOut.String())
+	}
+	if r.desired(t).Generation != 1 || len(r.recordArgs(t)) != 1 {
+		t.Fatal("nothing is written when it cannot be told what runs")
 	}
 }
 
@@ -361,7 +392,7 @@ func TestAddTakesASeatThatOnlyAnotherCheckoutOrAnUnrestoredRecordNames(t *testin
 			t.Fatal(err)
 		}
 	}
-	r.On("tmux -L ccy list-sessions", session+" 0 /x\nccy-far 0 /x\n", 0)
+	r.On("tmux -L ccy list-sessions", session+":0:/x\nccy-far:0:/x\n", 0)
 	if err := membership.Write(membership.Dir(r.runtime, "ccy-far"), membership.Desired{
 		V: 1, Session: "ccy-far", Kind: "ccy", Checkout: "/elsewhere", Generation: 1, WrittenMS: 1,
 		Seats: []membership.Seat{{Team: "alpha", Seat: "3"}}, Farewell: []membership.Farewell{},

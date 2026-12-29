@@ -11,6 +11,8 @@ import (
 // A token file that cannot be looked at (a symlink loop) is told from one that is not a
 // regular file: the reason carries the failure.
 func TestTokenGlobNamesAStatFailure(t *testing.T) {
+	t.Parallel()
+
 	dir := t.TempDir()
 	loop := filepath.Join(dir, "loop.token")
 	if err := os.Symlink(loop, loop); err != nil {
@@ -24,6 +26,8 @@ func TestTokenGlobNamesAStatFailure(t *testing.T) {
 
 // bashName is ${fn%.*.token}: the shortest suffix of the form .<anything>.token removed.
 func TestBashNameStripsTheShortestDottedSuffix(t *testing.T) {
+	t.Parallel()
+
 	cases := map[string]string{
 		"work.2030-06-01.token":     "work",
 		"a.b.2030-01-01.token":      "a.b",
@@ -43,6 +47,8 @@ func TestBashNameStripsTheShortestDottedSuffix(t *testing.T) {
 // T1's departures: a name the bash reads as dated and the tokens package does not, or the
 // other way round, is one the front hands to the bash.
 func TestReadsAlike(t *testing.T) {
+	t.Parallel()
+
 	alike := []string{"work.2030-06-01.token", "a.b.2030-01-01.token", "work.token", "a.2030-01-01.x.token"}
 	differ := []string{"work2030-06-01.token", "work.2030-13-45.token", "x.2030-02-30.token"}
 	for _, name := range alike {
@@ -58,6 +64,8 @@ func TestReadsAlike(t *testing.T) {
 }
 
 func TestTokenGlob(t *testing.T) {
+	t.Parallel()
+
 	dir := t.TempDir()
 	missing := filepath.Join(dir, "missing")
 	names, exists, why := tokenGlob(missing, isTokenFile)

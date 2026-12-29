@@ -3,7 +3,6 @@ package login
 import (
 	"errors"
 	"os"
-	"path/filepath"
 	"strings"
 	"testing"
 
@@ -14,7 +13,7 @@ import (
 
 func TestNewPasswordFailsWhenTheTeamsCannotBeRead(t *testing.T) {
 	h := newRig(t)
-	if err := os.Remove(filepath.Join(h.Root, "helpers", "agent_bus", "declare.py")); err != nil {
+	if err := os.Remove(h.Host.HostVars); err != nil {
 		t.Fatal(err)
 	}
 	if err := h.l.NewPassword(t.Context(), "alpha", "owner"); err == nil {

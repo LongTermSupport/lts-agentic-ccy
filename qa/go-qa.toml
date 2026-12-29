@@ -60,6 +60,14 @@ for arch in amd64 arm64; do
 done
 ''']
 
+# A missing program would otherwise show only as test failures at the end of the test stage.
+[[stage]]
+name = "test-tools"
+phase = "detectors"
+says = "every program the tests run is on PATH"
+fix = "Install the program the finding names (CI's list is apt-packages and setup-python in .github/workflows/ci.yml)"
+command = ["bash", "-c", 'set -euo pipefail; go -C qa run ./cmd/qa-test-tools']
+
 # Files behind a build tag are invisible to the untagged build, so each tag has a stage of its own:
 # the tests and vet over the packages that carry it, then the project rules (qa/rules) over the
 # same pairs, because the analyzers stage judges the untagged build only. Full runs only: the
@@ -123,10 +131,9 @@ go -C qa vet -vettool="$d/driver" ./...
 # allowlist at the merge base, so an entry can never be added.
 #
 # NOT WIRED YET: the gate (qa/cmd/qa-bash-limits) is built and tested, but run here it reports
-# CLAUDE/Plan/mkplan.bash, 1117 lines, because the gate counts a daemon-owned file exempt only
-# while a hooks-daemon upgrade commit names it in UPGRADE_METADATA modified_files, and this
-# repository's install commit carries none. Wire the stage below once such a commit exists, or the
-# owner decides to allowlist the file (Plan 00001 Task 1.4).
+# bash files over the limits and .claude/init.sh, a daemon-owned file that no hooks-daemon upgrade
+# commit names in UPGRADE_METADATA modified_files. Plan 00001 Task 1.4 records what wiring the
+# stage below waits on.
 #
 # [[stage]]
 # name = "bash-limits"
@@ -144,10 +151,9 @@ go -C qa vet -vettool="$d/driver" ./...
 [[stage]]
 name = "image-version-bump"
 phase = "detectors"
-when = "full"
 says = "CCY_VERSION is bumped whenever the image's sources changed since the last release tag, and the container version (LABEL claude-yolo-version and REQUIRED_CONTAINER_VERSION) agrees and moves with the image's content"
 fix = "Raise CCY_VERSION in files/var/local/claude-yolo/claude-yolo to the next release number; when the Dockerfile or ccy-start-claude changed, raise LABEL claude-yolo-version and REQUIRED_CONTAINER_VERSION together"
-command = ["bash", "-c", 'set -euo pipefail; go -C qa run ./cmd/qa-image-version-bump']
+command = ["bash", "-c", 'set -euo pipefail; go -C qa run ./cmd/qa-image-version-bump --root "$PWD"']
 
 # The image's builder stage archives a list of paths from the pinned commit and builds
 # ccy-start-claude from only those. The list is a hand copy of the Go the command imports, so an
@@ -172,6 +178,24 @@ when = "full"
 says = "every command the Dockerfile installs onto PATH has a row in qa/command-classes.tsv declaring HUMAN, MACHINE or BOTH, and a MACHINE command is named _<family>-<name> unless its row records why not"
 fix = "Add, rename or remove the row of the command the finding names in qa/command-classes.tsv (the commands of an npm -g package in qa/command-classes-npm.tsv first); rename a MACHINE command to _<family>-<name> with its callers, or give its row an exemption with its reason"
 command = ["bash", "-c", 'set -euo pipefail; go -C qa run ./cmd/qa-command-class']
+
+# A link inside the repository leads somewhere: the file is tracked and the heading of its anchor
+# is there (qa/doclinks). Every -skip is an exemption, named with its reason; one is added only by
+# the owner's word. No `when`, so every run without a `-t` list runs it; `docs_only` adds it to
+# CI's run for a change to documentation alone, where a dead link most often comes in.
+[[stage]]
+name = "doc-links"
+phase = "detectors"
+docs_only = true
+says = "every relative link and #anchor in tracked markdown leads to a tracked file or directory and to a heading that is there"
+fix = "Point the link the finding names at where the file or heading is now, or drop the sentence"
+command = ["bash", "-c", '''
+set -euo pipefail
+go -C qa run ./cmd/qa-doc-links \
+    -skip 'CLAUDE/Plan/**/JOURNAL/=journal entries are never edited: a dead link has no repair' \
+    -skip '.claude/=owned and rewritten by the hooks daemon' \
+    -skip 'CLAUDE/core/=owned and rewritten by the hooks daemon'
+''']
 
 # The bash tests of the launcher and its libraries, imported from fedora-desktop (CLAUDE/QA.md,
 # "bash-tests"). Each is a file of scripts/ named test-*.bash that exits non-zero on a failure, so a

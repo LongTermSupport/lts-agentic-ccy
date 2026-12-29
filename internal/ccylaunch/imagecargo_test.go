@@ -49,6 +49,8 @@ func finalStage(t *testing.T, dockerfile string) string {
 // A Rust target/ tree built in the container is mostly full debug info that nothing in the
 // container's workflow reads; line tables keep file and line in a backtrace (issue 200).
 func TestTheImageKeepsOnlyLineTablesInCargoDebugInfo(t *testing.T) {
+	t.Parallel()
+
 	final := finalStage(t, fileText(t, filepath.Join(launcherDir(t), "Dockerfile")))
 
 	for _, name := range []string{"CARGO_PROFILE_DEV_DEBUG", "CARGO_PROFILE_TEST_DEBUG"} {
@@ -63,6 +65,8 @@ func TestTheImageKeepsOnlyLineTablesInCargoDebugInfo(t *testing.T) {
 }
 
 func TestTheFinalImageIsItsLastStageAndTheStagesItIsBuiltFrom(t *testing.T) {
+	t.Parallel()
+
 	got := finalStage(t, "FROM a AS builder\nENV X=1\nFROM b AS base\nENV Y=2\nFROM base AS full\nENV Z=3\n")
 
 	if strings.Contains(got, "X=1") || !strings.Contains(got, "Y=2") || !strings.Contains(got, "Z=3") {

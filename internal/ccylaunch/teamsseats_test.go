@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/rootfs"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/testbound"
 )
 
 // Ports the library layer of scripts/test-ccy-teams.bash of fedora-desktop: lib/agent-bus-seats.bash
@@ -133,6 +134,7 @@ esac
 `
 	// seatsRun is the script a case runs: the libraries, then the function named by its arguments.
 	seatsRun = `. "$LIB_DIR/lib/common-pure.bash"
+. "$LIB_DIR/lib/reader-status.bash"
 . "$LIB_DIR/lib/agent-bus-membership.bash"
 . "$LIB_DIR/lib/agent-bus-seats.bash"
 ccy_tmux_current_session() { [ "${FAKE_SESSION_RC:-0}" -eq 0 ] || return 1; printf '%s' "${FAKE_SESSION-ccy-proj-1}"; }
@@ -279,7 +281,7 @@ func (w *seatsWorld) runIn(own bool, env []string, args ...string) string {
 		w.t.Fatal(err)
 	}
 
-	ctx, cancel := context.WithTimeout(w.t.Context(), 60*time.Second)
+	ctx, cancel := context.WithTimeout(w.t.Context(), testbound.Wait)
 	defer cancel()
 
 	cmd := exec.CommandContext(ctx, "bash", append([]string{filepath.Join(w.scratch, "lib-run.bash")}, args...)...)
@@ -340,6 +342,8 @@ func (w *seatsWorld) wantSaid(name, fragment string) {
 }
 
 func TestSeatsCheckIsTheListValidatedOnTheHost(t *testing.T) {
+	t.Parallel()
+
 	w := newSeatsWorld(t)
 
 	w.want("seat check prints the canonical list", "dev1@team-a,qa2@team-b\nrc=0", w.lib(nil, "ccy_seats_check", " dev1@team-a , qa2@team-b", "true"))
@@ -363,6 +367,8 @@ func TestSeatsCheckIsTheListValidatedOnTheHost(t *testing.T) {
 // The seated launch's conversation is ccy-teams internal seat-resume's decision; the library hands it
 // claude's words and the relaunch value, and takes back the count before any -- and the words.
 func TestSeatsResumeTakesBackTheWordsTheSeatsRecorded(t *testing.T) {
+	t.Parallel()
+
 	w := newSeatsWorld(t)
 	cid := "0f1e2d3c-4b5a-4968-8776-655443322110"
 
@@ -383,6 +389,8 @@ func TestSeatsResumeTakesBackTheWordsTheSeatsRecorded(t *testing.T) {
 }
 
 func TestSeatsTakeTellsTheContainerAboutTheBus(t *testing.T) {
+	t.Parallel()
+
 	w := newSeatsWorld(t)
 	list := "dev1@team-a,qa2@team-b"
 	initCall := "ccy-teams internal launch-args " + seatsSession + " " + w.project + " "
@@ -429,6 +437,8 @@ func TestSeatsTakeTellsTheContainerAboutTheBus(t *testing.T) {
 }
 
 func TestSeatsALaunchWithNoListIsAPlainSession(t *testing.T) {
+	t.Parallel()
+
 	w := newSeatsWorld(t)
 	take := func(env []string, args ...string) string {
 		return w.lib(env, append([]string{"take_and_show"}, args...)...)
@@ -513,6 +523,8 @@ func TestSeatsALaunchWithNoListIsAPlainSession(t *testing.T) {
 // that ended without its goodbye, naming the session's report and the launch's start in epoch
 // milliseconds.
 func TestSeatsOnceTheContainerHasGonePingbusTellsWhatEndedWithoutAGoodbye(t *testing.T) {
+	t.Parallel()
+
 	w := newSeatsWorld(t)
 	seatsRoot := filepath.Join(w.project, ".claude", "ccy", "pingbus", "seats")
 
@@ -586,6 +598,8 @@ func TestSeatsOnceTheContainerHasGonePingbusTellsWhatEndedWithoutAGoodbye(t *tes
 }
 
 func TestSeatsTheBoundOnPingbusIsTheLaunchersOwn(t *testing.T) {
+	t.Parallel()
+
 	w := newSeatsWorld(t)
 
 	w.want("a pingbus that hangs is ended at the bound, said, and not the launcher's", "rc=0",
@@ -606,6 +620,8 @@ func TestSeatsTheBoundOnPingbusIsTheLaunchersOwn(t *testing.T) {
 // only once the launcher has gone. So the cleanup finds the container still running, and holding the
 // seats: it is stopped first. A second SIGHUP during the cleanup is ignored.
 func TestSeatsAHangupStopsTheContainerThenTellsTheTeams(t *testing.T) {
+	t.Parallel()
+
 	w := newSeatsWorld(t)
 	disconnectLog := filepath.Join(w.project, ".claude", "ccy", "pingbus", "disconnect.log")
 
@@ -686,11 +702,11 @@ func removeIfPresent(t *testing.T, path string) {
 	}
 }
 
-// waitUntil polls done for up to ten seconds.
+// waitUntil polls until done holds.
 func waitUntil(t *testing.T, what string, done func() bool) {
 	t.Helper()
 
-	for range 100 {
+	for polling := testbound.Polling(); polling(); {
 		if done() {
 			return
 		}
@@ -728,6 +744,8 @@ func hangUp(t *testing.T, pid int) {
 }
 
 func TestSeatsAContainerAlreadyGoneIsToldByItsExitStatus(t *testing.T) {
+	t.Parallel()
+
 	w := newSeatsWorld(t)
 	disconnectLog := filepath.Join(w.project, ".claude", "ccy", "pingbus", "disconnect.log")
 	seatsRoot := filepath.Join(w.project, ".claude", "ccy", "pingbus", "seats")

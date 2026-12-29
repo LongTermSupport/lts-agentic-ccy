@@ -74,6 +74,8 @@ func (w *rrWorld) file(name, content string) string {
 }
 
 func TestRestartRequestReaderAcceptsOnlyAFreshWellFormedRequest(t *testing.T) {
+	t.Parallel()
+
 	w := newRRWorld(t)
 	errFile := filepath.Join(w.scratch, "reader.err")
 	body := `out=$(ccy_restart_request_read "$1" ` + rrClock + ` 2>"$ERRF"); rc=$?
@@ -147,6 +149,8 @@ printf 'rc=%s out=%s err=%s' "$rc" "$out" "$([ -s "$ERRF" ] && echo yes || echo 
 
 // A reason full of control characters must not reach the terminal raw.
 func TestRestartRequestReasonIsNotEchoedRaw(t *testing.T) {
+	t.Parallel()
+
 	w := newRRWorld(t)
 	path := w.file("esc.json", `{"session_id": "`+rrSession+`", "requested_at": 1790000000, "reason": "a\u001b[31mred"}`)
 	got := w.run(`ccy_restart_request_read "$1" `+rrClock+` >/dev/null`, nil, path)
@@ -157,6 +161,8 @@ func TestRestartRequestReasonIsNotEchoedRaw(t *testing.T) {
 }
 
 func TestRestartBudgetStopsACrashLoop(t *testing.T) {
+	t.Parallel()
+
 	w := newRRWorld(t)
 	hist := filepath.Join(w.scratch, "hist")
 	errFile := filepath.Join(w.scratch, "budget.err")
@@ -187,6 +193,8 @@ take "$1" 1000 3 600; take "$2" 1000 0 600; take "$3" 1000 abc 600; take "$4" 10
 }
 
 func TestRestartRelaunchArgsKeepSettingsAndDropLaunchChoices(t *testing.T) {
+	t.Parallel()
+
 	w := newRRWorld(t)
 	sid := rrSession
 	render := `ccy_restart_relaunch_args "$@" | tr '\0' '|'`
@@ -243,6 +251,8 @@ func TestRestartRelaunchArgsKeepSettingsAndDropLaunchChoices(t *testing.T) {
 }
 
 func TestRestartChoiceArgsBecomeTheLaunchersOptions(t *testing.T) {
+	t.Parallel()
+
 	w := newRRWorld(t)
 	body := `ccy_restart_choice_args "$@" 2>/dev/null >"$OUTF"; rc=$?
 if [ "$rc" -ne 0 ]; then printf 'rc=%s' "$rc"; else tr '\0' '|' <"$OUTF"; fi
@@ -285,6 +295,8 @@ if [ "$rc" -ne 0 ]; then printf 'rc=%s' "$rc"; else tr '\0' '|' <"$OUTF"; fi
 }
 
 func TestRestartMarkerIsTakenOutOfTheEnvironment(t *testing.T) {
+	t.Parallel()
+
 	w := newRRWorld(t)
 	body := `if [ "$1" = - ]; then unset CCY_RESTART_RELAUNCH; else export CCY_RESTART_RELAUNCH="$1"; fi
 rc=0

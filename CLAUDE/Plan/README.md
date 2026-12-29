@@ -28,8 +28,6 @@ folder (e.g. `00001-feature-name/`) with a `PLAN.md` file.
 
 - [00025: host cc seat restore token](00025-host-cc-seat-restore-token/PLAN.md) - In Progress: a host cc seat started at the token chooser records the chosen token's name, so the boot restore starts it with no person (issue 225)
 
-- [00026: seat nickname display](00026-seat-nickname-display/PLAN.md) - In Progress: ccy shows a seat's short nickname next to its id in ccy output, ccy-sessions and tmux titles (issue 219)
-
 - [00027: dead pane of a failed start](00027-dead-pane-of-a-failed-start/PLAN.md) - In Progress: restore treats a session holding only a failed start's dead pane as not running, closes it and starts the session; the list reads it as not started (issue 102)
 
 - [00028: seat managed settings rollout](00028-seat-managed-settings-rollout/PLAN.md) - In Progress: running seats get the managed settings by a resume into a current container, never a copy, and the file keeps mode 0444 (issue 217)
@@ -40,13 +38,53 @@ folder (e.g. `00001-feature-name/`) with a `PLAN.md` file.
 
 - [00031: seat viewer and estate rollout](00031-seat-viewer-and-estate-rollout/PLAN.md) - In Progress: a design brief for a read-only view of every seat, one route to restart and upgrade seats, what ccy lacks, and the stack options
 
-- [00032: probe failure read as absence in launcher shell](00032-probe-failure-read-as-absence-in-launcher-shell/PLAN.md) - In Progress: the census of shell probes whose failure reads as "not there", a blocking rule, and each fixed red first (issue 250)
-
 - [00033: seat usage snapshot](00033-seat-usage-snapshot/PLAN.md) - In Progress: the host writes each seat's token usage windows to a file the seat reads read-only (issue 182)
 
-- [00035: no update or commit at start](00035-no-update-or-commit-at-start/PLAN.md) - Not Started: a start never updates Claude Code, and a host names the version (issue 272)
+- [00035: no update or commit at start](00035-no-update-or-commit-at-start/PLAN.md) - In Progress: a start never updates Claude Code, and a host names the version (issue 272)
+
+- [00037: v1 take down without the play](00037-v1-take-down-without-the-play/PLAN.md) - In Progress: a declared agent-bus team is taken down by the installed installer, with nothing edited when the means is missing (issue 299)
 
 ## Completed Plans
+
+- [00054: stop closes a session with no turn](Completed/00054-stop-closes-a-session-with-no-turn/PLAN.md) - Complete: a session that has had no turn is closed without a compaction, the two wind-downs the same, delivered in f8bd1b35d
+
+- [00053: restore refusal names one working command](Completed/00053-restore-refusal-names-one-working-command/PLAN.md) - Complete: the restore's refusal over a conversation record names one command that is accepted in that state, delivered in e74c2f940
+
+- [00036: one command surface](Completed/00036-one-command-surface/PLAN.md) - Complete: a reviewed design for one command surface, not built, with the restore dry run help and the teamchat restart of a `cc` session corrected (issue 280), delivered in da2a5b328, b815d5170 and 541ca81f3
+
+- [00045: failed command read as an answer](Completed/00045-failed-command-read-as-an-answer/PLAN.md) - Complete: a run that gave no answer of its own is reported as itself, held by the kit's exit status rule, delivered in ccde125fd and 050b547cf
+
+- [00049: team wind down compacts at once](Completed/00049-team-wind-down-compacts-at-once/PLAN.md) - Complete: `ccy-teams wind-down` compacts each session as soon as it has answered (issue 171), delivered in 1d32856de and 29756d3d2; its usage text takes the summary from the command, released as v0.1.116
+
+- [00048: seat role on session cards](Completed/00048-seat-role-on-session-cards/PLAN.md) - Complete: a seat line shows the team's current duty, says where another answer comes from and why none is known (issues 103 and 112), delivered in 915c90673
+
+- [00052: parity fakes exit at once under race](Completed/00052-parity-fakes-exit-at-once-under-race/PLAN.md) - Complete: the launcher parity tests' time in a race build (issue 369), delivered in f0d58ce785
+
+- [00051: set-going build wait per session](Completed/00051-set-going-build-wait-per-session/PLAN.md) - Complete: each pending session has its own wait, and the build wording is held by a test (issue 224), delivered in 89b6b3f28 and released as v0.1.102
+
+- [00050: restored seat checks its agent keys](Completed/00050-restored-seat-checks-its-agent-keys/PLAN.md) - Complete: a restored host seat's SSH agent is asked for its keys (issue 226), delivered in 75e6bd779 and released as v0.1.101
+
+- [00047: retire dead bash functions](Completed/00047-retire-dead-bash-functions/PLAN.md) - Complete: every bash function has a caller outside tests, held by a check, delivered in b39539831 (v0.1.92) and 78bd25569
+
+- [00046: build steps stop on a failed download](Completed/00046-build-steps-stop-on-a-failed-download/PLAN.md) - Complete: every download in a Dockerfile step or documented example stops the build when it fails, held by a check, delivered in 02e3dad0a and released as v0.1.91
+
+- [00040: ccylaunch tests run in parallel](Completed/00040-ccylaunch-tests-run-in-parallel/PLAN.md) - Complete: the launcher tests that share nothing run at the same time, held by a rule (issue 315), delivered in b26d0eb23
+
+- [00032: probe failure read as absence in launcher shell](Completed/00032-probe-failure-read-as-absence-in-launcher-shell/PLAN.md) - Complete: a shell probe that fails no longer reads as "not there", held by a blocking rule and behaviour tests (issue 250), delivered in bc20536c5
+
+- [00044: delegated lock contract](Completed/00044-delegated-lock-contract/PLAN.md) - Complete: a delegated play lock lasts until the last process holding it ends, stated on `Delegate` and pinned by a test (issue 324), delivered in f017dc2a5
+
+- [00043: a process gone is either answer](Completed/00043-a-process-gone-is-either-answer/PLAN.md) - Complete: every per-process read takes both "file not found" and "no such process" as the process being gone (issue 326), delivered in d1cac2acc and released as v0.1.88
+
+- [00042: a released lock is unlocked](Completed/00042-a-released-lock-is-unlocked/PLAN.md) - Complete: every lock the Go code takes is let go by unlocking it, held by a rule, delivered in 531e9e6fe and released as v0.1.87
+
+- [00041: clear callers git variables](Completed/00041-clear-callers-git-variables/PLAN.md) - Complete: the launcher and entrypoint clear inherited repository variables before asking git (issue 318), delivered in 30afac9de and released as v0.1.86
+
+- [00026: seat nickname display](Completed/00026-seat-nickname-display/PLAN.md) - Complete: ccy shows a seat's short nickname next to its id in ccy-sessions and tmux titles (issue 219), delivered in 37dabe3f5 and 09a6b8eb9, released as v0.1.80
+
+- [00039: qa git asks only a checked top level](Completed/00039-qa-git-asks-only-a-checked-top-level/PLAN.md) - Complete: the QA gates build a git command only for a root git confirms is a top level, held by a rule (issue 308), delivered in 596253a61
+
+- [00038: move qa packages to kit v090](Completed/00038-move-qa-packages-to-kit-v090/PLAN.md) - Complete: the `qa` module's four copies of the kit's QA plumbing are replaced by `qakit/` at v0.13.0, delivered in ac26325ee
 
 - [00034: unattended container scan in Go](Completed/00034-unattended-container-scan-in-go/PLAN.md) - Complete: the orphaned-container scan reads every spelling of a container's client, in Go (issue 233), delivered in 03db20e68 by PR 259
 
@@ -64,19 +102,11 @@ folder (e.g. `00001-feature-name/`) with a `PLAN.md` file.
 
 - [00015: fedora-desktop suites covered or ported](Completed/00015-fedora-desktop-suites-covered-or-ported/PLAN.md) - Complete: each of the 17 fedora-desktop test suites ends COVERED by a named ccy test or PORTED to Go before the cut-over, delivered in 97002cc, 772f48f, 1514123 and b358a2b
 
-- [00002: seat floors and models](Completed/00002-seat-floors-and-models/PLAN.md) - Complete: the launcher's half of teamchat's team policy, delivered in v0.1.5 (fba2575)
-
-- [00003: session token failover](Completed/00003-session-token-failover/PLAN.md) - Complete: the Go port of the session token failover tool, delivered in v0.1.7 (f310211)
-
 - [00005: gosec file modes](Completed/00005-gosec-file-modes/PLAN.md) - Complete: G302 and G306 leave the gosec exclusions through `rootfs.Chmod`, the end of issue 151, delivered in d16b4db
 
 - [00006: Code Mode on every restore](Completed/00006-code-mode-restore/PLAN.md) - Complete: `--code-mode` is replayed by a restore and handed to the container, delivered in v0.1.8 (5dc010e)
 
-- [00007: rootless engine assert](Completed/00007-rootless-engine-assert/PLAN.md) - Complete: no engine verb runs before the engine reports rootless, in the bash launcher and the Go engine, the end of issue 135, delivered in v0.1.9 (fb77d1e)
-
-- [00008: sessions picker titles](Completed/00008-sessions-picker-titles/PLAN.md) - Complete: a team seat's card is titled by its record's fields and the Enter menu opens on attach, issues 147 and 148, delivered in 1906e19 and 5b27961
-
-- [00004: port Plan 286's ccy changes](Completed/00004-port-plan-286-ccy-changes/PLAN.md) - Complete: machine-only commands take a `_ccy-` prefix and `ccy --network-policy-file`, delivered in v0.1.6 (a74a9b7)
+Older completed plans are listed in [Completed/README.md](Completed/README.md).
 
 ## Cancelled Plans
 
@@ -84,7 +114,7 @@ folder (e.g. `00001-feature-name/`) with a `PLAN.md` file.
 
 ## Statistics
 
-- **Total**: 33
+- **Total**: 53
 - **Active**: 17
-- **Completed**: 15
+- **Completed**: 35
 - **Cancelled**: 1

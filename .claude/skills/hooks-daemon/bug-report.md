@@ -14,11 +14,13 @@ handlers, recent logs and a health checklist.
 
 ```claude-code
 /hooks-daemon bug-report "description of the issue"
-/hooks-daemon bug-report "plan race condition" -o untracked/scratch/report.md
+/hooks-daemon bug-report "plan race condition" -o untracked/scratch/ttl-24h/<unix>-bug-report/report.md
 ```
 
-A report written to `untracked/scratch/` is swept after 24 hours by default;
-file it (an issue or a plan folder) before then if it is worth keeping.
+For `-o`, first make an entry with
+`hooks-daemon scratch new bug-report --ttl 24h` and use the path it prints.
+A report in scratch is removed once its limit is up; file it (an issue or a
+plan folder) before then if it is worth keeping.
 
 ## What's Included
 
@@ -29,7 +31,7 @@ The bug report collects:
 3. **Daemon Status** - Running/stopped, PID, uptime, request stats
 4. **Configuration** - Full hooks-daemon.yaml contents
 5. **Loaded Handlers** - Count by event type, list with priorities
-6. **Recent Logs** - Last 100 log entries (errors/warnings highlighted)
+6. **Recent Logs** - Last 100 log entries, and the last 100 from INFO upwards
 7. **Environment** - Relevant environment variables
 8. **Bug Description** - User's description for context
 9. **Health Summary** - Pass/fail checklist of all diagnostics

@@ -11,6 +11,7 @@ import (
 	"github.com/LongTermSupport/lts-agentic-ccy/qa/commandclass"
 	"github.com/LongTermSupport/lts-agentic-ccy/qa/internal/cmdmain"
 	"github.com/LongTermSupport/lts-agentic-ccy/qa/internal/reporoot"
+	kitmain "github.com/LongTermSupport/lts-agentic-go-kit/qakit/cmdmain"
 )
 
 func main() {
@@ -21,7 +22,7 @@ func main() {
 }
 
 func run() int {
-	if cmdmain.RefuseClosedStdout() {
+	if kitmain.RefuseClosedStdout() {
 		return commandclass.ExitCannotRun
 	}
 

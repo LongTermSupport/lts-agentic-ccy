@@ -24,6 +24,12 @@ type factsWorld struct {
 
 func newFactsWorld(t *testing.T) factsWorld {
 	t.Helper()
+	return newFactsWorldOf(t, status.Member{Handle: seatA, Kind: "agent", Role: "coordinator", State: "enrolled", Rooms: map[string]string{}})
+}
+
+// newFactsWorldOf is newFactsWorld with the given rows in alpha's record.
+func newFactsWorldOf(t *testing.T, members ...status.Member) factsWorld {
+	t.Helper()
 	dir := t.TempDir()
 	hostVars := filepath.Join(dir, "localhost.yml")
 	if err := os.WriteFile(hostVars, []byte(factsHostVars), 0o600); err != nil {
@@ -37,7 +43,7 @@ func newFactsWorld(t *testing.T) factsWorld {
 	record.Name, record.Origin = "Alpha", status.OriginV2
 	record.Homeserver = status.Homeserver{Unit: "active", Probe: status.ProbeOK}
 	record.Backup = status.Backup{LastRun: status.RunNone}
-	record.Members = []status.Member{{Handle: seatA, Kind: "agent", Role: "coordinator", State: "enrolled", Rooms: map[string]string{}}}
+	record.Members = members
 	file := dir + paths.StatusFile(alpha)
 	if err = os.MkdirAll(filepath.Dir(file), 0o750); err != nil {
 		t.Fatal(err)
@@ -64,12 +70,13 @@ func TestASeatsNicknameComesFromTheDeclarationAndItsRoleFromTheStatusRecord(t *t
 func TestAHostWithNoDeclarationAndNoRecordSaysNothingAndIsNoError(t *testing.T) {
 	env := map[string]string{"CCY_TEAMS_TEAMCHAT_ROOT": t.TempDir()}
 	absent := func(string) ([]byte, error) { return nil, fs.ErrNotExist }
+	nothing := SeatFact{Why: noRecord}
 	got, err := factsOver(env, absent).Of("alpha", seatA)
-	if err != nil || got != (SeatFact{}) {
+	if err != nil || got != nothing {
 		t.Fatalf("%+v %v", got, err)
 	}
 	env["CCY_TEAMS_HOST_VARS"] = filepath.Join(t.TempDir(), "not-there.yml")
-	if got, err = factsOver(env, absent).Of("alpha", seatA); err != nil || got != (SeatFact{}) {
+	if got, err = factsOver(env, absent).Of("alpha", seatA); err != nil || got != nothing {
 		t.Fatalf("an absent host_vars: %+v %v", got, err)
 	}
 }
@@ -80,7 +87,10 @@ func TestAnUnreadableRecordStillAnswersWithWhatTheOtherSays(t *testing.T) {
 		t.Fatal(err)
 	}
 	got, err := factsOver(world.env, os.ReadFile).Of("alpha", seatA)
-	if err == nil || !strings.Contains(err.Error(), world.record) || got != (SeatFact{Nickname: "Scribe"}) {
+	why := got.Why
+	got.Why = ""
+	if err == nil || !strings.Contains(err.Error(), world.record) || got != (SeatFact{Nickname: "Scribe"}) ||
+		!strings.HasPrefix(why, "team record unreadable: ") {
 		t.Fatalf("%+v %v", got, err)
 	}
 }

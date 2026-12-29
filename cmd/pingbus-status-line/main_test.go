@@ -10,8 +10,8 @@ import (
 	"strings"
 	"syscall"
 	"testing"
-	"time"
 
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/testbound"
 	"github.com/LongTermSupport/lts-agentic-go-kit/clock"
 	"github.com/LongTermSupport/lts-agentic-go-kit/stdinread"
 	"github.com/LongTermSupport/lts-agentic-go-kit/term"
@@ -135,7 +135,7 @@ func TestRunSaysItIsWaitingForThePayload(t *testing.T) {
 	stderr := make(sentWriter, 1)
 	done := make(chan term.ExitCode, 1)
 	go func() { done <- run(r, &stdout, stderr, nil, fixedCwd("/"), signals, f) }()
-	ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
+	ctx, cancel := context.WithTimeout(context.Background(), testbound.Wait)
 	defer cancel()
 	if err := f.AwaitDue(ctx, stdinread.NoticeAfter); err != nil {
 		t.Fatal(err)

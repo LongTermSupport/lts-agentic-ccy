@@ -83,42 +83,8 @@ and plugins.
   `GO_QA_CI_SHA` (public-safety.yml) to `8fcbc37` or later together, and deletes the seed step.
   - Acceptance: the arm64 job installs every tool through `go-qa install-tools` with no seed
     step, and both workflows are green on `ci/<topic>`.
-- [x] ✅ **Task 1.3**: go-qa-ci's reusable workflows (go-qa-ci issue 23). When they
-  land, the go-qa, cross-build, gitleaks and public-safety jobs are replaced by calls to them,
-  pinned by sha, and the required check names in `.github/actions-qa-ci.yml` and the branch
-  protection change in the same commit. Both workflows run on documentation-only pushes too.
-  `public-safety.yml` (gitleaks and the denylist scan) runs in full on every push of any branch
-  or tag and on every pull request, with no path filter. In both workflows each push runs in a
-  concurrency group of its own (only runs of one pull request collapse), so a newer push never
-  cancels or replaces a run and every commit `main` holds keeps its verdicts. `ci.yml` runs on
-  pushes to `main`,
-  `ci/**` and `release/**`, `v*` tags, pull requests and manual runs, and its `changes` gate
-  picks how much runs: a docs-only change skips every other CI job (counted as passed), a code
-  change runs go-qa's diff mode (the changed packages and their importers), and the full suite
-  runs on a changed file under `.github/` or `qa/`, a root `go.mod`, `go.sum`, `go.work` or
-  `go.work.sum`, or a `.golangci.*` file at any depth; on a tag push (`v*`); on a push to a
-  `release/**` branch or a pull request from a `release/*` branch; and whenever there is no
-  passed commit to measure from (a manual run, a `before` of all zeros, or a commit missing from
-  the clone).
-  They run under two `actionsqaci.docsOnlyPush` exceptions (the owner's decision,
-  [lts-agentic-go-kit issue 2](https://github.com/LongTermSupport/lts-agentic-go-kit/issues/2));
-  if an actions-qa-ci release reads `docsOnly.exempt`, they become exempt entries in the same
-  change.
-  - Built on `ci/go-qa-ci-reusable`, pinned at go-qa-ci `62e7338` (its pull request 31) in every
-    `uses:`, `go-qa-ci-ref` and `qa/go.mod`, which also does Task 1.2 (no seed step). A called
-    job reports as `<caller job> / <inner job>`, so every required name but `actions-qa-ci`
-    changes; `.github/actions-qa-ci.yml` lists the new ones. `main` moves once the owner has set
-    the protection to them.
-  - Acceptance: a run on `ci/<topic>` is green, `actions-qa-ci` reports nothing, and the branch
-    protection requires the new check names (compared with `actions-qa check --online`).
-  - Evidence: `main` (`46de99f`) holds `ci.yml` and `public-safety.yml` calling go-qa-ci's
-    reusable workflows at `62e7338` (the `ci/go-qa-ci-reusable` tip `1820532` is an ancestor of
-    `main`, and its CI and Public safety runs passed). Branch protection on `main` requires
-    exactly the eight check names `.github/actions-qa-ci.yml` lists (`go-qa / Scope`,
-    `go-qa / go-qa (ubuntu-24.04)`, `go-qa / go-qa (ubuntu-24.04-arm)`, `cross-build / Scope`,
-    `cross-build / Cross build`, `actions-qa-ci`, `public-safety / Secret scan (gitleaks)`,
-    `public-safety / Denylist scan (tree and history)`), with signed commits required and force
-    pushes and deletions refused, read from the branch protection API; `actions-qa check --online` itself needs a token and was not run.
+- [x] ✅ **Task 1.3**: CI and public safety call go-qa-ci's reusable workflows, pinned by sha
+  ([what runs when, and the evidence](DELIVERED.md#task-13-go-qa-cis-reusable-workflows)).
 - [ ] 🔄 **Task 1.4**: The project gates that travel with ccy: a nested `qa` module with a
   driver (`qa/driver`, go-qa-ci's `[analyzers]`) holding the ccy project rules (the 22 rows of
   fedora-desktop Plan 00270's `rule-scopes.tsv` with scope `ccy`, which need no imported
@@ -132,12 +98,18 @@ and plugins.
     shapes `project_seat_number_text` judges), and `qa/bashlimits` with `qa/cmd/qa-bash-limits`
     and their plumbing over the empty `qa/bash-limits.allowlist` (Q3: each repository copies the
     gates first). The 22 rules run now (the analyzers stage).
-  - Open: the `bash-limits` stage is written but not wired (commented in `qa/go-qa.toml`). Run
-    over this repository it reports `CLAUDE/Plan/mkplan.bash` (1117 lines): the gate exempts a
-    daemon-owned file only while a hooks-daemon upgrade commit names it in `UPGRADE_METADATA`, and
-    this repository's install commit carries none. Wire it once a daemon upgrade commit names the
-    file, or the owner decides to allowlist it (which cannot pass the first pull request: a base
-    with no allowlist accepts only an empty one).
+  - Open, blocked: the stage is wired on `ci/bash-limits-stage` as `project-bash-limits` (go-qa
+    v0.16.0 has a built-in `bash-limits` tool, off here), its wiring held by a test (red first, CI
+    52344811650). It is not on `main`: its run, CI 52346847878, reports 18 findings, 17 bash files
+    over the limits and `.claude/init.sh`, which no hooks-daemon upgrade commit names in
+    `UPGRADE_METADATA`. The allowlist gains no entry. Landing it needs the files ported or listed
+    and `init.sh` proven or exempted; listing and exempting are the repository owner's to decide.
+- [ ] ⬜ **Task 1.5**: go-qa's built-in `bash-limits` tool does the job of the copy in
+  `qa/bashlimits`. Compare them, their exemption lists first, then use the built-in and delete
+  the copy, or record why the copy stays. A change to what is exempt is the owner's to decide.
+- [x] ✅ **Task 1.6**: `CLAUDE/QA.md` and the stage's comment in `qa/go-qa.toml` say of the
+  daemon-owned files what Task 1.4's row says: which of the three an upgrade commit names, and why
+  the stage is still not on `main`. Landed in `012b93fbe`.
 
 ### Phase 2: import (fedora-desktop Plan 00270 Task 4.1)
 
@@ -170,7 +142,8 @@ and plugins.
   - Acceptance: CI green on `ci/import`; `main` fast-forwarded to it.
 - [ ] ⬜ **Task 2.5**: A seat never runs unguarded silently ([ccy issue 124](https://github.com/LongTermSupport/lts-agentic-ccy/issues/124)).
   The supervisor decision is `internal/ccystart` (`ccystart.go`, the "Supervisor:" block): with no
-  `.claude/ccy/claude-supervise.py` it prints "not present … UNGUARDED" and starts claude anyway.
+  `.claude/ccy/claude-supervise.py`, a launch without `--teams` prints "not present … UNGUARDED"
+  and starts claude anyway. Step (1) below is released (0.1.13); step (2) is open.
   Done in the import's own commit series (after Task 2.1), in two steps. (1) Fail closed: a launch
   with `--teams` and no supervisor stops with an error naming `ccy.deploy_supervisor: true` and the
   opt-out; `CCY_NO_SUPERVISOR=1` stays the one explicit way to run unsupervised, and a plain
@@ -183,6 +156,89 @@ and plugins.
     file); the same launch with `CCY_NO_SUPERVISOR=1` runs, and the "Supervisor: off" line says it
     was asked for; a project that ships the file is unchanged; the changelog and `docs/ccy*.md`
     say what happens with no project supervisor.
+- [x] ✅ **Task 2.6**: `docs/ccy.md` links to files this repository does not hold point at
+  fedora-desktop at a fixed commit, to be re-pointed on purpose when those files move.
+  `docs-qa --sweep` went from 20 findings to none.
+- [x] ✅ **Task 2.7**: A dead anchor the sweep does not see (it checks files, not headings).
+  `docs/ccy.md` links `../CLAUDE/QA.md#ccy-container-default-pids-limit`; this repository's
+  `CLAUDE/QA.md` has no such heading. The heading is in fedora-desktop's `CLAUDE/QA.md` at the
+  commit of task 2.6, the target to point it at. It is the first case of a check of anchors.
+  - The check: the `doc-links` stage (`qa/doclinks`). It newly refuses, in tracked markdown, a
+    relative link to a file or directory that is not tracked, and a `#anchor` with no such heading
+    in a markdown target. Not judged: links written in a plan's `JOURNAL/`, under `.claude/` and
+    under `CLAUDE/core/` (each a named `-skip` in `qa/go-qa.toml`), URLs with a scheme, anchors into
+    files that are not markdown, and HTML `href` and `src` attributes.
+  - What an unchecked journal link costs: a dead link written in a plan's `JOURNAL/` is reported
+    by no stage, so a reader following it finds nothing. Plan files and indexes are judged.
+  - The docs-only push is task 2.8
+    ([the first runs](DELIVERED.md#task-27-the-first-runs-of-the-doc-links-stage)).
+- [x] ✅ **Task 2.8**: Docs-only runs carry the `doc-links` stage.
+  At go-qa-ci v0.14.0 they did not: the reusable workflow's docs-only mode named its tools with
+  `-t` (`record`, `suppression`, `summary`, `docs`, `ci`), and a named selection takes no other
+  project stage. So a link that died by a docs-only change passed there, and failed the next run
+  that had code in it.
+  - The way: go-qa-ci v0.16.0 lets a project stage mark itself `docs_only = true`. The pin here
+    moves to it (the workflows and `qa/go.mod` together) and `doc-links` carries the mark.
+  - The `qa/go.sum` lines of v0.16.0 equal the module checksum database's (`sum.golang.org`) and
+    CI is green on them.
+  - Acceptance: a docs-only push before the bump whose run lacks the stage; after it, a docs-only
+    push whose run shows the stage by id. The task closes on that second run alone.
+  - Before: `e510a9eeb`, CI 52314080818, no `doc-links`. The bump is on `main` at `94598199a`.
+  - After: `7b903f774`, CI 52327862034, `doc-links` passed in both `go-qa` jobs (161839062588,
+    161839062614).
+
+`doc-links` cases found by a second reading of `b5f6c4cd5`. The fixtures of 2.9 to 2.14 were red
+first (CI 52290095105, both architectures); 2.15 and 2.16 test behaviour already there.
+
+- [x] ✅ **Task 2.9**: An unquoted code fence that nothing closes is a finding.
+- [x] ✅ **Task 2.10**: A target whose first segment reads as a scheme is refused unless it is a
+  URL (`scheme://`, `//`, `mailto:`, `tel:`).
+- [x] ✅ **Task 2.11**: A skip that covers no markdown file is a finding.
+- [x] ✅ **Task 2.12**: An indented code block that follows a blank line, unquoted and outside a
+  list, and a fence inside a quote, hold no links.
+- [x] ✅ **Task 2.13**: A `#` heading in a quote or on a list marker's line, an HTML `id` and an
+  `<a name>` give an anchor.
+- [x] ✅ **Task 2.14**: A link through a tracked symlink or into a submodule passes; an anchor
+  there is not judged.
+- [x] ✅ **Task 2.15**: The package doc says anchors are compared by case, with a case for it.
+- [x] ✅ **Task 2.16**: `qa/cmd/qa-doc-links` has tests of the refused arguments, a closed stdout,
+  a directory that is no repository and the tracked list.
+- [x] ✅ **Task 2.18**: Four cases of `TestPasses` pass: indented code in a quote, indented code
+  right after a heading, and a setext heading in a quote and in a list item. Two of
+  `TestRefusals` are refused: a rule outside the quote and a rule outside the list item give no
+  anchor. Red first: CI 52330483814, both architectures, the four; the two went red under planted
+  faults (CI 52334137497, 52334195957).
+- [x] ✅ **Task 2.22**: A submodule is told by its index mode, so a link under a tracked file
+  deleted in the working tree is refused, and one into a submodule that is not checked out
+  passes. Red first: CI 52330483814; the two readings of the mode went red under planted faults
+  (CI 52334251600, 52334316005).
+- [ ] ⬜ **Task 2.23**: The stage reads lines, not CommonMark blocks. Cases found so far where it
+  differs from a reader, each to go red first; there may be more. A CommonMark parser would
+  answer the class; it is a new dependency.
+  - Judged although it is code: indented code opening a quote right after a paragraph, in a quote
+    that follows a list item with no blank line, or after a heading that ends a list with no
+    blank line before it.
+  - No anchor: a setext heading whose text starts with a mark such as `*`, one whose
+    continuation is indented four columns, and one in a quote opened on a list marker's line.
+  - A wrong anchor: a setext heading of several lines gives the last line's, and a rule outside a
+    list item under its continuation line gives one, so a dead link to it passes.
+- [x] ✅ **Task 2.19**: A submodule whose directory is absent ended the run; a link into it
+  passes. Red first: CI 52298160215, both architectures.
+- [x] ✅ **Task 2.20**: A URL of a scheme other than those of 2.10 (`magnet:`) is refused, with
+  its case and its sentence in `CLAUDE/QA.md`.
+- [x] ✅ **Task 2.21**: The cases never red before (2.13's `<a name>`, 2.15, 2.16, 2.17's HTML
+  link, 2.20, and the guards of 2.10 and of the indented and quoted code blocks) each went red
+  under a planted fault, on both architectures, on its own test, and each of the twelve plants is
+  reverted to the same tree (CI 52298252882, 52298299350, 52298347442, 52298387546,
+  52298431438, 52298474488, 52298518268, 52298562416, 52298606653, 52298652677, 52305771711,
+  52305815143).
+- [x] ✅ **Task 2.17**: "HTML `href` and `src` are not judged" has its case in `TestPasses`, which
+  records behaviour the stage already had. The skip reason for `.claude/` holds: its markdown came
+  with the daemon install and its upgrades (`2978e0a57`, `acda2f2c3`, `0654df3bb`), none of it the
+  project's own. The 8 files in `.claude/rules/` are the 8 rules the daemon's
+  `install/directory_role_rules.py` deploys, and the 3 markdown files of the `docs-qa` and
+  `docs-optimise` skills equal the daemon's bundled ones (v3.88.10). What a docs-only run does
+  rests on go-qa-ci and was task 2.8.
 
 ### Phase 3: release (fedora-desktop Plan 00270 Task 4.2)
 
@@ -207,8 +263,9 @@ and plugins.
 - [x] ✅ **Task 3.2**: `CCY_VERSION` becomes the release tag. The version-bump rule (a change to
   the image sources needs a version bump) moves here as a project rule against the last tag.
   - Acceptance: the rule's proof fails a fixture change to the image sources without a bump.
-  - Done: `CCY_VERSION` is the release number (v0.1.1); `qa/imagebump` and the `image-version-bump`
-    stage fail an image-source change under the last tag's number, proved on a real git repository.
+  - Done: `CCY_VERSION` is the release number (v0.1.1 when this was done); `qa/imagebump` and the
+    `image-version-bump` stage fail an image-source change under the last tag's number, proved on a
+    real git repository.
 - [ ] ⬜ **Task 3.3**: Tag `v0.1.0` (the owner tags, or approves the tag).
   - Acceptance: the GitHub release holds the binaries for both architectures, the tarball,
     `sha256sums.txt` and the signature; each checksum and the signature verify.

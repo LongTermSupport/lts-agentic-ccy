@@ -16,6 +16,8 @@ import (
 	"syscall"
 	"testing"
 	"time"
+
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/testbound"
 )
 
 // The protocol functions of ccy's one-key agent (lib/ssh_agent_filter.py), called on their own as
@@ -62,6 +64,12 @@ def identities(*pairs):
 if name == "fingerprint":
     check(f.fingerprint(blob(pub_a)) == fp_a, "fingerprint of key a")
     check(f.fingerprint(blob(pub_b)) == fp_b, "fingerprint of key b")
+elif name == "process-gone-either-answer":
+    for error in (FileNotFoundError, ProcessLookupError):
+        def opener(*args, **kwargs):
+            raise error(error.__name__)
+        f.open = opener
+        check(f.process_start_time(1) is None, f"{error.__name__} is the process being gone")
 elif name == "identities-keeps-allowed":
     answer = identities((blob(pub_a), b"comment-a"), (blob(pub_b), b"comment-b"))
     check(f.filter_identities(answer, {fp_a}) == identities((blob(pub_a), b"comment-a")), "only key a kept, with its comment")
@@ -194,6 +202,8 @@ else:
 // seen, and in the middle of whatever the main thread is doing, which the signal never breaks
 // off.
 func TestAStopSignalEndsTheFilterCleanlyWhereverItLands(t *testing.T) {
+	t.Parallel()
+
 	u := newFilterUnit(t)
 
 	for _, name := range []string{"stop-as-the-socket-appears", "stop-while-a-client-starts"} {
@@ -243,7 +253,7 @@ func newFilterUnit(t *testing.T) *filterUnit {
 func (u *filterUnit) check(name string) {
 	u.t.Helper()
 
-	ctx, cancel := context.WithTimeout(u.t.Context(), tokenRunTimeout)
+	ctx, cancel := context.WithTimeout(u.t.Context(), testbound.Wait)
 	defer cancel()
 
 	cmd := exec.CommandContext(ctx, "python3", "-I", "-B", "-", u.helper, name, u.pubA, u.pubB, u.fpA, u.fpB)
@@ -256,11 +266,14 @@ func (u *filterUnit) check(name string) {
 }
 
 func TestTheFilterProtocolFunctionsDoWhatTheAgentProtocolSays(t *testing.T) {
+	t.Parallel()
+
 	u := newFilterUnit(t)
 
 	for _, name := range []string{
 		"fingerprint", "identities-keeps-allowed", "identities-none-allowed", "identities-malformed", "sign-request",
 		"classify", "constants", "unfinished-message", "message-ends", "process-identity", "parse-fingerprint",
+		"process-gone-either-answer",
 	} {
 		t.Run(name, func(t *testing.T) {
 			newFilterUnitOn(t, u).check(name)
@@ -283,7 +296,7 @@ func newFilterUnitOn(t *testing.T, u *filterUnit) *filterUnit {
 func (u *filterUnit) run(args ...string) (code int, log string) {
 	u.t.Helper()
 
-	ctx, cancel := context.WithTimeout(u.t.Context(), tokenRunTimeout)
+	ctx, cancel := context.WithTimeout(u.t.Context(), testbound.Wait)
 	defer cancel()
 
 	var out bytes.Buffer
@@ -309,6 +322,8 @@ func (u *filterUnit) run(args ...string) (code int, log string) {
 }
 
 func TestTheFilterRefusesToStartWithoutAnUpstreamOrWithAParentThatIsNotThere(t *testing.T) {
+	t.Parallel()
+
 	u := newFilterUnit(t)
 	listen := filepath.Join(u.dir, "front.sock")
 
@@ -367,12 +382,14 @@ func (s *servingNotice) waitFor(t *testing.T) {
 
 	select {
 	case <-s.seen:
-	case <-time.After(signingAgentPoll * time.Duration(signingAgentPolls)):
+	case <-time.After(testbound.Wait):
 		t.Fatal("the filter never logged that it was serving")
 	}
 }
 
 func TestTheFilterStopsOnEverySignalAndWhenItsParentGoesWithNobodyConnected(t *testing.T) {
+	t.Parallel()
+
 	u := newFilterUnit(t)
 	upstream := filepath.Join(u.dir, "agent.sock")
 	scriptedAgent(t, upstream, []byte{agentFailure})
@@ -504,6 +521,8 @@ func hangUpAgent(t *testing.T, sock string) chan struct{} {
 // An upstream that hangs up without answering is a failure answered to the client, never a hang or
 // a closed client; the next request opens a new upstream connection.
 func TestAnUpstreamThatHangsUpIsAnsweredWithFailureAndReconnected(t *testing.T) {
+	t.Parallel()
+
 	w := newFilterWorld(t)
 	upstream, listen := filepath.Join(w.dir, "hangup.sock"), filepath.Join(w.dir, "front-hangup.sock")
 	accepted := hangUpAgent(t, upstream)
@@ -536,7 +555,7 @@ func TestAnUpstreamThatHangsUpIsAnsweredWithFailureAndReconnected(t *testing.T) 
 func waitLog(t *testing.T, f *runningFilter, text string) string {
 	t.Helper()
 
-	for range 100 {
+	for polling := testbound.Polling(); polling(); {
 		if strings.Contains(f.log.String(), text) {
 			return f.log.String()
 		}

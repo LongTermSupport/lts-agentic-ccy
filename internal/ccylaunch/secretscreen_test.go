@@ -26,6 +26,8 @@ func screenRun(t *testing.T, text string, terminal bool, enter io.Reader, args .
 }
 
 func TestSecretScreenNotOnATerminalIsThePayloadByteForByte(t *testing.T) {
+	t.Parallel()
+
 	for _, text := range []string{"sk-ant-oat01-x\n", "two\nlines\n\n", "no newline", ""} {
 		r := screenRun(t, text, false, nil)
 		if code := r.start(t); code != term.ExitOK || r.stdout.String() != text || r.stderr.Len() != 0 {
@@ -35,6 +37,8 @@ func TestSecretScreenNotOnATerminalIsThePayloadByteForByte(t *testing.T) {
 }
 
 func TestSecretScreenOnATerminalShowsTheTextOnTheAlternateScreenUntilEnter(t *testing.T) {
+	t.Parallel()
+
 	r := screenRun(t, "the value\n", true, strings.NewReader("\n"))
 	if code := r.start(t); code != term.ExitOK {
 		t.Fatalf("exit %d, stderr %q", code, r.stderr)
@@ -46,6 +50,8 @@ func TestSecretScreenOnATerminalShowsTheTextOnTheAlternateScreenUntilEnter(t *te
 }
 
 func TestSecretScreenWithNoEnterStillLeavesTheScreenAndFails(t *testing.T) {
+	t.Parallel()
+
 	r := screenRun(t, "the value\n", true, strings.NewReader(""))
 	if code := r.start(t); code != term.ExitFailure {
 		t.Fatalf("exit %d, want %d", code, term.ExitFailure)
@@ -59,6 +65,8 @@ func TestSecretScreenWithNoEnterStillLeavesTheScreenAndFails(t *testing.T) {
 }
 
 func TestSecretScreenWithNoTerminalToReadEnterFromLeavesTheScreenAndFails(t *testing.T) {
+	t.Parallel()
+
 	r := screenRun(t, "the value\n", true, nil)
 	if code := r.start(t); code != term.ExitFailure || !strings.HasSuffix(r.stdout.String(), term.AltScreenOff) {
 		t.Fatalf("exit %d, stdout %q", code, r.stdout)
@@ -66,6 +74,8 @@ func TestSecretScreenWithNoTerminalToReadEnterFromLeavesTheScreenAndFails(t *tes
 }
 
 func TestSecretScreenTakesNoArguments(t *testing.T) {
+	t.Parallel()
+
 	r := screenRun(t, "x", false, nil, "extra")
 	if code := r.start(t); code != term.ExitUsage || r.stdout.Len() != 0 {
 		t.Fatalf("exit %d, stdout %q", code, r.stdout)
@@ -73,6 +83,8 @@ func TestSecretScreenTakesNoArguments(t *testing.T) {
 }
 
 func TestSecretScreenIsAnsweredUnderLegacyToo(t *testing.T) {
+	t.Parallel()
+
 	r := screenRun(t, "x\n", false, nil)
 	r.env(LegacyEnv + "=1")
 	if code := r.start(t); code != term.ExitOK || r.stdout.String() != "x\n" || len(r.execer.Execs()) != 0 {
@@ -85,6 +97,8 @@ type failingReader struct{}
 func (failingReader) Read([]byte) (int, error) { return 0, errors.New("read broke") }
 
 func TestSecretScreenWhoseInputBreaksLeavesTheScreenAndFails(t *testing.T) {
+	t.Parallel()
+
 	r := screenRun(t, "", true, strings.NewReader("\n"))
 	r.front.Stdin = failingReader{}
 	if code := r.start(t); code != term.ExitFailure || !strings.HasSuffix(r.stdout.String(), term.AltScreenOff) {

@@ -48,6 +48,7 @@ type machine struct {
 	onPs      func()            // run at each podman ps, when set
 	psErr     string            // podman ps fails with this on stderr, when set
 	onPanes   func()            // run at each tmux list-panes, when set
+	deadPanes string            // "name:1" or "name:0" a line: which panes are over
 	report    string            // the keeper's report file: "" follows the desired file, "-" none, else its bytes
 }
 
@@ -146,7 +147,7 @@ func newRigAs(t *testing.T, kind, name string, seats ...membership.Seat) *rig {
 	r.x = New(w.Host, kit, roles.New(w.Host, kit, func(_ context.Context, teams ...string) error {
 		r.applied = append(r.applied, teams...)
 		return nil
-	}, nil))
+	}, func() error { return nil }, nil))
 	r.x.Now = func() time.Time { return r.now }
 	r.x.Sleep = func(d time.Duration) { r.now = r.now.Add(d) }
 	r.script(t)
@@ -294,18 +295,21 @@ func (r *rig) script(t *testing.T) {
 		if r.kind == membership.KindCC && r.m.pane == 0 {
 			return execx.Result{}, nil
 		}
-		return execx.Result{Stdout: []byte(r.name + " 0 " + r.Checkout() + "\n")}, nil
+		return execx.Result{Stdout: []byte(r.name + ":0:" + r.Checkout() + "\n")}, nil
 	})
-	r.Fake.OnFunc([]string{"tmux", "-L", "ccy", "list-panes"}, func(execx.Cmd) (execx.Result, error) {
+	r.Fake.OnFunc([]string{"tmux", "-L", "ccy", "list-panes"}, func(c execx.Cmd) (execx.Result, error) {
 		r.m.mu.Lock()
 		defer r.m.mu.Unlock()
+		if strings.Contains(c.Args[len(c.Args)-1], "pane_dead") {
+			return execx.Result{Stdout: []byte(r.m.deadPanes)}, nil
+		}
 		if r.m.onPanes != nil {
 			r.m.onPanes()
 		}
 		if r.m.pane == 0 {
-			return execx.Result{Stdout: []byte("other 9\n")}, nil
+			return execx.Result{Stdout: []byte("other:9\n")}, nil
 		}
-		return execx.Result{Stdout: []byte("other 9\n" + r.name + " " + strconv.Itoa(r.m.pane) + "\n")}, nil
+		return execx.Result{Stdout: []byte("other:9\n" + r.name + ":" + strconv.Itoa(r.m.pane) + "\n")}, nil
 	})
 	r.Fake.OnFunc([]string{"ps", "-ww", "-eo"}, func(execx.Cmd) (execx.Result, error) { return r.processTable(), nil })
 	r.On("podman exec abc123 pingbus reach --team", "", 0)

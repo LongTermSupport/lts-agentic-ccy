@@ -70,6 +70,8 @@ type Setter struct {
 	Reader  Reader
 	// Apply is ops.ApplyTeams: the play for the teams named.
 	Apply func(ctx context.Context, teams ...string) error
+	// CanApply is ops.CheckApplyPlay: whether Apply has its play, asked before an entry is edited.
+	CanApply func() error
 	// Locked is ops.Locked: fn in one hold of the play lock, waited for first (re-entrant, so
 	// Apply inside it is the same hold); nil runs fn alone.
 	Locked      func(ctx context.Context, purpose string, fn func(context.Context) error) error
@@ -78,13 +80,14 @@ type Setter struct {
 	AppliedDir string
 }
 
-// New is the Setter over a host; apply is ops.ApplyTeams and locked ops.Locked.
-func New(h *host.Host, kit *flow.Kit, apply func(ctx context.Context, teams ...string) error,
+// New is the Setter over a host; apply is ops.ApplyTeams, canApply ops.CheckApplyPlay and locked
+// ops.Locked.
+func New(h *host.Host, kit *flow.Kit, apply func(ctx context.Context, teams ...string) error, canApply func() error,
 	locked func(ctx context.Context, purpose string, fn func(context.Context) error) error,
 ) *Setter {
 	return &Setter{
 		Kit: kit, Declare: h.Declare, SetRole: h.Bus.SetRole, Reader: &lxcfreeze.Lister{Sudo: h.Sudo, LookPath: h.LookPath},
-		Apply: apply, Locked: locked, ReadTimeout: readTimeout, AppliedDir: h.AppliedDir,
+		Apply: apply, CanApply: canApply, Locked: locked, ReadTimeout: readTimeout, AppliedDir: h.AppliedDir,
 	}
 }
 
@@ -143,6 +146,9 @@ func (s *Setter) Change(ctx context.Context, team string, said func(string), ste
 	}
 	if !slices.ContainsFunc(resolved, func(st Step) bool { return st.Entry != nil }) {
 		return s.run(ctx, team, said, resolved)
+	}
+	if err := s.CanApply(); err != nil {
+		return Done{}, fmt.Errorf("%w, so no role was changed", err)
 	}
 	var done Done
 	ran := false

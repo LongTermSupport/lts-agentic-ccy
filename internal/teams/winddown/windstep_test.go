@@ -89,7 +89,7 @@ func TestASessionGoneBeforeAnythingWasTypedFails(t *testing.T) {
 		if ended {
 			return execx.Result{}, nil
 		}
-		return execx.Result{Stdout: []byte("ccy-proj 0 " + m.Checkout() + "\n")}, nil
+		return execx.Result{Stdout: []byte("ccy-proj:0:" + m.Checkout() + "\n")}, nil
 	})
 	m.Fake.OnFunc([]string{"tmux", "-L", "ccy", "capture-pane"}, func(execx.Cmd) (execx.Result, error) {
 		ended = true
@@ -200,7 +200,7 @@ func TestSessionsThatCannotBeListedStopTheWatch(t *testing.T) {
 		if lists > 1 {
 			return execx.Result{ExitCode: 1, Stderr: []byte("server gone")}, nil
 		}
-		return execx.Result{Stdout: []byte("ccy-proj 0 " + m.Checkout() + "\n")}, nil
+		return execx.Result{Stdout: []byte("ccy-proj:0:" + m.Checkout() + "\n")}, nil
 	})
 	if got := m.run("alpha", "--yes"); got != term.ExitFailure {
 		t.Fatalf("exit %d", got)

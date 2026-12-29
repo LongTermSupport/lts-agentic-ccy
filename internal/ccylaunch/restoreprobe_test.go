@@ -49,6 +49,8 @@ printf 'opts-hold-passphrase=%s\n' "$(printf '%s' "${SSH_RUN_OPTS[*]}" | grep -c
 `
 
 func TestTheContainerStageIsMountedAloneKeepsTheOtherOptionsAndExportsNothing(t *testing.T) {
+	t.Parallel()
+
 	for _, tc := range []struct {
 		name, selinux string
 		want          []string
@@ -86,6 +88,8 @@ func lockedKey(t *testing.T, dir, name, passphrase string) string {
 }
 
 func TestTheRestoreProbeUnlocksTheKeyUnattendedAndLeavesNoPassphraseCopy(t *testing.T) {
+	t.Parallel()
+
 	f := newAskpassFixture(t)
 	key := lockedKey(t, f.world.scratch, "locked", askpassPassphrase)
 
@@ -98,6 +102,8 @@ func TestTheRestoreProbeUnlocksTheKeyUnattendedAndLeavesNoPassphraseCopy(t *test
 }
 
 func TestTheRestoreProbeFailsOnAKeyThePassphraseDoesNotOpen(t *testing.T) {
+	t.Parallel()
+
 	f := newAskpassFixture(t)
 	key := lockedKey(t, f.world.scratch, "other-locked", "a-different-passphrase")
 
@@ -112,6 +118,8 @@ func TestTheRestoreProbeFailsOnAKeyThePassphraseDoesNotOpen(t *testing.T) {
 }
 
 func TestTheRestoreProbeWithTheFileGoneFailsBeforeAskingAnything(t *testing.T) {
+	t.Parallel()
+
 	f := newAskpassFixture(t)
 	key := lockedKey(t, f.world.scratch, "locked", askpassPassphrase)
 	gone := filepath.Join(f.world.scratch, "no-such-passphrase-file")
@@ -125,6 +133,8 @@ func TestTheRestoreProbeWithTheFileGoneFailsBeforeAskingAnything(t *testing.T) {
 }
 
 func TestAnOrdinaryLaunchWithNoTerminalUnlocksNothingAndStagesNoPassphrase(t *testing.T) {
+	t.Parallel()
+
 	f := newAskpassFixture(t)
 	key := lockedKey(t, f.world.scratch, "locked", askpassPassphrase)
 

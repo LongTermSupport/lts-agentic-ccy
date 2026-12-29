@@ -4,9 +4,12 @@ import (
 	"context"
 	"fmt"
 	"os/exec"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/screen"
 )
 
 // Pane is one pane of a session: the session it is in and the pid of the process it runs.
@@ -18,7 +21,7 @@ type Pane struct {
 // Panes is every pane of every session on the server, in tmux's order. No server yet is the
 // normal first-run state and an empty list; any other failure is real.
 func (t *Tmux) Panes(ctx context.Context) ([]Pane, error) {
-	res, err := t.Run(ctx, "list-panes", "-a", "-F", "#{session_name} #{pane_pid}")
+	res, err := t.Run(ctx, "list-panes", "-a", "-F", "#{session_name}:#{pane_pid}")
 	if err != nil {
 		if goneAnswer(err, serverGone) {
 			return nil, nil
@@ -30,26 +33,27 @@ func (t *Tmux) Panes(ctx context.Context) ([]Pane, error) {
 		if strings.TrimSpace(line) == "" {
 			continue
 		}
-		// The pid is last; the session name before it may hold a space.
-		cut := strings.LastIndex(line, " ")
-		if cut < 0 {
+		// A name holds no ':'.
+		name, number, ok := strings.Cut(line, ":")
+		if !ok {
 			return nil, fmt.Errorf("tmux list-panes: unreadable line %q", line)
 		}
-		pid, convErr := strconv.Atoi(line[cut+1:])
+		pid, convErr := strconv.Atoi(number)
 		if convErr != nil {
 			return nil, fmt.Errorf("tmux list-panes: pid in %q: %w", line, convErr)
 		}
-		panes = append(panes, Pane{Session: line[:cut], PID: pid})
+		panes = append(panes, Pane{Session: name, PID: pid})
 	}
 	return panes, nil
 }
 
-// DeadSessions are the sessions every one of whose panes is dead: a launch that was refused ends
-// at its "did not start" pane, whose process has exited and which tmux keeps for a person to
-// read (issue 102). Such a session holds no container and no agent, so it is not running; a
-// session with any live pane is never in the set. No server yet is an empty set.
+// DeadSessions are the sessions every one of whose panes is over: its process has exited, or its
+// launcher has returned and the wrapper holds it for a person to read, which it says with
+// screen.EndedOption (issue 102). Such a session holds no container and no agent, so it is not
+// running; a session with any pane that is not over is never in the set. No server yet is an
+// empty set.
 func (t *Tmux) DeadSessions(ctx context.Context) (map[string]bool, error) {
-	res, err := t.Run(ctx, "list-panes", "-a", "-F", "#{session_name} #{pane_dead}")
+	res, err := t.Run(ctx, "list-panes", "-a", "-F", "#{session_name}:#{?#{||:#{pane_dead},#{"+screen.EndedOption+"}},1,0}")
 	if err != nil {
 		if goneAnswer(err, serverGone) {
 			return map[string]bool{}, nil
@@ -62,12 +66,10 @@ func (t *Tmux) DeadSessions(ctx context.Context) (map[string]bool, error) {
 		if strings.TrimSpace(line) == "" {
 			continue
 		}
-		// The flag is last; the session name before it may hold a space.
-		cut := strings.LastIndex(line, " ")
-		if cut < 0 {
+		name, flag, ok := strings.Cut(line, ":")
+		if !ok {
 			return nil, fmt.Errorf("tmux list-panes: unreadable line %q", line)
 		}
-		name, flag := line[:cut], line[cut+1:]
 		switch flag {
 		case "1":
 			dead[name] = true
@@ -81,6 +83,20 @@ func (t *Tmux) DeadSessions(ctx context.Context) (map[string]bool, error) {
 		delete(dead, name)
 	}
 	return dead, nil
+}
+
+// Running is the listed sessions that are not over (DeadSessions). Either question failing is an
+// error, so a caller that protects what runs protects it when it cannot tell.
+func (t *Tmux) Running(ctx context.Context) ([]Session, error) {
+	sessions, err := t.List(ctx)
+	if err != nil {
+		return nil, err
+	}
+	dead, err := t.DeadSessions(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return slices.DeleteFunc(sessions, func(s Session) bool { return dead[s.Name] }), nil
 }
 
 // paneTarget is the target of a pane command on a session. The trailing colon is required: real

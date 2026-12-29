@@ -88,7 +88,19 @@ import (
 )
 
 //go:embed usage.txt
-var usage string
+var usageTemplate string
+
+// usageIndent is the column the usage list's descriptions start in.
+const usageIndent = "                                   "
+
+// usage is the usage text, with the entries a command states itself put in from that command.
+var usage = strings.Replace(usageTemplate, "{{wind-down}}\n",
+	usageDescription(winddown.Summary+" `ccy-teams wind-down --help`\nsays the rest."), 1)
+
+// usageDescription lays text out as one entry's description in the usage list.
+func usageDescription(text string) string {
+	return usageIndent + strings.ReplaceAll(text, "\n", "\n"+usageIndent) + "\n"
+}
 
 // App is one run of ccy-teams: the host and the flows built over it.
 type App struct {
@@ -560,7 +572,10 @@ func (a *App) internal(ctx context.Context, rest []string) term.ExitCode {
 func (a *App) internalUsage() term.ExitCode {
 	return a.usageError("'internal' takes a command: internal membership-init [--kind=cc] <session> <checkout> <seats>, " +
 		"internal restart-args <session>, internal claim-container-name <project> <suffix> <owner-pid>, " +
-		"internal project-mounts, internal checkout-pin compose true|false, internal checkout-pin compose-files <command> <private-dir>, internal checkout-pin tell <checkout> <text>, internal session-name <ccy|cc> <project> <seats> <checkout>, " +
+		"internal project-mounts, internal extra-mounts, " +
+		relabelOwnerUsage + ", " +
+		"internal checkout-pin compose true|false, internal checkout-pin compose-files <command> <private-dir>, internal checkout-pin tell <checkout> <text>, internal session-name <ccy|cc> <project> <seats> <checkout>, " +
+		"internal offer-row <name> <attached> <dir> [extra], " +
 		"internal launch-args <session> <checkout> <seats> <Z or empty> -- <mounts...>, " +
 		"internal seat-check <list> [--resolved], internal seat-take <list> [--no-prompt], " +
 		seatResumeUsage + ", " +
@@ -719,6 +734,7 @@ func newLaunch(h *host.Host, membershipInit *membership.Init, sys *system.Cmd) *
 			return err
 		},
 		CC: teamchatlaunch.HostCC, Foreground: execx.OS{}, Hostname: os.Hostname,
+		HostTeamchat: teamchatlaunch.HostTeamchatProbe(h.Runner),
 	}
 }
 

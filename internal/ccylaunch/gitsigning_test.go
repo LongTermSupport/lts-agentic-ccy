@@ -300,6 +300,8 @@ func checkSigningSays(t *testing.T, label string, run signingRun, want ...string
 // own agent or the forwarded one.
 // Ports scripts/test-ccy-git-signing.bash of fedora-desktop.
 func TestAKeyFileIdentitySignsWithTheMountedKey(t *testing.T) {
+	t.Parallel()
+
 	c := newSigningCase(t, "key-file", signingOn...)
 	run := c.configure(signingCall{primary: c.hostKey("github_work")})
 
@@ -323,6 +325,8 @@ func TestAKeyFileIdentitySignsWithTheMountedKey(t *testing.T) {
 // A key the project's own config names is the project's to change, and the container can write it,
 // so a key-file identity signs with the session's key whatever the project says.
 func TestAKeyFileIdentityIgnoresAKeyTheProjectNames(t *testing.T) {
+	t.Parallel()
+
 	c := newSigningCase(t, "key-file-planted", signingOn...)
 	signingGit(t, "init", "-q", c.project)
 	signingGit(t, "-C", c.project, "config", "user.signingkey", c.hostKey("id"))
@@ -337,6 +341,8 @@ func TestAKeyFileIdentityIgnoresAKeyTheProjectNames(t *testing.T) {
 // With the agent forwarded as well, it must hold the key-file identity's public half, or every
 // commit in the container would fail: a launch where it does not is refused, saying how to load it.
 func TestAForwardedAgentMustHoldAKeyFileIdentity(t *testing.T) {
+	t.Parallel()
+
 	held := newSigningCase(t, "key-file-forwarded", signingOn...)
 	signingWrite(t, held.hostKey("github_work.pub"), signingKeyB+" work\n", 0o600)
 
@@ -363,6 +369,8 @@ func TestAForwardedAgentMustHoldAKeyFileIdentity(t *testing.T) {
 // passed in as its public half, which the agent must hold: an account's key for a repository whose
 // remote is that account's host alias, the machine key for a plain github.com one.
 func TestAForwardedAgentOnlySignsWithTheKeyGitPicksForTheProject(t *testing.T) {
+	t.Parallel()
+
 	c := newSigningCase(t, "agent-only", signingOn...)
 	signingWrite(t, c.hostKey("github_work.pub"), signingKeyB+" work\n", 0o600)
 	signingWrite(t, c.path("home", ".config", "git", "work.gitconfig"),
@@ -394,6 +402,8 @@ func TestAForwardedAgentOnlySignsWithTheKeyGitPicksForTheProject(t *testing.T) {
 // commit would fail: the agent does not hold the key, cannot be read, holds nothing, or the key has no
 // public half to pass on.
 func TestSigningThatCannotWorkRefusesTheLaunch(t *testing.T) {
+	t.Parallel()
+
 	missing := newSigningCase(t, "agent-missing", signingOn...)
 	run := missing.configure(signingCall{primary: "@agent", forwarded: "1", agentKeys: signingKeyB + " other\n"})
 
@@ -431,6 +441,8 @@ func TestSigningThatCannotWorkRefusesTheLaunch(t *testing.T) {
 // A host that names its signing key as a key:: literal has no file to find, so the literal is
 // passed on; an agent without that key is refused with a remedy that is not an ssh-add of a literal.
 func TestAKeyLiteralIsPassedOnAndMustBeHeld(t *testing.T) {
+	t.Parallel()
+
 	passed := newSigningCase(t, "agent-literal", "gpg.format=ssh", "user.signingkey=key::"+signingKeyB, "commit.gpgsign=true")
 	run := passed.configure(signingCall{primary: "@agent", forwarded: "1", agentKeys: signingKeyB + " held\n"})
 
@@ -505,6 +517,8 @@ func checkProjectKeyRefused(t *testing.T, c *signingCase, label string, run sign
 // the local config, an [include] in it, a repository found from a subdirectory or a bare one, a path
 // git would quote, a worktree config, and the environment.
 func TestAProjectKeyTheContainerCouldWriteIsRefusedWhereverItLives(t *testing.T) {
+	t.Parallel()
+
 	agent := signingCall{primary: "@agent", forwarded: "1", agentKeys: signingKeyA + " machine\n"}
 
 	for _, setting := range []string{"commit.gpgsign=true", "tag.gpgsign=true"} {
@@ -586,6 +600,8 @@ func TestAProjectKeyTheContainerCouldWriteIsRefusedWhereverItLives(t *testing.T)
 // The same, set through the environment git reads before any file: that must be refused too, and say
 // which variable carries it.
 func TestAProjectKeyInTheEnvironmentIsRefused(t *testing.T) {
+	t.Parallel()
+
 	c := newSigningCase(t, "via-env", signingOn...)
 	run := c.configure(signingCall{
 		primary: "@agent", forwarded: "1", agentKeys: signingKeyA + " machine\n",
@@ -601,6 +617,8 @@ func TestAProjectKeyInTheEnvironmentIsRefused(t *testing.T) {
 // even when ~/.gitconfig does not, a repository that sets neither falls back to ~/.gitconfig, and a
 // value git cannot read as a boolean fails naming the setting.
 func TestWhetherSigningIsOnIsReadFromTheProjectFirst(t *testing.T) {
+	t.Parallel()
+
 	none := newSigningCase(t, "no-identity", signingOn...)
 	checkSigningRefused(t, "signing on, no SSH identity at all", none.configure(signingCall{}))
 
@@ -652,6 +670,8 @@ func TestWhetherSigningIsOnIsReadFromTheProjectFirst(t *testing.T) {
 // leaves the copy exactly as it was and stages nothing; and a ~/.gitconfig whose last line has no
 // newline still gets its appended section on a line of its own.
 func TestOnlySshSigningWorksAndOffLeavesTheCopyAlone(t *testing.T) {
+	t.Parallel()
+
 	openPGP := newSigningCase(t, "on-openpgp", "user.signingkey="+signingHostKey, "commit.gpgsign=true")
 	checkSigningRefused(t, "an OpenPGP signing setup", openPGP.configure(signingCall{primary: openPGP.hostKey("github_work")}))
 
@@ -681,6 +701,8 @@ func TestOnlySshSigningWorksAndOffLeavesTheCopyAlone(t *testing.T) {
 // container run (signing configured after it would reach no container), passes the primary
 // identity and its mounted path, and stages no private key for signing.
 func TestTheLauncherConfiguresSigningBetweenTheTrapAndTheRun(t *testing.T) {
+	t.Parallel()
+
 	launcher := fileText(t, filepath.Join(launcherDir(t), "claude-yolo"))
 	lines := strings.Split(launcher, "\n")
 

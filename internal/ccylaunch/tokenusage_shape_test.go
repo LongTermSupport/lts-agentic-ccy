@@ -21,6 +21,8 @@ const shapeHeaders = "HTTP/2 200\r\n" +
 	"x-empty:\r\n"
 
 func TestShapeSaysTheClassOfEachHeaderValueAndNeverTheValue(t *testing.T) {
+	t.Parallel()
+
 	r := usageRun(t, []string{"work.2030-06-01.token"}, "200", "", "--names", "--shape")
 	curlAnswering(r, shapeHeaders, `{"type":"message"}`)
 
@@ -49,6 +51,8 @@ func TestShapeSaysTheClassOfEachHeaderValueAndNeverTheValue(t *testing.T) {
 }
 
 func TestShapeSaysTheClassOfEachTopLevelBodyValueAndNeverTheValue(t *testing.T) {
+	t.Parallel()
+
 	r := usageRun(t, []string{"work.2030-06-01.token"}, "200", "", "--names", "--shape")
 	curlAnswering(r, "HTTP/2 429\r\nserver: x\r\n",
 		`{"retry-after":30,"should-retry":false,"share":0.5,"kind":"rate_limit","who":"someone@example.invalid","error":{"a":1},"list":[1]}`)
@@ -72,6 +76,8 @@ func TestShapeSaysTheClassOfEachTopLevelBodyValueAndNeverTheValue(t *testing.T) 
 }
 
 func TestNamesWithoutShapeStaysAsItWas(t *testing.T) {
+	t.Parallel()
+
 	r := usageRun(t, []string{"work.2030-06-01.token"}, "200", "", "--names")
 	curlAnswering(r, shapeHeaders, `{"type":"message"}`)
 
@@ -84,6 +90,8 @@ func TestNamesWithoutShapeStaysAsItWas(t *testing.T) {
 }
 
 func TestShapeIsAskedWithNamesOnly(t *testing.T) {
+	t.Parallel()
+
 	for _, args := range [][]string{{"--shape"}, {"--shape", "--json"}} {
 		r := usageRun(t, []string{"work.2030-06-01.token"}, "200", "", args...)
 

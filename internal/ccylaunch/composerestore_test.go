@@ -135,6 +135,8 @@ func runComposeCases(t *testing.T, cases []composeCase) {
 }
 
 func TestComposeStartWithNobodyToAskStartsOnceAndSaysWhyItDidNotAsk(t *testing.T) {
+	t.Parallel()
+
 	runComposeCases(t, []composeCase{
 		{
 			name: "no terminal: one up, started, the reason said, no question",
@@ -153,6 +155,8 @@ func TestComposeStartWithNobodyToAskStartsOnceAndSaysWhyItDidNotAsk(t *testing.T
 }
 
 func TestComposeStartInARestoreTriesAgainAndThenAsksInThePane(t *testing.T) {
+	t.Parallel()
+
 	person := []string{"COMPOSE_MODE=start", "SESSION_RESTORE=true", "CCY_COMPOSE_UP_RETRY_SECONDS=0", "TEST_PERSON=yes"}
 
 	runComposeCases(t, []composeCase{
@@ -180,6 +184,8 @@ func TestComposeStartInARestoreTriesAgainAndThenAsksInThePane(t *testing.T) {
 }
 
 func TestComposeAnswersAreTakenAsTheModeOrThePersonGivesThem(t *testing.T) {
+	t.Parallel()
+
 	person := "TEST_PERSON=yes"
 
 	runComposeCases(t, []composeCase{
@@ -237,6 +243,8 @@ func TestComposeAnswersAreTakenAsTheModeOrThePersonGivesThem(t *testing.T) {
 }
 
 func TestComposeARestoreWithNoRecordedAnswerSaysWhyBeforeItAsks(t *testing.T) {
+	t.Parallel()
+
 	person := []string{"TEST_PERSON=yes", "SESSION_RESTORE=true"}
 
 	runComposeCases(t, []composeCase{
@@ -257,6 +265,8 @@ func TestComposeARestoreWithNoRecordedAnswerSaysWhyBeforeItAsks(t *testing.T) {
 }
 
 func TestComposeTheSaidReasonAppearsOnce(t *testing.T) {
+	t.Parallel()
+
 	w := newComposeWorld(t)
 
 	if err := rootfs.WriteFile(filepath.Join(w.state, "answers"), []byte("y\n"), 0o600); err != nil {
@@ -274,6 +284,8 @@ func TestComposeTheSaidReasonAppearsOnce(t *testing.T) {
 }
 
 func TestComposeServicesAlreadyUpAreNeverAskedAbout(t *testing.T) {
+	t.Parallel()
+
 	runComposeCases(t, []composeCase{
 		{
 			name: "containers up and a compose file: outcome running, nothing asked or started",
@@ -299,6 +311,8 @@ func TestComposeServicesAlreadyUpAreNeverAskedAbout(t *testing.T) {
 }
 
 func TestComposeAChangedComposeFileStopsARestoreUntilApprovedAgain(t *testing.T) {
+	t.Parallel()
+
 	runComposeCases(t, []composeCase{
 		{
 			name: "a restore whose compose file changed since approval stops 88, never runs up and says what to run",
@@ -331,6 +345,8 @@ printf 'compose=[%s] args=[%s]\n' "$REC_COMPOSE" "${REC_ARGS[*]}"
 `
 
 func TestComposeTheOutcomeIsRecordedInThisSessionsRecordAndNowhereElse(t *testing.T) {
+	t.Parallel()
+
 	for _, tc := range []struct {
 		name    string
 		session string
@@ -384,6 +400,8 @@ printf 'exit=%%s\n' "$?"
 `
 
 func TestComposeTheLaunchersFlagTakesStartSkipOrAskAndNothingElse(t *testing.T) {
+	t.Parallel()
+
 	text := launcherText(t)
 	loop := "FORCE_REBUILD=false\n" + launcherSpan(t, text, "FORCE_REBUILD=false\n", "\ndone\n") + "\ndone\n"
 	dangling := "for _ccy_dangling in " + launcherSpan(t, text, "for _ccy_dangling in ", "unset _ccy_dangling\n") + "unset _ccy_dangling\n"
@@ -480,6 +498,8 @@ ccy_args_headless "${@:2}" && echo args-headless=yes || echo args-headless=no
 `
 
 func TestComposeWhoCanAnswerALaunchQuestion(t *testing.T) {
+	t.Parallel()
+
 	for _, tc := range []struct {
 		name     string
 		terminal bool
@@ -542,6 +562,8 @@ func TestComposeWhoCanAnswerALaunchQuestion(t *testing.T) {
 }
 
 func TestComposeAPersonOnATerminalIsAskedAndTheirAnswerTaken(t *testing.T) {
+	t.Parallel()
+
 	for _, tc := range []struct {
 		name    string
 		answers string
@@ -588,6 +610,8 @@ printf 'record compose=[%s]\n' "$REC_COMPOSE"
 `
 
 func TestComposeTheRecordHoldsWhatTheLaunchNotedAndAFailedRestoreLeavesItAlone(t *testing.T) {
+	t.Parallel()
+
 	for _, tc := range []struct {
 		name    string
 		env     []string
@@ -623,6 +647,8 @@ func TestComposeTheRecordHoldsWhatTheLaunchNotedAndAFailedRestoreLeavesItAlone(t
 }
 
 func TestComposeTheSavedNetworkQuestionIsAskedOnceAndANoStartsNothing(t *testing.T) {
+	t.Parallel()
+
 	for _, tc := range []struct {
 		name    string
 		answers string

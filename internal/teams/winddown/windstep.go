@@ -40,9 +40,7 @@ const (
 	phaseText
 	// phaseAnswer waits for the session to have answered the wind-down: idle and empty again.
 	phaseAnswer
-	// phaseQueued is to be compacted, and waits for its turn (WC4).
-	phaseQueued
-	// phaseCompactWait has its turn, and waits for an idle, empty box to type /compact into.
+	// phaseCompactWait is to be compacted, and waits for an idle, empty box to type /compact into.
 	phaseCompactWait
 	// phaseCompact has entered /compact and waits for the compaction to end.
 	phaseCompact
@@ -69,7 +67,8 @@ type job struct {
 	// The compaction (Task 3.20). lxc is a member whose transcript is in its container, so its
 	// end is read from its pane; file is a host session's transcript and floor the compact floor,
 	// or noCompact why it cannot be compacted. tokens is its context when it answered, and
-	// compactAt when /compact was typed. lxc, wound and compacted are with the flags below.
+	// compactAt when /compact was typed. noTurn is a host session with nothing to compact. It,
+	// lxc, wound and compacted are with the flags below.
 	file        string
 	floor       compactfloor.Floor
 	floorTokens int64
@@ -79,11 +78,9 @@ type job struct {
 	compactNote string
 	// quiet is whether the box is idle again since the phase began (sessclose's pane wait).
 	quiet sessclose.Quiet
-	// turnBy bounds the wait, once given the turn, for an idle, empty box to type /compact into;
-	// passes is how often the turn passed on for want of one (WC4). boundaryBy bounds the wait
-	// for a host session's compact_boundary once its pane is idle again (WC3).
-	turnBy, boundaryBy time.Time
-	passes             int
+	// boundaryBy bounds the wait for a host session's compact_boundary once its pane is idle
+	// again (WC3).
+	boundaryBy time.Time
 
 	// The flags sit together so the struct carries no padding.
 	coordinator bool
@@ -93,6 +90,7 @@ type job struct {
 	lxc               bool
 	wound             bool
 	compacted         bool
+	noTurn            bool
 }
 
 func (j *job) fail(note string) { j.result, j.note = resultFailed, note }
@@ -150,43 +148,8 @@ func (w *WindDown) windAll(ctx context.Context, jobs []*job) {
 		if !left {
 			return
 		}
-		nextCompaction(jobs, w.Now().Add(w.Waits.Settle))
 		w.Sleep(w.Waits.Poll)
 	}
-}
-
-// nextCompaction gives the turn to compact, when no session has it, to the coordinator if it is
-// waiting for one, else to the first session that is (WC4): one compaction at a time, and a
-// coordinator still answering holds up no one. A session the turn passed on from goes behind
-// those it has not; turnBy bounds the wait for its box.
-func nextCompaction(jobs []*job, turnBy time.Time) {
-	var next *job
-	for _, j := range jobs {
-		if j.result != resultPending {
-			continue
-		}
-		switch j.phase {
-		case phaseCompactWait, phaseCompact:
-			return
-		case phaseQueued:
-			if next == nil || j.aheadOf(next) {
-				next = j
-			}
-		case phaseIdle, phaseGoal, phaseText, phaseAnswer:
-		}
-	}
-	if next != nil {
-		next.enter(phaseCompactWait)
-		next.turnBy = turnBy
-	}
-}
-
-// aheadOf is whether j has the turn before o: fewer passes, then the coordinator.
-func (j *job) aheadOf(o *job) bool {
-	if j.passes != o.passes {
-		return j.passes < o.passes
-	}
-	return j.coordinator && !o.coordinator
 }
 
 // listing is one pass's read of a tmux server's sessions.
@@ -196,6 +159,8 @@ type listing struct {
 }
 
 func liveSessions(ctx context.Context, t *tmuxccy.Tmux) (map[string]bool, error) {
+	// Every session, not only the running ones: a held one is judged by its pane, which says why
+	// claude is not running, rather than counted as ended.
 	list, err := t.List(ctx)
 	if err != nil {
 		return nil, err
@@ -236,7 +201,7 @@ func (w *WindDown) step(ctx context.Context, j *job, live map[string]bool) {
 // ended is a session whose tmux session has gone: done only once the wind-down was entered.
 func (w *WindDown) ended(j *job) {
 	switch j.phase {
-	case phaseText, phaseAnswer, phaseQueued, phaseCompactWait:
+	case phaseText, phaseAnswer, phaseCompactWait:
 		j.wound = true
 		j.finish(false, "not compacted: the session ended")
 	case phaseCompact:
@@ -272,7 +237,7 @@ func (w *WindDown) act(ctx context.Context, j *job, state screen.State) error {
 		case screen.Busy, screen.NotDrawn:
 			w.waitIdle(j, state, now)
 		}
-	case phaseAnswer, phaseQueued, phaseCompactWait, phaseCompact:
+	case phaseAnswer, phaseCompactWait, phaseCompact:
 		return w.compactStep(ctx, j, state, now)
 	case phaseText:
 		switch state {
@@ -344,7 +309,7 @@ func (w *WindDown) typeLine(ctx context.Context, j *job, text string, next phase
 			j.fail("/goal clear" + stuck + "; the wind-down was not typed")
 		case phaseCompact:
 			j.fail(j.after("/compact" + stuck))
-		case phaseIdle, phaseText, phaseAnswer, phaseQueued, phaseCompactWait:
+		case phaseIdle, phaseText, phaseAnswer, phaseCompactWait:
 			j.fail(j.after("the wind-down" + stuck))
 		}
 		return nil

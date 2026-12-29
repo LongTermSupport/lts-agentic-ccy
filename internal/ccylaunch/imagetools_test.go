@@ -52,6 +52,8 @@ func installingRun(runs []string, tool imageTool) string {
 }
 
 func TestTheImageInstallsTheToolsTheSeatsRelyOnAndChecksTheyAreThere(t *testing.T) {
+	t.Parallel()
+
 	final := finalStage(t, fileText(t, filepath.Join(launcherDir(t), "Dockerfile")))
 	runs := runInstructions(final)
 
@@ -76,6 +78,8 @@ func TestTheImageInstallsTheToolsTheSeatsRelyOnAndChecksTheyAreThere(t *testing.
 // A check in some other RUN, or a hash check that belongs to another tool, does not stand for the
 // tool's own: each proof is read from the one instruction that installs it.
 func TestAnImageToolIsProvedByItsOwnInstallAndNotByAnotherRun(t *testing.T) {
+	t.Parallel()
+
 	const elsewhere = "FROM base\n" +
 		"RUN apt-get install -y \\\n    xz-utils \\\n    curl\n" +
 		"RUN curl https://github.com/other/other/releases/download/v1/o.tgz \\\n    && sha256sum -c - \\\n    && command -v xz\n" +

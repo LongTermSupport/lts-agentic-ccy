@@ -12,9 +12,10 @@ import (
 	"github.com/LongTermSupport/lts-agentic-go-kit/term"
 )
 
-// v1Refused are the actions that would start or join an agent-bus (v1) team, or build one, each
-// refused on a v1 row by what it would do (Plan 00282, the deactivation). Take-down, shutdown,
-// wind-down, Element and the seats' own actions stay.
+// v1Refused are the actions that would start, join, build or change an agent-bus (v1) team, each
+// refused on a v1 row by what it would do (Plan 00282, the deactivation; Plan 00037). A v1 team
+// is only taken down and backed up: take-down, shutdown, wind-down and the sessions' own actions
+// stay.
 var v1Refused = map[string]string{
 	actNew:      "a new session on an agent-bus team",
 	actLxc:      "adding an LXC container's agent to an agent-bus team",
@@ -23,6 +24,12 @@ var v1Refused = map[string]string{
 	actRestart:  "restarting an agent-bus team's sessions",
 	// Saving settings applies the team, which runs play-agent-bus.yml.
 	actSettings: "changing an agent-bus team's settings (saving applies the team)",
+
+	actElement:     "opening an agent-bus team in a Matrix client",
+	actElementAll:  "opening the agent-bus teams in their Matrix clients",
+	actPassword:    "setting a password on an agent-bus team",
+	actCoordinator: "making a member of an agent-bus team its coordinator",
+	actDemote:      "changing the role of an agent-bus team's member",
 }
 
 // do is one action on row, chosen from the menu Enter on the row opens.

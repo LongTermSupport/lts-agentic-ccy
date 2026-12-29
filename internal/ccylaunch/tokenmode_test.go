@@ -12,13 +12,11 @@ import (
 	"strconv"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/modroot"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/rootfs"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/testbound"
 )
-
-const tokenRunTimeout = 30 * time.Second
 
 // libraryPrelude sources the real libraries a token mode runs on. The bash child's reads are
 // invisible to Go's test cache, so newTokenWorld registers each file with it.
@@ -99,7 +97,7 @@ func (w *tokenWorld) run(script, stdin string, env []string, args ...string) bas
 		w.t.Fatal(err)
 	}
 
-	ctx, cancel := context.WithTimeout(w.t.Context(), tokenRunTimeout)
+	ctx, cancel := context.WithTimeout(w.t.Context(), testbound.Wait)
 	defer cancel()
 
 	cmd := exec.CommandContext(ctx, "bash", append([]string{file}, args...)...)
@@ -118,7 +116,7 @@ func (w *tokenWorld) run(script, stdin string, env []string, args ...string) bas
 		}
 
 		if ctx.Err() != nil {
-			w.t.Fatalf("the run did not end in %s: an unbounded loop\nstdout %q", tokenRunTimeout, out.String())
+			w.t.Fatalf("the run did not end in %s: an unbounded loop\nstdout %q", testbound.Wait, out.String())
 		}
 
 		res.code = exit.ExitCode()
@@ -172,6 +170,8 @@ func mustSayAll(t *testing.T, what, text string, wants ...string) {
 // ccy never launches without a named token: a missing folder is a usage error, and a pool that
 // yields nothing, empty or all expired, is its own status. Both leave the selection empty.
 func TestContainerModeNeverLaunchesWithoutANamedToken(t *testing.T) {
+	t.Parallel()
+
 	w := newTokenWorld(t)
 	empty := w.pool("empty")
 	expired := w.pool("expired", "stale."+day(t, -1)+".token")
@@ -201,6 +201,8 @@ func TestContainerModeNeverLaunchesWithoutANamedToken(t *testing.T) {
 // Only a pool with nothing in it falls through to the Desktop account, said once. A pool whose tokens
 // all lapsed must refuse: falling through would sign the person in as a different account silently.
 func TestHostModeFallsToDesktopOnlyWhereThePoolIsGenuinelyEmpty(t *testing.T) {
+	t.Parallel()
+
 	w := newTokenWorld(t)
 
 	for name, pool := range map[string]string{
@@ -232,6 +234,8 @@ func TestHostModeFallsToDesktopOnlyWhereThePoolIsGenuinelyEmpty(t *testing.T) {
 // The menu ends: end of input cancels, and invalid answers are bounded. Each case also names the
 // message of the mechanism that fired, because the retry cap alone ends an end-of-input run too.
 func TestTheMenuEndsOnEndOfInputAndAfterBoundedRetries(t *testing.T) {
+	t.Parallel()
+
 	w := newTokenWorld(t)
 	pool := w.pool("valid", "fresh."+day(t, 365)+".token")
 	fresh := filepath.Join(pool, "fresh."+day(t, 365)+".token")
@@ -273,6 +277,8 @@ func TestTheMenuEndsOnEndOfInputAndAfterBoundedRetries(t *testing.T) {
 
 // A usage mode that is not container or host is a usage error, never a verdict on the pool.
 func TestAnInvalidModeIsAUsageError(t *testing.T) {
+	t.Parallel()
+
 	w := newTokenWorld(t)
 
 	got := w.selectToken(w.pool("valid", "fresh."+day(t, 365)+".token"), "nonsense", "")
@@ -321,6 +327,8 @@ func attendedEnv(attended bool) string {
 }
 
 func TestAContainerTokenWithNoUsageLeftIsRefused(t *testing.T) {
+	t.Parallel()
+
 	w := newTokenWorld(t)
 	pool := w.pool("two", "alpha."+day(t, 365)+".token", "beta."+day(t, 365)+".token")
 	bin := filepath.Join(w.root, "bin")
@@ -411,6 +419,8 @@ exit "$rc"
 
 // A token mode ends by naming the token it made and how to launch with it, and says so when none was.
 func TestATokenModeEndsByNamingTheTokenAndHowToLaunch(t *testing.T) {
+	t.Parallel()
+
 	w := newTokenWorld(t)
 
 	for name, c := range map[string]struct {
@@ -432,6 +442,8 @@ func TestATokenModeEndsByNamingTheTokenAndHowToLaunch(t *testing.T) {
 
 // A token mode's first line names the token once, and a bad combination ends the launch.
 func TestATokenModesFirstLineNamesTheTokenOnce(t *testing.T) {
+	t.Parallel()
+
 	w := newTokenWorld(t)
 
 	for name, c := range map[string]struct {
@@ -467,6 +479,8 @@ func TestATokenModesFirstLineNamesTheTokenOnce(t *testing.T) {
 
 // With nobody to answer, --create-token ends at the name prompt, and never spins on an empty name.
 func TestCreateTokenWithNobodyToAnswerEndsSayingTheInputClosed(t *testing.T) {
+	t.Parallel()
+
 	w := newTokenWorld(t)
 
 	got := w.run(`set -e
@@ -487,6 +501,8 @@ create_token "$1" placeholder-gh claude-yolo:latest ccy '' && ccy_token_mode_don
 // The expiry stamp is a guess the selection trusts only up to the day before: a token stamped today
 // is already expired, which is how a whole pool lapses on one day.
 func TestATokenStampedTodayIsExpired(t *testing.T) {
+	t.Parallel()
+
 	w := newTokenWorld(t)
 
 	for name, c := range map[string]struct {
@@ -514,6 +530,8 @@ func TestATokenStampedTodayIsExpired(t *testing.T) {
 // The expiry colours follow the same bands: red when unusable, yellow within two weeks, green beyond,
 // and plain where the date does not parse.
 func TestTheExpiryColoursFollowTheValidityBands(t *testing.T) {
+	t.Parallel()
+
 	w := newTokenWorld(t)
 	pool := w.pool("valid", "fresh."+day(t, 365)+".token", "undated.token")
 	red, yellow, green, reset := "\033[31m", "\033[33m", "\033[32m", "\033[0m"
@@ -558,7 +576,7 @@ func newCheckWorld(t *testing.T) *checkWorld {
 		t.Fatal(err)
 	}
 
-	ctx, cancel := context.WithTimeout(t.Context(), allowedBuildTimeout)
+	ctx, cancel := context.WithTimeout(t.Context(), testbound.Build)
 	defer cancel()
 
 	build := exec.CommandContext(ctx, "go", "build", "-trimpath", "-buildvcs=false",
@@ -614,6 +632,8 @@ func fixtureToken() string { return "sk-ant-oat01-" + strings.Repeat("x", 90) }
 // is a check that did not happen, with its cause said, never an invalid token. The token reaches the
 // engine by name in its environment, never in an argument.
 func TestValidateTokenNeverReadsAnUnrunCheckAsInvalid(t *testing.T) {
+	t.Parallel()
+
 	c := newCheckWorld(t)
 	token := "placeholder_not-a-real-token"
 
@@ -650,6 +670,8 @@ func TestValidateTokenNeverReadsAnUnrunCheckAsInvalid(t *testing.T) {
 // create_token discards a new token only when the API refused it; a check that could not run keeps
 // it, saying why; and a read at the end of the input ends the loop.
 func TestCreateTokenDiscardsOnlyARefusedToken(t *testing.T) {
+	t.Parallel()
+
 	c := newCheckWorld(t)
 	token := fixtureToken()
 	unreachable := fakeAnswer{"", "curl: (6) Could not resolve host: api.anthropic.com", "6"}

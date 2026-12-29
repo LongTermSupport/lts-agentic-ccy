@@ -29,6 +29,7 @@ const (
 	whySupervisorMissing  = "supervisor-missing"
 	whyPassphraseUnusable = "passphrase-file-unusable"
 	whyPoolExpired        = "token-pool-expired"
+	whyHostTeamchat       = "host-teamchat-unusable"
 	unlockDropIn          = unitnames.UnlockDropIn
 )
 

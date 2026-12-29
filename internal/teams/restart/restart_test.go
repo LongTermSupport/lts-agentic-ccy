@@ -2,6 +2,7 @@ package restart
 
 import (
 	"errors"
+	"net"
 	"os"
 	"path/filepath"
 	"slices"
@@ -15,9 +16,49 @@ import (
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/teams/hot"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/teams/membership"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/teams/teamtest"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/tmuxccy"
+	"github.com/LongTermSupport/lts-agentic-go-kit/execx"
 	"github.com/LongTermSupport/lts-agentic-go-kit/term"
 	"github.com/LongTermSupport/lts-agentic-teamchat/transcript"
 )
+
+// socketDir is a directory short enough for a socket address.
+func socketDir(t *testing.T) string {
+	t.Helper()
+
+	dir, err := os.MkdirTemp("", "ccyagent")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	t.Cleanup(func() {
+		if err := os.RemoveAll(dir); err != nil {
+			t.Error(err)
+		}
+	})
+
+	return dir
+}
+
+// listenAt makes a live unix socket, as an ssh-agent's.
+func listenAt(t *testing.T) string {
+	t.Helper()
+
+	path := filepath.Join(socketDir(t), "agent.sock")
+
+	l, err := net.Listen("unix", path)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	t.Cleanup(func() {
+		if err := l.Close(); err != nil {
+			t.Error(err)
+		}
+	})
+
+	return path
+}
 
 // B1: the command line.
 func TestArgumentsAreCheckedBeforeAnythingIsRead(t *testing.T) {
@@ -103,6 +144,78 @@ func TestARestartInPlaceNotDoneInTimeIsWithdrawnAndFails(t *testing.T) {
 	}
 }
 
+// failedStart makes the session one that only holds a failed start: its pane is held to be read,
+// and no supervisor or container of it runs.
+func (m *machine) failedStart(name string) {
+	s := m.find(name)
+	s.over, s.supervised, s.containerGone = true, false, true
+	s.pane = "ccy exited with status 1. " + screen.EndedText + "\n"
+}
+
+// A session that only holds a failed start is named with what to do.
+func TestASessionThatOnlyHoldsAFailedStartIsNamedWithWhatToDo(t *testing.T) {
+	m := newMachine(t)
+	m.noLxc()
+	m.failedStart("ccy-proj")
+	if got := m.run("alpha", "--yes"); got != term.ExitFailure {
+		t.Fatalf("exit %d\n%s", got, m.ErrOut.String())
+	}
+	m.errHas(t, "✗ ccy-proj: it only holds a failed start: attach it to read why, press Enter there to close it, "+
+		"then run ccy-teams restart alpha again")
+}
+
+// A session that only holds a failed start has no supervisor to ask: nothing is asked of it,
+// waited for or started over it.
+func TestASessionThatOnlyHoldsAFailedStartIsNotWaitedFor(t *testing.T) {
+	m := newMachine(t)
+	m.noLxc()
+	m.failedStart("ccy-proj")
+	start := m.now
+	if got := m.run("alpha", "--yes"); got != term.ExitFailure {
+		t.Errorf("exit %d\n%s", got, m.ErrOut.String())
+	}
+	if waited := m.now.Sub(start); waited != 0 {
+		t.Errorf("waited %v", waited)
+	}
+	if pending, err := membership.RelaunchPending(m.dir("ccy-proj")); err != nil || pending {
+		t.Errorf("a restart was asked for: %v %v", pending, err)
+	}
+	if len(m.started) != 0 {
+		t.Errorf("started %q", m.started)
+	}
+}
+
+// A host cc session that only holds a failed start is not running, and is not said to be.
+func TestACcSessionThatOnlyHoldsAFailedStartIsNotSaidToRun(t *testing.T) {
+	m := newMachine(t)
+	m.noLxc()
+	m.withDev(&session{name: "cc-proj", prefix: "cc", seat: "dev", live: true, over: true, holdsOnStart: true})
+	m.converse("cc-proj", "cc")
+	if got := m.run("alpha", "--yes"); got != term.ExitFailure {
+		t.Fatalf("exit %d\n%s", got, m.ErrOut.String())
+	}
+	m.errHas(t, "✗ cc-proj: it only holds a failed start: attach it to read why, press Enter there to close it, "+
+		"then run ccy-teams restart alpha again")
+	m.errLacks(t, "left running")
+}
+
+// Which sessions hold only a failed start cannot be read: nothing is asked and nothing started.
+func TestRestartRefusesWhenTheHeldSessionsCannotBeRead(t *testing.T) {
+	m := newMachine(t)
+	m.noLxc()
+	m.find("ccy-proj").overUnread = true
+	if got := m.run("alpha", "--yes"); got != term.ExitFailure {
+		t.Errorf("exit %d\n%s", got, m.ErrOut.String())
+	}
+	m.errHas(t, "panes cannot be read")
+	if pending, err := membership.RelaunchPending(m.dir("ccy-proj")); err != nil || pending {
+		t.Fatalf("a restart was asked for: %v %v", pending, err)
+	}
+	if len(m.started) != 0 {
+		t.Fatalf("started %q", m.started)
+	}
+}
+
 // A first join's relaunch already pending is not overwritten, and not withdrawn: it is that
 // join's (Fable).
 func TestAFirstJoinsRelaunchIsNeitherOverwrittenNorWithdrawn(t *testing.T) {
@@ -136,6 +249,98 @@ func TestARunningCcSessionIsLeftRunning(t *testing.T) {
 	if _, err := os.Lstat(filepath.Join(membership.DirOf(m.runtime, "cc", "cc-two"), membership.RelaunchFile)); err == nil {
 		t.Fatal("a cc session was asked to relaunch")
 	}
+}
+
+// A host seat reaches git over ssh through the user's agent: a restart that starts one asks
+// that agent for its keys and says when it holds none, without printing what it lists.
+func TestAStartedHostSeatsAgentIsAskedForItsKeys(t *testing.T) {
+	for _, c := range []struct {
+		name string
+		exit int
+		says string
+	}{
+		{"holds none", 1, "holds no keys"},
+		{"does not answer", 2, "does not answer"},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			m := newMachine(t)
+			m.noLxc()
+			m.Env[tmuxccy.AgentSocketEnv] = listenAt(t)
+			m.Fake.On([]string{"ssh-add", "-l"}, execx.Result{ExitCode: c.exit, Stdout: []byte("someone@somewhere\n")})
+			m.withDev(&session{name: "cc-two", prefix: "cc", seat: "dev", live: false, holdsOnStart: true})
+			m.converse("cc-two", "cc")
+
+			m.run("alpha", "--yes")
+
+			m.startedHost(t)
+			m.errHas(t, "note cc-two: ", c.says)
+			m.errLacks(t, "someone@somewhere")
+		})
+	}
+}
+
+// A socket that takes no connection does not stop the seat: it starts without it, and the
+// restart names the socket.
+func TestAStartedHostSeatStartsWhenTheSocketCannotBeConnectedTo(t *testing.T) {
+	m := newMachine(t)
+	m.noLxc()
+
+	odd := filepath.Join(socketDir(t), "odd.sock")
+
+	l, err := net.ListenUnixgram("unixgram", &net.UnixAddr{Name: odd, Net: "unixgram"})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	t.Cleanup(func() {
+		if err := l.Close(); err != nil {
+			t.Error(err)
+		}
+	})
+
+	m.Env[tmuxccy.AgentSocketEnv] = odd
+	m.withDev(&session{name: "cc-two", prefix: "cc", seat: "dev", live: false, holdsOnStart: true})
+	m.converse("cc-two", "cc")
+
+	m.run("alpha", "--yes")
+
+	if got := m.startedHost(t); strings.Contains(got, odd) {
+		t.Fatalf("the seat was given the socket: %q", got)
+	}
+
+	m.errHas(t, "note cc-two: ", "could not be connected to")
+}
+
+// With no agent socket anywhere the host seat starts, and the restart says so.
+func TestAStartedHostSeatWithNoAgentSocketSaysSo(t *testing.T) {
+	m := newMachine(t)
+	m.noLxc()
+	delete(m.Env, tmuxccy.AgentSocketEnv)
+	m.withDev(&session{name: "cc-two", prefix: "cc", seat: "dev", live: false, holdsOnStart: true})
+	m.converse("cc-two", "cc")
+
+	m.run("alpha", "--yes")
+
+	if got := m.startedHost(t); strings.Contains(got, tmuxccy.AgentSocketEnv) {
+		t.Fatalf("no socket exists to give the seat: %q", got)
+	}
+
+	m.errHas(t, "note cc-two: no SSH agent socket")
+}
+
+// startedHost is the command the host seat was started with.
+func (m *machine) startedHost(t *testing.T) string {
+	t.Helper()
+
+	for _, command := range m.started {
+		if strings.Contains(command, " /x/cc ") {
+			return command
+		}
+	}
+
+	t.Fatalf("no host seat was started: %q", m.started)
+
+	return ""
 }
 
 // B6: a stopped session is started as a restore starts it, resuming its recorded

@@ -279,6 +279,26 @@ func TestElementSetUpDeclaresThenRunsThePlayThenOpens(t *testing.T) {
 	}
 }
 
+// With no Element play on disk to write the profile's launcher, no profile is declared.
+func TestElementSetUpWithoutThePlayDeclaresNothing(t *testing.T) {
+	h := newRig(t)
+	h.OnDeclare("element", "CHANGED\tteam alpha\n")
+	h.Script.Gum = []string{"YES"}
+	if err := os.Remove(h.Host.ElementPlay); err != nil {
+		t.Fatal(err)
+	}
+	res, err := h.l.OpenTeam(context.Background(), h.pass(t), "alpha")
+	if err != nil || res != flow.Refused {
+		t.Fatalf("%v %v", res, err)
+	}
+	if h.Fake.Called(h.DeclarePrefix("element")) || h.elementPlays() != 0 {
+		t.Fatal("declared, or the play ran, with no play to run")
+	}
+	if !strings.Contains(h.ErrOut.String(), h.Host.ElementPlay) {
+		t.Fatalf("stderr %q does not name the missing play", h.ErrOut.String())
+	}
+}
+
 // The Element profile is declared and its play run in one hold of the play lock; a wait for it
 // that is stopped declares nothing.
 func TestElementSetUpIsInOneHoldOfThePlayLock(t *testing.T) {

@@ -155,6 +155,8 @@ func fixtureHash(t *testing.T, dir string) string {
 
 // F1: --version and -v are answered by the front: its version and the launcher's hash.
 func TestVersionIsAnswered(t *testing.T) {
+	t.Parallel()
+
 	dir := install(t)
 	for _, flag := range []string{"--version", "-v"} {
 		r := newRun(dir, flag, "ignored")
@@ -173,6 +175,8 @@ func TestVersionIsAnswered(t *testing.T) {
 
 // F2: everything else is the bash launcher's, with the same arguments and environment.
 func TestEverythingElseIsHandedOver(t *testing.T) {
+	t.Parallel()
+
 	dir := install(t)
 	for _, args := range [][]string{nil, {"--token", "work"}, {"--list-tokens", "--no-ssh"}, {"--top"}, {"fix --version"}, {"-V"}, {"--", "--help"}} {
 		r := newRun(dir, args...)
@@ -186,6 +190,8 @@ func TestEverythingElseIsHandedOver(t *testing.T) {
 // F3: CCY_LEGACY sends every run to the bash launcher, the handled flags included; 0 or empty
 // does not.
 func TestLegacyRoutesEverythingToBash(t *testing.T) {
+	t.Parallel()
+
 	dir := install(t)
 	for _, v := range []string{"1", "yes"} {
 		r := newRun(dir, "--version").env(LegacyEnv + "=" + v)
@@ -203,6 +209,8 @@ func TestLegacyRoutesEverythingToBash(t *testing.T) {
 // F4: wherever the bash would not reach its --version line as the front models it, the front
 // hands over and the bash says what it says.
 func TestHandsOverWhereTheBashWouldNotAnswerAsModelled(t *testing.T) {
+	t.Parallel()
+
 	env := func(kv string) func(string, *run) error {
 		return func(_ string, r *run) error { r.env(kv); return nil }
 	}
@@ -268,6 +276,8 @@ func TestHandsOverWhereTheBashWouldNotAnswerAsModelled(t *testing.T) {
 // A library that cannot be looked at (a symlink loop) is told from one that is missing: the
 // reason carries the failure.
 func TestReadLauncherNamesAStatFailure(t *testing.T) {
+	t.Parallel()
+
 	dir := install(t)
 	lib := filepath.Join(dir, "lib", "host-paths.bash")
 	if err := os.Remove(lib); err != nil {
@@ -291,6 +301,8 @@ func TestReadLauncherNamesAStatFailure(t *testing.T) {
 // F5: the bash's own conditions, met, are answered: docker chosen by the variable, an empty
 // variable, an override the library accepts.
 func TestAnswersWhereTheBashWould(t *testing.T) {
+	t.Parallel()
+
 	dir := install(t)
 	for _, kv := range []string{
 		"CCY_CONTAINER_ENGINE=docker", "CCY_CONTAINER_ENGINE=", "CCY_GPU_DEVICE_DIR=/dev/dri",
@@ -307,6 +319,8 @@ func TestAnswersWhereTheBashWould(t *testing.T) {
 // F6: a front and a bash launcher of different versions are two checkouts' halves: refused,
 // naming both, and so is a front built without its version.
 func TestVersionMismatchIsRefused(t *testing.T) {
+	t.Parallel()
+
 	dir := install(t)
 	r := newRun(dir, "--version")
 	r.front.Version = "9.8.8"
@@ -330,6 +344,8 @@ func TestVersionMismatchIsRefused(t *testing.T) {
 
 // F7: a hand-over that cannot exec fails, naming the bash launcher's path and why.
 func TestAFailedHandOverNamesThePath(t *testing.T) {
+	t.Parallel()
+
 	dir := install(t)
 	r := newRun(dir, "--token", "work")
 	r.execer.ExecError(errors.New("exec: permission denied"))
@@ -345,6 +361,8 @@ func TestAFailedHandOverNamesThePath(t *testing.T) {
 
 // The real exec of a launcher that is not there returns, so the message is printed.
 func TestAMissingBashLauncherIsReported(t *testing.T) {
+	t.Parallel()
+
 	dir := t.TempDir()
 	r := newRun(dir, "--version")
 	r.front.Execer = execx.OS{}
@@ -358,6 +376,8 @@ func TestAMissingBashLauncherIsReported(t *testing.T) {
 
 // F8: --help prints the help, then what claude --help says in the image, or why it cannot.
 func TestHelp(t *testing.T) {
+	t.Parallel()
+
 	dir := install(t)
 	inspect := []string{"podman", "image", "inspect", "claude-yolo:latest"}
 	claudeHelp := append([]string{"podman"}, withLimits(defaultLimits, "--entrypoint", "claude", "claude-yolo:latest", "--help")...)
@@ -417,6 +437,8 @@ func TestHelp(t *testing.T) {
 
 // The engine the variable names is the one asked, and named when it fails.
 func TestHelpAsksTheChosenEngine(t *testing.T) {
+	t.Parallel()
+
 	dir := install(t)
 	r := newRun(dir, "--help").env("CCY_CONTAINER_ENGINE=docker")
 	r.runner.On([]string{"docker", "image", "inspect"}, execx.Result{})
@@ -432,6 +454,8 @@ func (failingWriter) Write([]byte) (int, error) { return 0, errors.New("closed")
 
 // Output nobody could read is a failure.
 func TestAnUnwritableStdoutFails(t *testing.T) {
+	t.Parallel()
+
 	dir := install(t)
 	for _, flag := range []string{"--version", "--help"} {
 		r := newRun(dir, flag)

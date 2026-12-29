@@ -9,6 +9,8 @@ import (
 // An engine that cannot answer for an image once read as an engine with no such image, and the
 // launch built over it (issue 250).
 func TestImageBuildAnEngineThatCannotAnswerNeitherBuildsNorCarriesOn(t *testing.T) {
+	t.Parallel()
+
 	cases := map[string][]string{
 		"the base image at a launch":    {"base.bash"},
 		"a rebuild of Claude Code":      {"base.bash", "missing-for-claude"},

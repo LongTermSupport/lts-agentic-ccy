@@ -29,6 +29,8 @@ func aBuildIsRunning(t *testing.T) (*iblWorld, *iblLaunch, int) {
 }
 
 func TestImageBuildLockTheFrontSaysNoBuildIsRunningWhenNoneIs(t *testing.T) {
+	t.Parallel()
+
 	w := newIblWorld(t)
 	code, out := w.buildLock("")
 
@@ -38,6 +40,8 @@ func TestImageBuildLockTheFrontSaysNoBuildIsRunningWhenNoneIs(t *testing.T) {
 }
 
 func TestImageBuildLockTheFrontNamesTheLiveHolderAndLeavesItOnNo(t *testing.T) {
+	t.Parallel()
+
 	w, holder, victim := aBuildIsRunning(t)
 	code, out := w.buildLock("n\n")
 	want := newWant(t)
@@ -51,6 +55,8 @@ func TestImageBuildLockTheFrontNamesTheLiveHolderAndLeavesItOnNo(t *testing.T) {
 }
 
 func TestImageBuildLockTheFrontStopsARealBuildOnYesFreesTheLockAndTheStoppedLaunchFails(t *testing.T) {
+	t.Parallel()
+
 	w, holder, victim := aBuildIsRunning(t)
 	code, out := w.buildLock("y\n")
 	want := newWant(t)
@@ -69,6 +75,8 @@ func TestImageBuildLockTheFrontStopsARealBuildOnYesFreesTheLockAndTheStoppedLaun
 }
 
 func TestImageBuildLockTheFrontNamesTheRecordOfAKilledHolderStaleAndIgnoresIt(t *testing.T) {
+	t.Parallel()
+
 	w, holder, victim := aBuildIsRunning(t)
 
 	if err := killProcess(victim); err != nil {

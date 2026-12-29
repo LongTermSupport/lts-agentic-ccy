@@ -28,6 +28,8 @@ func (w *seatsWorld) libs(body string, args ...string) string {
 }
 
 func TestTeamsFlagIsRewrittenToItsCanonicalList(t *testing.T) {
+	t.Parallel()
+
 	w := newSeatsWorld(t)
 	canon := func(args ...string) string {
 		return w.libs(`ccy_teams_canonical_args "$@" | tr '\0' '|'`, args...)
@@ -49,6 +51,8 @@ func TestTeamsFlagIsRewrittenToItsCanonicalList(t *testing.T) {
 }
 
 func TestTeamsARestartOrRestoreKeepsTheTeamsAndAPlainLaunchStaysPlain(t *testing.T) {
+	t.Parallel()
+
 	w := newSeatsWorld(t)
 	sid := "0b4a8d4e-1c2f-4e5a-9b6c-7d8e9f0a1b2c"
 	reg := func(args ...string) string {
@@ -86,8 +90,8 @@ ccy_registry_write ccy-app-2 "$PWD" /l ccy yes --no-ssh --teams 2@team-a,qa@team
 ccy_registry_write ccy-app-3 "$PWD" /l ccy yes --no-ssh
 ccy_registry_write ccy-app-5 "$PWD" /l ccy yes --teams=1@team-b
 ccy_tmux_project_sessions() {
-    printf '%s 0 %s\n' ccy-app "$PWD" ccy-app-2 "$PWD" ccy-app-3 "$PWD" ccy-app-4 "$PWD"
-    printf '%s 1 %s\n' ccy-app-5 "$PWD"
+    printf '%s:0:%s\n' ccy-app "$PWD" ccy-app-2 "$PWD" ccy-app-3 "$PWD" ccy-app-4 "$PWD"
+    printf '%s:1:%s\n' ccy-app-5 "$PWD"
 }
 ccy_tmux_pick() {
     cat >"$OFFER_DIR/picker.rows"
@@ -98,6 +102,7 @@ ccy_tmux_pick() {
     *) printf '%s  detached\n' "$PICK" ;;
     esac
 }
+ccy-teams() { printf '%s  detached  %s\n' "$3" "${6:-}"; }
 ccy_tmux_offer app "$1"
 printf 'rc=%s' "$?"
 `
@@ -153,6 +158,8 @@ func newWantTrue(t *testing.T) func(name string, ok bool) {
 }
 
 func TestTeamsTheReattachOfferKeepsTheTeams(t *testing.T) {
+	t.Parallel()
+
 	w := newSeatsWorld(t)
 	offerDir := filepath.Join(w.scratch, "offer")
 	dir := filepath.Join(offerDir, "work")
@@ -216,6 +223,8 @@ func TestTeamsTheReattachOfferKeepsTheTeams(t *testing.T) {
 }
 
 func TestTeamsTheLaunchsTeamsAreReadFromItsArguments(t *testing.T) {
+	t.Parallel()
+
 	w := newSeatsWorld(t)
 	arg := func(args ...string) string {
 		return strings.TrimSuffix(w.libs(`ccy_tmux_teams_arg "$@"`, args...), "\n")
@@ -232,31 +241,6 @@ func TestTeamsTheLaunchsTeamsAreReadFromItsArguments(t *testing.T) {
 		{"  none: nothing", []string{"--no-ssh"}, ""},
 	} {
 		if got := arg(c.args...); got != c.want {
-			t.Errorf("%s: %q, want %q", c.name, got, c.want)
-		}
-	}
-}
-
-// The picker rows ccy_tmux_row prints: the state words are what the pickers test for, and the extra
-// column is absent, not blank, when it is not given.
-func TestTeamsThePickerRowsAreNameStateAndDirectory(t *testing.T) {
-	w := newSeatsWorld(t)
-	row := func(args ...string) string {
-		out := w.bashIn(teamsLibs+`HOME=/home/u ccy_tmux_row "$@"`, w.environ(), append([]string{w.handoffWorld.lib}, args...)...).stdout
-
-		return strings.Join(strings.Fields(out), " ")
-	}
-
-	for _, c := range []struct {
-		name string
-		args []string
-		want string
-	}{
-		{"a row is name, state, directory", []string{"ccy-app", "0", "/home/u/code/p"}, "ccy-app detached ~/code/p"},
-		{"  an extra column sits before the directory", []string{"ccy-app", "0", "/home/u/code/p", "seats 1@a"}, "ccy-app detached seats 1@a ~/code/p"},
-		{"  an attached session says open elsewhere", []string{"ccy-app", "1", "/home/u/code/p"}, "ccy-app open elsewhere ~/code/p"},
-	} {
-		if got := row(c.args...); got != c.want {
 			t.Errorf("%s: %q, want %q", c.name, got, c.want)
 		}
 	}

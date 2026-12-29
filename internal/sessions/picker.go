@@ -146,7 +146,7 @@ func (a *App) newPickState(ctx context.Context) *pickState {
 	st.header = ui.Header("Enter opens the session's menu, attach first   Ctrl-T attach here, taking it from another terminal   Ctrl-X end it   Ctrl-N start a new one   Esc or q quit",
 		`"open elsewhere" is attached in another terminal: taking it over detaches that terminal and attaches this one; the session keeps running`,
 		`CPU: since the list last redrew ("-" until it has), 100% is one core`,
-		`"team-x · Scribe (name.1) · worker": a team the session is in, who it is there (its nickname where the team declares one) and its role, or "role not recorded" where neither the team nor the session names one`,
+		`"team-x · Scribe (name.1) · worker": a team the session is in, who it is there (its nickname where the team declares one) and its role, or "role not recorded" and why`,
 		`network, token, SSH key: what its container is on and was started with — "no container" and "-" mean nothing to ask`)
 	return st
 }
@@ -393,6 +393,7 @@ func closeWords(r sessclose.Result) string {
 // returns only when the session was taken or ended between the list and the key, or another
 // terminal was on it afterwards, which counts as a try.
 func (a *App) attachHere(ctx context.Context, name string) step {
+	a.titleSeats(ctx, name)
 	outcome, err := a.Tmux.Attach(ctx, name)
 	switch {
 	case err == nil && outcome != tmuxccy.Kicked:
@@ -448,6 +449,7 @@ func (a *App) confirmTakeOver(ctx context.Context, st *pickState, name string) s
 // takeOver detaches the other terminals and attaches this one. A session that ended, or was
 // taken again before the attach, refreshes the list; anything else ends the picker.
 func (a *App) takeOver(ctx context.Context, st *pickState, name string) step {
+	a.titleSeats(ctx, name)
 	outcome, err := a.Tmux.TakeOver(ctx, name, a.cfg.TakeOverWaitTenths)
 	switch {
 	case err == nil && outcome != tmuxccy.Kicked:

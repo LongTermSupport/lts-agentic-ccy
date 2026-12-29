@@ -116,6 +116,8 @@ func checkAgentContains(t *testing.T, label, text, want string) {
 // Either spelling chooses opencode and is not passed on; any other argument, near spellings
 // included, is claude's own, in order.
 func TestEitherSpellingChoosesOpencodeAndTheOtherArgumentsAreClaudes(t *testing.T) {
+	t.Parallel()
+
 	w := newAgentWorld(t)
 
 	for _, c := range []struct {
@@ -134,6 +136,8 @@ func TestEitherSpellingChoosesOpencodeAndTheOtherArgumentsAreClaudes(t *testing.
 // A claude launch is left alone: no bus, supervisor or flag-check change, no container arguments, the
 // launcher's banner byte for byte and its command with every argument kept.
 func TestAClaudeLaunchIsLeftAlone(t *testing.T) {
+	t.Parallel()
+
 	w := newAgentWorld(t)
 
 	got := w.run(`ccy_agent_options 2>"$OUT/err"; echo "rc=$?"
@@ -160,6 +164,8 @@ ccy_agent_command | awk 'NR == 3'
 // supervisor, a session limit, and a bare first message (opencode reads it as its project
 // directory); the value of a flag is not a first message.
 func TestOpencodeRefusesWhatItCannotBeGiven(t *testing.T) {
+	t.Parallel()
+
 	for _, c := range []struct{ set, named string }{
 		{"HEADLESS_MODE=true", "--headless"},
 		{"SUPERVISE_MODE=true", "--supervise"},
@@ -192,6 +198,8 @@ func TestOpencodeRefusesWhatItCannotBeGiven(t *testing.T) {
 // ending. A file in the directory that is not one fails the launch, and no key at all fails with how to
 // add one.
 func TestOpencodeNeedsAUsableProviderKey(t *testing.T) {
+	t.Parallel()
+
 	cases := []struct {
 		label, named string
 		setup        func(w *agentWorld)
@@ -242,6 +250,8 @@ func TestOpencodeNeedsAUsableProviderKey(t *testing.T) {
 // supervisor or claude flag check, and opencode runs with --auto, the prompt and the arguments,
 // not claude's.
 func TestAnOpencodeLaunchWithKeysRunsOpencodeWithTheKeysByName(t *testing.T) {
+	t.Parallel()
+
 	w := newAgentWorld(t)
 	w.key("ANTHROPIC_API_KEY", "sk-ant-test\n", 0o600)
 	w.key("OPENROUTER_API_KEY", "sk-or-test\n", 0o600)
@@ -266,6 +276,8 @@ echo "banner=$(ccy_agent_command | awk 'NR == 2')"
 // each key's value: after the run no key is set in the launcher, nothing it starts later inherits
 // one, and --debug's set -x never shows one while the engine call is still traced.
 func TestTheEngineAloneGetsTheKeysAndTheLauncherNeverHoldsThem(t *testing.T) {
+	t.Parallel()
+
 	w := newAgentWorld(t)
 	w.key("ANTHROPIC_API_KEY", "sk-ant-test\n", 0o600)
 	w.key("OPENROUTER_API_KEY", "sk-or-test\n", 0o600)
@@ -304,6 +316,8 @@ _ccy-network-policy() { env >"$OUT/child-env"; }
 // gone since the check stops it before the engine starts, and a policy that is not installed names
 // the play.
 func TestARunThatCannotHoldEveryKeyOrThePolicyDoesNotStart(t *testing.T) {
+	t.Parallel()
+
 	w := newAgentWorld(t)
 	w.key("ANTHROPIC_API_KEY", "sk-ant-test\n", 0o600)
 	w.key("OPENROUTER_API_KEY", "sk-or-test\n", 0o600)
@@ -344,6 +358,8 @@ PATH="$OUT/empty-bin" ccy_agent_container run 2>"$OUT/uninstalled"; echo "uninst
 // once are refused with nothing changed, and a failure's status comes back without the refresh
 // after a failed change.
 func TestConnectAndDisconnectRefreshTheLiveSessionsPolicies(t *testing.T) {
+	t.Parallel()
+
 	w := newAgentWorld(t)
 
 	got := w.run(`connect_to_network() { echo "connect $*" >>"$OUT/net"; return "${net_rc:-0}"; }
@@ -395,6 +411,8 @@ func agentLauncherLast(lines []string, match func(string) bool) int {
 // the policy refresh and nothing else connects or disconnects; the flag is offered in the did-you-mean
 // list and named in --help.
 func TestTheLauncherCallsTheAgentChoiceWhereTheFlagIsMeantToAct(t *testing.T) {
+	t.Parallel()
+
 	lines := strings.Split(fileText(t, filepath.Join(launcherDir(t), "claude-yolo")), "\n")
 	exact := func(text string) func(string) bool { return func(l string) bool { return l == text } }
 	contains := func(text string) func(string) bool { return func(l string) bool { return strings.Contains(l, text) } }

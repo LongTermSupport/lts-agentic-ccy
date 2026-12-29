@@ -178,6 +178,8 @@ func unrefused(answered, refused []string) []string {
 }
 
 func TestScanFrontReadsEveryForm(t *testing.T) {
+	t.Parallel()
+
 	text := `# the sibling front ($SCRIPT_DIR/claude-yolo) answers it
 x=$("$SCRIPT_DIR/claude-yolo" --checkout-file "$PWD" read f) || exit 1
 "${SCRIPT_DIR}/claude-yolo" --private-mounts "$PWD" "$tmp"
@@ -201,6 +203,8 @@ if [ "$SCRIPT_DIR/claude-yolo" -ef "${BASH_SOURCE[0]}" ]; then
 }
 
 func TestScanFrontRefusesAFormItCannotRead(t *testing.T) {
+	t.Parallel()
+
 	for name, text := range map[string]string{
 		"through a variable":                 "front=\"$SCRIPT_DIR/claude-yolo\"\n\"$front\" --checkout-files \"$PWD\" gitignore\n",
 		"a flag not a literal":               "\"$SCRIPT_DIR/claude-yolo\" \"$flag\" \"$PWD\"\n",
@@ -216,6 +220,8 @@ func TestScanFrontRefusesAFormItCannotRead(t *testing.T) {
 }
 
 func TestTheBashRefusesEveryFlagTheFrontAnswers(t *testing.T) {
+	t.Parallel()
+
 	refused := refusedFrontFlags(t, checkoutFile(t, launcherRel))
 	for _, flag := range unrefused(frontAnswered(t), refused) {
 		t.Errorf("the bash launcher does not refuse %s, which the front answers: run by its source path it would ask itself again without end", flag)
@@ -223,6 +229,8 @@ func TestTheBashRefusesEveryFlagTheFrontAnswers(t *testing.T) {
 }
 
 func TestAFlagTheFrontAddsGoesRed(t *testing.T) {
+	t.Parallel()
+
 	src := checkoutFile(t, frontRel)
 	added := strings.Replace(src, "\tcase stopFlag:\n", "\tcase stopFlag, addedFlag:\n", 1)
 	if added == src {
@@ -238,6 +246,8 @@ func TestAFlagTheFrontAddsGoesRed(t *testing.T) {
 }
 
 func TestDeletingTheTokenUsageRefusalGoesRed(t *testing.T) {
+	t.Parallel()
+
 	launcher := checkoutFile(t, launcherRel)
 	test := `"$1" = "` + usageFlag + `"`
 	if strings.Count(launcher, test) != 1 {
@@ -251,6 +261,8 @@ func TestDeletingTheTokenUsageRefusalGoesRed(t *testing.T) {
 }
 
 func TestEveryFrontCallUsesARefusedFlag(t *testing.T) {
+	t.Parallel()
+
 	refused := refusedFrontFlags(t, checkoutFile(t, launcherRel))
 	files := []string{launcherRel}
 	libs, err := filepath.Glob(filepath.Join(modroot.Dir(t), "files", "var", "local", "claude-yolo", "lib", "*.bash"))
@@ -298,6 +310,8 @@ func TestEveryFrontCallUsesARefusedFlag(t *testing.T) {
 // The belt: whatever the flag, the bash refuses to run when its sibling claude-yolo is itself,
 // before its first question to the front.
 func TestTheBashRefusesToBeItsOwnFront(t *testing.T) {
+	t.Parallel()
+
 	if why := beltProblem(checkoutFile(t, launcherRel)); why != "" {
 		t.Fatal(why)
 	}
@@ -306,6 +320,8 @@ func TestTheBashRefusesToBeItsOwnFront(t *testing.T) {
 // The belt test judges the guard line itself, not the copy of its test inside the flag
 // refusal: moved after check_ccy_gitignore_safety, the guard is refused.
 func TestABeltMovedPastTheFirstQuestionGoesRed(t *testing.T) {
+	t.Parallel()
+
 	launcher := checkoutFile(t, launcherRel)
 	start := strings.Index(launcher, beltLine)
 	if start < 0 {

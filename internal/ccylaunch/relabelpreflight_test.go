@@ -10,9 +10,10 @@ import (
 	"strings"
 	"syscall"
 	"testing"
-	"time"
 
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/modroot"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/rootfs"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/testbound"
 )
 
 // ccy mounts the project with SELinux's shared relabel, and rootless podman relabels every entry
@@ -26,8 +27,6 @@ import (
 // answers the prompt.
 
 const (
-	relabelRunTimeout = time.Minute
-
 	stubPodman = `#!/usr/bin/env bash
 # Only the two calls the preflight makes; anything else is a test defect.
 printf '%s\n' "$*" >>"$STUB_PODMAN_LOG"
@@ -44,6 +43,10 @@ if [ "$*" = "unshare cat /proc/self/uid_map" ]; then
         exit "$STUB_MAP_RC"
     fi
     cat "$STUB_MAP_FILE"
+    exit 0
+fi
+if [ "$*" = "unshare cat /proc/self/gid_map" ]; then
+    cat "$STUB_GID_MAP_FILE"
     exit 0
 fi
 echo "stub podman: unexpected call: $*" >&2
@@ -145,9 +148,35 @@ func newRelabelWorld(t *testing.T) *relabelWorld {
 		}
 	}
 
+	ctx, cancel := context.WithTimeout(t.Context(), testbound.Build)
+	defer cancel()
+
+	// The preflight's predicates come from the real ccy-teams.
+	build := exec.CommandContext(ctx, "go", "build", "-tags", "ccyteamstest", "-trimpath", "-buildvcs=false",
+		"-o", filepath.Join(w.stubBin, "ccy-teams"), "./cmd/ccy-teams")
+	build.Dir = modroot.Dir(t)
+
+	if raw, err := build.CombinedOutput(); err != nil {
+		t.Fatalf("go build ccy-teams: %v\n%s", err, raw)
+	}
+
+	// The test build of ccy-teams reads the checkout it was recorded from here.
+	if err := rootfs.WriteFile(filepath.Join(root, "checkout"), []byte(modroot.Dir(t)+"\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
 	w.setMap(w.mapMine)
+	w.setGIDMap("0 " + group + " 1\n1 200000 100")
 
 	return w
+}
+
+func (w *relabelWorld) setGIDMap(text string) {
+	w.t.Helper()
+
+	if err := rootfs.WriteFile(filepath.Join(w.root, "gid_map"), []byte(text+"\n"), 0o600); err != nil {
+		w.t.Fatal(err)
+	}
 }
 
 func (w *relabelWorld) setMap(text string) {
@@ -242,7 +271,8 @@ type preflightOutput struct {
 
 func (w *relabelWorld) env(c relabelCase) []string {
 	return append(os.Environ(),
-		"STUB_PODMAN_LOG="+w.podmanLog, "STUB_SUDO_LOG="+w.sudoLog, "STUB_MAP_FILE="+w.mapFile,
+		"STUB_PODMAN_LOG="+w.podmanLog, "STUB_SUDO_LOG="+w.sudoLog, "STUB_MAP_FILE="+w.mapFile, "STUB_GID_MAP_FILE="+filepath.Join(w.root, "gid_map"),
+		"CCY_TEST_CHECKOUT_FILE="+filepath.Join(w.root, "checkout"), "CCY_LIB="+filepath.Join(launcherDir(w.t), "lib"),
 		"STUB_FIXED_MARK="+w.fixedMark, "STUB_MAP_RC="+strconv.Itoa(c.mapRC), "STUB_MAP_WARNING="+c.mapWarning,
 		"STUB_SUDO_RC="+strconv.Itoa(c.sudoRC), "STUB_WALK_AFTER_FIX_RC="+strconv.Itoa(c.walkAfterFixRC),
 		"STUB_STILL_FOREIGN="+map[bool]string{false: "0", true: "1"}[c.stillForeign], "STUB_FIND_LISTING="+c.findListing)
@@ -288,7 +318,7 @@ func (w *relabelWorld) run(dir string, c relabelCase) preflightOutput {
 func (w *relabelWorld) onATerminal(driver, typed string, env []string) preflightOutput {
 	w.t.Helper()
 
-	ctx, cancel := context.WithTimeout(w.t.Context(), relabelRunTimeout)
+	ctx, cancel := context.WithTimeout(w.t.Context(), testbound.Wait)
 	defer cancel()
 
 	cmd := exec.CommandContext(ctx, "script", "-qec", "bash "+driver, "/dev/null")
@@ -336,10 +366,30 @@ func (o preflightOutput) mustNotSay(t *testing.T, what string, unwanted ...strin
 // foreignArgs is how the preflight's find names what is not this user's or a subordinate uid of the
 // map's: the printed look and fix commands carry it.
 func (w *relabelWorld) foreignArgs() string {
-	return `\! \( -uid ` + w.other + ` -o \( -uid +199999 -uid -200100 \) \)`
+	return `\( \! \( -uid ` + w.other + ` -o \( -uid +199999 -uid -200100 \) \) -o \! -uid ` + w.other +
+		` \! \( -gid ` + w.group + ` -o \( -gid +199999 -gid -200100 \) \) \)`
+}
+
+// podman may relabel a file it does not own only when its uid and gid are both mapped: an entry
+// whose uid is a subordinate one and whose gid is not mapped blocks (issue 287).
+func TestASubordinateUIDWithAnUnmappedGIDBlocks(t *testing.T) {
+	t.Parallel()
+
+	w := newRelabelWorld(t)
+	p := w.project("main")
+
+	w.resetLogs()
+	w.setMap("0 " + w.other + " 1\n1 " + w.me + " 5")
+	w.setGIDMap("0 " + w.other + " 1\n1 300000 5")
+
+	got := w.run(p, relabelCase{answer: "n"})
+	got.mustEnd(t, "a subordinate uid with an unmapped gid", "rc=1")
+	got.mustSay(t, "a subordinate uid with an unmapped gid", "entries belong to someone else")
 }
 
 func TestAProjectTheMapCoversEntirelyStartsWithNoQuestion(t *testing.T) {
+	t.Parallel()
+
 	w := newRelabelWorld(t)
 	p := w.project("main")
 
@@ -359,6 +409,8 @@ func TestAProjectTheMapCoversEntirelyStartsWithNoQuestion(t *testing.T) {
 }
 
 func TestNothingIsCheckedWhereThereIsNoRelabelOrNoPodman(t *testing.T) {
+	t.Parallel()
+
 	w := newRelabelWorld(t)
 	p := w.project("main")
 	w.setMap(w.mapForeign)
@@ -379,6 +431,8 @@ func TestNothingIsCheckedWhereThereIsNoRelabelOrNoPodman(t *testing.T) {
 }
 
 func TestForeignEntriesAnsweredNoStopTheLaunchAndTheFixIsPrintedNotRun(t *testing.T) {
+	t.Parallel()
+
 	w := newRelabelWorld(t)
 	p := w.project("main")
 	w.setMap(w.mapForeign)
@@ -412,6 +466,8 @@ func TestForeignEntriesAnsweredNoStopTheLaunchAndTheFixIsPrintedNotRun(t *testin
 }
 
 func TestAnEndOfInputAtTheQuestionIsANoAndSudoIsNotRun(t *testing.T) {
+	t.Parallel()
+
 	w := newRelabelWorld(t)
 	p := w.project("main")
 	w.setMap(w.mapForeign)
@@ -429,6 +485,8 @@ func TestAnEndOfInputAtTheQuestionIsANoAndSudoIsNotRun(t *testing.T) {
 }
 
 func TestThreeAnswersThatAreNeitherYNorNGiveUpSayingSo(t *testing.T) {
+	t.Parallel()
+
 	w := newRelabelWorld(t)
 	p := w.project("main")
 	w.setMap(w.mapForeign)
@@ -445,6 +503,8 @@ func TestThreeAnswersThatAreNeitherYNorNGiveUpSayingSo(t *testing.T) {
 }
 
 func TestYRunsThePrintedFixAndTheLaunchGoesOn(t *testing.T) {
+	t.Parallel()
+
 	w := newRelabelWorld(t)
 	p := w.project("main")
 	w.setMap(w.mapForeign)
@@ -454,13 +514,16 @@ func TestYRunsThePrintedFixAndTheLaunchGoesOn(t *testing.T) {
 	got.mustEnd(t, "a bad answer then y", "rc=0")
 	got.mustSay(t, "fixed", "now yours")
 
-	want := "find " + p + " ! ( -uid " + w.other + " -o ( -uid +199999 -uid -200100 ) ) -exec chown -h " + w.me + ":" + w.group + " {} +\n"
+	want := "find " + p + " ( ! ( -uid " + w.other + " -o ( -uid +199999 -uid -200100 ) ) -o ! -uid " + w.other +
+		" ! ( -gid " + w.group + " -o ( -gid +199999 -gid -200100 ) ) ) -exec chown -h " + w.me + ":" + w.group + " {} +\n"
 	if log := w.log(w.sudoLog); log != want {
 		t.Errorf("sudo ran %q, want the printed fix %q", log, want)
 	}
 }
 
 func TestAFixThatFailsOrDoesNotFixStopsTheLaunchSayingWhy(t *testing.T) {
+	t.Parallel()
+
 	w := newRelabelWorld(t)
 	p := w.project("main")
 	w.setMap(w.mapForeign)
@@ -489,6 +552,8 @@ func TestAFixThatFailsOrDoesNotFixStopsTheLaunchSayingWhy(t *testing.T) {
 // Entries already carrying the shared label are skipped by podman in a labelled project, but in a
 // project not yet labelled podman relabels every entry, so they block.
 func TestEntriesAlreadyCarryingTheSharedLabelAreSkippedOnlyInALabelledProject(t *testing.T) {
+	t.Parallel()
+
 	w := newRelabelWorld(t)
 	p := w.project("main")
 	w.setMap(w.mapForeign)
@@ -503,6 +568,8 @@ func TestEntriesAlreadyCarryingTheSharedLabelAreSkippedOnlyInALabelledProject(t 
 }
 
 func TestAPodmanThatCannotReportItsMapStopsTheLaunchAndAWarningIsNotTheMap(t *testing.T) {
+	t.Parallel()
+
 	w := newRelabelWorld(t)
 	p := w.project("main")
 	w.setMap(w.mapMine)
@@ -510,13 +577,15 @@ func TestAPodmanThatCannotReportItsMapStopsTheLaunchAndAWarningIsNotTheMap(t *te
 
 	got := w.run(p, relabelCase{mapRC: 3})
 	got.mustEnd(t, "podman cannot report its uid map", "rc=1")
-	got.mustSay(t, "podman cannot report its uid map", "cannot read the uid map")
+	got.mustSay(t, "podman cannot report its uid map", "cannot read the uid and gid maps")
 
 	w.resetLogs()
 	w.run(p, relabelCase{mapWarning: `level=warning msg="stub warning"`}).mustEnd(t, "a warning from podman", "rc=0")
 }
 
 func TestAWalkThatFailsStopsTheLaunchRatherThanGuess(t *testing.T) {
+	t.Parallel()
+
 	w := newRelabelWorld(t)
 	p := w.project("main")
 	w.setMap(w.mapMine)
@@ -531,6 +600,8 @@ func TestAWalkThatFailsStopsTheLaunchRatherThanGuess(t *testing.T) {
 // when it is owned outside it. As root every directory opens, so the first case passes without
 // reaching the skip: said, not hidden.
 func TestADirectoryThisUserCannotOpenIsPassedOverOnlyWhenTheMapCoversIt(t *testing.T) {
+	t.Parallel()
+
 	if os.Getuid() == 0 {
 		t.Log("running as root: the unreadable-directory cases do not exercise the skip")
 	}
@@ -577,6 +648,8 @@ func TestADirectoryThisUserCannotOpenIsPassedOverOnlyWhenTheMapCoversIt(t *testi
 // record, and points at the printed fix: no terminal to ask on, and a --headless launch whose stdin is
 // the session's input and not a person's answer.
 func TestWithNobodyToAskTheLaunchStopsWithTheUnattendedStatusAndSudoIsNotRun(t *testing.T) {
+	t.Parallel()
+
 	w := newRelabelWorld(t)
 	p := w.project("notty")
 	w.setMap(w.mapForeign)
@@ -670,6 +743,8 @@ func entriesOf(t *testing.T, dir string) []string {
 // the workspace mount is built, and, when a forwarded agent has disabled labelling, drops the relabel
 // once the agent is known and before the preflight.
 func TestTheLauncherRunsTheRelabelPreflightBeforeTheWorkspaceMountAndAfterTheAgentIsKnown(t *testing.T) {
+	t.Parallel()
+
 	lines := strings.Split(fileText(t, filepath.Join(launcherDir(t), "claude-yolo")), "\n")
 
 	find := func(match func(i int) bool) int {
@@ -711,6 +786,8 @@ func TestTheLauncherRunsTheRelabelPreflightBeforeTheWorkspaceMountAndAfterTheAge
 // too, and relabels, so is blocked by, an entry that does not: both the project's label and each
 // foreign entry's are judged. The walk is told what it finds, so the project is not itself foreign.
 func TestTheProjectsOwnLabelAndEachEntrysLabelAreBothJudged(t *testing.T) {
+	t.Parallel()
+
 	w := newRelabelWorld(t)
 	p := w.project("main")
 	w.setMap(w.mapMine)
@@ -734,6 +811,8 @@ func TestTheProjectsOwnLabelAndEachEntrysLabelAreBothJudged(t *testing.T) {
 
 // At most 20 foreign entries are named, then how many more there are.
 func TestOnlyTheFirstTwentyForeignEntriesAreNamed(t *testing.T) {
+	t.Parallel()
+
 	w := newRelabelWorld(t)
 	p := w.project("main")
 	w.setMap(w.mapMine)
@@ -769,6 +848,8 @@ func registeredPrompt(t *testing.T) string {
 
 // Every spelling of yes is a yes and every spelling of no is a no, not a bad answer.
 func TestEverySpellingOfYesAndNoIsAnAnswer(t *testing.T) {
+	t.Parallel()
+
 	w := newRelabelWorld(t)
 	p := w.project("main")
 	w.setMap(w.mapForeign)

@@ -82,6 +82,8 @@ func libraryText(t *testing.T) string {
 }
 
 func TestComposeEveryCompositeQuestionGoesThroughTheOneAnswerFunction(t *testing.T) {
+	t.Parallel()
+
 	launcher := launcherText(t)
 	libs := libraryText(t)
 
@@ -113,6 +115,8 @@ func TestComposeEveryCompositeQuestionGoesThroughTheOneAnswerFunction(t *testing
 }
 
 func TestComposeTheDebugChooserIsRefusedBeforeItIsShown(t *testing.T) {
+	t.Parallel()
+
 	launcher := launcherText(t)
 
 	guard := strings.Index(launcher, `SHOW_DEBUG_CHOOSER" = true ] && ccy_nobody_to_ask`)
@@ -124,6 +128,8 @@ func TestComposeTheDebugChooserIsRefusedBeforeItIsShown(t *testing.T) {
 }
 
 func TestComposeEveryLauncherQuestionHasAGuardOfItsOwn(t *testing.T) {
+	t.Parallel()
+
 	lines := strings.Split(launcherText(t), "\n")
 
 	if gaps := guardGaps(lines); len(gaps) != 0 {
@@ -154,6 +160,8 @@ func TestComposeEveryLauncherQuestionHasAGuardOfItsOwn(t *testing.T) {
 }
 
 func TestComposeAOneLineFlagSettingIfIsNotTakenForTheNextQuestionsGuard(t *testing.T) {
+	t.Parallel()
+
 	lines := []string{
 		"if ccy_launch_unattended; then f=true; else f=false; fi",
 		`read -rp "$CCY_PROMPT_X " a`,

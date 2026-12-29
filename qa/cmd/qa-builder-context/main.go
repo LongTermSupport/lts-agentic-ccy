@@ -10,7 +10,8 @@ import (
 
 	"github.com/LongTermSupport/lts-agentic-ccy/qa/buildercontext"
 	"github.com/LongTermSupport/lts-agentic-ccy/qa/internal/cmdmain"
-	"github.com/LongTermSupport/lts-agentic-ccy/qa/internal/proc"
+	kitmain "github.com/LongTermSupport/lts-agentic-go-kit/qakit/cmdmain"
+	"github.com/LongTermSupport/lts-agentic-go-kit/qakit/proc"
 )
 
 func main() {
@@ -21,7 +22,7 @@ func main() {
 }
 
 func run() int {
-	if cmdmain.RefuseClosedStdout() {
+	if kitmain.RefuseClosedStdout() {
 		return buildercontext.ExitCannotRun
 	}
 

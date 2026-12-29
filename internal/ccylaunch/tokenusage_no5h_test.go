@@ -49,6 +49,8 @@ func writeNo5h(t *testing.T, path string, names ...string) {
 }
 
 func TestTheDeclarationLivesInCcysConfigurationDirectoryAndNeedsNoDeprecationLine(t *testing.T) {
+	t.Parallel()
+
 	r := usageRun(t, []string{"work.2030-06-01.token"}, "200", sevenDayOnly)
 	declareNo5h(t, r, "work")
 
@@ -65,6 +67,8 @@ func TestTheDeclarationLivesInCcysConfigurationDirectoryAndNeedsNoDeprecationLin
 // A reply without any rate-limit header carries no figures, so there is nothing a declaration
 // could explain: the failover must not read the token as one with no 5-hour window.
 func TestAReplyWithoutFiguresIsNoEvidenceEitherForADeclaredToken(t *testing.T) {
+	t.Parallel()
+
 	r := usageRun(t, []string{"work.2030-06-01.token"}, "200", "", "--json")
 	declareNo5h(t, r, "work")
 
@@ -77,6 +81,8 @@ func TestAReplyWithoutFiguresIsNoEvidenceEitherForADeclaredToken(t *testing.T) {
 
 // A relative place would read a file from wherever ccy happened to start.
 func TestARelativeConfigurationDirectoryStopsTheReport(t *testing.T) {
+	t.Parallel()
+
 	r := usageRun(t, []string{"work.2030-06-01.token"}, "200", sevenDayOnly)
 	r.setenv("XDG_CONFIG_HOME=relative/place")
 
@@ -89,6 +95,8 @@ func TestARelativeConfigurationDirectoryStopsTheReport(t *testing.T) {
 
 // One release keeps reading the old place, with a line saying where it moved to.
 func TestTheDeclarationInTheTokenDirectoryIsStillReadWithADeprecationLine(t *testing.T) {
+	t.Parallel()
+
 	r := usageRun(t, []string{"work.2030-06-01.token"}, "200", sevenDayOnly)
 	declareNo5hOldLocation(t, r, "work")
 
@@ -105,6 +113,8 @@ func TestTheDeclarationInTheTokenDirectoryIsStillReadWithADeprecationLine(t *tes
 }
 
 func TestTheDeprecationLineStaysOffTheJSONOnStdout(t *testing.T) {
+	t.Parallel()
+
 	r := usageRun(t, []string{"work.2030-06-01.token"}, "200", sevenDayOnly, "--json")
 	declareNo5hOldLocation(t, r, "work")
 
@@ -117,6 +127,8 @@ func TestTheDeprecationLineStaysOffTheJSONOnStdout(t *testing.T) {
 
 // The new place is the declaration; the old file is then only a stale copy, and says so.
 func TestTheNewDeclarationWinsAndTheOldOneIsSaidToBeIgnored(t *testing.T) {
+	t.Parallel()
+
 	r := usageRun(t, []string{"work.2030-06-01.token", "other.2030-06-01.token"}, "200", sevenDayOnly)
 	declareNo5h(t, r, "work")
 	declareNo5hOldLocation(t, r, "other")
@@ -135,6 +147,8 @@ func TestTheNewDeclarationWinsAndTheOldOneIsSaidToBeIgnored(t *testing.T) {
 // A missing 5-hour header on an error reply says nothing of the account: the service refused the
 // question, it did not answer it.
 func TestAnErrorReplyIsNoEvidenceThatADeclaredTokenHasNoFiveHourWindow(t *testing.T) {
+	t.Parallel()
+
 	for _, code := range []string{"429", "403", "500"} {
 		t.Run(code, func(t *testing.T) {
 			r := usageRun(t, []string{"work.2030-06-01.token"}, code, sevenDayOnly)
@@ -154,6 +168,8 @@ func TestAnErrorReplyIsNoEvidenceThatADeclaredTokenHasNoFiveHourWindow(t *testin
 }
 
 func TestTheJSONReportDoesNotNameADeclaredTokenWhoseReplyWasAnError(t *testing.T) {
+	t.Parallel()
+
 	for _, code := range []string{"429", "403"} {
 		t.Run(code, func(t *testing.T) {
 			r := usageRun(t, []string{"work.2030-06-01.token"}, code, sevenDayOnly, "--json")
@@ -169,6 +185,8 @@ func TestTheJSONReportDoesNotNameADeclaredTokenWhoseReplyWasAnError(t *testing.T
 }
 
 func TestADeclaredTokenWithNoFiveHourWindowIsNotWarnedAbout(t *testing.T) {
+	t.Parallel()
+
 	r := usageRun(t, []string{"work.2030-06-01.token"}, "200", sevenDayOnly)
 	declareNo5h(t, r, "work")
 
@@ -184,6 +202,8 @@ func TestADeclaredTokenWithNoFiveHourWindowIsNotWarnedAbout(t *testing.T) {
 }
 
 func TestAnUndeclaredTokenWithNoFiveHourWindowStillWarns(t *testing.T) {
+	t.Parallel()
+
 	r := usageRun(t, []string{"work.2030-06-01.token", "other.2030-06-01.token"}, "200", sevenDayOnly)
 	declareNo5h(t, r, "work")
 
@@ -199,6 +219,8 @@ func TestAnUndeclaredTokenWithNoFiveHourWindowStillWarns(t *testing.T) {
 }
 
 func TestADeclaredTokenStillWarnsOfAMissingSevenDayWindow(t *testing.T) {
+	t.Parallel()
+
 	r := usageRun(t, []string{"work.2030-06-01.token"}, "200", fiveHourOnly)
 	declareNo5h(t, r, "work")
 
@@ -210,6 +232,8 @@ func TestADeclaredTokenStillWarnsOfAMissingSevenDayWindow(t *testing.T) {
 }
 
 func TestADeclaredTokenThatReportsAFiveHourWindowIsShownAsReported(t *testing.T) {
+	t.Parallel()
+
 	r := usageRun(t, []string{"work.2030-06-01.token"}, "200", bothWindows)
 	declareNo5h(t, r, "work")
 
@@ -223,6 +247,8 @@ func TestADeclaredTokenThatReportsAFiveHourWindowIsShownAsReported(t *testing.T)
 // A declaration explains an absent 5-hour window, not one the API sent badly: that is still a
 // fault, said as such, and never "none declared".
 func TestADeclaredTokenWhoseFiveHourFigureIsBadStillWarnsAndIsNotCalledNone(t *testing.T) {
+	t.Parallel()
+
 	headers := "anthropic-ratelimit-unified-5h-utilization: high\n" + sevenDayOnly
 	r := usageRun(t, []string{"work.2030-06-01.token"}, "200", headers)
 	declareNo5h(t, r, "work")
@@ -239,6 +265,8 @@ func TestADeclaredTokenWhoseFiveHourFigureIsBadStillWarnsAndIsNotCalledNone(t *t
 }
 
 func TestTheJSONReportNamesADeclaredTokenAndDropsItsWarning(t *testing.T) {
+	t.Parallel()
+
 	r := usageRun(t, []string{"work.2030-06-01.token", "other.2030-06-01.token"}, "200", sevenDayOnly, "--json")
 	declareNo5h(t, r, "work")
 
@@ -254,6 +282,8 @@ func TestTheJSONReportNamesADeclaredTokenAndDropsItsWarning(t *testing.T) {
 }
 
 func TestADeclarationInTheConfigurationDirectoryThatCannotBeReadStopsTheReport(t *testing.T) {
+	t.Parallel()
+
 	r := usageRun(t, []string{"work.2030-06-01.token"}, "200", sevenDayOnly)
 	if err := os.MkdirAll(newNo5hPath(r), 0o700); err != nil {
 		t.Fatal(err)
@@ -267,6 +297,8 @@ func TestADeclarationInTheConfigurationDirectoryThatCannotBeReadStopsTheReport(t
 }
 
 func TestADeclarationThatCannotBeReadStopsTheReport(t *testing.T) {
+	t.Parallel()
+
 	r := usageRun(t, []string{"work.2030-06-01.token"}, "200", sevenDayOnly)
 	if err := os.Mkdir(filepath.Join(r.pool(), "no-5h-window"), 0o700); err != nil {
 		t.Fatal(err)

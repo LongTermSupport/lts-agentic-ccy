@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/screen/screentest"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/testbound"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/tmuxccy"
 	"github.com/LongTermSupport/lts-agentic-go-kit/execx"
 	"github.com/LongTermSupport/lts-agentic-go-kit/term"
@@ -135,7 +136,7 @@ func TestListReadsTheStateOfASessionFromARealServer(t *testing.T) {
 
 	var row string
 
-	for range 100 {
+	for polling := testbound.Polling(); polling(); {
 		if row = listRow(t, h, "ccy-a"); strings.Contains(row, "open elsewhere") {
 			return
 		}
@@ -176,7 +177,7 @@ func TestSetGoingTypesIntoARealPaneThroughTheExactMatchTargetAndTheTextShows(t *
 
 	var screen string
 
-	for range 100 {
+	for polling := testbound.Polling(); polling(); {
 		if screen = paneText(t, h, "ccy-a"); strings.Contains(screen, "bypass permissions") {
 			break
 		}
@@ -210,7 +211,7 @@ func TestVerifyRestoreNamesASessionFromTheScreenOfARealPane(t *testing.T) {
 
 	var panes []tmuxccy.Pane
 
-	for range 100 {
+	for polling := testbound.Polling(); polling(); {
 		var err error
 		if panes, err = h.app.Tmux.Panes(context.Background()); err != nil {
 			t.Fatal(err)

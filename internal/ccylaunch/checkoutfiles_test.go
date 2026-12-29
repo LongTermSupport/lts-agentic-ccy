@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"testing/iotest"
 
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/rootfs"
 	"github.com/LongTermSupport/lts-agentic-go-kit/term"
@@ -71,6 +72,8 @@ func (r *run) refused(t *testing.T, rel string) {
 // private-terms list) into the launch's private directory and prints the -v pair that binds each
 // copy read-only at its workspace path, the relabel after: nothing for no file.
 func TestPrivateMounts(t *testing.T) {
+	t.Parallel()
+
 	into := t.TempDir()
 	r := filesRun(t, privateMountsFlag, "CHECKOUT", into, "")
 	r.answered(t, term.ExitOK)
@@ -95,6 +98,8 @@ func TestPrivateMounts(t *testing.T) {
 
 // F25: the pinned list alone is bound, with no relabel when none is given.
 func TestPrivateMountsBindsThePinnedListAlone(t *testing.T) {
+	t.Parallel()
+
 	into := t.TempDir()
 	r := filesRun(t, privateMountsFlag, "CHECKOUT", into, "")
 	r.write(t, pinnedTermsRel, "term-a\n")
@@ -108,6 +113,8 @@ func TestPrivateMountsBindsThePinnedListAlone(t *testing.T) {
 // F25: a checkout whose .git is a file (a linked worktree or a submodule) holds no pinned list at
 // that path, so it binds nothing for it and the launch goes on, ccy.env.local still bound.
 func TestPrivateMountsSkipsThePinnedListWhereGitIsAFile(t *testing.T) {
+	t.Parallel()
+
 	into := t.TempDir()
 	r := filesRun(t, privateMountsFlag, "CHECKOUT", into, "")
 	r.write(t, ".git", "gitdir: /elsewhere\n")
@@ -122,6 +129,8 @@ func TestPrivateMountsSkipsThePinnedListWhereGitIsAFile(t *testing.T) {
 // F25: the relabel is one of the two values the launcher passes, never a string that adds a mount
 // option or a second mount.
 func TestPrivateMountsRefusesARelabelThatIsNotAMountLabel(t *testing.T) {
+	t.Parallel()
+
 	for _, relabel := range []string{"z,rw", "z:/x", "Z,z", "x"} {
 		filesRun(t, privateMountsFlag, "CHECKOUT", t.TempDir(), relabel).answered(t, term.ExitUsage)
 	}
@@ -133,6 +142,8 @@ func TestPrivateMountsRefusesARelabelThatIsNotAMountLabel(t *testing.T) {
 // F25: a link at either file is refused, named, and not followed: nothing is printed, so the
 // launch binds no host file a container chose (Plan 00266 review finding 1).
 func TestPrivateMountsRefusesALink(t *testing.T) {
+	t.Parallel()
+
 	for _, rel := range []string{localRel, pinnedTermsRel} {
 		into, host := t.TempDir(), hostFile(t)
 		r := filesRun(t, privateMountsFlag, "CHECKOUT", into, "")
@@ -150,6 +161,8 @@ func TestPrivateMountsRefusesALink(t *testing.T) {
 // F25: --checkout-files writes the .gitignore and the dist as the prelude does, through the
 // checkout's os.Root.
 func TestCheckoutFilesWrites(t *testing.T) {
+	t.Parallel()
+
 	r := filesRun(t, checkoutFilesFlag, "CHECKOUT", "gitignore")
 	r.answered(t, term.ExitOK)
 	if r.stdout.String() != creatingGitignore || r.read(t, gitignoreRel) != gitignoreText {
@@ -163,9 +176,29 @@ func TestCheckoutFilesWrites(t *testing.T) {
 	filesRun(t, checkoutFilesFlag, "CHECKOUT", "other").answered(t, term.ExitUsage)
 }
 
+// The bash library asks which of git's tracked files under .claude/ccy may not be tracked, so
+// the list is stated once (issue 178): a path a line on stdin, the refused ones on stdout.
+func TestCheckoutFilesNamesTheTrackedFilesAProjectMayNotTrack(t *testing.T) {
+	t.Parallel()
+
+	r := filesRun(t, checkoutFilesFlag, "CHECKOUT", "tracked")
+	r.front.Stdin = strings.NewReader(".claude/ccy/.gitignore\n.claude/ccy/history.jsonl\n.claude/ccy/claude-supervise.py\n" +
+		".claude/ccy/docs/README.md\n\"caf\\303\\251/README.md\"\n.claude/ccy/ccy.env.local\n\n")
+	r.answered(t, term.ExitOK)
+	want := ".claude/ccy/history.jsonl\n\"caf\\303\\251/README.md\"\n.claude/ccy/ccy.env.local\n"
+	if r.stdout.String() != want {
+		t.Fatalf("stdout %q, want %q", r.stdout, want)
+	}
+	r = filesRun(t, checkoutFilesFlag, "CHECKOUT", "tracked")
+	r.front.Stdin = iotest.ErrReader(errors.New("pipe broke"))
+	r.answered(t, term.ExitFailure)
+}
+
 // F25: a link at the .gitignore, the dist or ccy.env.local, or a .claude/ccy linked out of the
 // checkout, is refused and named; the host file is untouched (Plan 00266 review finding 6).
 func TestCheckoutFilesRefusesLinks(t *testing.T) {
+	t.Parallel()
+
 	for _, c := range []struct{ part, rel string }{
 		{"gitignore", gitignoreRel}, {"dist", distRel}, {"dist", localRel},
 	} {

@@ -15,6 +15,7 @@ import (
 	"testing/fstest"
 	"time"
 
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/procfs"
 	"github.com/LongTermSupport/lts-agentic-go-kit/execx"
 	"github.com/LongTermSupport/lts-agentic-go-kit/term"
 )
@@ -824,7 +825,7 @@ func TestL29AProcThatCannotBeListedFailsSkew(t *testing.T) {
 	r := newRestartWorld(t)
 	r.procFS = faultyProc{MapFS: r.proc, listing: syscall.EIO}
 	res := r.args("skew", "--commit", installed)
-	if res.code != term.ExitFailure || !strings.Contains(res.errOut, "/proc") {
+	if res.code != term.ExitFailure || !strings.Contains(res.errOut, procfs.Shown("")) {
 		t.Fatalf("%+v", res)
 	}
 }

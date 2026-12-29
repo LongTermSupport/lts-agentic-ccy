@@ -14,7 +14,6 @@ import (
 )
 
 const (
-	defaultProcRoot   = "/proc"
 	defaultSampleFor  = time.Second
 	defaultClockTicks = 100
 	unknownWord       = "unknown"
@@ -280,9 +279,6 @@ func (p *Probe) cpuOf(sessions []SessionProcs) (map[string]string, error) {
 		all = append(all, s.PIDs...)
 	}
 	root := p.ProcRoot
-	if root == "" {
-		root = defaultProcRoot
-	}
 	hz := p.ClockTicks
 	if hz == 0 {
 		hz = defaultClockTicks

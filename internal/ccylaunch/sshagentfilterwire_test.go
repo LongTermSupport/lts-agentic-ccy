@@ -70,6 +70,8 @@ func answerEvery(t *testing.T, conn net.Conn, answer []byte) {
 }
 
 func TestAnIdentitiesAnswerThatIsNotWellFormedIsRefused(t *testing.T) {
+	t.Parallel()
+
 	w := newFilterWorld(t)
 	blob := publicBlob(t, w.keyA+".pub")
 
@@ -117,6 +119,8 @@ func TestAnIdentitiesAnswerThatIsNotWellFormedIsRefused(t *testing.T) {
 }
 
 func TestASignRequestThatIsNotKeyDataAndFlagsIsRefused(t *testing.T) {
+	t.Parallel()
+
 	w := newFilterWorld(t)
 	blob := publicBlob(t, w.keyA+".pub")
 	request := agentSignMessage(t, blob, []byte("data"))

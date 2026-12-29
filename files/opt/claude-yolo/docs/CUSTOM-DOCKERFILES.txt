@@ -249,7 +249,7 @@ Put rarely-changing items at top, frequently-changing at bottom:
   RUN apt-get update && apt-get install -y build-essential
 
   # Language runtimes (occasionally change)
-  RUN curl -sSL https://get.haskellstack.org/ | sh
+  RUN set -o pipefail && curl -fsSL https://get.haskellstack.org/ | sh
 
   # Development tools (change more often)
   RUN pip install mypy black pytest
@@ -342,7 +342,7 @@ Example 2: Go Project with AWS CLI
       go install github.com/golangci/golangci-lint/cmd/golangci-lint@latest
 
   # Install AWS CLI v2 (uname -m names the arch as AWS does: x86_64, aarch64)
-  RUN curl "https://awscli.amazonaws.com/awscli-exe-linux-$(uname -m).zip" -o "awscliv2.zip" && \
+  RUN curl -fsSL "https://awscli.amazonaws.com/awscli-exe-linux-$(uname -m).zip" -o "awscliv2.zip" && \
       unzip -q awscliv2.zip && \
       ./aws/install && \
       rm -rf aws awscliv2.zip
@@ -364,7 +364,7 @@ Example 3: TypeScript with Docker-in-Docker
           prettier
 
   # Install Docker CLI
-  RUN apt-get update && \
+  RUN set -o pipefail && apt-get update && \
       apt-get install -y ca-certificates curl gnupg && \
       install -m 0755 -d /etc/apt/keyrings && \
       curl -fsSL https://download.docker.com/linux/debian/gpg | \

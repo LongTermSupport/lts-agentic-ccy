@@ -36,6 +36,7 @@ import (
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/modroot"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/pingbus/statusline"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/rootfs"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/testbound"
 	"github.com/LongTermSupport/lts-agentic-go-kit/execx"
 	"github.com/LongTermSupport/lts-agentic-go-kit/testkit/procend"
 )
@@ -43,7 +44,6 @@ import (
 const (
 	worldMark   = "{world}"
 	startedName = "inner-started"
-	stepTimeout = 40 * time.Second
 	pollEvery   = 20 * time.Millisecond
 	// goneChecks * pollEvery (at least 20 s, a check takes time too) is how long a process the
 	// render's group kill has already sent SIGKILL gets to end. A passing step waits only until it
@@ -362,7 +362,7 @@ func signalNamed(name string) (syscall.Signal, error) {
 // startedOrDone polls for the inner-started marker. It reports true when the marker appears
 // first, and false when done closes or the step times out.
 func startedOrDone(root string, done <-chan struct{}) bool {
-	deadline := time.NewTimer(stepTimeout)
+	deadline := time.NewTimer(testbound.Wait)
 	defer deadline.Stop()
 	for {
 		if _, err := os.Stat(filepath.Join(root, startedName)); err == nil {
@@ -373,7 +373,9 @@ func startedOrDone(root string, done <-chan struct{}) bool {
 			return false
 		case <-deadline.C:
 			return false
-		case <-time.After(pollEvery):
+		default:
+			// A poll tick is a pause and no deadline; the deadline is the timer above.
+			time.Sleep(pollEvery)
 		}
 	}
 }

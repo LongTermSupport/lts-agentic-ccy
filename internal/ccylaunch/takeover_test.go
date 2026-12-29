@@ -13,6 +13,7 @@ import (
 
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/modroot"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/rootfs"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/testbound"
 )
 
 // A session can be attached from one terminal only, so a terminal that dropped without letting go
@@ -40,7 +41,7 @@ case "$1" in
 list-sessions)
     while read -r name dir; do
         [ -n "$name" ] || continue
-        printf '%s %s %s\n' "$name" "$(clients_of "$name" | awk 'NF && $3 == ""' | wc -l)" "$dir"
+        printf '%s:%s:%s\n' "$name" "$(clients_of "$name" | awk 'NF && $3 == ""' | wc -l)" "$dir"
     done <"$TEST_STATE/sessions"
     ;;
 list-panes) ;;
@@ -194,7 +195,7 @@ func newTakeWorld(t *testing.T) *takeWorld {
 func (w *takeWorld) buildTool() {
 	w.t.Helper()
 
-	ctx, cancel := context.WithTimeout(w.t.Context(), allowedBuildTimeout)
+	ctx, cancel := context.WithTimeout(w.t.Context(), testbound.Build)
 	defer cancel()
 
 	build := exec.CommandContext(ctx, "go", "build", "-trimpath", "-buildvcs=false", "-o", w.tool, "./cmd/ccy-sessions")
@@ -262,7 +263,7 @@ func (w *takeWorld) picker(extra []string, answers ...string) (string, int) {
 
 	w.write("answers", strings.Join(answers, "\n")+"\n")
 
-	ctx, cancel := context.WithTimeout(w.t.Context(), tokenRunTimeout)
+	ctx, cancel := context.WithTimeout(w.t.Context(), testbound.Wait)
 	defer cancel()
 
 	cmd := exec.CommandContext(ctx, "script", "-qec", w.tool, "/dev/null")
@@ -348,6 +349,8 @@ func (w *takeWorld) bash(script string, extra ...string) bashResult {
 }
 
 func TestAnAttachThatTheHookKickedIsNotSuccess(t *testing.T) {
+	t.Parallel()
+
 	w := newTakeWorld(t)
 	w.reset("ccy-a")
 
@@ -358,6 +361,8 @@ func TestAnAttachThatTheHookKickedIsNotSuccess(t *testing.T) {
 }
 
 func TestAnAttachIsMadeOnlyToASessionNobodyHolds(t *testing.T) {
+	t.Parallel()
+
 	w := newTakeWorld(t)
 
 	w.reset("ccy-a")
@@ -385,6 +390,8 @@ func TestAnAttachIsMadeOnlyToASessionNobodyHolds(t *testing.T) {
 }
 
 func TestTheLauncherKnowsWhichSessionItIs(t *testing.T) {
+	t.Parallel()
+
 	w := newTakeWorld(t)
 
 	script := `sock="/tmp/tmux-1000/$CCY_TMUX_SOCKET,123,0"
@@ -436,6 +443,8 @@ func (w *takeWorld) runMode(script, mode string) bashResult {
 }
 
 func TestTheSingleAttachHookNamesItsSessionSafely(t *testing.T) {
+	t.Parallel()
+
 	w := newTakeWorld(t)
 	socket := strings.TrimSpace(w.bash(`printf '%s' "$CCY_TMUX_SOCKET"`).stdout)
 
@@ -456,6 +465,8 @@ func TestTheSingleAttachHookNamesItsSessionSafely(t *testing.T) {
 }
 
 func TestTheSessionsMenuOffersTakingOverWithItsKey(t *testing.T) {
+	t.Parallel()
+
 	w := newTakeWorld(t)
 	w.buildTool()
 
@@ -478,6 +489,8 @@ func TestTheSessionsMenuOffersTakingOverWithItsKey(t *testing.T) {
 }
 
 func TestTakingOverDetachesTheOtherTerminalOnlyOnceConfirmed(t *testing.T) {
+	t.Parallel()
+
 	w := newTakeWorld(t)
 	w.buildTool()
 
@@ -516,6 +529,8 @@ func TestTakingOverDetachesTheOtherTerminalOnlyOnceConfirmed(t *testing.T) {
 }
 
 func TestCtrlTOnADetachedSessionJustAttachesIt(t *testing.T) {
+	t.Parallel()
+
 	w := newTakeWorld(t)
 	w.buildTool()
 
@@ -553,6 +568,8 @@ func TestCtrlTOnADetachedSessionJustAttachesIt(t *testing.T) {
 }
 
 func TestAfterThreeFailedTriesTheLastWordIsTrue(t *testing.T) {
+	t.Parallel()
+
 	w := newTakeWorld(t)
 	w.buildTool()
 

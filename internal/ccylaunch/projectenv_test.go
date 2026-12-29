@@ -67,6 +67,8 @@ const probeABC = `printf '%s|%s|%s' "${A:-}" "${B:-}" "${C:-}" >"$1"`
 // ccy.env is tracked and shared by every clone; ccy.env.local is the untracked per-checkout file
 // sourced after it, so its values win and it sees the first one's.
 func TestTheProjectEnvStepSourcesCcyEnvThenCcyEnvLocalSoTheLocalFileWins(t *testing.T) {
+	t.Parallel()
+
 	const shared = "export A=project\nexport B=\"${B:-project}\"\n"
 
 	for name, tc := range map[string]struct {
@@ -99,6 +101,8 @@ func TestTheProjectEnvStepSourcesCcyEnvThenCcyEnvLocalSoTheLocalFileWins(t *test
 // The step is sourced at the top level, so a declare in the project's file stays global, as an
 // export does.
 func TestADeclareInCcyEnvLocalStaysGlobal(t *testing.T) {
+	t.Parallel()
+
 	got := projectEnvRun(t, map[string]string{"ccy.env.local": "declare -x D=declared\n"}, "", `printf '%s' "${D:-}" >"$1"`)
 	if got.probed != "declared" {
 		t.Fatalf("D is %q after a declare in ccy.env.local", got.probed)
@@ -108,6 +112,8 @@ func TestADeclareInCcyEnvLocalStaysGlobal(t *testing.T) {
 // Each file that exists is announced as it is sourced, ccy.env first; a missing one is neither
 // announced nor sourced.
 func TestTheProjectEnvStepAnnouncesEachFileItSourcesInTheOrderItSourcesThem(t *testing.T) {
+	t.Parallel()
+
 	const (
 		shared = "Sourcing project ccy env: WS/.claude/ccy/ccy.env\n"
 		local  = "Sourcing project ccy env: WS/.claude/ccy/ccy.env.local\n"
@@ -137,6 +143,8 @@ func TestTheProjectEnvStepAnnouncesEachFileItSourcesInTheOrderItSourcesThem(t *t
 // A project file may set, change or unset a TEAMCHAT_ variable, and the agent-bus step after it
 // refuses a launch in which one did: the step takes its snapshot of them before it sources either.
 func TestTheProjectEnvStepSnapshotsTheTeamchatVariablesBeforeSourcingAnyFile(t *testing.T) {
+	t.Parallel()
+
 	got := projectEnvRun(t,
 		map[string]string{"ccy.env": "export TEAMCHAT_K=changed\nexport TEAMCHAT_NEW=added\n"},
 		"export TEAMCHAT_K='launcher value' TEAMCHAT_OTHER=second",

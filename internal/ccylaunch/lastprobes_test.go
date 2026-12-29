@@ -21,6 +21,8 @@ func (w *sshWorld) stub(name, body string) {
 // A compose or engine that cannot say what is running once read as "not running", and the
 // launch went on to offer a start (issue 250).
 func TestComposeThatCannotSayWhatIsRunningEndsTheLaunch(t *testing.T) {
+	t.Parallel()
+
 	const asks = `cd "$2" || exit 94
 _compose_already_running
 printf 'rc=%s net=[%s]\n' "$?" "${COMPOSE_NETWORK:-}"
@@ -54,6 +56,8 @@ printf 'rc=%s net=[%s]\n' "$?" "${COMPOSE_NETWORK:-}"
 // The single-attach hook counted a list-clients that failed as no client at all, and let the
 // arriving terminal stay. It detaches, as attaching refuses when tmux cannot be asked.
 func TestTheSingleAttachHookDetachesWhenItCannotCountTheTerminals(t *testing.T) {
+	t.Parallel()
+
 	const asks = `source "$1/lib/common-pure.bash" || exit 90
 source "$1/lib/tmux-session.bash" || exit 91
 hook=$(ccy_tmux_single_attach_hook)
@@ -83,6 +87,8 @@ printf 'detaches=%s\n' "$?"
 // ccy-claude over an environment file that passes -r and cannot be opened said PID 1 holds no
 // token. A socket is such a file; it stands in for /proc/1/environ.
 func TestCcyClaudeSaysItCouldNotReadNotThatThereIsNoToken(t *testing.T) {
+	t.Parallel()
+
 	script := fileText(t, filepath.Join(launcherDir(t), "..", "..", "..", "opt", "claude-yolo", "optional",
 		"child-claude", "bin", "ccy-claude"))
 
@@ -137,6 +143,8 @@ func TestCcyClaudeSaysItCouldNotReadNotThatThereIsNoToken(t *testing.T) {
 
 // The DNS summary said "Added" whatever the adds answered.
 func TestTheDNSSummaryNamesOnlyTheServersAdded(t *testing.T) {
+	t.Parallel()
+
 	const asks = `ensure_network_dns net-A
 printf 'rc=%s\n' "$?"
 `

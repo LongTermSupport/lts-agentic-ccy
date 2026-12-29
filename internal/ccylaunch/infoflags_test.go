@@ -13,6 +13,7 @@ import (
 
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/modroot"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/rootfs"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/testbound"
 )
 
 // infoWorld is the real launcher run from a folder that is no repository, with HOME at a scratch
@@ -96,7 +97,7 @@ func (w *infoWorld) buildFront() {
 
 	w.frontPath = filepath.Join(w.frontDir, "claude-yolo")
 
-	ctx, cancel := context.WithTimeout(w.t.Context(), allowedBuildTimeout)
+	ctx, cancel := context.WithTimeout(w.t.Context(), testbound.Build)
 	defer cancel()
 
 	build := exec.CommandContext(ctx, "go", "build", "-trimpath", "-buildvcs=false",
@@ -118,7 +119,7 @@ type infoRun struct {
 func (w *infoWorld) ccy(extraEnv []string, argv ...string) infoRun {
 	w.t.Helper()
 
-	ctx, cancel := context.WithTimeout(w.t.Context(), tokenRunTimeout)
+	ctx, cancel := context.WithTimeout(w.t.Context(), testbound.Wait)
 	defer cancel()
 
 	cmd := exec.CommandContext(ctx, argv[0], argv[1:]...)
@@ -170,6 +171,8 @@ func (w *infoWorld) launchers() map[string][]string {
 // An option that only prints and exits operates on no project, so it needs none: --version, -v,
 // --help, -h and a bare --list-tokens work from any folder, and write nothing into it.
 func TestInformationalOptionsWorkOutsideARepository(t *testing.T) {
+	t.Parallel()
+
 	w := newInfoWorld(t)
 	notRepo := "Not in a git repository"
 
@@ -208,6 +211,8 @@ func TestInformationalOptionsWorkOutsideARepository(t *testing.T) {
 // with a claude argument, an option that changes a project, and --list-tokens alongside a launch
 // option (the exemption is for the option on its own).
 func TestAnythingThatOperatesOnAProjectStillNeedsARepositoryRoot(t *testing.T) {
+	t.Parallel()
+
 	w := newInfoWorld(t)
 
 	for name, base := range w.launchers() {
@@ -240,6 +245,8 @@ func TestAnythingThatOperatesOnAProjectStillNeedsARepositoryRoot(t *testing.T) {
 // CCY_LEGACY sends even --version to the bash launcher beside the front: -v's answer. With that
 // launcher gone, a hand-over fails and names the path, never silently.
 func TestTheFrontHandsOverToTheBashBesideItAndNamesItWhenItIsGone(t *testing.T) {
+	t.Parallel()
+
 	w := newInfoWorld(t)
 
 	// The release front answers --version with its tag even under CCY_LEGACY, and -v is always the

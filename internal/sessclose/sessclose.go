@@ -14,6 +14,10 @@
 //   - C3. Otherwise the session's own transcript is found first (its record's conversation,
 //     never the newest in a shared folder); one that has not grown since its last compaction
 //     (transcript.CompactedLast) goes straight to /exit, with no compaction noted.
+//   - C3a. A session with nothing at the path of its recorded conversation's transcript reads as
+//     one that has had no turn, so there is nothing to compact (conversation.NoTurn): it goes
+//     straight to /exit and the note says so; a wind-down skips it (W4). Something there that
+//     cannot be read is C7's failure.
 //   - C4. At a ready, empty box /compact is typed with the close instruction, then Enter after
 //     the submit pause. A busy box is never interrupted (no Escape): once a turn is seen
 //     running, the wait for the box is extended from Waits.Prompt to Waits.Turn, both counted
@@ -46,7 +50,8 @@
 //     its trampoline or the bus removed is written back as it was, so ccy-sessions restore resumes
 //     the session by its recorded conversation. The note ends "record kept". With Target.Retire
 //     the record is removed instead, as End removes it, and the note ends "record removed
-//     (retired)". A session in a container has no record here (G1).
+//     (retired)". A session in a container has no record here (G1). A session left at its
+//     compose question has its record marked kept, so answering it later leaves the record.
 //
 // A session in an LXC container (a Target with a Guest; Plan 00257 SPEC-team-close.md TC2, TC9)
 // is closed the same way on the tmux server it is on there:
@@ -88,6 +93,7 @@ import (
 	"fmt"
 	"strconv"
 	"strings"
+	"syscall"
 	"time"
 
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/conversation"
@@ -131,9 +137,12 @@ const (
 	noteEndedBefore  = "it had already ended (its launcher reported an error), so the window was closed"
 	noteKilledSuffix = ", so its tmux session was killed"
 	noteKept         = "record kept"
+	// noteMarked promises nothing: a pane whose trampoline predates the mark ignores it.
+	noteMarked       = "record marked to be kept (a session started before ccy 0.1.96 still loses it)"
 	noteNoRecord     = "it had no session record to keep"
 	noteRetired      = "record removed (retired)"
 	noteCompacted    = "compacted first"
+	noteNoTurn       = "not compacted: it has no transcript, so it has had no turn"
 	noteUncompacted  = "; nothing was typed and it is still running; close it with --no-compact to end it without compacting"
 	noteUntouched    = "; nothing was typed and it is still running"
 	noteLeftClose    = "/exit was not typed and it is still running: attach it (ccy-sessions)"
@@ -254,6 +263,61 @@ type Closer struct {
 	Now        func() time.Time
 	Sleep      func(time.Duration)
 	Waits      Waits
+	// Alive says whether the process of a killed pane is still there.
+	Alive func(pid int) (bool, error)
+}
+
+func processAlive(pid int) (bool, error) {
+	err := syscall.Kill(pid, 0)
+	if errors.Is(err, syscall.ESRCH) {
+		return false, nil
+	}
+	return err == nil, err
+}
+
+// kill kills the job's tmux session and, where its record is to be kept, waits for the pane's
+// processes to end: one still running may yet remove the record it is about to have written
+// back.
+func (c *Closer) kill(ctx context.Context, j *job) (gone bool, err error) {
+	var pids []int
+	if !j.stay && j.Guest == nil && !j.Retire && j.record != nil {
+		panes, err := j.tmux.Panes(ctx)
+		if err != nil {
+			return false, err
+		}
+		for _, p := range panes {
+			if p.Session == j.pane {
+				pids = append(pids, p.PID)
+			}
+		}
+	}
+	err = j.tmux.KillSession(ctx, j.pane)
+	gone = errors.Is(err, tmuxccy.ErrSessionGone)
+	if err != nil && !gone {
+		return false, err
+	}
+	return gone, c.outlived(pids)
+}
+
+// outlived waits, up to the exit bound, until none of the processes is left.
+func (c *Closer) outlived(pids []int) error {
+	by := c.Now().Add(c.Waits.Exit)
+	for _, pid := range pids {
+		for {
+			alive, err := c.Alive(pid)
+			if err != nil {
+				return fmt.Errorf("its tmux session was killed, but its pane's process %d cannot be looked at, so its record may yet be removed: %w", pid, err)
+			}
+			if !alive {
+				break
+			}
+			if !c.Now().Before(by) {
+				return fmt.Errorf("its tmux session was killed, but its pane's process %d is still running after %s, so its record may yet be removed", pid, Seconds(c.Waits.Exit))
+			}
+			c.Sleep(c.Waits.Poll)
+		}
+	}
+	return nil
 }
 
 // New is the production Closer over a tmux server and the session registry; getenv says where
@@ -263,7 +327,7 @@ func New(t *tmuxccy.Tmux, reg func() (*registry.Store, error), getenv func(strin
 	return &Closer{
 		Tmux: t, Registry: reg, Transcripts: transcript.NewCache(),
 		Transcript: func(rec registry.Record) (string, error) { return conversation.Transcript(rec, home) },
-		Now:        time.Now, Sleep: time.Sleep, Waits: DefaultWaits,
+		Now:        time.Now, Sleep: time.Sleep, Waits: DefaultWaits, Alive: processAlive,
 	}
 }
 
@@ -285,6 +349,7 @@ func (c *Closer) unwatched(j *job, err error) {
 
 // liveOn is the sessions on the tmux server t, by name.
 func liveOn(ctx context.Context, t *tmuxccy.Tmux) (map[string]bool, error) {
+	// Every session, not only the running ones: a held one counted as ended would never be killed.
 	list, err := t.List(ctx)
 	if err != nil {
 		return nil, err
@@ -371,6 +436,8 @@ type job struct {
 	compacted   bool
 	// record is the session's record as read before the close, nil when it had none (C11).
 	record *registry.Record
+	// marked is a record marked to be kept past an answer still owed (leftAtCompose).
+	marked bool
 
 	// stay is a wind-down (W1): compacted and left running, its deadline the wind-down's. busy
 	// is a turn seen running before the /compact; last the box as last seen before it.
@@ -539,7 +606,15 @@ func (c *Closer) prepareOne(store *registry.Store, j *job) {
 		j.paneWhy = "it was launched without the agent team bus, so its conversation is not recorded"
 		return
 	}
-	if j.file, err = c.Transcript(rec); err != nil {
+	j.file, err = c.Transcript(rec)
+	switch {
+	case conversation.NoTurn(err) && j.stay:
+		j.done(Skipped, noteNoTurn)
+		return
+	case conversation.NoTurn(err):
+		j.phase, j.compactNote = phaseExit, noteNoTurn
+		return
+	case err != nil:
 		j.done(Failed, "its transcript could not be found: "+err.Error()+j.untouched())
 		return
 	}
@@ -649,11 +724,29 @@ func (c *Closer) notClaude(ctx context.Context, j *job, verdict restore.Verdict)
 	case verdict.State != restore.StateWaitingAtPrompt:
 		c.closeWindow(ctx, j, verdict)
 	case verdict.Detail == composeStop:
-		j.done(Exited, noteCompose)
+		c.leftAtCompose(j)
 	default:
 		c.hardStop(ctx, j, "it was at the launcher's "+verdict.Detail+" question, so claude was not running; its tmux session was killed")
 	}
 	return true
+}
+
+// leftAtCompose ends the job of a session whose pane is left at the compose question. Its
+// record is marked kept first, so the answer, which ends the launcher, does not remove it
+// (C11); with Retire it is removed now.
+func (c *Closer) leftAtCompose(j *job) {
+	if !j.Retire && j.record != nil {
+		store, err := c.Registry()
+		if err == nil {
+			err = store.MarkKept(j.Name)
+		}
+		if err != nil {
+			j.done(Failed, "it was left at the compose question and its session record could not be marked to be kept: "+err.Error())
+			return
+		}
+		j.marked = true
+	}
+	c.settle(j, Exited, noteCompose)
 }
 
 // guestNotClaude is a session in a container whose pane shows no claude running: after /exit
@@ -938,7 +1031,7 @@ func (c *Closer) closeWindow(ctx context.Context, j *job, verdict restore.Verdic
 		j.done(Failed, "its pane cannot be judged ("+verdict.Detail+")")
 		return
 	}
-	if err := j.tmux.KillSession(ctx, j.pane); err != nil && !errors.Is(err, tmuxccy.ErrSessionGone) {
+	if _, err := c.kill(ctx, j); err != nil {
 		j.done(Failed, err.Error())
 		return
 	}
@@ -952,13 +1045,13 @@ func (c *Closer) closeWindow(ctx context.Context, j *job, verdict restore.Verdic
 // hardStop kills the session's tmux session where a close cannot end it as a person would (C8).
 // It is not End: the record is settled as for every other end of a close (C11).
 func (c *Closer) hardStop(ctx context.Context, j *job, note string) {
-	err := j.tmux.KillSession(ctx, j.pane)
-	if errors.Is(err, tmuxccy.ErrSessionGone) {
-		c.ended(j)
-		return
-	}
+	gone, err := c.kill(ctx, j)
 	if err != nil {
 		j.done(Failed, err.Error())
+		return
+	}
+	if gone {
+		c.ended(j)
 		return
 	}
 	c.settle(j, Stopped, note)
@@ -980,6 +1073,9 @@ func (c *Closer) settle(j *job, result Outcome, note string) {
 		said = noteNoRecord
 	default:
 		err = c.keep(*j.record)
+		if j.marked {
+			said = noteMarked
+		}
 	}
 	if err != nil {
 		j.done(Failed, join(note, "it has ended, but its session record could not be "+verb+": "+err.Error()))

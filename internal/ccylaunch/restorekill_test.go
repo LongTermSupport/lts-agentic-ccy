@@ -1,12 +1,16 @@
 package ccylaunch
 
 import (
+	"io/fs"
 	"os"
 	"path/filepath"
 	"strconv"
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/procfs"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/testbound"
 )
 
 // Ports scripts/test-ccy-restore-askpass.bash, the probe killed mid-ssh-add: its own RETURN trap
@@ -40,18 +44,7 @@ echo "the probe returned"
 // agentAlive says whether the process still runs; one that has exited but not been reaped (a
 // container may have no init to reap it) is not running.
 func agentAlive(pid string) bool {
-	proc, err := os.OpenRoot("/proc")
-	if err != nil {
-		return false
-	}
-
-	defer func() {
-		if err := proc.Close(); err != nil {
-			panic(err)
-		}
-	}()
-
-	stat, err := proc.ReadFile(pid + "/stat")
+	stat, err := fs.ReadFile(procfs.Dir(""), pid+"/stat")
 	if err != nil {
 		return false
 	}
@@ -103,6 +96,8 @@ func killedProbe(t *testing.T, f askpassFixture, sig string, guarded bool) kille
 }
 
 func TestTheLaunchersGuardCleansUpAProbeKilledMidSSHAdd(t *testing.T) {
+	t.Parallel()
+
 	for _, sig := range []string{"TERM", "HUP"} {
 		t.Run("SIG"+sig, func(t *testing.T) {
 			f := newAskpassFixture(t)
@@ -125,6 +120,8 @@ func TestTheLaunchersGuardCleansUpAProbeKilledMidSSHAdd(t *testing.T) {
 }
 
 func TestAProbeKilledWithoutTheGuardLeavesItsCopyAndItsAgent(t *testing.T) {
+	t.Parallel()
+
 	f := newAskpassFixture(t)
 
 	run := killedProbe(t, f, "TERM", false)
@@ -162,7 +159,7 @@ func TestAProbeKilledWithoutTheGuardLeavesItsCopyAndItsAgent(t *testing.T) {
 func waitForTheSignalToLand(t *testing.T, cond func() bool, failure string) {
 	t.Helper()
 
-	for range 100 {
+	for polling := testbound.Polling(); polling(); {
 		if cond() {
 			return
 		}

@@ -2,10 +2,10 @@ package teams
 
 import (
 	"os"
-	"path/filepath"
 	"strings"
 	"testing"
 
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/teams/teamtest"
 	"github.com/LongTermSupport/lts-agentic-go-kit/term"
 )
 
@@ -19,6 +19,7 @@ func TestTheV1VerbsThatCreateStartOrJoinAreRefused(t *testing.T) {
 		{"lxc-add", "alpha"},
 	} {
 		h := newHarness(t)
+		h.WriteHostVars(t, teamtest.HostVarsAlpha)
 		code := h.app.Run(args)
 		if code != term.ExitConfig {
 			t.Errorf("%q: exit %d: %s", args, code, h.ErrOut.String())
@@ -106,7 +107,7 @@ func TestShutdownAndWindDownStayForAV1Team(t *testing.T) {
 }
 
 // The one v1 verb left: remove still reaches the v1 take-down for a v1 team (its own refusal of
-// a gone checkout shows it ran), as does backup, which remove offers first.
+// a missing host_vars shows it ran), as does backup, which remove offers first.
 func TestRemoveAndBackupStillTakeAV1TeamDown(t *testing.T) {
 	for _, sub := range []string{"remove", "backup"} {
 		h := newHarness(t)
@@ -116,10 +117,10 @@ func TestRemoveAndBackupStillTakeAV1TeamDown(t *testing.T) {
 		}
 	}
 	h := newHarness(t)
-	if err := os.Remove(filepath.Join(h.Root, "helpers", "agent_bus", "declare.py")); err != nil {
+	if err := os.Remove(h.Host.HostVars); err != nil {
 		t.Fatal(err)
 	}
-	if code := h.app.Run([]string{"remove", "alpha"}); code != term.ExitFailure || !strings.Contains(h.ErrOut.String(), "has gone") ||
+	if code := h.app.Run([]string{"remove", "alpha"}); code != term.ExitFailure || !strings.Contains(h.ErrOut.String(), "localhost.yml does not exist") ||
 		strings.Contains(h.ErrOut.String(), "deactivated") {
 		t.Fatalf("exit %d: %s", code, h.ErrOut.String())
 	}

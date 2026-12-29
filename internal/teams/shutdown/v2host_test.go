@@ -8,10 +8,10 @@ import (
 	"slices"
 	"strings"
 	"sync"
+	"syscall"
 	"testing"
 
-	"golang.org/x/sys/unix"
-
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/flock"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/teams/teamtest"
 	"github.com/LongTermSupport/lts-agentic-go-kit/execx"
 	"github.com/LongTermSupport/lts-agentic-go-kit/term"
@@ -69,18 +69,19 @@ func (m *machine) keepSeatLock(session string) (release func()) {
 	if err != nil {
 		m.t.Fatal(err)
 	}
+	lock, err := flock.Take(f, syscall.LOCK_EX)
+	if err != nil {
+		m.t.Fatal(err)
+	}
 	var once sync.Once
 	release = func() {
 		once.Do(func() {
-			if err := f.Close(); err != nil {
+			if err := lock.Release(); err != nil {
 				m.t.Error(err)
 			}
 		})
 	}
 	m.t.Cleanup(release)
-	if err = unix.Flock(int(f.Fd()), unix.LOCK_EX); err != nil {
-		m.t.Fatal(err)
-	}
 	return release
 }
 
@@ -303,6 +304,41 @@ func TestACrashedHoldersSeatHasNoSession(t *testing.T) {
 		"the seat stays held in this host's seat store until the seat sweep releases it",
 		", nothing to shut down")
 	m.errLacks(t, whyV2HeldOffTmux, "not reachable", "keeps the seat for")
+}
+
+// A crashed holder's seat whose session's name is on tmux only as a failed start, held to be read,
+// has no session running: nothing is typed and the run exits 0.
+func TestAFailedStartUnderACrashedHoldersNameHasNothingToShutDown(t *testing.T) {
+	m := newMachine(t)
+	m.withV2(lxcstate.StatusJoined, "", teamtest.V2Member(v2HostHandle, "podman", false))
+	m.withContainers(false)
+	m.withCrashedHolding(v2HostHandle, "ccy-failed")
+	m.sessions = append(m.sessions, &session{name: "ccy-failed", dir: "/srv/proj", pane: paneEnded, over: true})
+	if got := m.run(teamtest.V2Team, "--yes"); got != term.ExitOK {
+		t.Fatalf("exit %d\n%s", got, m.ErrOut.String())
+	}
+	if got := m.typedInto("ccy-failed"); len(got) != 0 {
+		t.Fatalf("typed into %q", got)
+	}
+	m.errHas(t, v2HostHandle+": "+whyNoSession+" on this host: the seat's holding names session ccy-failed")
+	m.errLacks(t, "not shut down")
+}
+
+// Which sessions hold only a failed start cannot be read: a v2 team's host members are not
+// reachable, exit 1, and nothing is typed.
+func TestAV2ShutdownRefusesWhenTheHostsHeldSessionsCannotBeRead(t *testing.T) {
+	m := newMachine(t)
+	m.withV2(lxcstate.StatusJoined, "", teamtest.V2Member(v2HostHandle, "podman", false))
+	m.withContainers(false)
+	m.withV2HostSession()
+	m.sessions[len(m.sessions)-1].overUnread = true
+	if got := m.run(teamtest.V2Team, "--yes"); got != term.ExitFailure {
+		t.Fatalf("exit %d\n%s", got, m.ErrOut.String())
+	}
+	if got := m.typedInto("ccy-v2host"); len(got) != 0 {
+		t.Fatalf("typed into %q", got)
+	}
+	m.errHas(t, v2HostHandle+": not shut down: ", "panes cannot be read")
 }
 
 // TC12: a v2 launch writes the holding before its keeper makes the seat lock, so a holding with

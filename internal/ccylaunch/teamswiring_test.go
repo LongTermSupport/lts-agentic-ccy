@@ -9,9 +9,9 @@ import (
 	"strconv"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/rootfs"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/testbound"
 )
 
 // Ports the wiring layer of scripts/test-ccy-teams.bash of fedora-desktop: how the launcher is joined
@@ -58,6 +58,8 @@ func countOf(text, pattern string) string {
 }
 
 func TestWiringTheLauncherLoadsTheBusLibrariesAndKnowsTheFlags(t *testing.T) {
+	t.Parallel()
+
 	launcher := wiringLauncher(t)
 	want := newWant(t)
 	wantTrue := newWantTrue(t)
@@ -79,6 +81,8 @@ func TestWiringTheLauncherLoadsTheBusLibrariesAndKnowsTheFlags(t *testing.T) {
 }
 
 func TestWiringSeatTakeRunsJustBeforeTheContainerAndAfterTheChooser(t *testing.T) {
+	t.Parallel()
+
 	launcher := wiringLauncher(t)
 	want := newWant(t)
 	wantTrue := newWantTrue(t)
@@ -116,7 +120,7 @@ func needsChooser(t *testing.T, condition, list, attended string) string {
 		t.Fatal(err)
 	}
 
-	ctx, cancel := context.WithTimeout(t.Context(), 30*time.Second)
+	ctx, cancel := context.WithTimeout(t.Context(), testbound.Wait)
 	defer cancel()
 
 	out, err := exec.CommandContext(ctx, "bash", path, list, attended).Output()
@@ -130,6 +134,8 @@ func needsChooser(t *testing.T, condition, list, attended string) string {
 }
 
 func TestWiringTheChooserIsAskedForABareTeamsAndATeamAlone(t *testing.T) {
+	t.Parallel()
+
 	launcher := wiringLauncher(t)
 	want := newWant(t)
 	wantTrue := newWantTrue(t)
@@ -173,6 +179,8 @@ func TestWiringTheChooserIsAskedForABareTeamsAndATeamAlone(t *testing.T) {
 }
 
 func TestWiringEveryRouteThatTakesASeatEndsInTheOneTake(t *testing.T) {
+	t.Parallel()
+
 	launcher := wiringLauncher(t)
 	want := newWant(t)
 	wantTrue := newWantTrue(t)
@@ -189,6 +197,8 @@ func TestWiringEveryRouteThatTakesASeatEndsInTheOneTake(t *testing.T) {
 }
 
 func TestWiringCleanupTellsWhatEndedWithoutAGoodbyeAndRunsAtEveryExit(t *testing.T) {
+	t.Parallel()
+
 	launcher := wiringLauncher(t)
 	want := newWant(t)
 

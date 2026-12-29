@@ -34,6 +34,8 @@ func fileText(t *testing.T, path string) string {
 // copy of ccy, no commit there holds these sources (issue 156). It builds ccy's own commands from
 // this repository, at the commit a release names in its source-commit file.
 func TestTheImageBuildsFromThisRepositoryNotFedoraDesktop(t *testing.T) {
+	t.Parallel()
+
 	dockerfile := fileText(t, filepath.Join(launcherDir(t), "Dockerfile"))
 
 	if strings.Contains(dockerfile, "fedora-desktop.git") {
@@ -53,6 +55,8 @@ var (
 // The teamchat in the image and the teamchat this module is built against are one release: a
 // second pin to keep in step is a pin that drifts.
 func TestTheImagesTeamchatIsTheReleaseGoModPins(t *testing.T) {
+	t.Parallel()
+
 	dockerfile := dockerfileTeamchat.FindStringSubmatch(fileText(t, filepath.Join(launcherDir(t), "Dockerfile")))
 	if dockerfile == nil {
 		t.Fatal(`the Dockerfile has no ARG TEAMCHAT_VERSION="vX.Y.Z"`)
@@ -71,6 +75,8 @@ func TestTheImagesTeamchatIsTheReleaseGoModPins(t *testing.T) {
 // The seats' threads of questions and the registration fix need teamchat 0.1.24: an image that
 // bundles an older one leaves every seat container without them, whatever the host runs.
 func TestTheImagesTeamchatIsNotOlderThanTheOneTheSeatsNeed(t *testing.T) {
+	t.Parallel()
+
 	const wantMajor, wantMinor, wantPatch = 0, 1, 24
 
 	dockerfile := dockerfileTeamchat.FindStringSubmatch(fileText(t, filepath.Join(launcherDir(t), "Dockerfile")))
@@ -91,6 +97,8 @@ func TestTheImagesTeamchatIsNotOlderThanTheOneTheSeatsNeed(t *testing.T) {
 
 // Every release asset of the image's teamchat is pinned by checksum for both architectures.
 func TestTheImagesTeamchatIsPinnedByChecksumForBothArchitectures(t *testing.T) {
+	t.Parallel()
+
 	dockerfile := fileText(t, filepath.Join(launcherDir(t), "Dockerfile"))
 
 	for _, arg := range []string{"TEAMCHAT_SHA256_AMD64", "TEAMCHAT_SHA256_ARM64"} {
@@ -103,6 +111,8 @@ func TestTheImagesTeamchatIsPinnedByChecksumForBothArchitectures(t *testing.T) {
 // The launcher's CCY_VERSION is the release version, which a release names without its v: the
 // front, the launcher and the release tag are then one number (issue 156).
 func TestTheLaunchersVersionIsAReleaseNumber(t *testing.T) {
+	t.Parallel()
+
 	line := versionLine.FindStringSubmatch(fileText(t, filepath.Join(launcherDir(t), "claude-yolo")))
 	if line == nil {
 		t.Fatal("the launcher has no CCY_VERSION line")
@@ -116,6 +126,8 @@ func TestTheLaunchersVersionIsAReleaseNumber(t *testing.T) {
 // The kit's plugin comes from the teamchat repository at one commit, which must be a full commit
 // id: a branch or a short id would move or fail to fetch.
 func TestTheImagesTeamchatKitIsTakenFromAFullCommit(t *testing.T) {
+	t.Parallel()
+
 	dockerfile := fileText(t, filepath.Join(launcherDir(t), "Dockerfile"))
 
 	if !regexp.MustCompile(`(?m)^ARG TEAMCHAT_COMMIT="[0-9a-f]{40}"`).MatchString(dockerfile) {
@@ -130,6 +142,8 @@ func TestTheImagesTeamchatKitIsTakenFromAFullCommit(t *testing.T) {
 // What a release ships must be what its own Dockerfile and libraries expect (issue 157): no v1
 // kit, which the Dockerfile refuses, and the one-key agent beside the libraries that run it.
 func TestTheReleaseShipsNoV1KitAndTheAgentFilterBesideItsLibrary(t *testing.T) {
+	t.Parallel()
+
 	root := modroot.Dir(t)
 
 	if _, err := rootfs.Stat(filepath.Join(root, "files", "opt", "claude-yolo", "optional", "agent-bus")); err == nil {
@@ -144,6 +158,8 @@ func TestTheReleaseShipsNoV1KitAndTheAgentFilterBesideItsLibrary(t *testing.T) {
 // A tool that runs a shipped script leaves bytecode beside it; the tarball packs files/ whole, so
 // a committed one ships (v0.1.2 did).
 func TestTheReleaseShipsNoBytecode(t *testing.T) {
+	t.Parallel()
+
 	root := filepath.Join(modroot.Dir(t), "files")
 
 	err := filepath.WalkDir(root, func(path string, entry fs.DirEntry, err error) error {
@@ -166,6 +182,8 @@ func TestTheReleaseShipsNoBytecode(t *testing.T) {
 // by default: the builder stage sets the modes itself, and the image build fails on a writable
 // kit file, whatever put it there.
 func TestTheImagesKitHasNoWritableFiles(t *testing.T) {
+	t.Parallel()
+
 	dockerfile := fileText(t, filepath.Join(launcherDir(t), "Dockerfile"))
 
 	for _, want := range []string{

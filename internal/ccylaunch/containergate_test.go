@@ -129,6 +129,8 @@ var gatedVerbs = []string{
 }
 
 func TestContainerCmdRefusesEveryGatedVerbOnARootfulEngine(t *testing.T) {
+	t.Parallel()
+
 	for _, engine := range []struct{ name, info string }{{"podman", podmanRootful}, {"docker", dockerRootful}} {
 		for _, verb := range gatedVerbs {
 			got := gateCalls(t, gateRun{engine: engine.name, info: engine.info}, verb)
@@ -149,6 +151,8 @@ func TestContainerCmdRefusesEveryGatedVerbOnARootfulEngine(t *testing.T) {
 }
 
 func TestContainerCmdRefusesEveryGatedVerbWhenTheEngineCannotBeRead(t *testing.T) {
+	t.Parallel()
+
 	got := gateCalls(t, gateRun{engine: "podman", info: "Error: no socket", infoExit: "125"}, "run --rm img", "build .")
 
 	if got.codes[0] != "1" || got.codes[1] != "1" {
@@ -165,6 +169,8 @@ func TestContainerCmdRefusesEveryGatedVerbWhenTheEngineCannotBeRead(t *testing.T
 }
 
 func TestContainerCmdRefusesAnEngineThatIsNeitherPodmanNorDocker(t *testing.T) {
+	t.Parallel()
+
 	got := gateCalls(t, gateRun{engine: "nerdctl", info: "true"}, "run --rm img")
 
 	if got.codes[0] != "1" || len(got.beyondInfo()) != 0 {
@@ -173,6 +179,8 @@ func TestContainerCmdRefusesAnEngineThatIsNeitherPodmanNorDocker(t *testing.T) {
 }
 
 func TestContainerCmdLetsARootlessEngineRunAndAsksOnce(t *testing.T) {
+	t.Parallel()
+
 	for _, engine := range []struct{ name, info string }{{"podman", podmanRootless}, {"docker", dockerRootless}} {
 		got := gateCalls(t, gateRun{engine: engine.name, info: engine.info}, "run --rm img", "build -t img .", "rm -f c")
 
@@ -189,6 +197,8 @@ func TestContainerCmdLetsARootlessEngineRunAndAsksOnce(t *testing.T) {
 }
 
 func TestContainerCmdLeavesTheReadOnlyVerbsToAnyEngine(t *testing.T) {
+	t.Parallel()
+
 	reads := []string{"info --format x", "version", "ps -a", "inspect c", "stats --no-stream", "image inspect img", "container inspect c", "network ls", "network inspect n"}
 	got := gateCalls(t, gateRun{engine: "podman", info: podmanRootful}, reads...)
 
@@ -206,6 +216,8 @@ func TestContainerCmdLeavesTheReadOnlyVerbsToAnyEngine(t *testing.T) {
 // A shell variable, never exported: an environment that carried the answer into a launch would be
 // a way round the check, and a child process asks the engine itself.
 func TestContainerCmdDoesNotTrustAnAnswerFromTheEnvironment(t *testing.T) {
+	t.Parallel()
+
 	for _, name := range []string{"CCY_ENGINE_ROOTLESS_VERIFIED", "CCY_ENGINE_ROOTLESS", "ENGINE_ROOTLESS_VERIFIED"} {
 		got := gateCalls(t, gateRun{engine: "podman", info: podmanRootful, env: []string{name + "=podman"}}, "run --rm img")
 

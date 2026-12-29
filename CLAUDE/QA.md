@@ -21,6 +21,12 @@ that came from fedora-desktop (Plan 00001, HANDOVER.md). A test is imported only
 the bash-limits above; one that is over them is ported to Go as a test of its own, proven against
 its bash original, and its bash copy is then not imported at all.
 
+## test-tools
+
+The `test-tools` stage (`detectors` phase) fails when a program the tests run is not on PATH, and
+names every missing one. It checks only what CI installs for the tests; a program CI always has
+(`git`, `bash`) is not listed.
+
 ## qa-tests
 
 The `qa-tests` stage (`runners` phase) runs `go -C qa test ./...` uncached. The `test` step runs
@@ -32,6 +38,24 @@ outside `qa/` that some of them judge.
 The `ast-grep` step runs the rules `sgconfig.yml` names, in `qa/ast-grep/rules`, each proven by a
 case in `qa/ast-grep/tests`. They hold what the Go analyzers cannot read; each rule's file says
 what it judges.
+
+## doc-links
+
+The `doc-links` stage (`detectors` phase, `qa/go-qa.toml`) runs `qa/cmd/qa-doc-links` (rule in
+the package doc of `qa/doclinks`): in tracked markdown a relative link names a tracked file or
+directory, and a `#anchor` names a heading there. It is marked `docs_only`, so a CI run of a
+change to documentation alone runs it too. To fix a finding, point the link at where the target
+is now, or drop the sentence. The directories its `-skip` entries exempt, each with its reason, are
+in the stage; a new entry is the owner's decision.
+
+It also reports an unquoted code fence that is never closed, a `-skip` that covers no markdown
+file, and a link whose first segment reads as a scheme and is not `scheme://`, `mailto:` or
+`tel:` (write `./` before a path).
+
+What it does not do: a link in an indented code block inside a list is judged, since an indented
+line there is taken for the item's text. Some code blocks and underlined headings, mostly at the
+edges of quotes and lists, are not read as a reader sees them (Plan 00001 Task 2.23). An anchor
+behind a symlinked directory or in a submodule is not judged.
 
 ## command-class
 
@@ -50,6 +74,12 @@ the row of a command the Dockerfile no longer installs, or rename a MACHINE comm
 `_<family>-<name>` with its callers. An exemption is the owner's decision, with its reason in the
 row. The stage does not read `pip` or `pipx` installs.
 
+A global npm install lists its packages literally: a word holding a shell variable is refused,
+except a whole double-quoted `"name@${VAR}"` or `"name@$VAR"` (scoped or not) whose name is
+literal. The stage does not check the variable's value, so the version could be a URL, an `npm:`
+alias or a git source. Pin the build argument where it is set (an `ARG` default or a pinned step),
+so a reader of the Dockerfile still sees the version.
+
 ## qa-trees-drift
 
 `qa/trees.tsv` is the one table of the trees no QA gate opens (daemon-deployed files, `.git`,
@@ -66,8 +96,9 @@ after that fails against the merge base.
 
 The daemon-owned single files (`CLAUDE/Plan/mkplan.bash`, `.claude/init.sh`,
 `.claude/provision.sh`) count as exempt only while a hooks-daemon upgrade commit in the history
-names them in its `UPGRADE_METADATA` `modified_files=` list. No such commit exists yet, so the
-stage stays unwired until one does; wiring it earlier fails all three.
+names them in its `UPGRADE_METADATA` `modified_files=` list. Upgrade commits name `mkplan.bash` and
+`provision.sh`; none names `init.sh`. The stage is not on `main`: it reports `init.sh` and the bash
+files over the limits (Plan 00001 Task 1.4).
 
 ## assignment-masks-substitution-failure
 

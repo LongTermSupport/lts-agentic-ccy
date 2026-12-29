@@ -298,8 +298,7 @@ func (i Installer) answer(ctx context.Context, verb string) (string, error) {
 
 	// systemd prints a word on stdout for disabled, inactive and failed; a non-zero exit with
 	// nothing there (a user manager that is not running) is not an answer.
-	var refused *execx.ExitError
-	if err != nil && (!errors.As(err, &refused) || strings.TrimSpace(string(res.Stdout)) == "") {
+	if err != nil && (!execx.ExitedNonZero(err) || strings.TrimSpace(string(res.Stdout)) == "") {
 		return "", fmt.Errorf("%s %s %s %s: %w", systemctlBin, userFlag, verb, i.Main, err)
 	}
 

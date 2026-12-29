@@ -18,7 +18,7 @@ Token storage: {sandbox}/home/.claude-tokens/ccy/tokens
 
 === stderr
 ✓ Writing .claude/ccy/ccy.env.local.dist (version 3); commit it
-[0;31mERROR:[0m No token found with name: nobody
+[0;31mERROR:[0m No token found with that name
 === calls
 === files
 dir  home/.claude-tokens 0700

@@ -14,6 +14,8 @@ import (
 	"time"
 
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/declare"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/flock"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/testbound"
 	"github.com/LongTermSupport/lts-agentic-ccy/playlock"
 	"github.com/LongTermSupport/lts-agentic-go-kit/execx"
 	"github.com/LongTermSupport/lts-agentic-go-kit/term"
@@ -37,7 +39,8 @@ func (r *opsRig) holdElsewhere(t *testing.T, note string) func() {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := syscall.Flock(int(f.Fd()), syscall.LOCK_EX|syscall.LOCK_NB); err != nil {
+	lock, err := flock.Take(f, syscall.LOCK_EX|syscall.LOCK_NB)
+	if err != nil {
 		t.Fatal(err)
 	}
 	if err := f.Truncate(0); err != nil {
@@ -49,7 +52,7 @@ func (r *opsRig) holdElsewhere(t *testing.T, note string) func() {
 	var once sync.Once
 	release := func() {
 		once.Do(func() {
-			if err := f.Close(); err != nil {
+			if err := lock.Release(); err != nil {
 				t.Error(err)
 			}
 		})
@@ -287,12 +290,69 @@ func TestAnUnusableLockIsAFailureNotAWait(t *testing.T) {
 
 // blockingFzf answers fzf as a screen left open does: it returns only when its context ends,
 // or at once with Esc when leave is set. Every other command goes to the Fake.
+//
+// The rig's sleeps return at once, so which of the wait and the screen gets there first would be
+// the scheduler's choice. A screen is therefore drawn only while the test holds the wait's clock:
+// a clock nothing holds runs to its bound and closes the screen undrawn, on every machine.
 type blockingFzf struct {
 	*execx.Fake
 
 	mu      sync.Mutex
 	leave   bool
 	screens []execx.Cmd
+	drawn   chan struct{}
+	held    chan struct{} // closed while the clock is held
+}
+
+// waitScreen is the rig's screen for a wait.
+func (r *opsRig) waitScreen() *blockingFzf {
+	return &blockingFzf{Fake: r.fake, drawn: make(chan struct{}, 64), held: make(chan struct{})}
+}
+
+// hold lets screens be drawn: the caller keeps the wait's clock still until resume.
+func (b *blockingFzf) hold() {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	select {
+	case <-b.held: // already held
+	default:
+		close(b.held)
+	}
+}
+
+func (b *blockingFzf) resume() {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	b.held = make(chan struct{})
+}
+
+// A clock held for good is held again by every sleep that starts on it.
+func TestAHeldClockCanBeHeldAgain(t *testing.T) {
+	screen := (&opsRig{}).waitScreen()
+	screen.hold()
+	screen.hold()
+
+	select {
+	case <-screen.held:
+	default:
+		t.Error("the clock is not held after being held twice")
+	}
+}
+
+// await holds the clock until n screens have been drawn. Call it from the clock (onNap).
+func (b *blockingFzf) await(t *testing.T, n int) {
+	t.Helper()
+	b.hold()
+	defer b.resume()
+	deadline := time.After(testbound.Wait)
+	for len(b.shown()) < n {
+		select {
+		case <-b.drawn:
+		case <-deadline:
+			t.Errorf("screen %d was never drawn", n)
+			return
+		}
+	}
 }
 
 func (b *blockingFzf) Run(ctx context.Context, c execx.Cmd) (execx.Result, error) {
@@ -300,7 +360,21 @@ func (b *blockingFzf) Run(ctx context.Context, c execx.Cmd) (execx.Result, error
 		return b.Fake.Run(ctx, c)
 	}
 	b.mu.Lock()
+	held := b.held
+	b.mu.Unlock()
+	select {
+	case <-held:
+	case <-ctx.Done():
+	}
+	if err := ctx.Err(); err != nil {
+		return execx.Result{}, err // closed before it was drawn
+	}
+	b.mu.Lock()
 	b.screens = append(b.screens, c)
+	select {
+	case b.drawn <- struct{}{}:
+	default: // no test is waiting for screens
+	}
 	leave := b.leave
 	b.mu.Unlock()
 	if leave {
@@ -308,6 +382,18 @@ func (b *blockingFzf) Run(ctx context.Context, c execx.Cmd) (execx.Result, error
 	}
 	<-ctx.Done()
 	return execx.Result{}, ctx.Err()
+}
+
+// leftScreen is a screen the person leaves at once, over a wait whose clock is held for good.
+func (r *opsRig) leftScreen() *blockingFzf {
+	screen := r.waitScreen()
+	screen.leave = true
+	r.ops.PlayLock.Sleep = func(ctx context.Context, _ time.Duration) error {
+		screen.hold()
+		<-ctx.Done()
+		return ctx.Err()
+	}
+	return screen
 }
 
 func (b *blockingFzf) shown() []execx.Cmd {
@@ -334,15 +420,20 @@ func screenText(t *testing.T, c execx.Cmd) string {
 
 func TestOnATerminalTheWaitIsAScreenThatGoesOnByItselfWhenTheLockIsFree(t *testing.T) {
 	r := newOpsRig(t)
-	screen := &blockingFzf{Fake: r.fake}
+	screen := r.waitScreen()
 	r.ops.Picker.Runner = screen
 	r.ops.Picker.Plain = true
 	r.on("tput cols", execx.Result{Stdout: []byte("200\n")})
 	r.on(opsPlay, execx.Result{})
 	r.appliedBeta()
 	release := r.holdElsewhere(t, basicNote)
+	// The clock is held until each screen asserted below is drawn.
 	r.onNap = func(n int) {
-		if n == 60 {
+		switch n {
+		case 1:
+			screen.await(t, 1)
+		case 60:
+			screen.await(t, 2)
 			release()
 		}
 	}
@@ -377,8 +468,7 @@ func TestOnATerminalTheWaitIsAScreenThatGoesOnByItselfWhenTheLockIsFree(t *testi
 
 func TestStopWaitingOnTheScreenRunsNothingAndHoldsNothing(t *testing.T) {
 	r := newOpsRig(t)
-	screen := &blockingFzf{Fake: r.fake, leave: true}
-	r.ops.Picker.Runner = screen
+	r.ops.Picker.Runner = r.leftScreen()
 	r.appliedBeta()
 	r.holdElsewhere(t, basicNote)
 	if code := r.ops.Apply(t.Context(), []string{"beta"}); code != term.ExitCancelled {
@@ -401,7 +491,7 @@ func TestStopWaitingOnTheScreenRunsNothingAndHoldsNothing(t *testing.T) {
 // header line fits the window and the words are all there, in order.
 func TestOnANarrowTerminalTheWaitScreenWrapsTheHolderAndCutsNothing(t *testing.T) {
 	r := newOpsRig(t)
-	screen := &blockingFzf{Fake: r.fake, leave: true}
+	screen := r.leftScreen()
 	r.ops.Picker.Runner = screen
 	r.ops.Picker.Plain = true
 	r.on("tput cols", execx.Result{Stdout: []byte("40\n")})
@@ -434,12 +524,13 @@ func TestOnANarrowTerminalTheWaitScreenWrapsTheHolderAndCutsNothing(t *testing.T
 func TestRemoveDeclaresNothingAbsentWithoutTheLock(t *testing.T) {
 	r := newOpsRig(t)
 	r.tty = false
+	r.sudoOK()
 	r.holdElsewhere(t, basicNote)
 	code, ok := r.ops.takeDownDeclared(t.Context(), "beta", false)
 	if ok || code != term.ExitFailure {
 		t.Fatalf("the take-down went ahead without the lock: exit %d, ok %v", code, ok)
 	}
-	if r.called(opsDeclare + "remove") {
+	if r.declaredAbsent() {
 		t.Error("the team was declared absent though its play could not run")
 	}
 	if !strings.Contains(r.said(), "Nothing was changed: beta is still declared present and running.") {

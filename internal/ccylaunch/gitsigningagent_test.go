@@ -9,13 +9,13 @@ import (
 	"syscall"
 	"testing"
 	"time"
+
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/testbound"
 )
 
 const (
 	signingKeyPassphrase = "unit-test-only-passphrase"
-	// The agent opens its socket within a moment; ten seconds of polls is a hung agent.
-	signingAgentPolls = 500
-	signingAgentPoll  = 20 * time.Millisecond
+	signingAgentPoll     = 20 * time.Millisecond
 )
 
 // signingExec runs a program as a process of its own, in its own session so nothing can prompt on a
@@ -83,7 +83,7 @@ func startSigningAgent(t *testing.T) string {
 func waitForSigningSocket(t *testing.T, sock string) {
 	t.Helper()
 
-	for range signingAgentPolls {
+	for polling := testbound.Polling(); polling(); {
 		if info, err := os.Stat(sock); err == nil && info.Mode()&os.ModeSocket != 0 {
 			return
 		}
@@ -180,6 +180,8 @@ func (w *signingWorld) git(c *signingCase, repo string) signingGitRunner {
 // rather than prompting, and once it is loaded both verify against the key. The case passes the host
 // path as the in-container path, as the container names the mounted file.
 func TestAPassphraseKeySignsCommitsAndTagsThroughTheAgentTheCopyNames(t *testing.T) {
+	t.Parallel()
+
 	w := newSigningWorld(t)
 
 	run := w.c.configure(signingCall{primary: w.key, inContainer: w.key, forwarded: "0", realSock: w.agent})
@@ -208,6 +210,8 @@ func TestAPassphraseKeySignsCommitsAndTagsThroughTheAgentTheCopyNames(t *testing
 // as a key:: literal, and the agent signs with it; and the launcher mounts only the private key, so
 // with no .pub beside it a commit still signs through the agent.
 func TestAForwardedAgentSignsThroughAKeyLiteralAndAKeyFileAlone(t *testing.T) {
+	t.Parallel()
+
 	w := newSigningWorld(t)
 	signingMust(t, w.askpassForAdd, "ssh-add", "-q", w.key)
 
@@ -368,6 +372,8 @@ func (r oneKeyRun) checkRefusalStopAndTheKeysWithoutPassphrase() {
 // it; stopping it ends the process and removes its directory; a key with no passphrase is mounted
 // as before with no one-key agent; and beside one, the held passphrase key is still forwarded alone.
 func TestAPassphraseKeyTheAgentHoldsIsForwardedAloneThroughTheOneKeyAgent(t *testing.T) {
+	t.Parallel()
+
 	w := newSigningWorld(t)
 	signingMust(t, w.askpassForAdd, "ssh-add", "-q", w.key)
 

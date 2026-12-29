@@ -1,17 +1,19 @@
 package declare
 
-// The words a team's applied state is shown in, and the one for a thing that cannot be told.
+// The words a team's state is shown in, and the one for a thing that cannot be told.
 const (
-	WordUpToDate   = "up to date"
-	WordNotBuilt   = "not built"
-	WordRemoved    = "removed"
-	WordUnreadable = "unreadable"
-	WordUnknown    = "unknown"
+	WordBuilt    = "built"
+	WordUpToDate = "up to date"
+	WordNotBuilt = "not built"
+	WordRemoved  = "removed"
+	WordUnknown  = "unknown"
 )
 
 // Word is a team's APPLIED column, in words.
 func (s Status) Word() string {
 	switch s.State {
+	case ApplyBuilt:
+		return WordBuilt
 	case ApplyCurrent:
 		return WordUpToDate
 	case ApplyOutdated:
@@ -32,8 +34,6 @@ func (s Status) Word() string {
 			return "decide: absent"
 		}
 		return "decide: undeclared"
-	case ApplyUnreadable:
-		return WordUnreadable
 	case ApplyAbsent:
 		return WordUnknown
 	}

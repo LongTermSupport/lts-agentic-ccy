@@ -143,7 +143,7 @@ func (s *SSHIssuer) ssh(ctx context.Context, stdin []byte, args ...string) (exec
 
 // lastLine is the last non-blank line of a failed command's stderr, else its error.
 func lastLine(err error) string {
-	if exit, ok := errors.AsType[*execx.ExitError](err); ok {
+	if exit, ok := errors.AsType[*execx.ExitError](err); ok && execx.ExitedNonZero(err) {
 		lines := strings.Split(strings.TrimSpace(exit.Stderr), "\n")
 		if last := strings.TrimSpace(lines[len(lines)-1]); last != "" {
 			return last

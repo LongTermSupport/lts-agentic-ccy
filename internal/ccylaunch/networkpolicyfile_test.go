@@ -11,6 +11,8 @@ import (
 // F28 (Plan 00286 Task 2.5): `ccy --network-policy-file` prints the checkout's network policy
 // file on the host, the one `_ccy-network-policy launch` reads, and nothing else.
 func TestNetworkPolicyFilePrintsTheCheckoutsFile(t *testing.T) {
+	t.Parallel()
+
 	r := newRun(install(t), networkPolicyFileFlag)
 	r.front.Environ = []string{"HOME=/srv/owner-home", "PATH=/usr/bin"}
 	r.front.Dir = "/srv/checkout"
@@ -26,6 +28,8 @@ func TestNetworkPolicyFilePrintsTheCheckoutsFile(t *testing.T) {
 }
 
 func TestNetworkPolicyFileTakesNoArgument(t *testing.T) {
+	t.Parallel()
+
 	r := newRun(install(t), networkPolicyFileFlag, "where").env("HOME=/srv/owner-home")
 	if code := r.start(t); code != term.ExitUsage {
 		t.Fatalf("exit %d, want %d", code, term.ExitUsage)
@@ -36,6 +40,8 @@ func TestNetworkPolicyFileTakesNoArgument(t *testing.T) {
 }
 
 func TestNetworkPolicyFileNeedsAHome(t *testing.T) {
+	t.Parallel()
+
 	r := newRun(install(t), networkPolicyFileFlag)
 	r.front.Environ = []string{"PATH=/usr/bin"}
 	r.front.Dir = "/srv/checkout"
@@ -48,6 +54,8 @@ func TestNetworkPolicyFileNeedsAHome(t *testing.T) {
 }
 
 func TestNetworkPolicyFileUnderLegacyHandsOver(t *testing.T) {
+	t.Parallel()
+
 	dir := install(t)
 	r := newRun(dir, networkPolicyFileFlag).env("HOME=/srv/owner-home", LegacyEnv+"=1")
 	r.start(t)

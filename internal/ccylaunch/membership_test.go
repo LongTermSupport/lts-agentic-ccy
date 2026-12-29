@@ -8,9 +8,9 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/modroot"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/testbound"
 )
 
 // membershipArgs sources the launcher's membership library with the named session ccy's tmux
@@ -18,7 +18,7 @@ import (
 func membershipArgs(t *testing.T, session, canonical, noBus string) []string {
 	t.Helper()
 
-	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), testbound.Wait)
 	defer cancel()
 
 	lib := filepath.Join(modroot.Dir(t), "files", "var", "local", "claude-yolo", "lib", "agent-bus-membership.bash")
@@ -55,6 +55,8 @@ printf '%s\n' "${CCY_SEAT_RUN_ARGS[@]}"`
 // membership (the read-only mount and PINGBUS_MEMBERSHIP=/run/ccy/membership) is refused at
 // start. It must pass PINGBUS_MEMBERSHIP=off, whether ccy's tmux named the session or not.
 func TestALaunchOnNoTeamPassesMembershipOffNamedOrNot(t *testing.T) {
+	t.Parallel()
+
 	for name, tc := range map[string]struct{ session, canonical, noBus string }{
 		"named, no team":       {"ccy-project-B", "", "false"},
 		"plain terminal":       {"", "", "false"},

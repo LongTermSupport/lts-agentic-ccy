@@ -15,6 +15,7 @@ import (
 
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/modroot"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/rootfs"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/testbound"
 )
 
 // The second half of the port of scripts/test-ccy-restart-request.bash: whether a restart may run with
@@ -55,7 +56,7 @@ func rrAgent(t *testing.T, dir string) string {
 		}
 	})
 
-	for range 100 {
+	for polling := testbound.Polling(); polling(); {
 		if _, err := os.Stat(sock); err == nil {
 			return sock
 		}
@@ -84,6 +85,8 @@ func rrAddToAgent(t *testing.T, sock, askpass, key string) {
 // passphrase, when the launch forwards it from the session's ssh-agent, or when a server restore
 // names the file holding its passphrase.
 func TestRestartKeysOpenUnattendedOnlyWhenNobodyIsAsked(t *testing.T) {
+	t.Parallel()
+
 	w := newRRWorld(t)
 	open, locked, other, held2 := filepath.Join(w.scratch, "key-open"), filepath.Join(w.scratch, "key-locked"),
 		filepath.Join(w.scratch, "key-other"), filepath.Join(w.scratch, "key-held2")
@@ -243,7 +246,7 @@ func newRRHandlerWorld(t *testing.T) *rrHandlerWorld {
 		}
 	}
 
-	ctx, cancel := context.WithTimeout(t.Context(), allowedBuildTimeout)
+	ctx, cancel := context.WithTimeout(t.Context(), testbound.Build)
 	defer cancel()
 
 	build := exec.CommandContext(ctx, "go", "build", "-trimpath", "-buildvcs=false", "-o", filepath.Join(w.front, "claude-yolo"), "./cmd/claude-yolo")
@@ -281,13 +284,19 @@ cleanup() { echo cleaned >>"$STUB_CLEANUPS"; }
 		// The driver runs the lifted function the way the launcher does: under set -e, in the project
 		// directory, holding the launch state a launcher that got this far would hold.
 		"driver.bash": `set -e
-for lib in common-pure ssh-handling session-registry restart-request unattended-stop; do
+for lib in reader-status common-pure ssh-handling session-registry restart-request unattended-stop; do
     source "$HC_LIB_DIR/lib/$lib.bash"
 done
 source "$HC_WORK/handler.bash"
 source "$HC_WORK/update-stub.bash"
 if [ -n "${HC_BUILDER_FAILS:-}" ]; then
     ccy_restart_relaunch_args() { printf '%s\0' --no-ssh; return 1; }
+fi
+if [ -n "${HC_NO_CHOICES:-}" ]; then
+    ccy_restart_choice_args() { :; }
+fi
+if [ -n "${HC_WAIT_LOSES_STATUS:-}" ]; then
+    wait() { return 255; }
 fi
 cd "$HC_PROJ"
 SELECTED_TOKEN="$HC_TOKEN"
@@ -364,7 +373,7 @@ func (w *rrHandlerWorld) run(c rrCase) rrOutcome {
 		builder = "1"
 	}
 
-	ctx, cancel := context.WithTimeout(w.t.Context(), 60*time.Second)
+	ctx, cancel := context.WithTimeout(w.t.Context(), testbound.Wait)
 	defer cancel()
 
 	cmd := exec.CommandContext(ctx, "bash", append([]string{filepath.Join(w.work, "driver.bash")}, c.args...)...)
@@ -490,6 +499,8 @@ func (w *rrHandlerWorld) said(name, suffix string) string {
 }
 
 func TestRestartHandlerRelaunchesOnlyWhatItMayAndSaysWhyNot(t *testing.T) {
+	t.Parallel()
+
 	w := newRRHandlerWorld(t)
 	good := w.good()
 	status := w.status
@@ -515,6 +526,12 @@ func TestRestartHandlerRelaunchesOnlyWhatItMayAndSaysWhyNot(t *testing.T) {
 	if entries, err := os.ReadDir(filepath.Join(w.work, "history-ok")); err != nil || len(entries) != 1 {
 		t.Errorf("the budget history is created in its own directory: %v, %v", entries, err)
 	}
+
+	// bash can lose the status of a process substitution on a busy host, so the handler must get a
+	// builder's status from somewhere other than wait.
+	status("lostwait", "rc=0 update=1 exec=yes request=gone", rrCase{
+		body: good, args: []string{"--token", "work", "-c"}, env: []string{"HC_WAIT_LOSES_STATUS=1"},
+	})
 
 	// exec hands the relaunch this launch's exported state. The key staging directory names a
 	// directory the cleanup just removed, and the token values are re-derived from the --token file,
@@ -566,7 +583,7 @@ func (w *rrHandlerWorld) status(name, want string, c rrCase) rrOutcome {
 	got := w.run(c)
 
 	if got.status != want {
-		w.t.Errorf("%s: %q, want %q", name, got.status, want)
+		w.t.Errorf("%s: %q, want %q; the handler said %q", name, got.status, want, w.said(name, ".err"))
 	}
 
 	return got
@@ -581,6 +598,8 @@ func (w *rrHandlerWorld) saysResume(name string) {
 }
 
 func TestRestartHandlerRefusesWhatItMustAndSaysWhy(t *testing.T) {
+	t.Parallel()
+
 	w := newRRHandlerWorld(t)
 	good := w.good()
 	status, saysResume := w.status, w.saysResume
@@ -611,6 +630,11 @@ func TestRestartHandlerRefusesWhatItMustAndSaysWhy(t *testing.T) {
 
 	status("notoken", "rc=1 update=0 exec=no request=gone", rrCase{body: good, token: "-"})
 	saysResume("notoken")
+
+	// The status and the count say what stopped, where the builder itself printed nothing.
+	if said := w.said("notoken", ".err"); !strings.Contains(said, "status 1, 0 options") {
+		t.Errorf("a launch-choices builder that stops the restart says how it ended: %q", said)
+	}
 
 	status("nofile", "rc=0 update=0 exec=no request=gone", rrCase{})
 
@@ -650,9 +674,16 @@ func TestRestartHandlerRefusesWhatItMustAndSaysWhy(t *testing.T) {
 	status("nohist", "rc=1 update=0 exec=no request=gone", rrCase{body: good, historyDir: filepath.Join(open, "history")})
 	status("updfail", "rc=1 update=1 exec=no request=gone", rrCase{body: good, updateRC: "1"})
 
+	// A builder that succeeds and gives nothing is refused too, and the two numbers say which it was.
+	status("nochoices", "rc=1 update=0 exec=no request=gone", rrCase{body: good, env: []string{"HC_NO_CHOICES=1"}})
+
+	if said := w.said("nochoices", ".err"); !strings.Contains(said, "status 0, 0 options") {
+		t.Errorf("a launch-choices builder that gives nothing is refused and says so: %q", said)
+	}
+
 	status("builderfail", "rc=1 update=0 exec=no request=gone", rrCase{body: good, builderFail: true})
 
-	if said := w.said("builderfail", ".err"); !strings.Contains(said, "could not build the relaunch arguments") {
+	if said := w.said("builderfail", ".err"); !strings.Contains(said, "could not build the relaunch arguments (status 1,") {
 		t.Errorf("a relaunch-args builder that fails part way stops the restart and says so: %q", said)
 	}
 }
@@ -660,6 +691,8 @@ func TestRestartHandlerRefusesWhatItMustAndSaysWhy(t *testing.T) {
 // The launcher's own parser and prompt gates, lifted out and fed the arguments a relaunch is given:
 // a relaunch of a session whose every choice was made at a prompt must meet no prompt.
 func TestRestartRelaunchMeetsNoPromptGate(t *testing.T) {
+	t.Parallel()
+
 	w := newRRHandlerWorld(t)
 	launcher := fileText(t, filepath.Join(w.lib, "claude-yolo"))
 	lines := strings.Split(launcher, "\n")
@@ -756,6 +789,8 @@ func indexOfLine(lines []string, from int, match func(string) bool) int {
 // request discarded, and every prompt of the launch path inside the window where a restart's stdin
 // is closed.
 func TestRestartTheLauncherAndTheImageCarryTheLibrary(t *testing.T) {
+	t.Parallel()
+
 	dir := launcherDir(t)
 	launcher := fileText(t, filepath.Join(dir, "claude-yolo"))
 	dockerfile := fileText(t, filepath.Join(dir, "Dockerfile"))

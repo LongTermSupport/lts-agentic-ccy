@@ -39,6 +39,8 @@ printf 'name=[%s]\nasked=%s\n' "$name" "$asked"
 `
 
 func TestTheCurrentSessionIsNamedOnlyFromThePaneThisLauncherWasStartedIn(t *testing.T) {
+	t.Parallel()
+
 	const own = "/tmp/tmux-0/ccy,111,0"
 
 	for _, tc := range []struct {
@@ -92,6 +94,8 @@ printf 'rc=%s\nout=[%s]\n' "$rc" "$(cat "$2/attach.out")"
 `
 
 func TestAttachingSaysSoAndReturnsThreeWhenTheHookSentThisTerminalAway(t *testing.T) {
+	t.Parallel()
+
 	for _, tc := range []struct {
 		name, otherStays string
 		want             []string

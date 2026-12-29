@@ -604,6 +604,10 @@ func (l *Login) setUpClient(ctx context.Context, team string, c ops.Client) (flo
 	if !yes {
 		return l.Kit.Refuse(ctx, "Nothing set up. Opening the team in "+c.Name+" offers it again.")
 	}
+	if missing := l.Ops.CheckElementPlay(); missing != nil {
+		l.Kit.ReportErr(missing)
+		return l.Kit.Refuse(ctx, "Nothing set up: the play that would write it cannot be run (above).")
+	}
 	// The entry is declared and its play run in one hold of the play lock: a wait for it that
 	// does not end in the lock declares nothing.
 	err = l.Ops.Locked(ctx, "set up "+c.Name+" for "+team, func(ctx context.Context) error {

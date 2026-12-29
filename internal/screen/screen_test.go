@@ -4,6 +4,7 @@ import (
 	"context"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -310,34 +311,43 @@ func TestKnownPromptsAreUniqueAndNonEmpty(t *testing.T) {
 	}
 }
 
-func TestKnownPromptsMatchTheBashTableInOrder(t *testing.T) {
-	root := modroot.Dir(t)
-	lib := filepath.Join(root, "files/var/local/claude-yolo/lib/common-pure.bash")
+// verify-restore reports a waiting session by the name of its prompt, so the names are a contract,
+// and the first prefix that matches wins, so their order is one too.
+func TestKnownPromptNamesAndOrderAreFixed(t *testing.T) {
+	want := []string{
+		"migration", "quick-launch", "ssh-key", "ssh-no-key", "ssh-passphrase", "ssh-passphrase-retry", "github-443",
+		"token-expired", "token-none", "token-replace", "token-select", "token-recovery", "zombie-containers",
+		"existing-containers", "network-continue", "network-connect", "network-pick", "network-select",
+		"network-container", "network-engine-conflict", "relabel-fix", "network-prune", "compose-start",
+		"compose-start-saved", "compose-stop", "token-setup",
+	}
+	var got []string
+	for _, p := range KnownPrompts() {
+		got = append(got, p.Name)
+	}
+	if !slices.Equal(got, want) {
+		t.Errorf("the prompt names changed:\n got %v\nwant %v", got, want)
+	}
+}
+
+// The launcher prints the CCY_PROMPT_ constants, so each of them is looked for and nothing else is.
+func TestKnownPromptTextsAreTheLaunchersConstants(t *testing.T) {
+	lib := filepath.Join(modroot.Dir(t), "files/var/local/claude-yolo/lib/common-pure.bash")
 	res, err := execx.OS{}.Run(context.Background(), execx.Cmd{
-		Name: "bash", Args: []string{"-c", `set -euo pipefail; source "$1"; ccy_known_prompts; printf 'ENDED\t%s\n' "$2"`, "bash", lib, EndedText},
+		Name: "bash", Args: []string{"-c", `set -euo pipefail; source "$1"; for name in "${!CCY_PROMPT_@}"; do printf '%s\n' "${!name}"; done`, "bash", lib},
 	})
 	if err != nil {
 		t.Fatalf("bash: %v\n%s", err, res.Stderr)
 	}
-	var want []Prompt
-	for line := range strings.SplitSeq(strings.TrimSuffix(string(res.Stdout), "\n"), "\n") {
-		name, text, ok := strings.Cut(line, "\t")
-		if !ok {
-			t.Fatalf("bad line %q", line)
-		}
-		if name == "ENDED" {
-			continue
-		}
-		want = append(want, Prompt{Name: name, Text: text})
+	want := strings.Split(strings.TrimSuffix(string(res.Stdout), "\n"), "\n")
+	var got []string
+	for _, p := range KnownPrompts() {
+		got = append(got, p.Text)
 	}
-	got := KnownPrompts()
-	if len(got) != len(want) {
-		t.Fatalf("got %d prompts, bash has %d", len(got), len(want))
-	}
-	for i := range want {
-		if got[i] != want[i] {
-			t.Errorf("prompt %d: got %+v, bash %+v", i, got[i], want[i])
-		}
+	slices.Sort(want)
+	slices.Sort(got)
+	if !slices.Equal(got, want) {
+		t.Errorf("Go looks for %q\nthe launcher prints %q", got, want)
 	}
 }
 

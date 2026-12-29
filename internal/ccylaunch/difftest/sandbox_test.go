@@ -27,6 +27,7 @@ import (
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/checkoutpin"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/modroot"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/rootfs"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/testbound"
 	"github.com/LongTermSupport/lts-agentic-go-kit/execx"
 	"github.com/LongTermSupport/lts-agentic-go-kit/shellword"
 )
@@ -44,7 +45,6 @@ const (
 	dirMode      = 0o755
 	libMode      = 0o644
 	defaultMode  = "0644"
-	runTimeout   = 90 * time.Second
 	cwdProject   = "project"
 	cwdOutside   = "outside"
 	matrixFormat = 1
@@ -448,6 +448,7 @@ func (s sandbox) baseEnv() map[string]string {
 		"XDG_CONFIG_HOME":     filepath.Join(s.root, configDir),
 		"CCY_MEMORY_MAX":      memoryMax,
 		"GIT_CONFIG_NOSYSTEM": "1",
+		"GORACE":              quietExit,
 		"CCY_DOCKERFILE_DIR":  filepath.Join(s.root, buildContext),
 		"CCY_GPU_DEVICE_DIR":  filepath.Join(s.root, gpuDir),
 		"CCY_ZONEINFO_DIR":    filepath.Join(s.root, zoneinfoDir),
@@ -593,7 +594,7 @@ func runScenario(t *testing.T, m matrix, l launcher, sc scenario) outcome {
 	// timeout kills them.
 	scenarioSlots <- struct{}{}
 	defer func() { <-scenarioSlots }()
-	ctx, cancel := context.WithTimeout(context.Background(), runTimeout)
+	ctx, cancel := context.WithTimeout(context.Background(), testbound.Wait)
 	defer cancel()
 	res, err := (execx.OS{}).Run(ctx, c)
 	if exitErr, ok := errors.AsType[*execx.ExitError](err); ok && exitErr.Signal == 0 {
@@ -605,6 +606,9 @@ func runScenario(t *testing.T, m matrix, l launcher, sc scenario) outcome {
 	out := outcome{exit: res.ExitCode, stdout: string(res.Stdout), stderr: string(res.Stderr)}
 	out.calls = readCalls(t, s.root)
 	out.files = snapshot(t, s.root)
+	if _, err := os.Stat(filepath.Join(s.root, pidFile)); err != nil {
+		t.Fatalf("scenario %s: the starter wrote no launcher pid: %v\nstderr:\n%s", sc.Name, err, res.Stderr)
+	}
 	back := make([]string, 0, 4+2*len(m.tokens))
 	back = append(back, marks.hash, "{image_hash}", marks.version, "{image_version}")
 	for _, name := range m.tokens {

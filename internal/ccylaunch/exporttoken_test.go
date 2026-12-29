@@ -24,6 +24,8 @@ func exportHead(name, date, token string) string {
 // F13: --export-token NAME prints the import script of the name's latest file, after the
 // prelude; the token is printed because that is the flag's purpose, and goes nowhere else.
 func TestExportTokenIsAnswered(t *testing.T) {
+	t.Parallel()
+
 	r := repoRun(t, []string{"work.2030-06-01.token", "work.2030-09-01.token", "other.2030-06-01.token"}, "--export-token", "work")
 	r.answered(t, term.ExitOK)
 	want := creatingGitignore + exportHead("work", "2030-09-01", "secret-work.2030-09-01.token") + exportBody
@@ -44,6 +46,8 @@ func TestExportTokenIsAnswered(t *testing.T) {
 // screen and cleared on Enter, so no copy of the token stays in the scrollback; redirected or
 // piped it is the plain payload above.
 func TestExportTokenOnATerminalLeavesNoCopy(t *testing.T) {
+	t.Parallel()
+
 	r := repoRun(t, []string{"work.2030-06-01.token"}, "--export-token", "work")
 	stdout := r.stdout
 	r.front.IsTerminal = func(v any) bool { return v == stdout }
@@ -63,6 +67,8 @@ func TestExportTokenOnATerminalLeavesNoCopy(t *testing.T) {
 
 // F13's refusals, each the bash's words and exit 1; the error's red only on a terminal (D10).
 func TestExportTokenRefusals(t *testing.T) {
+	t.Parallel()
+
 	cases := map[string]struct {
 		files       []string
 		content     string
@@ -71,10 +77,10 @@ func TestExportTokenRefusals(t *testing.T) {
 	}{
 		"no such name": {
 			[]string{"work.2030-06-01.token"},
-			"", "nobody", "ERROR: No token found with name: nobody\n",
+			"", "nobody", "ERROR: No token found with that name\n",
 			"\nAvailable tokens:\n\n" + strings.Repeat("═", 80) + "\nAvailable Claude Code Tokens for ccy\n",
 		},
-		"no tokens at all": {nil, "", "nobody", "ERROR: No token found with name: nobody\n", "\nAvailable tokens:\n\n"},
+		"no tokens at all": {nil, "", "nobody", "ERROR: No token found with that name\n", "\nAvailable tokens:\n\n"},
 		"expired":          {[]string{"old.2030-01-14.token"}, "", "old", "ERROR: Token 'old' is expired (2030-01-14)\n", "Create a new token first: ccy --create-token\n"},
 		"expires today":    {[]string{"old.2030-01-15.token"}, "", "old", "ERROR: Token 'old' is expired (2030-01-15)\n", "Create a new token first: ccy --create-token\n"},
 		"empty":            {[]string{"work.2030-06-01.token"}, "\n\n", "work", "ERROR: Token file is empty: {pool}/work.2030-06-01.token\n", ""},
@@ -100,20 +106,21 @@ func TestExportTokenRefusals(t *testing.T) {
 	r := repoRun(t, []string{"work.2030-06-01.token"}, "--export-token", "nobody")
 	r.front.IsTerminal = func(any) bool { return true }
 	r.answered(t, term.ExitFailure)
-	if !strings.HasSuffix(r.stderr.String(), "\x1b[0;31mERROR:\x1b[0m No token found with name: nobody\n") {
+	if !strings.HasSuffix(r.stderr.String(), "\x1b[0;31mERROR:\x1b[0m No token found with that name\n") {
 		t.Fatalf("stderr on a terminal %q", r.stderr)
 	}
 }
 
 // F13's F4: what the bash reads otherwise, and the interactive export, are the bash's.
 func TestExportTokenHandsOver(t *testing.T) {
+	t.Parallel()
+
 	cases := map[string]struct {
 		files  []string
 		name   string
 		change func(t *testing.T, r *run)
 	}{
-		"the separator":                           {nil, "--", nil},
-		"a name outside the grammar":              {nil, "a.b", nil},
+		"the separator": {nil, "--", nil},
 		"a file the glob matches of another name": {[]string{"work.2030-06-01.token", "work.x.2030-01-01.token"}, "work", nil},
 		"an undated file the glob matches":        {[]string{"work.2030-06-01.token", "work.old.token"}, "work", nil},
 		"a token holding a NUL": {[]string{"work.2030-06-01.token"}, "work", func(t *testing.T, r *run) {

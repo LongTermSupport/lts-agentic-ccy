@@ -10,6 +10,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/screen"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/teams/teamtest"
 	"github.com/LongTermSupport/lts-agentic-go-kit/execx"
 	"github.com/LongTermSupport/lts-agentic-go-kit/term"
@@ -189,6 +190,45 @@ func TestASeatWhoseSessionHasEndedIsNothingToShutDown(t *testing.T) {
 	if got != term.ExitOK {
 		t.Fatalf("exit %d\n%s", got, m.ErrOut.String())
 	}
+}
+
+// A session holding only a failed start has no agent to shut down.
+func TestAHostSessionThatOnlyHoldsAFailedStartHasNothingToShutDown(t *testing.T) {
+	for why, pane := range map[string]string{
+		"a failed start":     paneEnded,
+		"an unattended stop": "\nccy " + screen.UnattendedStopText + " " + screen.EndedText + "\n",
+	} {
+		t.Run(why, func(t *testing.T) {
+			m := newMachine(t)
+			m.noLxc()
+			m.sessions[0].over, m.sessions[0].pane = true, pane
+			m.HoldSeat(m.t, m.Checkout(), "alpha", "1", false)
+			if got := m.run("alpha", "--yes"); got != term.ExitOK {
+				t.Fatalf("exit %d\n%s", got, m.ErrOut.String())
+			}
+			if m.Fake.Called("tmux -L ccy send-keys") {
+				t.Errorf("something was typed: %v", m.Fake.Calls())
+			}
+			if m.killed() {
+				t.Error("the window was closed")
+			}
+			m.errHas(t, "1@alpha (proj.1+local.podman): no session running, nothing to shut down")
+		})
+	}
+}
+
+// A host whose held sessions cannot be told has nothing typed into any of them.
+func TestShutdownRefusesWhenTheHostsHeldSessionsCannotBeRead(t *testing.T) {
+	m := newMachine(t)
+	m.noLxc()
+	m.sessions[0].overUnread = true
+	if got := m.run("alpha", "--yes"); got != term.ExitFailure {
+		t.Fatalf("exit %d\n%s", got, m.ErrOut.String())
+	}
+	if m.Fake.Called("tmux -L ccy send-keys") {
+		t.Fatalf("something was typed: %v", m.Fake.Calls())
+	}
+	m.errHas(t, "panes cannot be read")
 }
 
 // SD5: members that could not be read are said, not taken as none.

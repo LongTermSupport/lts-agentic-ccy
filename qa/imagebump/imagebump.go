@@ -30,6 +30,7 @@ var ImagePaths = []string{
 	"internal/cachecap",
 	"internal/ccystart",
 	"internal/defectreport",
+	"internal/gitenv",
 	"internal/hostkeys", // GitHub's SSH host keys, pinned at start-up
 	"internal/launchpolicy",
 	"internal/onesession",
@@ -71,8 +72,7 @@ func Check(ctx context.Context, git bashlimits.Git, dir string) (Verdict, error)
 
 	tag := strings.TrimSpace(out)
 
-	// ":(top)" makes each path the repository's, whichever directory the gate runs from (go -C qa
-	// runs it from qa/).
+	// ":(top)" makes each path the repository's, whatever directory git is asked from.
 	diffArgs := []string{"diff", "--name-only", tag, "HEAD", "--"}
 	for _, path := range ImagePaths {
 		diffArgs = append(diffArgs, ":(top)"+path)

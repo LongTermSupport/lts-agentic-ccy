@@ -76,6 +76,49 @@ func TestVerifyRestoreRefusesWhenNoRestoreWasRecordedOrItIsFromAnEarlierBoot(t *
 	contains(t, "no boot id", h.stderr(), "this boot's id could not be read")
 }
 
+// Where session restore is not enabled, a restore that never ran is that, and is said as that; the
+// verdict stays a failure (issue 265).
+func TestVerifyRestoreSaysWhenSessionRestoreIsNotEnabled(t *testing.T) {
+	const off = "session restore is off for this user"
+	h := verifyHost(t)
+	if err := os.RemoveAll(filepath.Join(h.env["HOME"], ".config", "systemd", "user", "default.target.wants")); err != nil {
+		t.Fatal(err)
+	}
+	if _, code := verifyReport(h); code != term.ExitFailure {
+		t.Fatalf("exit %d", code)
+	}
+	contains(t, "none, off", h.stderr(), off)
+
+	h = verifyHost(t)
+	if err := os.WriteFile(h.env["CCY_BOOT_ID_FILE"], []byte("earlier-boot\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	writeEntries(t, h, kept("ccy-z", "ccy", "/srv/z"))
+	if err := os.WriteFile(h.env["CCY_BOOT_ID_FILE"], []byte("this-boot\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if _, code := verifyReport(h); code != term.ExitFailure {
+		t.Fatalf("exit %d", code)
+	}
+	contains(t, "earlier", h.stderr(), "ran in an earlier boot")
+	contains(t, "earlier, off", h.stderr(), off)
+
+	h = verifyHost(t)
+	wants := filepath.Join(h.env["HOME"], ".config", "systemd", "user", "default.target.wants")
+	if err := os.MkdirAll(wants, 0o750); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(wants, "ccy-sessions-restore.service"), nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if _, code := verifyReport(h); code != term.ExitFailure {
+		t.Fatalf("exit %d", code)
+	}
+	if strings.Contains(h.stderr(), off) {
+		t.Fatalf("enabled, but said off: %s", h.stderr())
+	}
+}
+
 func TestVerifyRestoreWithNothingRestoredPassesQuietly(t *testing.T) {
 	h := verifyHost(t)
 	writeEntries(t, h)
@@ -120,6 +163,8 @@ func TestVerifyRestoreReportsAnUnattendedStopAsNotStarted(t *testing.T) {
 	writeEntries(t, h, kept("ccy-t", "ccy", "/srv/t"), kept("ccy-u", "ccy", "/srv/u"), kept("ccy-v", "ccy", "/srv/v"))
 	h.sessions("ccy-t 0 /srv/t", "ccy-u 0 /srv/u")
 	h.tmuxOut("list-panes", "ccy-t 100\nccy-u 200\n")
+	// Both hold only a failed start, and are still judged by what their pane says.
+	h.deadPanes = "ccy-t 1\nccy-u 1\n"
 	held := "\nccy " + screen.UnattendedStopText + " " + screen.EndedText + "\n"
 	showScreen(h, "ccy-t", held)
 	showScreen(h, "ccy-u", held)

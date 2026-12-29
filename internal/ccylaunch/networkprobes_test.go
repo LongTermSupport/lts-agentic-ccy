@@ -105,6 +105,8 @@ func autoUpdateScript(t *testing.T) string {
 }
 
 func TestTheLauncherActsOnTheVersionsTheFrontReads(t *testing.T) {
+	t.Parallel()
+
 	script := autoUpdateScript(t)
 
 	for _, tc := range []struct {
@@ -152,6 +154,8 @@ func TestTheLauncherActsOnTheVersionsTheFrontReads(t *testing.T) {
 }
 
 func TestTheLauncherAFreshStampAsksTheFrontNothing(t *testing.T) {
+	t.Parallel()
+
 	script := autoUpdateScript(t)
 	w := newProbeWorld(t)
 
@@ -176,6 +180,8 @@ func TestTheLauncherAFreshStampAsksTheFrontNothing(t *testing.T) {
 }
 
 func TestTheLauncherActsOnTheNetworkProbesAnswer(t *testing.T) {
+	t.Parallel()
+
 	block := launcherPart(t, "if [[ -n \"${CCY_SKIP_NETWORK_PREFLIGHT:-}\" ]]; then", "\nfi\n")
 	script := networkCall + block + "\n)\nprintf 'rc=%s\\n' \"$?\"\n"
 

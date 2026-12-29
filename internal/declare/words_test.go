@@ -4,6 +4,7 @@ import "testing"
 
 func TestStatusWord(t *testing.T) {
 	cases := map[Status]string{
+		{State: ApplyBuilt}:                               WordBuilt,
 		{State: ApplyCurrent}:                             WordUpToDate,
 		{State: ApplyOutdated, Detail: "unstamped"}:       "out of date",
 		{State: ApplyOutdated, Detail: "config,software"}: "out of date: both",
@@ -12,7 +13,6 @@ func TestStatusWord(t *testing.T) {
 		{State: ApplyRemoved}:                             WordRemoved,
 		{State: ApplyDecide, Detail: "absent"}:            "decide: absent",
 		{State: ApplyDecide, Detail: "undeclared"}:        "decide: undeclared",
-		{State: ApplyUnreadable, Detail: "bad entry"}:     WordUnreadable,
 		{State: ApplyAbsent}:                              WordUnknown,
 		{State: "something new"}:                          WordUnknown,
 	}

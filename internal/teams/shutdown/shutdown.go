@@ -69,7 +69,9 @@ type Shutdown struct {
 	Collect func(context.Context) (*board.Snapshot, error)
 	// Closer closes each session (SD10-SD13).
 	Closer sessclose.Closing
-	Bus    *agentbus.Client
+	// Over is this host's sessions that hold only a failed start.
+	Over func(context.Context) (map[string]bool, error)
+	Bus  *agentbus.Client
 	// Lxc says which containers run; Sudo is made ready for it; AppliedDir holds the play's LXC
 	// member record.
 	Lxc        Containers
@@ -100,7 +102,8 @@ type Shutdown struct {
 // New is the Shutdown of a host, reading the machine through the table's collector.
 func New(h *host.Host, kit *flow.Kit, b *board.Collector) *Shutdown {
 	return &Shutdown{
-		Kit: kit, Collect: b.Collect, Closer: sessclose.New(h.Tmux, h.Registry, h.Getenv), Bus: h.Bus,
+		Kit: kit, Collect: b.Collect, Closer: sessclose.New(h.Tmux, h.Registry, h.Getenv),
+		Over: h.Tmux.DeadSessions, Bus: h.Bus,
 		Lxc: &lxcfreeze.Lister{Sudo: h.Sudo, LookPath: h.LookPath}, Sudo: h.Sudo, AppliedDir: h.AppliedDir,
 		TeamchatRoot: h.TeamchatRoot, Keeper: seat.KeeperOf,
 		SeatStore: func() (paths.Store, error) {
@@ -216,7 +219,12 @@ func (s *Shutdown) forTeam(ctx context.Context, team string, yes bool, how closi
 	var p plan
 	switch {
 	case slices.Contains(snap.Teams, team):
-		p = planFor(snap, team)
+		over, oerr := s.Over(ctx)
+		if oerr != nil {
+			s.Term.PrintError(oerr.Error())
+			return term.ExitFailure
+		}
+		p = planFor(snap, over, team)
 		s.resolveLxc(ctx, team, &p)
 	case snap.IsV2(team):
 		p = s.planV2(ctx, snap, team)
@@ -285,7 +293,8 @@ type plan struct {
 }
 
 // planFor is the team's live sessions, one job each, and its members out of reach (SD4, SD5).
-func planFor(snap *board.Snapshot, team string) plan {
+// A session in over holds only a failed start: it has no agent, so it is no job.
+func planFor(snap *board.Snapshot, over map[string]bool, team string) plan {
 	var p plan
 	for _, row := range snap.Rows {
 		if row.Team != team {
@@ -294,7 +303,7 @@ func planFor(snap *board.Snapshot, team string) plan {
 		switch {
 		case row.Kind == board.KindTeam, row.Kind == board.KindHuman, row.State == wordParked:
 		case row.Kind.IsSession() && row.Dir != "-":
-			p.addSeat(snap, team, row)
+			p.addSeat(snap, over, team, row)
 		case row.Kind == kindLxc && row.State == lxcrecord.StatusDeferred:
 			p.offline = append(p.offline, unreached{row.Member, whyLxcDeferred})
 		case row.Kind == kindLxc:
@@ -315,8 +324,9 @@ func planFor(snap *board.Snapshot, team string) plan {
 // addSeat makes a job of the live session holding a seat row, once per session; a held seat no
 // live session names is out of reach, and a free one no live session names has no session: it is
 // named, and nothing to shut down (Plan 00201 Task 2.29).
-func (p *plan) addSeat(snap *board.Snapshot, team string, row board.Row) {
+func (p *plan) addSeat(snap *board.Snapshot, over map[string]bool, team string, row board.Row) {
 	attached, live := snap.Live[row.Record]
+	live = live && !over[row.Record]
 	switch {
 	case row.Record != "" && live:
 		if slices.ContainsFunc(p.jobs, func(j *job) bool { return j.name == row.Record }) {

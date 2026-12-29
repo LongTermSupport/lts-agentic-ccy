@@ -10,6 +10,8 @@ import (
 	"syscall"
 
 	"golang.org/x/sys/unix"
+
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/procfs"
 )
 
 // Pidfd is the real Signaller: the process held by a pidfd, its start time checked through it
@@ -36,7 +38,7 @@ func (Pidfd) Signal(pid, start string, sig syscall.Signal) error {
 
 // signalHeld checks the held process's start time, then signals it through the pidfd.
 func signalHeld(f *os.File, pid int, start string, sig syscall.Signal) error {
-	data, err := os.ReadFile("/proc/" + strconv.Itoa(pid) + "/stat")
+	data, err := fs.ReadFile(procfs.Dir(""), strconv.Itoa(pid)+"/stat")
 	if err != nil {
 		return fmt.Errorf("signalling pid %d: %w", pid, err)
 	}

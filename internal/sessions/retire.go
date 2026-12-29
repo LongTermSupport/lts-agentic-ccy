@@ -51,7 +51,7 @@ func (a *App) retireConversation(ctx context.Context, args []string) term.ExitCo
 			"if that session is done with, ccy-sessions " + cmdForget + " " + name + " removes its record and retires its conversation.")
 		return term.ExitFailure
 	}
-	sessions, err := a.Tmux.List(ctx)
+	sessions, err := a.Tmux.Running(ctx)
 	if err != nil {
 		a.failErr(err)
 		a.fail("the live session list could not be read, so " + name + "'s conversation record is kept: it may be a running session's.")

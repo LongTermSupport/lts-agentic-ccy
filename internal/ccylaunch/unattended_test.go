@@ -26,6 +26,8 @@ func unattendedRun(t *testing.T, process string, on func(r *run)) *run {
 // Every spelling of a container's client keeps it off the list: one missed is a live session
 // offered for stopping.
 func TestAContainerWithAnyClientIsNotUnattended(t *testing.T) {
+	t.Parallel()
+
 	for _, client := range []string{
 		"podman run -it --rm --name proj_yolo image claude",
 		"/usr/bin/podman run -it --name=proj_yolo image",
@@ -49,6 +51,8 @@ func TestAContainerWithAnyClientIsNotUnattended(t *testing.T) {
 }
 
 func TestATtyContainerWithNoClientIsUnattended(t *testing.T) {
+	t.Parallel()
+
 	for _, other := range []string{
 		"podman attach proj_yolo_2",
 		"podman run -it --name other_yolo image",
@@ -67,6 +71,8 @@ func TestATtyContainerWithNoClientIsUnattended(t *testing.T) {
 // --latest names whichever container was newest when the client started, which cannot be told
 // afterwards, so nothing can be called unattended.
 func TestAClientOfTheLatestContainerLeavesNothingListed(t *testing.T) {
+	t.Parallel()
+
 	for _, client := range []string{
 		"podman attach --latest",
 		"podman attach -l",
@@ -84,6 +90,8 @@ func TestAClientOfTheLatestContainerLeavesNothingListed(t *testing.T) {
 }
 
 func TestAContainerWithoutATtyIsNeverUnattended(t *testing.T) {
+	t.Parallel()
+
 	r := unattendedRun(t, "vim", func(r *run) {
 		r.runner.On([]string{"podman", "inspect"}, execx.Result{Stdout: []byte("false " + someID + "\n")})
 	})
@@ -94,6 +102,8 @@ func TestAContainerWithoutATtyIsNeverUnattended(t *testing.T) {
 
 // A scan that could not look is a failure with its cause, never "none" and never a name.
 func TestAScanThatCannotLookFails(t *testing.T) {
+	t.Parallel()
+
 	refused := execx.Result{ExitCode: 125, Stderr: []byte("Error: database is locked\n")}
 	for what, on := range map[string]func(r *run){
 		"the listing": func(r *run) { r.runner.On([]string{"podman", "ps"}, refused) },
@@ -112,6 +122,8 @@ func TestAScanThatCannotLookFails(t *testing.T) {
 
 // A container that exits between the listing and its inspect is that race, and is skipped.
 func TestAContainerThatExitedDuringTheScanIsSkipped(t *testing.T) {
+	t.Parallel()
+
 	r := unattendedRun(t, "vim", func(r *run) {
 		r.runner.On([]string{"podman", "inspect"}, execx.Result{ExitCode: 125, Stderr: []byte("Error: no such container\n")})
 		r.runner.On([]string{"podman", "ps", "--filter", "name=^proj_yolo$"}, execx.Result{})

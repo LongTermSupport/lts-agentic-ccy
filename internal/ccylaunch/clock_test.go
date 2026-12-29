@@ -14,6 +14,8 @@ func (c fixedClock) Now() time.Time                     { return c.now }
 func (c fixedClock) ModTime(info os.FileInfo) time.Time { return info.ModTime() }
 
 func TestSystemClockReadsTheFileTime(t *testing.T) {
+	t.Parallel()
+
 	path := filepath.Join(t.TempDir(), "f")
 	if err := os.WriteFile(path, nil, 0o600); err != nil {
 		t.Fatal(err)
@@ -32,12 +34,16 @@ func TestSystemClockReadsTheFileTime(t *testing.T) {
 }
 
 func TestSystemClockNowMoves(t *testing.T) {
+	t.Parallel()
+
 	if (SystemClock{}).Now().Year() < 2020 {
 		t.Fatal("the system clock is before 2020")
 	}
 }
 
 func TestFrontWithoutAClockUsesTheSystemOne(t *testing.T) {
+	t.Parallel()
+
 	if _, ok := (Front{}).clock().(SystemClock); !ok {
 		t.Fatal("a front given no clock does not read the system's")
 	}

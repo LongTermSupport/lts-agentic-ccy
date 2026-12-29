@@ -156,6 +156,7 @@ func (w *disconnectWorld) disconnectAnswered(answers, saved, wanted string, cont
 }
 
 func TestDisconnectDetachesTheNamedNetworkFromEveryContainerThatHasIt(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		name        string
 		saved       string
@@ -302,6 +303,7 @@ func runDisconnectCases(t *testing.T, cases []disconnectCase) {
 }
 
 func TestDisconnectRefusesWhatItMustAndLeavesTheSavedDefaultAlone(t *testing.T) {
+	t.Parallel()
 	runDisconnectCases(t, []disconnectCase{
 		{
 			name:  "a named network the container is not on is refused and the attached ones are listed",
@@ -332,6 +334,7 @@ func TestDisconnectRefusesWhatItMustAndLeavesTheSavedDefaultAlone(t *testing.T) 
 }
 
 func TestDisconnectNeverDetachesAContainersLastNetwork(t *testing.T) {
+	t.Parallel()
 	runDisconnectCases(t, []disconnectCase{
 		{
 			name:  "a last network is refused, the engine is untouched and the saved default naming it is still cleared",
@@ -357,6 +360,7 @@ func TestDisconnectNeverDetachesAContainersLastNetwork(t *testing.T) {
 }
 
 func TestDisconnectPickerAnswersAreReadStrictly(t *testing.T) {
+	t.Parallel()
 	runDisconnectCases(t, []disconnectCase{
 		{
 			name:    "with one project network choice 1 detaches it and the engine's own default is never offered",
@@ -387,6 +391,7 @@ func TestDisconnectPickerAnswersAreReadStrictly(t *testing.T) {
 }
 
 func TestDisconnectWithNoRunningContainerClearsWhatIsSavedOnlyWhenTheUserSaidSo(t *testing.T) {
+	t.Parallel()
 	runDisconnectCases(t, []disconnectCase{
 		{
 			name:  "named, with the saved default naming it: the default is cleared and the engine is untouched",
@@ -438,6 +443,7 @@ func TestDisconnectWithNoRunningContainerClearsWhatIsSavedOnlyWhenTheUserSaidSo(
 }
 
 func TestConnectSavesTheDefaultAndSaysHowToUndoItAndNeverMistakesAnEngineFailureForAMissingNetwork(t *testing.T) {
+	t.Parallel()
 	runDisconnectCases(t, []disconnectCase{
 		{
 			name: "a connect saves the default, says every plain launch reconnects and names the undo", verb: "connect",
@@ -471,6 +477,7 @@ func TestConnectSavesTheDefaultAndSaysHowToUndoItAndNeverMistakesAnEngineFailure
 }
 
 func TestConnectNeverJoinsASessionThatWasStartedWithoutANetwork(t *testing.T) {
+	t.Parallel()
 	runDisconnectCases(t, []disconnectCase{
 		{
 			name: "a pasta session fails plainly, names the way out, saves nothing and connects nothing", verb: "connect",
@@ -487,6 +494,7 @@ func TestConnectNeverJoinsASessionThatWasStartedWithoutANetwork(t *testing.T) {
 }
 
 func TestDisconnectClearsTheQuickLaunchNetworkOnlyWhenItNamesTheDetachedOne(t *testing.T) {
+	t.Parallel()
 	runDisconnectCases(t, []disconnectCase{
 		{
 			name:  "a refusal for a last network still asks Quick Launch to forget it and gives no stale default hint",
@@ -514,6 +522,7 @@ func TestDisconnectClearsTheQuickLaunchNetworkOnlyWhenItNamesTheDetachedOne(t *t
 }
 
 func TestDisconnectRemovesOnlyThePairFromThisProjectsCcyRestoreRecords(t *testing.T) {
+	t.Parallel()
 	const two = "net-A net-B"
 
 	runDisconnectCases(t, []disconnectCase{
@@ -559,6 +568,7 @@ func TestDisconnectRemovesOnlyThePairFromThisProjectsCcyRestoreRecords(t *testin
 }
 
 func TestDisconnectWithAnUnreadableRecordFailsNamesItAndStillFixesTheReadableOne(t *testing.T) {
+	t.Parallel()
 	w := newDisconnectWorld(t)
 	w.stage(disconnectCase{records: []string{"s1\t.\tccy\t--network net-A --token t1"}, badRecord: true})
 
@@ -572,6 +582,7 @@ func TestDisconnectWithAnUnreadableRecordFailsNamesItAndStillFixesTheReadableOne
 }
 
 func TestDisconnectWithNoNameAndTheEngineUnableToListContainersFailsAndKeepsTheDefault(t *testing.T) {
+	t.Parallel()
 	runDisconnectCases(t, []disconnectCase{{
 		name:   "a bare disconnect says the containers could not be listed and clears nothing",
 		marker: "ps.fail", saved: "net-A", wanted: "", containers: []string{"_yolo=net-A bridge"},
@@ -580,6 +591,7 @@ func TestDisconnectWithNoNameAndTheEngineUnableToListContainersFailsAndKeepsTheD
 }
 
 func TestDisconnectPassesTheQuickLaunchFrontsWordsOnAndNeverClaimsAForgetItFailed(t *testing.T) {
+	t.Parallel()
 	runDisconnectCases(t, []disconnectCase{
 		{
 			name:  "with no saved default Quick Launch is still asked to forget and the detach succeeds",

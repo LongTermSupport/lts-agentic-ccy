@@ -4,10 +4,10 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"syscall"
 	"testing"
 
-	"golang.org/x/sys/unix"
-
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/flock"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/teams/teamtest"
 	"github.com/LongTermSupport/lts-agentic-teamchat/paths"
 	"github.com/LongTermSupport/lts-agentic-teamchat/status"
@@ -22,7 +22,6 @@ func v2Machine(t *testing.T, tmux string) rig {
 	h := newRig(t)
 	h.WriteHostVars(t, "agent_bus_address: 192.0.2.10\n")
 	h.On("systemctl list-units", "", 0)
-	h.OnDeclare("status", "")
 	h.On("tmux -L ccy list-sessions", tmux, 0)
 	h.OnNotARepository()
 	withV2Team(t, h)
@@ -90,14 +89,15 @@ func keepSeatLock(t *testing.T, h rig, session string) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	lock, err := flock.Take(f, syscall.LOCK_EX)
+	if err != nil {
+		t.Fatal(err)
+	}
 	t.Cleanup(func() {
-		if err := f.Close(); err != nil {
+		if err := lock.Release(); err != nil {
 			t.Error(err)
 		}
 	})
-	if err = unix.Flock(int(f.Fd()), unix.LOCK_EX); err != nil {
-		t.Fatal(err)
-	}
 }
 
 // endedSeatLock is the free seat lock a keeper's end leaves.
@@ -115,7 +115,7 @@ func writeSessionRecord(t *testing.T, h rig, name, restore string) {
 // A host seat held by a live session shows the session and its record's restore; the session is
 // the row's Record, which the menu's Attach, restore and Remove act on.
 func TestAV2SeatRowShowsTheSessionHoldingItAndItsRestore(t *testing.T) {
-	h := v2Machine(t, "ccy-held 0 "+teamtest.V2Team+"\n")
+	h := v2Machine(t, "ccy-held:0:"+teamtest.V2Team+"\n")
 	holdV2Seat(t, h, "ccy-held")
 	keepSeatLock(t, h, "ccy-held")
 	writeSessionRecord(t, h, "ccy-held", "yes")
@@ -158,7 +158,7 @@ func TestAV2SeatRowWithNoHolderOrRecordShowsDashes(t *testing.T) {
 // A holding a run left behind never makes a later session of the same name the holder: its seat
 // lock is free, so a live session of that name is not the keeper's, and no line acts on it.
 func TestALeftoverHoldingIsNotTakenForALiveSessionOfTheSameName(t *testing.T) {
-	h := v2Machine(t, "ccy-held 0 "+teamtest.V2Team+"\n")
+	h := v2Machine(t, "ccy-held:0:"+teamtest.V2Team+"\n")
 	holdV2Seat(t, h, "ccy-held")
 	endedSeatLock(t, h, "ccy-held")
 	writeSessionRecord(t, h, "ccy-held", "yes")
@@ -193,7 +193,7 @@ func TestABrokenHoldingIsNotAFreeSeat(t *testing.T) {
 
 // The same seat held in two checkouts is a conflict, said on the row, never one of them picked.
 func TestASeatHeldInTwoCheckoutsIsAConflictOnTheRow(t *testing.T) {
-	h := v2Machine(t, "ccy-one 0 "+teamtest.V2Team+"\nccy-two 0 "+teamtest.V2Team+"\n")
+	h := v2Machine(t, "ccy-one:0:"+teamtest.V2Team+"\nccy-two:0:"+teamtest.V2Team+"\n")
 	holdIn(t, h, "a", heldBy("ccy-one"))
 	holdIn(t, h, "b", heldBy("ccy-two"))
 	keepSeatLock(t, h, "ccy-one")

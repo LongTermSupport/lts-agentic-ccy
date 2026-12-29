@@ -47,12 +47,12 @@ ccy_tmux() {
     tmux -L "$CCY_TMUX_SOCKET" "${@/%;/\\;}"
 }
 
-# ccy_tmux_list — every session on CCY's server as "<name> <attached-count> <directory>",
+# ccy_tmux_list — every session on CCY's server as "<name>:<attached-count>:<directory>",
 # one per line. No server yet is the normal first-run state and prints nothing; any other
 # failure is real.
 ccy_tmux_list() {
     local listing
-    if listing=$(ccy_tmux list-sessions -F '#{session_name} #{session_attached} #{session_path}' 2>&1); then
+    if listing=$(ccy_tmux list-sessions -F '#{session_name}:#{session_attached}:#{session_path}' 2>&1); then
         printf '%s\n' "$listing"
         return 0
     fi
@@ -70,10 +70,10 @@ ccy_tmux_list() {
 ccy_tmux_project_sessions() {
     local listing name attached dir
     listing=$(ccy_tmux_list) || return 1
-    while read -r name attached dir; do
+    while IFS=':' read -r name attached dir; do
         # An empty line has no name, which the prefix match below already refuses.
         if [[ "$dir" == "$PWD" && "$name" == "${CCY_TMUX_SESSION_PREFIX}-"* ]]; then
-            printf '%s %s %s\n' "$name" "$attached" "$dir"
+            printf '%s:%s:%s\n' "$name" "$attached" "$dir"
         fi
     done <<<"$listing"
 }
@@ -216,9 +216,9 @@ ccy_tmux_session_seats() {
 # never drops --teams into a session that is in other seats or none; when there are detached
 # sessions but none holds them, one line says a new session is starting and why.
 ccy_tmux_offer() {
-    local project="$1" want="${2:-}" listing name attached dir rows="" in_use="" seats skipped=0
+    local project="$1" want="${2:-}" listing name attached dir row rows="" in_use="" seats skipped=0
     listing=$(ccy_tmux_project_sessions "$project") || return 1
-    while read -r name attached dir; do
+    while IFS=':' read -r name attached dir; do
         [[ -n "$name" ]] || continue
         seats=""
         if [[ -n "$want" ]]; then
@@ -229,7 +229,8 @@ ccy_tmux_offer() {
             fi
         fi
         if [[ "$attached" == "0" ]]; then
-            rows+="$(ccy_tmux_row "$name" "$attached" "$dir" ${seats:+"seats $seats"})"$'\n'
+            row=$(ccy-teams internal offer-row "$name" "$attached" "$dir" ${seats:+"seats $seats"}) || return 1
+            rows+="$row"$'\n'
         else
             in_use+="${in_use:+, }$name"
         fi
@@ -263,19 +264,6 @@ ccy_tmux_offer() {
 }
 
 # ── the shared picker: one look for ccy, cc and ccy-sessions ─────────────────────────────
-
-# ccy_tmux_row <name> <attached> <dir> [extra] — one aligned picker row. The state words are
-# what the pickers test for, so they are defined once here. [extra] adds a column before the
-# directory (the seats a session holds); a column not given is left out altogether rather
-# than padded.
-ccy_tmux_row() {
-    local state="detached" extra=""
-    if [[ "$2" != "0" ]]; then
-        state="open elsewhere"
-    fi
-    [[ -z "${4:-}" ]] || printf -v extra '%-22s  ' "$4"
-    printf '%-28s  %-15s  %s%s' "$1" "$state" "$extra" "${3/#${HOME}/\~}"
-}
 
 # ccy_tmux_header <keys line> [more lines...] — the picker header: the key legend first,
 # then any context lines; empty ones are dropped.

@@ -374,7 +374,6 @@ func TestOfferUpdateListsTeamsInOrderAndDeclinedDoesNothing(t *testing.T) {
 	h := newRig(t)
 	h.WriteHostVars(t, teamtest.HostVarsAlpha+"  - team: beta\n    port: 6168\n")
 	h.On("systemctl list-units", teamtest.UnitAlpha, 0)
-	h.OnDeclare("status", "STATUS\talpha\tcurrent\t-\nSTATUS\tbeta\tunbuilt\t-\n")
 	h.Script.Gum = []string{"NO"}
 	if err := h.p.offerUpdate(context.Background()); err != nil {
 		t.Fatal(err)
@@ -400,7 +399,7 @@ func TestOfferUpdateSaysNothingWhenAllIsCurrent(t *testing.T) {
 
 func TestOfferUpdateFailsWhenStatusCannotBeRead(t *testing.T) {
 	h := newRig(t)
-	h.OnErr(h.DeclarePrefix("status"), "declare: bad", 78)
+	h.WriteHostVars(t, "agent_bus_teams:\n  - team: alpha\n    port: port\n")
 	err := h.p.offerUpdate(context.Background())
 	if code, ok := flow.ExitCodeOf(err); !ok || code != term.ExitFailure {
 		t.Fatalf("%v", err)
@@ -408,8 +407,10 @@ func TestOfferUpdateFailsWhenStatusCannotBeRead(t *testing.T) {
 }
 
 func TestOfferUpdateCancelledAndFailedApplyAreKept(t *testing.T) {
+	// beta has neither a stamp nor a unit: it is declared and not built.
+	const withUnbuilt = teamtest.HostVarsAlpha + "  - team: beta\n    port: 6168\n"
 	h := newRig(t)
-	h.OnDeclare("status", "STATUS\talpha\toutdated\tunstamped\n")
+	h.WriteHostVars(t, withUnbuilt)
 	h.Script.Gum = []string{"CANCEL"}
 	err := h.p.offerUpdate(context.Background())
 	if code, ok := flow.ExitCodeOf(err); !ok || code != term.ExitCancelled {
@@ -417,7 +418,7 @@ func TestOfferUpdateCancelledAndFailedApplyAreKept(t *testing.T) {
 	}
 	// a play that fails is said and the list goes on
 	h = newRig(t)
-	h.OnDeclare("status", "STATUS\talpha\toutdated\tunstamped\n")
+	h.WriteHostVars(t, withUnbuilt)
 	h.OnErr(h.Host.Play, "boom", 1)
 	h.Script.Gum = []string{"YES"}
 	if err = h.p.offerUpdate(context.Background()); err != nil {
@@ -570,7 +571,7 @@ func TestTheStartUpAsksNoV1Description(t *testing.T) {
 	if code := h.run(); code != term.ExitOK {
 		t.Fatalf("exit %d: %s", code, h.ErrOut.String())
 	}
-	if got := h.Spawned()["declare.py status"]; got != 1 || len(h.Script.GumLog) != 0 {
-		t.Fatalf("declare.py status ran %d times, gum %q", got, h.Script.GumLog)
+	if got := h.Spawned()["systemctl"]; got != 1 || len(h.Script.GumLog) != 0 {
+		t.Fatalf("the teams were read %d times, gum %q", got, h.Script.GumLog)
 	}
 }

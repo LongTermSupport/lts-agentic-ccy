@@ -17,6 +17,7 @@ import (
 	"time"
 
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/rootfs"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/testbound"
 )
 
 // ccy's one-key agent (lib/ssh_agent_filter.py) run against a real ssh-agent holding keys a and b,
@@ -29,7 +30,6 @@ const (
 	agentExtension         = 27
 	filterMaxClients       = 16
 	filterMaxMessage       = 256 * 1024
-	filterWait             = 10 * time.Second
 )
 
 type filterWorld struct {
@@ -185,7 +185,7 @@ func (f *runningFilter) exitCode(t *testing.T, stop bool) int {
 		}
 
 		return 0
-	case <-time.After(filterWait):
+	case <-time.After(testbound.Wait):
 		t.Fatal("the filter did not end")
 
 		return -1
@@ -203,7 +203,7 @@ func message(t *testing.T, body []byte) []byte {
 func readAnswer(t *testing.T, conn net.Conn) []byte {
 	t.Helper()
 
-	watchdog := time.AfterFunc(filterWait, func() {
+	watchdog := time.AfterFunc(testbound.Wait, func() {
 		if err := conn.Close(); err != nil && !errors.Is(err, net.ErrClosed) {
 			t.Error(err)
 		}
@@ -273,6 +273,8 @@ func (w *filterWorld) upstreamUnchanged() {
 }
 
 func TestTheFilterListsAndSignsWithOnlyTheAllowedKey(t *testing.T) {
+	t.Parallel()
+
 	w := newFilterWorld(t)
 	env := w.agentEnv(w.filtered)
 
@@ -328,6 +330,8 @@ func TestTheFilterListsAndSignsWithOnlyTheAllowedKey(t *testing.T) {
 }
 
 func TestTheFilterRefusesTheOtherKeyAndEveryChangeToTheAgent(t *testing.T) {
+	t.Parallel()
+
 	w := newFilterWorld(t)
 	env := w.agentEnv(w.filtered)
 
@@ -383,6 +387,8 @@ func TestTheFilterRefusesTheOtherKeyAndEveryChangeToTheAgent(t *testing.T) {
 }
 
 func TestTheFilterAnswersFailureToWhatItDoesNotRelay(t *testing.T) {
+	t.Parallel()
+
 	w := newFilterWorld(t)
 	failure := []byte{agentFailure}
 
@@ -407,6 +413,8 @@ func TestTheFilterAnswersFailureToWhatItDoesNotRelay(t *testing.T) {
 }
 
 func TestAnOversizedMessageClosesThatConnectionOnly(t *testing.T) {
+	t.Parallel()
+
 	w := newFilterWorld(t)
 	conn := dialAgent(t, w.filtered)
 
@@ -424,6 +432,8 @@ func TestAnOversizedMessageClosesThatConnectionOnly(t *testing.T) {
 }
 
 func TestClientsAreServedTogetherUpToTheCapAndTheCapFreesUp(t *testing.T) {
+	t.Parallel()
+
 	w := newFilterWorld(t)
 
 	var clients []net.Conn
@@ -452,7 +462,7 @@ func TestClientsAreServedTogetherUpToTheCapAndTheCapFreesUp(t *testing.T) {
 
 	closeAll(t, held)
 
-	for range 100 {
+	for polling := testbound.Polling(); polling(); {
 		if _, err := signingExec(t, w.agentEnv(w.filtered), "ssh-add", "-l"); err == nil {
 			return
 		}
@@ -496,6 +506,8 @@ func (w *filterWorld) holdClients(n int) []net.Conn {
 }
 
 func TestTheFilterSocketIsOwnerOnlyAndTheLogHoldsNoKeyMaterial(t *testing.T) {
+	t.Parallel()
+
 	w := newFilterWorld(t)
 
 	info, err := os.Stat(w.filtered)
@@ -528,6 +540,8 @@ func TestTheFilterSocketIsOwnerOnlyAndTheLogHoldsNoKeyMaterial(t *testing.T) {
 }
 
 func TestTheFilterEndsWhenToldOrWhenItsParentIsGone(t *testing.T) {
+	t.Parallel()
+
 	w := newFilterWorld(t)
 
 	term := filepath.Join(w.dir, "term.sock")
@@ -566,6 +580,8 @@ func TestTheFilterEndsWhenToldOrWhenItsParentIsGone(t *testing.T) {
 }
 
 func TestTheFilterRefusesWhatItCannotServeSafely(t *testing.T) {
+	t.Parallel()
+
 	w := newFilterWorld(t)
 
 	taken := filepath.Join(w.dir, "taken.sock")
@@ -596,6 +612,8 @@ func TestTheFilterRefusesWhatItCannotServeSafely(t *testing.T) {
 }
 
 func TestAnUnreachableUpstreamAnswersFailureAndIsLogged(t *testing.T) {
+	t.Parallel()
+
 	w := newFilterWorld(t)
 	listen := filepath.Join(w.dir, "dead-upstream.sock")
 	f := w.start(listen, []string{w.fpA}, filepath.Join(w.dir, "no-agent"))

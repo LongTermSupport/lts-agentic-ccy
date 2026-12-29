@@ -283,7 +283,7 @@ func (c *Wizard) needGh(ctx context.Context) error {
 		return err
 	}
 	st, err := ghlogin.Read(ctx, c.Runner)
-	if exit, ok := errors.AsType[*execx.ExitError](err); ok {
+	if exit, ok := errors.AsType[*execx.ExitError](err); ok && execx.ExitedNonZero(err) {
 		said := strings.TrimSpace(exit.Stderr)
 		if strings.Contains(said, "unknown flag") {
 			return c.failed("gh is too old to list its logins as JSON (gh said: " + said + "). " + playGh + " installs a current one; run that play and try again.")
@@ -488,7 +488,7 @@ func repoPart(repo string) string {
 // nothing about the name, so it is not this.
 func ghNotFound(err error) bool {
 	exit, ok := errors.AsType[*execx.ExitError](err)
-	return ok && strings.Contains(exit.Stderr, "(HTTP 404)")
+	return ok && execx.ExitedNonZero(err) && strings.Contains(exit.Stderr, "(HTTP 404)")
 }
 
 // ghLookup is gh api path with args, as the account (its token as GH_TOKEN): nil when GitHub

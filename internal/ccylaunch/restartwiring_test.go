@@ -10,6 +10,7 @@ import (
 	"testing"
 
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/rootfs"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/testbound"
 )
 
 // The parser and its defaults are lifted out of the launcher and fed the argv a relaunch is given;
@@ -42,6 +43,8 @@ func gateText(launcher, start string) string {
 }
 
 func TestARelaunchMeetsNoPromptInTheLaunchersOwnParserAndGates(t *testing.T) {
+	t.Parallel()
+
 	root := t.TempDir()
 	launcher := fileText(t, filepath.Join(launcherDir(t), "claude-yolo"))
 
@@ -67,7 +70,7 @@ func TestARelaunchMeetsNoPromptInTheLaunchersOwnParserAndGates(t *testing.T) {
 	}
 
 	gates := func(args ...string) string {
-		ctx, cancel := context.WithTimeout(t.Context(), tokenRunTimeout)
+		ctx, cancel := context.WithTimeout(t.Context(), testbound.Wait)
 		defer cancel()
 
 		var out, errOut bytes.Buffer
@@ -124,6 +127,8 @@ func containing(sub string) func(string) bool {
 }
 
 func TestTheLauncherWiresTheRestartLibraryWhereARestartRuns(t *testing.T) {
+	t.Parallel()
+
 	launcher := fileText(t, filepath.Join(launcherDir(t), "claude-yolo"))
 
 	count := func(match func(string) bool) int { return len(lineNumbers(launcher, match)) }
@@ -169,6 +174,8 @@ func TestTheLauncherWiresTheRestartLibraryWhereARestartRuns(t *testing.T) {
 // the container runs. The libraries' prompts are reached only through launcher calls inside that
 // window, so the closed stdin covers them too.
 func TestEveryLaunchPathPromptFallsInsideTheClosedStdinWindow(t *testing.T) {
+	t.Parallel()
+
 	launcher := fileText(t, filepath.Join(launcherDir(t), "claude-yolo"))
 
 	marker := lineNumbers(launcher, exactLine("ccy_restart_marker_take || exit 1"))
@@ -208,6 +215,8 @@ func TestEveryLaunchPathPromptFallsInsideTheClosedStdinWindow(t *testing.T) {
 }
 
 func TestTheNetworkChainHasARestartBranchBetweenNoNetworkAndDetection(t *testing.T) {
+	t.Parallel()
+
 	launcher := fileText(t, filepath.Join(launcherDir(t), "claude-yolo"))
 
 	noNetwork := lineNumbers(launcher, exactLine(`elif [[ "$NO_NETWORK_MODE" = true ]]; then`))
@@ -224,6 +233,8 @@ func TestTheNetworkChainHasARestartBranchBetweenNoNetworkAndDetection(t *testing
 }
 
 func TestTheImageTurnsTheAgentViewOffAndLeavesBackgroundTasksOn(t *testing.T) {
+	t.Parallel()
+
 	dockerfile := fileText(t, filepath.Join(launcherDir(t), "Dockerfile"))
 
 	if n := len(lineNumbers(dockerfile, exactLine("ENV CLAUDE_CODE_DISABLE_AGENT_VIEW=1"))); n != 1 {

@@ -27,6 +27,8 @@ func selinuxVerdictOf(t *testing.T, enforce, report string) bashResult {
 // whose engine labels get one, a host or engine that does not label gets none.
 // Ports scripts/test-ccy-selinux-verdict.bash of fedora-desktop.
 func TestTheVerdictFollowsTheHostAndTheEnginesLabelling(t *testing.T) {
+	t.Parallel()
+
 	for name, tc := range map[string]struct{ enforce, report, want string }{
 		"enforcing host, engine labelling":                 {"Enforcing", "true", "enforcing"},
 		"trailing newline on the engine report":            {"Enforcing", "true\n", "enforcing"},
@@ -53,6 +55,8 @@ func TestTheVerdictFollowsTheHostAndTheEnginesLabelling(t *testing.T) {
 // shell error text in place of getenforce's answer, and a spelling getenforce does not use are never
 // read as off.
 func TestAnAnswerThatCannotBeReadIsUnknownNeverOff(t *testing.T) {
+	t.Parallel()
+
 	for name, tc := range map[string]struct{ enforce, report string }{
 		"permissive host, engine report empty":          {"Permissive", ""},
 		"no getenforce but the engine claims labelling": {"", "true"},

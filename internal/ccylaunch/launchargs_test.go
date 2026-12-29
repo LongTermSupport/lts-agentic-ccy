@@ -25,6 +25,7 @@ import (
 
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/modroot"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/rootfs"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/testbound"
 )
 
 // shownArgs is the count and each argument bracketed, so an empty one is visible.
@@ -110,6 +111,8 @@ func (w *captureWorld) run(dir string, args ...string) bashResult {
 }
 
 func TestCCKeepsEveryArgumentTheBuilderPrints(t *testing.T) {
+	t.Parallel()
+
 	w := newCaptureWorld(t)
 
 	for _, c := range []struct {
@@ -130,6 +133,8 @@ func TestCCKeepsEveryArgumentTheBuilderPrints(t *testing.T) {
 }
 
 func TestCCStopsWhenTheBuilderFails(t *testing.T) {
+	t.Parallel()
+
 	w := newCaptureWorld(t)
 
 	got := w.run(w.failing)
@@ -234,7 +239,7 @@ func (w *insulateWorld) run(args ...string) (replay, launch string) {
 	out := filepath.Join(dir, "out")
 	command := shellQuote(append([]string{"bash", w.driver, out, filepath.Join(launcherDir(w.t), "lib")}, args...)...)
 
-	ctx, cancel := context.WithTimeout(w.t.Context(), tokenRunTimeout)
+	ctx, cancel := context.WithTimeout(w.t.Context(), testbound.Wait)
 	defer cancel()
 
 	cmd := exec.CommandContext(ctx, "script", "-qec", command, filepath.Join(dir, "terminal"))
@@ -276,6 +281,8 @@ func (w *insulateWorld) read(path string) string {
 }
 
 func TestInsulateKeepsEveryArgumentTheBuildersPrint(t *testing.T) {
+	t.Parallel()
+
 	w := newInsulateWorld(t)
 
 	// The replay keeps flags and their values and drops bare words before "--" (prefix cc).

@@ -7,10 +7,9 @@ import (
 	"github.com/LongTermSupport/lts-agentic-go-kit/term"
 )
 
-// SPEC-view.md V42: an open with nothing to offer starts, for team reads, one systemctl and one
-// Python (declare status): no Python seat list and no Python declare read; a redraw with nothing
-// changed starts one systemctl and no Python. The open is the picker started on the populated
-// world (alpha current, its description offer answered never, no limit, this folder no
+// SPEC-view.md V42: an open with nothing to offer starts, for team reads, one systemctl and no
+// Python; a redraw with nothing changed starts one systemctl. The open is the picker started on
+// the populated world (alpha built, its description offer answered never, no limit, this folder no
 // checkout), up to the list's first draw; the redraw is the pass after leaving alpha's menu.
 // Both are pinned as every process they start, by program and subcommand, so a process that
 // comes back (a Python read by any route) fails it.
@@ -36,7 +35,7 @@ func TestAnOpenWithNothingToOfferAndARedrawStartFewTeamReads(t *testing.T) {
 	// Beside the team reads, the open reads this folder's work tree (git), the sessions (tmux),
 	// the room's members (agent-bus list) and who is signed in (one devices read per person).
 	if want := map[string]int{
-		"systemctl": 1, "declare.py status": 1, "git": 3, "tmux": 1, "agent-bus list": 1, "agent-bus human devices": 3,
+		"systemctl": 1, "git": 3, "tmux": 1, "agent-bus list": 1, "agent-bus human devices": 3,
 	}; !maps.Equal(draws[0], want) {
 		t.Errorf("the open started %v, want %v", draws[0], want)
 	}

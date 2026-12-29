@@ -68,10 +68,11 @@ ccy_seats_check() {
 #   otherwise  ccy-teams' code (64 refused, 1 a record that cannot be read or written), or 78
 #              for an answer with no count
 ccy_seats_resume() {
-    local words=()
-    mapfile -d '' -t words < <(ccy-teams internal seat-resume "--relaunch=$2" "--given=${3?ccy_seats_resume requires the list as given}" \
+    local words=() resume_rc=0
+    mapfile -d '' -t words < <(ccy_status_begin; ccy-teams internal seat-resume "--relaunch=$2" "--given=${3?ccy_seats_resume requires the list as given}" \
         "--before=${CLAUDE_ARGS_BEFORE_SEPARATOR:-${#CLAUDE_ARGS[@]}}" "$1" -- "${CLAUDE_ARGS[@]}")
-    wait "$!" || return
+    ccy_take_status words resume_rc
+    [ "$resume_rc" -eq 0 ] || return "$resume_rc"
     [[ "${words[0]-}" =~ ^[0-9]+$ ]] || { print_error "ccy-teams internal seat-resume did not print the count of claude's words; update ccy-teams (play-claude-yolo.yml)." && return 78; }
     CLAUDE_ARGS_BEFORE_SEPARATOR=${words[0]} CLAUDE_ARGS=("${words[@]:1}")
 }

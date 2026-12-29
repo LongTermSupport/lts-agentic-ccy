@@ -31,6 +31,8 @@ func curlAnswering(r *run, headers, body string) {
 var secretValues = []string{"VALUE-ONE", "VALUE-TWO", "VALUE-THREE", "0.2"}
 
 func TestNamesPrintsHeaderNamesAndBodyKeysAndNoValue(t *testing.T) {
+	t.Parallel()
+
 	r := usageRun(t, []string{"work.2030-06-01.token"}, "200", "", "--names")
 	curlAnswering(r,
 		"HTTP/2 200\r\nanthropic-ratelimit-unified-7d-utilization: 0.2\r\nX-Some-Header: VALUE-ONE\r\n",
@@ -60,6 +62,8 @@ func TestNamesPrintsHeaderNamesAndBodyKeysAndNoValue(t *testing.T) {
 // A key that is data (an address, an identifier with odd characters, a very long one) is not a
 // field name worth showing and may identify an account: it is counted, never printed.
 func TestNamesNeverPrintABodyKeyThatIsNotAPlainFieldName(t *testing.T) {
+	t.Parallel()
+
 	r := usageRun(t, []string{"work.2030-06-01.token"}, "200", "", "--names")
 	curlAnswering(r, "HTTP/2 200\r\nserver: x\r\n",
 		`{"type":"message","someone@example.invalid":1,"`+strings.Repeat("k", 70)+`":2}`)
@@ -76,6 +80,8 @@ func TestNamesNeverPrintABodyKeyThatIsNotAPlainFieldName(t *testing.T) {
 }
 
 func TestNamesSaysSoWhenTheBodyIsNotAJSONObject(t *testing.T) {
+	t.Parallel()
+
 	r := usageRun(t, []string{"work.2030-06-01.token"}, "200", "", "--names")
 	curlAnswering(r, "HTTP/2 502\r\nserver: x\r\n", "<html>VALUE-ONE</html>")
 
@@ -88,6 +94,8 @@ func TestNamesSaysSoWhenTheBodyIsNotAJSONObject(t *testing.T) {
 }
 
 func TestNamesAndJSONAreNotAskedTogether(t *testing.T) {
+	t.Parallel()
+
 	r := usageRun(t, []string{"work.2030-06-01.token"}, "200", "", "--names", "--json")
 
 	code := r.start(t)

@@ -50,6 +50,8 @@ func parseUsage(t *testing.T, r *run) usageDoc {
 }
 
 func TestTokenUsageSendsTheEarliestFileOfEachNameAndNeverAShadowedOne(t *testing.T) {
+	t.Parallel()
+
 	r := usageRun(t, []string{"work.2030-06-01.token", "work.2030-09-01.token", "other.2030-07-01.token"}, "200", usageHeaders, "--json")
 	r.answered(t, term.ExitOK)
 
@@ -72,6 +74,8 @@ func TestTokenUsageSendsTheEarliestFileOfEachNameAndNeverAShadowedOne(t *testing
 }
 
 func TestTokenUsageCallsNothingButCurl(t *testing.T) {
+	t.Parallel()
+
 	r := usageRun(t, []string{"work.2030-06-01.token"}, "200", usageHeaders)
 	r.answered(t, term.ExitOK)
 
@@ -110,6 +114,8 @@ func pathsUnder(t *testing.T, root string) []string {
 }
 
 func TestTokenUsageWritesNothingButItsCacheAndLeavesTheWorkingDirectoryAlone(t *testing.T) {
+	t.Parallel()
+
 	r := usageRun(t, []string{"work.2030-06-01.token"}, "200", usageHeaders)
 	tmp := r.front.getenv("TMPDIR")
 	homeBefore, cwdBefore := pathsUnder(t, r.home), pathsUnder(t, ".")
@@ -141,6 +147,8 @@ func TestTokenUsageWritesNothingButItsCacheAndLeavesTheWorkingDirectoryAlone(t *
 }
 
 func TestTokenUsageCacheHoldsOneEntryPerNameRead(t *testing.T) {
+	t.Parallel()
+
 	r := usageRun(t, []string{"a.2030-06-01.token", "b.2030-07-01.token", "b.2030-08-01.token"}, "200", usageHeaders)
 	r.answered(t, term.ExitOK)
 
@@ -160,6 +168,8 @@ func TestTokenUsageCacheHoldsOneEntryPerNameRead(t *testing.T) {
 }
 
 func TestTokenUsageTTLOfNoughtFetchesOverAFreshEntry(t *testing.T) {
+	t.Parallel()
+
 	r := usageRun(t, []string{"work.2030-06-01.token"}, "200", usageHeaders)
 	r.env("CCY_USAGE_TTL=0")
 	r.result(t, "work.2030-06-01.token\n200\n0.5\t\t0.5\t\t\n", pinnedNow)
@@ -175,6 +185,8 @@ func TestTokenUsageTTLOfNoughtFetchesOverAFreshEntry(t *testing.T) {
 }
 
 func TestTokenUsageARefusalIsServedFromTheCacheNotAskedAgain(t *testing.T) {
+	t.Parallel()
+
 	r := usageRun(t, []string{"work.2030-06-01.token"}, "401", "HTTP/2 401\r\n", "--json")
 	r.answered(t, term.ExitFailure)
 
@@ -196,6 +208,8 @@ func TestTokenUsageARefusalIsServedFromTheCacheNotAskedAgain(t *testing.T) {
 }
 
 func TestTokenUsageJSONSaysWhyWhenNoTokenCanBeRead(t *testing.T) {
+	t.Parallel()
+
 	r := usageRun(t, []string{"old.2030-01-14.token"}, "200", usageHeaders, "--json")
 	r.answered(t, term.ExitFailure)
 
@@ -210,6 +224,8 @@ func TestTokenUsageJSONSaysWhyWhenNoTokenCanBeRead(t *testing.T) {
 }
 
 func TestTokenUsageJSONOfAnEmptyPoolAndOfNoCurlNamesTheErrorWithNoTokens(t *testing.T) {
+	t.Parallel()
+
 	r := usageRun(t, []string{}, "200", usageHeaders, "--json")
 	r.answered(t, term.ExitFailure)
 
@@ -236,6 +252,8 @@ func TestTokenUsageJSONOfAnEmptyPoolAndOfNoCurlNamesTheErrorWithNoTokens(t *test
 }
 
 func TestTokenUsageScaleSwitchIsInTheDocumentAndAMismatchIsUnavailable(t *testing.T) {
+	t.Parallel()
+
 	r := usageRun(t, []string{"work.2030-06-01.token"}, "200", "anthropic-ratelimit-unified-5h-utilization: 34\n", "--json")
 	r.answered(t, term.ExitFailure)
 
@@ -254,6 +272,8 @@ func TestTokenUsageScaleSwitchIsInTheDocumentAndAMismatchIsUnavailable(t *testin
 }
 
 func TestTokenUsageAFileNameHoldingAQuoteStaysValidJSONThroughTheWholeRun(t *testing.T) {
+	t.Parallel()
+
 	r := usageRun(t, nil, "200", usageHeaders, "--json")
 	mkdirAll(t, r.pool())
 
@@ -271,6 +291,8 @@ func TestTokenUsageAFileNameHoldingAQuoteStaysValidJSONThroughTheWholeRun(t *tes
 }
 
 func TestTokenUsageAnExpiredFileShadowingARenewalIsReportedAndOnlyItsOwnNameIsIsolated(t *testing.T) {
+	t.Parallel()
+
 	r := usageRun(t, []string{"w.2030-01-14.token", "w.2030-08-01.token", "wx.2030-06-01.token"}, "200", usageHeaders, "--json")
 	r.answered(t, term.ExitOK)
 
@@ -304,6 +326,8 @@ func TestTokenUsageAnExpiredFileShadowingARenewalIsReportedAndOnlyItsOwnNameIsIs
 }
 
 func TestTokenUsageHelpNamesTheOptionAndTheJSONKeys(t *testing.T) {
+	t.Parallel()
+
 	launcher := fileText(t, filepath.Join(launcherDir(t), "claude-yolo"))
 
 	golden, err := filepath.Glob(filepath.Join("difftest", "testdata", "golden", "help-*.txt"))

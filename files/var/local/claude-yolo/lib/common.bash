@@ -144,7 +144,7 @@ file_selinux_label() {
 # subordinate-owned 0700 directory (a container's data directory, say) is passed over,
 # and a foreign entry inside one is the only kind this cannot see.
 #
-# Args: <dir> <find predicates from relabel_foreign_owner_args...>
+# Args: <dir> <find predicates from `ccy-teams internal relabel-owner-args`...>
 # Returns find's own status; any failure means the walk is incomplete.
 _relabel_foreign_entries() {
     local dir="$1"
@@ -156,7 +156,7 @@ _relabel_foreign_entries() {
 # Stop podman failing on a workspace it cannot relabel, and offer the fix.
 #
 # Rootless podman relabels every entry under a `:z` bind, and may relabel only entries
-# owned by a uid its user namespace maps (relabel_foreign_owner_args). One root-owned
+# it owns, or whose uid and gid its user namespace both maps. One root-owned
 # entry — left by something run in the project under sudo — makes it refuse the
 # container: `lsetxattr(label=…) <path>: operation not permitted`, exit 126, nothing
 # said about why. It walks as SELinux's own relabel does: when the top of the bind
@@ -178,12 +178,13 @@ workspace_relabel_preflight() {
     [ "$CONTAINER_ENGINE" = podman ] || return 0
 
     # stdout only: a warning podman prints goes to the terminal, not into the map.
-    local uid_map="" owner_text
+    local uid_map="" gid_map="" owner_text
     if ! uid_map=$(container_cmd unshare cat /proc/self/uid_map) \
-        || ! owner_text=$(relabel_foreign_owner_args "$uid_map"); then
-        print_error "ccy cannot read the uid map of podman's user namespace, so it cannot tell"
-        echo "  which entries in $dir podman may relabel. podman's errors are above; it printed:" >&2
-        printf '%s\n' "$uid_map" | awk '{ print "    " $0 }' >&2
+        || ! gid_map=$(container_cmd unshare cat /proc/self/gid_map) \
+        || ! owner_text=$(ccy-teams internal relabel-owner-args "$uid_map" "$gid_map"); then
+        print_error "ccy cannot read the uid and gid maps of podman's user namespace, so it cannot tell"
+        echo "  which entries in $dir podman may relabel. The errors are above; podman printed:" >&2
+        printf '%s\n' "$uid_map" "$gid_map" | awk '{ print "    " $0 }' >&2
         return 1
     fi
     local -a owner_args
@@ -505,33 +506,9 @@ check_ccy_gitignore_safety() {
         return $?
     fi
 
-    # Filter out safe files: .gitignore and Dockerfile
-    local dangerous_files=""
-    while IFS= read -r file; do
-        local basename
-        basename=$(basename "$file")
-        case "$basename" in
-            .gitignore|Dockerfile|allowed-hostnames|ccy.env|ccy.env.local.dist|mounts|claude-supervise*|CLAUDE.md|README.md)
-                # Safe to track. ccy.env is the tracked per-project ccy config
-                # (e.g. CCY_CLAUDE_WRAPPER) sourced in-container by entrypoint.sh;
-                # ccy.env.local.dist is the commented template for the untracked
-                # ccy.env.local (never secrets, never sourced);
-                # mounts declares extra host binds, read on the host and validated
-                # by load_project_mounts before launch; claude-supervise* is the
-                # vendored PTY supervisor that ccy.env's CCY_CLAUDE_WRAPPER points
-                # at (any extension or none, so it is not locked to Python).
-                # CLAUDE.md/README.md are project documentation. None of these
-                # hold session/secret data.
-                ;;
-            *)
-                # Dangerous!
-                dangerous_files="$dangerous_files$file"$'\n'
-                ;;
-        esac
-    done <<< "$tracked_files"
-
-    # Remove trailing newline
-    dangerous_files=$(echo "$dangerous_files" | sed '/^$/d')
+    # Which of them may not be tracked is the Go front's list, the one it judges by itself.
+    local dangerous_files
+    dangerous_files=$("$SCRIPT_DIR/claude-yolo" --checkout-files "$PWD" tracked <<< "$tracked_files") || return 1
 
     if [ -z "$dangerous_files" ]; then
         # Only safe files tracked - still check if Dockerfile should be tracked
@@ -871,6 +848,7 @@ build_container_with_hash() {
     # registry's newest), so a cached layer cannot keep an older one (issue 272).
     local claude_version
     claude_version=$("${CCY_CONTAINER_IMAGES:-container-images}" claude-version) || return
+    echo "Building container image $image_name..."
     build=(container_cmd build "${extra_flags[@]}" --build-arg CCY_SOURCE_COMMIT="$(<"$dockerfile_dir/source-commit")"
         --build-arg DOCKERFILE_HASH="$dockerfile_hash" --build-arg CLAUDE_CODE_VERSION="$claude_version"
         --label "ccy-version=${CCY_VERSION:?the build needs CCY_VERSION}")

@@ -11,10 +11,10 @@ import (
 	"strconv"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/modroot"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/rootfs"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/testbound"
 )
 
 // Ports the launcher layer of scripts/test-ccy-teams.bash of fedora-desktop: the real launcher, laid
@@ -91,7 +91,7 @@ func newLauncherWorld(t *testing.T) *launcherWorld {
 func (w *launcherWorld) layOut() {
 	w.t.Helper()
 
-	ctx, cancel := context.WithTimeout(w.t.Context(), allowedBuildTimeout)
+	ctx, cancel := context.WithTimeout(w.t.Context(), testbound.Build)
 	defer cancel()
 
 	build := exec.CommandContext(ctx, "go", "build", "-trimpath", "-buildvcs=false",
@@ -177,7 +177,7 @@ func (w *launcherWorld) ccy(kind busKind, extra []string, args ...string) {
 		}
 	}
 
-	ctx, cancel := context.WithTimeout(w.t.Context(), 60*time.Second)
+	ctx, cancel := context.WithTimeout(w.t.Context(), testbound.Wait)
 	defer cancel()
 
 	cmd := exec.CommandContext(ctx, "bash", append([]string{filepath.Join(w.installed, "claude-yolo.bash")}, args...)...)
@@ -244,6 +244,8 @@ func (w *launcherWorld) refused(name string, code int, fragment string) {
 }
 
 func TestLauncherIsTheInstalledOneBesideTheGoFront(t *testing.T) {
+	t.Parallel()
+
 	w := newLauncherWorld(t)
 
 	front, launcher := filepath.Join(w.installed, "claude-yolo"), filepath.Join(w.installed, "claude-yolo.bash")
@@ -275,6 +277,8 @@ func boolText(b bool) string {
 }
 
 func TestLauncherABareTeamsFlagWithNobodyToChooseIsRefused(t *testing.T) {
+	t.Parallel()
+
 	w := newLauncherWorld(t)
 
 	// A bare --teams is answered by ccy-teams choose-teams, on a terminal. With nobody to ask the empty
@@ -300,6 +304,8 @@ func TestLauncherABareTeamsFlagWithNobodyToChooseIsRefused(t *testing.T) {
 }
 
 func TestLauncherTeamsGivenTwiceIsRefusedBeforeAnythingRuns(t *testing.T) {
+	t.Parallel()
+
 	w := newLauncherWorld(t)
 
 	w.ccy(withBus, nil, "--teams", "dev1@team-a", "--teams", "qa2@team-b", "--headless")
@@ -315,6 +321,8 @@ func TestLauncherTeamsGivenTwiceIsRefusedBeforeAnythingRuns(t *testing.T) {
 }
 
 func TestLauncherTheSeatChecksExitCodeIsTheLaunchs(t *testing.T) {
+	t.Parallel()
+
 	w := newLauncherWorld(t)
 
 	w.ccy(withBus, []string{"FAKE_CHECK_RC=64"}, "--teams", "dev1@t,dev2@t", "--headless")
@@ -326,6 +334,8 @@ func TestLauncherTheSeatChecksExitCodeIsTheLaunchs(t *testing.T) {
 }
 
 func TestLauncherContinueWithSeatsIsRefusedNamingThePlainSeatedLaunch(t *testing.T) {
+	t.Parallel()
+
 	w := newLauncherWorld(t)
 
 	// --continue with seats is refused by seat-resume before anything runs, naming the plain seated
@@ -337,6 +347,8 @@ func TestLauncherContinueWithSeatsIsRefusedNamingThePlainSeatedLaunch(t *testing
 }
 
 func TestLauncherWithoutAgentBusOnlyATeamchatTeamGoesOn(t *testing.T) {
+	t.Parallel()
+
 	w := newLauncherWorld(t)
 
 	w.ccy(teamsOnly, nil, "--teams", "dev1@team-a", "--headless")
@@ -351,6 +363,8 @@ func TestLauncherWithoutAgentBusOnlyATeamchatTeamGoesOn(t *testing.T) {
 }
 
 func TestLauncherAnAcceptedListGoesOnAndAPlainLaunchCallsNothing(t *testing.T) {
+	t.Parallel()
+
 	w := newLauncherWorld(t)
 
 	// --headless with no --prompt is refused just after the parsing, so a launch that gets past the

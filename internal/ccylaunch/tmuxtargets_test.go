@@ -21,8 +21,11 @@ import (
 	"testing"
 
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/modroot"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/restore"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/rootfs"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/testbound"
 	"github.com/LongTermSupport/lts-agentic-go-kit/term"
+	"github.com/LongTermSupport/lts-agentic-teamchat/transcript"
 )
 
 const (
@@ -58,7 +61,7 @@ func newTmuxWorld(t *testing.T) *tmuxWorld {
 
 	t.Cleanup(func() {
 		// The test's own context is over by now.
-		ctx, cancel := context.WithTimeout(context.WithoutCancel(t.Context()), allowedRunTimeout)
+		ctx, cancel := context.WithTimeout(context.WithoutCancel(t.Context()), testbound.Wait)
 		defer cancel()
 
 		kill := exec.CommandContext(ctx, "tmux", "-L", "ccy", "kill-server")
@@ -125,6 +128,8 @@ echo no`, target, want)
 }
 
 func TestTheLibraryReadsAServerThatIsNotThereAsEmpty(t *testing.T) {
+	t.Parallel()
+
 	w := newTmuxWorld(t)
 
 	got := w.lib(`ccy_tmux_list`)
@@ -134,10 +139,12 @@ func TestTheLibraryReadsAServerThatIsNotThereAsEmpty(t *testing.T) {
 }
 
 func TestTheLibraryReadsRealTmuxWording(t *testing.T) {
+	t.Parallel()
+
 	w := newTmuxWorld(t)
 	w.start()
 
-	if got := strings.TrimSpace(w.must(`ccy_tmux_list`).stdout); got != tmuxName+" 0 "+w.work {
+	if got := strings.TrimSpace(w.must(`ccy_tmux_list`).stdout); got != tmuxName+":0:"+w.work {
 		t.Errorf("ccy_tmux_list: want the session, unattached, in its directory, got %q", got)
 	}
 
@@ -200,6 +207,8 @@ func (w *tmuxWorld) runTarget(c targetCall, target string) bashResult {
 }
 
 func TestEveryTargetTheLibraryNamesReachesItsSessionOnRealTmux(t *testing.T) {
+	t.Parallel()
+
 	w := newTmuxWorld(t)
 	w.start()
 
@@ -223,6 +232,8 @@ func TestEveryTargetTheLibraryNamesReachesItsSessionOnRealTmux(t *testing.T) {
 }
 
 func TestAPaneCommandNeedsTheColonAndTheBareFormIsRefused(t *testing.T) {
+	t.Parallel()
+
 	w := newTmuxWorld(t)
 	w.start()
 
@@ -261,6 +272,8 @@ mv "$tmp" "$2"
 `
 
 func TestALauncherIsASessionOnlyWhenItsPaneWasStartedForIt(t *testing.T) {
+	t.Parallel()
+
 	w := newTmuxWorld(t)
 	w.start()
 
@@ -338,6 +351,8 @@ exec sleep 60
 `
 
 func TestWordsEndingInASemicolonReachTmuxAsWordsNeverAsACommandSeparator(t *testing.T) {
+	t.Parallel()
+
 	w := newTmuxWorld(t)
 	w.start()
 
@@ -395,13 +410,50 @@ func TestWordsEndingInASemicolonReachTmuxAsWordsNeverAsACommandSeparator(t *test
 	}
 }
 
+// The wrapper marks only a pane whose own process it is, so the launcher's own way of starting a
+// session must make it that process: started any other way the mark would never be set.
+func TestTheLaunchersOwnStartMarksAFailedStartsPane(t *testing.T) {
+	t.Parallel()
+
+	w := newTmuxWorld(t)
+	shim := filepath.Join(w.sock, "shim")
+	state := filepath.Join(w.sock, "state")
+
+	for _, d := range []string{shim, state} {
+		if err := os.MkdirAll(d, 0o750); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	for _, f := range []struct{ name, text string }{{"systemd-run", semicolonShimSystemdRun}, {"systemd-escape", semicolonShimEscape}} {
+		if err := rootfs.WriteFile(filepath.Join(shim, f.name), []byte(f.text), 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	env := w.env("PATH="+shim+":"+os.Getenv("PATH"), "CCY_STATE_DIR="+state)
+
+	if got := runLibIn(t, w.work, env, []string{"common-pure", "tmux-session", "session-registry"},
+		`ccy_tmux_start_detached ccy-held "$1" sh -c 'exit 7'`, w.work); got.code != 0 {
+		t.Fatalf("ccy_tmux_start_detached did not start the session: %d %s%s", got.code, got.stdout, got.stderr)
+	}
+
+	if !w.seen("=ccy-held:", "Press Enter to close this session.") {
+		t.Fatal("the failed start's pane never showed its held line")
+	}
+
+	if got := strings.TrimSpace(w.must(`ccy_tmux display-message -p -t =ccy-held: '#{@ccy-ended}'`).stdout); got != "1" {
+		t.Errorf("the held pane is not marked as ended: %q", got)
+	}
+}
+
 // sessionsTool builds the real ccy-sessions.
 func sessionsTool(t *testing.T) string {
 	t.Helper()
 
 	tool := filepath.Join(t.TempDir(), "ccy-sessions")
 
-	ctx, cancel := context.WithTimeout(t.Context(), allowedBuildTimeout)
+	ctx, cancel := context.WithTimeout(t.Context(), testbound.Build)
 	defer cancel()
 
 	build := exec.CommandContext(ctx, "go", "build", "-trimpath", "-buildvcs=false", "-o", tool, "./cmd/ccy-sessions")
@@ -418,7 +470,7 @@ func sessionsTool(t *testing.T) string {
 func (w *tmuxWorld) sessionsRun(tool string, extra []string, args ...string) bashResult {
 	w.t.Helper()
 
-	ctx, cancel := context.WithTimeout(w.t.Context(), allowedRunTimeout)
+	ctx, cancel := context.WithTimeout(w.t.Context(), testbound.Wait)
 	defer cancel()
 
 	cmd := exec.CommandContext(ctx, tool, args...)
@@ -446,6 +498,8 @@ func (w *tmuxWorld) sessionsRun(tool string, extra []string, args ...string) bas
 }
 
 func TestTheGoBinaryCapturesAndTypesThroughTheRealServer(t *testing.T) {
+	t.Parallel()
+
 	w := newTmuxWorld(t)
 	w.start()
 
@@ -487,8 +541,11 @@ ccy_tmux new-session -d -s "$NAME-go" -c "$WORK" -x 80 -y 24 bash -c "printf '%s
 		t.Fatal("the prompt session did not draw its input box")
 	}
 
-	conv := strings.TrimSpace(runLibIn(t, w.work, w.env(), []string{"session-registry"},
-		`ccy_transcript_dir cc "$WORK" "$1"`, filepath.Join(home, ".claude")).stdout) + "/conversation.jsonl"
+	dir, err := transcript.Dir("cc", w.work, filepath.Join(home, ".claude"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	conv := filepath.Join(dir, "conversation.jsonl")
 
 	if err := os.MkdirAll(filepath.Dir(conv), 0o750); err != nil {
 		t.Fatal(err)
@@ -499,10 +556,12 @@ ccy_tmux new-session -d -s "$NAME-go" -c "$WORK" -x 80 -y 24 bash -c "printf '%s
 		t.Fatal(err)
 	}
 
-	manifestEnv := w.env("CCY_STATE_DIR="+filepath.Join(w.sock, "state"), "CCY_BOOT_ID_FILE="+filepath.Join(w.sock, "boot_id"))
-	if got := runLibIn(t, w.work, manifestEnv, []string{"session-registry"},
-		`ccy_restore_manifest_write "$NAME" cc "$WORK" "" no none "" "" "" "$NAME-go" cc "$WORK" "" no pending "" "" ""`); got.code != 0 {
-		t.Fatalf("the restore manifest was not written: %d %s%s", got.code, got.stdout, got.stderr)
+	store := restore.NewStore(filepath.Join(w.sock, "state", "sessions"), filepath.Join(w.sock, "boot_id"))
+	if err := store.Write([]restore.Entry{
+		{Name: tmuxName, Prefix: "cc", Dir: w.work, Going: restore.GoingNone},
+		{Name: tmuxName + "-go", Prefix: "cc", Dir: w.work, Going: restore.GoingPending},
+	}); err != nil {
+		t.Fatalf("the restore manifest was not written: %v", err)
 	}
 
 	report := w.sessionsRun(tool, nil, "verify-restore")

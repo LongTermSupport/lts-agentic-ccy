@@ -2,6 +2,7 @@ package winddown
 
 import (
 	"context"
+	"os"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -16,6 +17,7 @@ import (
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/tmuxccy"
 	"github.com/LongTermSupport/lts-agentic-go-kit/execx"
 	"github.com/LongTermSupport/lts-agentic-go-kit/term"
+	"github.com/LongTermSupport/lts-agentic-teamchat/paths"
 	"github.com/LongTermSupport/lts-agentic-teamchat/proto"
 )
 
@@ -272,6 +274,7 @@ func TestAPaneHeldAfterAnUnattendedStopFails(t *testing.T) {
 	m := newMachine(t)
 	m.noLxc()
 	m.proj().pane = "\nccy " + screen.UnattendedStopText + " " + screen.EndedText + "\n"
+	m.proj().over = true
 	if got := m.run("alpha", "--yes"); got != term.ExitFailure {
 		t.Fatalf("exit %d", got)
 	}
@@ -307,6 +310,9 @@ func TestTheQuestionDefaultsToNo(t *testing.T) {
 		t.Fatalf("question %q rows %q", args, c.Script.Rows[0])
 	}
 	c.Script.HeadingAt(0, "Teams › alpha › Compact\nteam alpha · 1 session running")
+	if !slices.Contains(c.Script.FzfArgs[0], "--bind=start:last") {
+		t.Fatalf("the cursor does not start on the way out: %q", c.Script.FzfArgs[0])
+	}
 }
 
 func TestYesWindsDown(t *testing.T) {
@@ -453,6 +459,58 @@ func TestAV2TeamsHostSessionIsWoundDown(t *testing.T) {
 		"✓ ccy-proj: /goal clear and the wind-down typed",
 	)
 	m.errLacks(t, "is a v2 (teamchat) team")
+}
+
+// A v2 team's seat whose crashed holder's name is on tmux only as a failed start, held to be read,
+// has no session running: nothing is typed into it and the wind-down does not fail for it.
+func TestAFailedStartUnderACrashedHoldersNameIsNotWoundDown(t *testing.T) {
+	m := newMachine(t)
+	const handle = "proj.9+local.podman"
+	m.WriteV2Status(t, teamtest.V2Team, true, teamtest.V2Member(handle, "podman", false))
+	m.On("systemctl is-active teamchat-server@"+teamtest.V2Team+".service", "active\n", 0)
+	m.crashedHolding(handle, "ccy-failed")
+	failed := &session{name: "ccy-failed", dir: "/srv/proj", pane: paneEnded, over: true}
+	m.sessions = append(m.sessions, failed)
+	if got := m.run(teamtest.V2Team, "--yes"); got != term.ExitOK {
+		t.Fatalf("exit %d\n%s", got, m.ErrOut.String())
+	}
+	if len(failed.entered) != 0 {
+		t.Fatalf("entered %q", failed.entered)
+	}
+	m.errHas(t, "- "+handle+": not running: ")
+	m.errLacks(t, "not reached")
+}
+
+// crashedHolding gives the v2 team's pool seat handle a holding naming session whose run ended
+// without releasing it: the session's seat lock is there and free.
+func (m *machine) crashedHolding(handle, session string) {
+	m.t.Helper()
+	state, err := paths.StateHome(m.Env["HOME"], "")
+	if err != nil {
+		m.t.Fatal(err)
+	}
+	store, err := paths.SeatStore(state)
+	if err != nil {
+		m.t.Fatal(err)
+	}
+	team, err := paths.ParseTeamID(teamtest.V2Team)
+	if err != nil {
+		m.t.Fatal(err)
+	}
+	name, err := paths.ParseSessionName(session)
+	if err != nil {
+		m.t.Fatal(err)
+	}
+	held := filepath.Join(store.Pool(), strings.Repeat("a", 32), teamtest.V2Team, handle, "held", "held.json")
+	lock := store.SessionSeat(name, team).Lock()
+	// The seat store refuses a directory of its own that is not mode 0700.
+	for _, dir := range []string{filepath.Dir(held), filepath.Dir(lock)} {
+		if err = os.MkdirAll(dir, 0o700); err != nil {
+			m.t.Fatal(err)
+		}
+	}
+	teamtest.MustWrite(m.t, held, `{"v":1,"session":"`+session+`","claim":"0123456789abcdef","since_ms":1760000000000}`)
+	teamtest.MustWrite(m.t, lock, "")
 }
 
 // The coordinator of a v2 team is the seat its status record gives that role: it is told so in

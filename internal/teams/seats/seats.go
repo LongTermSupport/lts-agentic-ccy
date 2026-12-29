@@ -60,7 +60,7 @@ func New(h *host.Host, kit *flow.Kit, o *ops.Ops) *Seats {
 		NeverUsed: func(dir, refs string) (bool, error) {
 			return conversation.NeverUsed(membership.KindCcy, dir, refs, conversation.Here(h.Getenv))
 		},
-		Roles: roles.New(h, kit, func(ctx context.Context, teams ...string) error { return o.ApplyTeams(ctx, teams) }, o.Locked),
+		Roles: roles.New(h, kit, func(ctx context.Context, teams ...string) error { return o.ApplyTeams(ctx, teams) }, o.CheckApplyPlay, o.Locked),
 	}
 }
 

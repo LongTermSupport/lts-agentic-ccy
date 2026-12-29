@@ -17,6 +17,269 @@ Two version numbers move independently — see
 
 ---
 
+## 0.1.117 — container 2.84.771
+
+- An image build installs one exact Claude Code version: the one the host names in
+  `~/.config/claude-yolo/claude-code-version`, else the registry's newest, asked before the build.
+  Issue 272.
+
+## 0.1.116 — container 2.84.770
+
+- `ccy-teams --help` says what `wind-down` does in the same few lines `ccy-teams wind-down --help`
+  starts with, and points there for the rest.
+
+## 0.1.115 — container 2.84.769
+
+- Opening `ccy-teams` in a checkout offers to start a ccy session when the only session holding a
+  seat of its team there is held after a failed start.
+
+## 0.1.114 — container 2.84.768
+
+- The `ccy-teams` screen no longer offers to add a held session to a team: its seat offers to take a
+  running session instead, and it can still be attached to read what failed. A seat whose record
+  would restore that held session takes it over.
+- A held cc session is no longer listed by `ccy-teams session list` or the screen's Running
+  sessions, and adding or moving it to a team is refused as not running.
+- Wind-down and taking a team down are not changed.
+
+## 0.1.113 — container 2.84.767
+
+- Nothing behaves differently. This says more of what 0.1.107 to 0.1.112 changed for a held session:
+  one whose ccy did not start, or stopped unattended, with its window kept open.
+- `ccy-sessions wind-down` (0.1.107): such a session is no longer listed as SKIPPED. The wind-down
+  exited 0 before too.
+- `ccy-sessions restart-vm` (0.1.108): such a session blocked the run before, which exited 1.
+- A team shutdown leaves the window of a held session on this host open (0.1.110), where it closed
+  it before. For a container seat's (0.1.109), and for a teamchat team's seat held under its name
+  (0.1.111, shutdown and wind-down), the run exits 0 where it exited 1.
+- `ccy-teams restart` (0.1.112): a held session whose container is stopped is named and the run
+  exits 1; before 0.1.112 it exited 0.
+
+## 0.1.112 — container 2.84.766
+
+- Restarting an agent-bus team names a session that only holds a failed start and exits 1: attach it
+  to read why, close it, then run restart again. It exited 0 before. It restarts nothing when it
+  cannot read which sessions those are.
+
+## 0.1.111 — container 2.84.765
+
+- A teamchat team's shutdown and wind-down count a session on this host that only holds a failed
+  start as no session: a seat held under its name is no longer listed as out of reach.
+
+## 0.1.110 — container 2.84.764
+
+- A team shutdown leaves out a session on this host that only holds a failed start: nothing is
+  typed into it.
+
+## 0.1.109 — container 2.84.763
+
+- A team shutdown leaves out a container seat's session that only holds a failed start: it has
+  no agent to shut down.
+
+## 0.1.108 — container 2.84.762
+
+- `ccy-sessions restart-vm` leaves out a session that only holds a failed start: it is neither
+  wound down nor counted as a reason to wait.
+
+## 0.1.107 — container 2.84.761
+
+- `ccy-sessions wind-down` leaves out a session that only holds a failed start: it has nothing to
+  compact, and no longer fails the wind-down.
+
+## 0.1.106 — container 2.84.760
+
+- A session that only holds a failed start is left out of the warnings `ccy-sessions` sends
+  before a reboot: it neither refuses them nor is listed as one to end.
+
+## 0.1.105 — container 2.84.759
+
+- `ccy-teams session add` counts a session that only holds a failed start as not running: a
+  seat that only such a session names can be taken.
+
+## 0.1.104 — container 2.84.758
+
+- A new session is not numbered past a session that only holds a failed start: that session is
+  closed, its last lines are printed, and the new one takes its name.
+- The attach menu shows such a session as `not started`, not `detached`.
+- `retire-conversation`, `declare` and `retoken` of `ccy-sessions` treat such a session as not
+  running.
+
+## 0.1.103 — container 2.84.757
+
+- A tmux session whose name holds a space, one a person made on ccy's tmux server, is listed
+  whole. It made `ccy-sessions --list` and the launcher's session offer read the line wrongly or
+  fail.
+
+## 0.1.102 — container 2.84.756
+
+- `ccy-sessions set-going` waits for each session on its own: an image build moves the wait of the
+  session that shows it, and no other's.
+- The line the launcher prints before every image build is one `set-going` recognises, including
+  a rebuild of the base image for a new version.
+
+## 0.1.101 — container 2.84.755
+
+- A restore and `ccy-teams restart` ask the SSH agent they give a host seat for its keys, and say
+  when it holds none, does not answer or cannot be asked. A socket that nothing listens on, or
+  that cannot be connected to, is passed over for the next place an agent is looked for. The seat
+  starts either way.
+
+## 0.1.100 — container 2.84.754
+
+- `ccy-teams wind-down` types `/compact` into each session as soon as it has answered, all of them
+  at once, so none waits long enough for its conversation to leave the prompt cache.
+
+## 0.1.99 — container 2.84.753
+
+- A seat line of `ccy-sessions` shows the duty the team's record gives the seat, so a host seat
+  reads "host". "role not recorded" now says why, and a role taken from the session's own record
+  says that it was.
+
+## 0.1.98 — container 2.84.752
+
+- A session held at a failed start's "Press Enter to close this session." pane counts as not
+  running: `ccy-sessions restore` closes it and starts the session, `forget` closes it and removes
+  the record, and the list says "not started". A pane held by an earlier version still needs Enter,
+  and a pane the wrapper does not own is left alone.
+
+## 0.1.97 — container 2.84.751
+
+- A refusal about a token name (`--token`, `--export-token`, `--update-token`) no longer repeats
+  the word it was given. `--update-token` and the name asked for a new token take at most 64
+  characters.
+
+## 0.1.96 — container 2.84.750
+
+- A close that leaves a session at the "Stop compose services?" question keeps its restore record
+  when the question is answered later. Applies to sessions started from this release on.
+
+## 0.1.95 — container 2.84.749
+
+- git in a session verifies the commits it signs when the signing key file needs a passphrase and
+  an ssh-agent holds the key.
+
+## 0.1.94 — container 2.84.748
+
+- No change in behaviour. Test code waits under named time bounds; the image's build context holds
+  test files, so their change carries a new image version.
+
+## 0.1.93 — container 2.84.747
+
+- The launcher reads the status of a helper with NUL separated output from that output, so a busy
+  host no longer makes a launch or restart fail when the helper succeeded.
+
+## 0.1.92 — container 2.84.747
+
+- Shell functions that nothing in ccy calls are removed from its libraries.
+
+## 0.1.91 — container 2.84.747
+
+- An image build step stops when a download or any command of its pipeline fails, and so do the
+  Dockerfile examples in the custom Dockerfile guide.
+
+## 0.1.90 — container 2.84.746
+
+- A restart that is refused because its launch options could not be gathered says the status of
+  that step and how many options it got (issue 329).
+
+## 0.1.89 — container 2.84.746
+
+- A command that is stopped before it answers is reported as that, never as its "no".
+- `ccy-sessions set-going <name>...` fails when a named session was never set going, its closing
+  line speaks of the named sessions, and a restore that could not write its record names no
+  `set-going` command (issue 223).
+
+## 0.1.88 — container 2.84.745
+
+- A process that has gone is read as gone whichever way the process table says so, in the
+  ssh-agent filter and the Go code (issue 326).
+
+## 0.1.87 — container 2.84.745
+
+- `ccy-teams remove` of a team already down, on a checkout without the Element play, says the team
+  is down and its launcher is not removed.
+
+## 0.1.86 — container 2.84.745
+
+- The launcher and the entrypoint clear the repository variables they inherit from their caller
+  before asking git about the project
+  ([issue 318](https://github.com/LongTermSupport/lts-agentic-ccy/issues/318)).
+
+## 0.1.85 — container 2.84.744
+
+- `ccy-teams remove` says, before asking, that the seats' conversation records are removed
+  whether the team's data is kept or deleted
+  ([issue 305](https://github.com/LongTermSupport/lts-agentic-ccy/issues/305)). What it does is
+  unchanged.
+
+## 0.1.84 — container 2.84.744
+
+- **`ccy-teams` lists and takes down an agent-bus (v1) team with no v1 files in the fedora-desktop
+  checkout.** The APPLIED column says built where it said up to date or out of date. `remove` marks
+  the team absent in the host_vars, keeping a copy of the file as it was, then runs the installed
+  `agent-bus-install`, and changes nothing where that is missing
+  ([issue 299](https://github.com/LongTermSupport/lts-agentic-ccy/issues/299)).
+- **The picker refuses a v1 team's Element client, password and coordinator lines**, as it does the
+  other v1 actions.
+- An LXC container's agent stays joined inside its container after its v1 team is taken down.
+- A launcher the Element play could not remove no longer stays for good: the rest of the
+  take-down is finished, and a second `ccy-teams remove` removes the launcher.
+- A host_vars that is a symbolic link is not edited: `remove` refuses, and the file it points to
+  is edited by hand.
+
+## 0.1.83 — container 2.84.744
+
+- **The files a project may track under `.claude/ccy` are listed once**, in the Go front; the
+  launcher asks it
+  ([issue 178](https://github.com/LongTermSupport/lts-agentic-ccy/issues/178)).
+
+## 0.1.82 — container 2.84.744
+
+- **Host `cc` refuses a team seat on a host teamchat that is too old**, naming the fix, and
+  `ccy-sessions restore --check` reports it
+  ([issue 264](https://github.com/LongTermSupport/lts-agentic-ccy/issues/264)).
+
+## 0.1.81 — container 2.84.744
+
+- **A close that has to kill a session waits for its pane's process to end** before it writes the
+  session's record back, so the exiting process can no longer remove it afterwards
+  ([issue 236](https://github.com/LongTermSupport/lts-agentic-ccy/issues/236)). One that does not
+  end is reported as a failure.
+
+## 0.1.80 — container 2.84.744
+
+- **Attaching from `ccy-sessions` titles the window and terminal with the seat's nickname**, where
+  the team declares one ([issue 219](https://github.com/LongTermSupport/lts-agentic-ccy/issues/219)).
+
+## 0.1.79 — container 2.84.744
+
+- **`ccy-sessions verify-restore` says when session restore is not enabled**, where no restore
+  ran ([issue 265](https://github.com/LongTermSupport/lts-agentic-ccy/issues/265)). It still
+  fails.
+
+## 0.1.78 — container 2.84.744
+
+- **`ccy-sessions restore-off <name>` keeps a session out of later restores** and keeps its
+  record ([issue 234](https://github.com/LongTermSupport/lts-agentic-ccy/issues/234)).
+
+## 0.1.77 — container 2.84.744
+
+- **The relabel check judges an entry's group as well as its owner**
+  ([issue 287](https://github.com/LongTermSupport/lts-agentic-ccy/issues/287)). An entry with
+  one of your container uids and a group your containers do not have is now named, with the
+  fix, before the launch, not refused by podman during it.
+
+## 0.1.76 — container 2.84.744
+
+- **Mounts in `~/.config/claude-yolo/extra-mounts` reach every launch of the host**
+  ([issue 279](https://github.com/LongTermSupport/lts-agentic-ccy/issues/279)). A launch with
+  `HOME` unset or relative now stops, with or without the file.
+- **A record with restore off stays off** when it is declared again or a token move passes it,
+  and `ccy-sessions declare` takes `--restore on|off`
+  ([issue 234](https://github.com/LongTermSupport/lts-agentic-ccy/issues/234)).
+- **A record naming a seat covers it under every team**, so a restore starts no second session
+  for it ([issue 235](https://github.com/LongTermSupport/lts-agentic-ccy/issues/235)).
+
 ## 0.1.75 — container 2.84.744
 
 - **The team status line no longer reports a command ended by SIGHUP as timed out**
@@ -4558,7 +4821,7 @@ it. The image carries the new `teamchat`.
   for amd64 and arm64, test files excluded, the module files, `helpers/pingbus` and
   `helpers/agent_bus`), and the gate counts image inputs by the same list. A list that is not
   the script's output stops the commit (`CCY-IMAGE-SOURCES`,
-  [QA.md](../CLAUDE/QA.md#ccy-image-sources)). The builder stage turns off globbing while it
+  [QA.md](https://github.com/LongTermSupport/fedora-desktop/blob/3f12d5fcaba87fad263cfee190f589a6ac50fe34/CLAUDE/QA.md#ccy-image-sources)). The builder stage turns off globbing while it
   takes the paths. Rebuilt once for this version; after it, a Go change outside the image's
   three commands leaves the image as it was. A comment- or blank-line-only change to that source
   (a `helpers/pingbus` comment, say) now needs the container bump too, since it moves the key.

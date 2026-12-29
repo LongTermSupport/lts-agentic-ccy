@@ -22,6 +22,7 @@ import (
 
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/modroot"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/rootfs"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/testbound"
 )
 
 const menuFakePodman = `#!/usr/bin/env bash
@@ -110,7 +111,7 @@ func cmnNewMenuWorld(t *testing.T) *cmnMenuWorld {
 
 	scratch := t.TempDir()
 
-	ctx, cancel := context.WithTimeout(t.Context(), allowedBuildTimeout)
+	ctx, cancel := context.WithTimeout(t.Context(), testbound.Build)
 	defer cancel()
 
 	build := exec.CommandContext(ctx, "go", "build", "-trimpath", "-buildvcs=false", "-o", filepath.Join(scratch, "claude-yolo"), "./cmd/claude-yolo")
@@ -183,6 +184,8 @@ func (r menuResult) says(t *testing.T, label, text string, times int) {
 }
 
 func TestCmnListingsAndStopsSayWhatFailed(t *testing.T) {
+	t.Parallel()
+
 	w := cmnNewMenuWorld(t)
 	menu := "menu check_project_containers_startup proj yolo false"
 
@@ -227,6 +230,8 @@ func TestCmnListingsAndStopsSayWhatFailed(t *testing.T) {
 
 // The real zombie scan, judged before it is stubbed.
 func TestTheZombieScanFailsWhenTheEngineFailsAndSkipsOnlyARace(t *testing.T) {
+	t.Parallel()
+
 	w := cmnNewMenuWorld(t)
 
 	r := w.run(`out=$(FAKE_PS_EXIT=125 FAKE_PS_ERR="Error: database is locked" find_zombie_containers yolo 2>&1); rc=$?`)
@@ -259,6 +264,8 @@ func TestTheZombieScanFailsWhenTheEngineFailsAndSkipsOnlyARace(t *testing.T) {
 const menuStopFails = `FAKE_STOP_EXIT=125 FAKE_STOP_ERR="Error: permission denied" `
 
 func TestTheOrphanMenusSelectionStopsOnlyWhatIsInRange(t *testing.T) {
+	t.Parallel()
+
 	w := cmnNewMenuWorld(t)
 	menu := menuStopFails + "menu check_zombie_containers_startup yolo false"
 
@@ -283,6 +290,8 @@ func TestTheOrphanMenusSelectionStopsOnlyWhatIsInRange(t *testing.T) {
 }
 
 func TestCcyTopSelectionStopsOnlyWhatIsInRange(t *testing.T) {
+	t.Parallel()
+
 	w := cmnNewMenuWorld(t)
 	menu := menuStopFails + "menu show_container_top yolo"
 
@@ -307,6 +316,8 @@ func TestCcyTopSelectionStopsOnlyWhatIsInRange(t *testing.T) {
 }
 
 func TestTheStaleCleanupAsksForExitedAndCreatedAndSaysWhatFailed(t *testing.T) {
+	t.Parallel()
+
 	w := cmnNewMenuWorld(t)
 
 	r := w.run(`FAKE_PODMAN_LOG="$SCRATCH/podman.log" menu clean_stale_containers_startup yolo; out="$out|$(<"$SCRATCH/podman.log")"`)

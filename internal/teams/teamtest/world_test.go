@@ -16,7 +16,7 @@ import (
 
 func TestPopulatedWorldIsAHostWithTeamAlphaUp(t *testing.T) {
 	w := Populated(t)
-	teams, states, err := w.Host.Declare.Overview(t.Context(), w.Root, w.Host.AppliedDir, []string{"alpha"})
+	teams, states, err := w.Host.Declare.Overview(t.Context(), w.Host.AppliedDir, []string{"alpha"})
 	if err != nil || len(teams) != 1 || teams[0].Name != "alpha" || len(states) != 1 {
 		t.Fatalf("overview %+v %+v %v", teams, states, err)
 	}
@@ -137,19 +137,18 @@ func TestThePlayLockIsTheWorldsOwnAndCanBeHeldAsAnotherRunHoldsIt(t *testing.T) 
 	}
 }
 
-// The overview reads the host_vars in-process and runs declare.py once, for status.
-func TestTheOverviewReadsTheHostVarsAndRunsOnlyStatus(t *testing.T) {
+// The overview reads the host_vars and the stamps in-process.
+func TestTheOverviewRunsNoProcess(t *testing.T) {
 	w := New(t)
 	w.WriteHostVars(t, HostVarsAlpha)
-	w.OnDeclare("status", "STATUS\talpha\tcurrent\t-\n")
-	teams, states, err := w.Host.Declare.Overview(t.Context(), w.Root, w.Host.AppliedDir, nil)
+	teams, states, err := w.Host.Declare.Overview(t.Context(), w.Host.AppliedDir, nil)
 	want := []declare.Team{{
 		Name: "alpha", Port: 6167, Present: true, ServerName: "alpha.agent-bus.internal", URL: "http://192.0.2.10:6167",
 	}}
 	if err != nil || !reflect.DeepEqual(teams, want) || len(states) != 1 {
 		t.Fatalf("overview %+v %+v %v", teams, states, err)
 	}
-	if got := w.Spawned(); !reflect.DeepEqual(got, map[string]int{"declare.py status": 1}) {
+	if got := w.Spawned(); len(got) != 0 {
 		t.Fatalf("started %v", got)
 	}
 }
@@ -157,8 +156,8 @@ func TestTheOverviewReadsTheHostVarsAndRunsOnlyStatus(t *testing.T) {
 func TestAScriptedEditLeavesTheFileTheReadsThenAnswerFrom(t *testing.T) {
 	w := New(t)
 	w.WriteHostVars(t, "agent_bus_teams:\n  - team: alpha\n    port: 6167\n")
-	w.OnDeclareEdit("remove", "CHANGED\tteam alpha absent\n", "agent_bus_teams:\n  - team: alpha\n    state: absent\n")
-	if change, err := w.Host.Declare.Remove(t.Context(), "alpha", false); err != nil || !change.Changed {
+	w.OnDeclareEdit("describe", "CHANGED\tteam alpha\n", "agent_bus_teams:\n  - team: alpha\n    state: absent\n")
+	if change, err := w.Host.Declare.Describe(t.Context(), "alpha", "x"); err != nil || !change.Changed {
 		t.Fatalf("%+v %v", change, err)
 	}
 	if teams, err := w.Host.Declare.Declared(t.Context()); err != nil || len(teams) != 1 || teams[0].Present {
@@ -212,17 +211,17 @@ func (r *reported) Errorf(format string, args ...any) {
 func (r *reported) Cleanup(fn func()) { r.cleanups = append(r.cleanups, fn) }
 
 // runReads sets fake directly (past scriptable) to answer the seat list, a declare read and
-// declare status, which still runs Python, and runs all three.
+// declare check, which runs Python, and runs all three.
 func runReads(t *testing.T, fake *execx.Fake) {
 	t.Helper()
 	declare := New(t).DeclarePrefix
 	fake.On([]string{"agent-bus", "seat", "list"}, execx.Result{})
 	fake.On(strings.Fields(declare("limited")), execx.Result{})
-	fake.On(strings.Fields(declare("status")), execx.Result{})
+	fake.On(strings.Fields(declare("check")), execx.Result{})
 	for _, argv := range [][]string{
 		{"agent-bus", "seat", "list", "--json"},
 		strings.Fields(declare("limited")),
-		strings.Fields(declare("status")),
+		strings.Fields(declare("check")),
 	} {
 		if _, err := fake.Run(t.Context(), execx.Cmd{Name: argv[0], Args: argv[1:]}); err != nil {
 			t.Fatal(err)

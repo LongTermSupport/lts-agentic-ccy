@@ -12,6 +12,8 @@ import (
 // Issue 245: a project's settings env block is written over the container's environment, and
 // only the managed settings outrank it.
 func TestTheImagesManagedSettingsKeepOneClaudeProcess(t *testing.T) {
+	t.Parallel()
+
 	var managed struct {
 		Env map[string]string `json:"env"`
 	}

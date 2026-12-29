@@ -36,66 +36,34 @@ print_error() {
 #
 # Not here: prompts a restored launch cannot reach (the --debug layer menu, --custom, token
 # create/renew modes, `ccy --top`), and the sub-prompts of a menu that is itself listed.
-CCY_PROMPT_MIGRATION="Remove old session directories? [y/N]"
-CCY_PROMPT_QUICK_LAUNCH="Use same configuration? [Y/n]"
-CCY_PROMPT_SSH_KEY="Select SSH key"
-CCY_PROMPT_SSH_NO_KEY="Press Enter to continue WITHOUT SSH key, or Ctrl+C to cancel:"
+export CCY_PROMPT_MIGRATION="Remove old session directories? [y/N]"
+export CCY_PROMPT_QUICK_LAUNCH="Use same configuration? [Y/n]"
+export CCY_PROMPT_SSH_KEY="Select SSH key"
+export CCY_PROMPT_SSH_NO_KEY="Press Enter to continue WITHOUT SSH key, or Ctrl+C to cancel:"
 # ssh-add's own wording, not text ccy prints: it is the one prompt here that ccy cannot
 # supply, so it is spelled once, from what ssh-add prints.
-CCY_PROMPT_SSH_PASSPHRASE="Enter passphrase for"
-CCY_PROMPT_SSH_PASSPHRASE_RETRY="Hit return to try the passphrase again"
-CCY_PROMPT_GITHUB_443="Enable GitHub SSH over 443 for this session? [Y/n]"
-CCY_PROMPT_TOKEN_EXPIRED="Create a new token now? (Y/n):"
-CCY_PROMPT_TOKEN_NONE="Create a token now? (Y/n):"
-CCY_PROMPT_TOKEN_REPLACE="Create a new token? (Y/n):"
-CCY_PROMPT_TOKEN_SELECT="Select token"
-CCY_PROMPT_TOKEN_RECOVERY="Select option [1-3]:"
-CCY_PROMPT_ZOMBIE_MENU="Choice [a/s/i/q]:"
-CCY_PROMPT_EXISTING_CONTAINERS="Choice [c/s/m/q]:"
-CCY_PROMPT_NETWORK_CONTINUE="Continue without network connection? [Y/n]"
-CCY_PROMPT_NETWORK_CONNECT="Connect to this network?"
-CCY_PROMPT_NETWORK_PICK="Select [0-"
-CCY_PROMPT_NETWORK_SELECT="Select network ["
-CCY_PROMPT_NETWORK_CONTAINER="Select container ["
-CCY_PROMPT_NETWORK_ENGINE_CONFLICT="Select option [1-4]:"
-CCY_PROMPT_RELABEL_FIX="Give them to you now? sudo asks for your password. [y/N]"
-CCY_PROMPT_NETWORK_PRUNE="Choose cleanup method [a/b]:"
-CCY_PROMPT_COMPOSE_START="Start services with"
-CCY_PROMPT_COMPOSE_START_SAVED="Start compose services?"
-CCY_PROMPT_COMPOSE_STOP="Stop compose services?"
-CCY_PROMPT_TOKEN_SETUP="Press Enter to start the token setup container:"
-
-# ccy_known_prompts — "<name><TAB><text>" for every prompt above, one per line. The name is
-# what verify-restore reports a session as waiting at.
-ccy_known_prompts() {
-    printf '%s\t%s\n' \
-        migration "$CCY_PROMPT_MIGRATION" \
-        quick-launch "$CCY_PROMPT_QUICK_LAUNCH" \
-        ssh-key "$CCY_PROMPT_SSH_KEY" \
-        ssh-no-key "$CCY_PROMPT_SSH_NO_KEY" \
-        ssh-passphrase "$CCY_PROMPT_SSH_PASSPHRASE" \
-        ssh-passphrase-retry "$CCY_PROMPT_SSH_PASSPHRASE_RETRY" \
-        github-443 "$CCY_PROMPT_GITHUB_443" \
-        token-expired "$CCY_PROMPT_TOKEN_EXPIRED" \
-        token-none "$CCY_PROMPT_TOKEN_NONE" \
-        token-replace "$CCY_PROMPT_TOKEN_REPLACE" \
-        token-select "$CCY_PROMPT_TOKEN_SELECT" \
-        token-recovery "$CCY_PROMPT_TOKEN_RECOVERY" \
-        zombie-containers "$CCY_PROMPT_ZOMBIE_MENU" \
-        existing-containers "$CCY_PROMPT_EXISTING_CONTAINERS" \
-        network-continue "$CCY_PROMPT_NETWORK_CONTINUE" \
-        network-connect "$CCY_PROMPT_NETWORK_CONNECT" \
-        network-pick "$CCY_PROMPT_NETWORK_PICK" \
-        network-select "$CCY_PROMPT_NETWORK_SELECT" \
-        network-container "$CCY_PROMPT_NETWORK_CONTAINER" \
-        network-engine-conflict "$CCY_PROMPT_NETWORK_ENGINE_CONFLICT" \
-        relabel-fix "$CCY_PROMPT_RELABEL_FIX" \
-        network-prune "$CCY_PROMPT_NETWORK_PRUNE" \
-        compose-start "$CCY_PROMPT_COMPOSE_START" \
-        compose-start-saved "$CCY_PROMPT_COMPOSE_START_SAVED" \
-        compose-stop "$CCY_PROMPT_COMPOSE_STOP" \
-        token-setup "$CCY_PROMPT_TOKEN_SETUP"
-}
+export CCY_PROMPT_SSH_PASSPHRASE="Enter passphrase for"
+export CCY_PROMPT_SSH_PASSPHRASE_RETRY="Hit return to try the passphrase again"
+export CCY_PROMPT_GITHUB_443="Enable GitHub SSH over 443 for this session? [Y/n]"
+export CCY_PROMPT_TOKEN_EXPIRED="Create a new token now? (Y/n):"
+export CCY_PROMPT_TOKEN_NONE="Create a token now? (Y/n):"
+export CCY_PROMPT_TOKEN_REPLACE="Create a new token? (Y/n):"
+export CCY_PROMPT_TOKEN_SELECT="Select token"
+export CCY_PROMPT_TOKEN_RECOVERY="Select option [1-3]:"
+export CCY_PROMPT_ZOMBIE_MENU="Choice [a/s/i/q]:"
+export CCY_PROMPT_EXISTING_CONTAINERS="Choice [c/s/m/q]:"
+export CCY_PROMPT_NETWORK_CONTINUE="Continue without network connection? [Y/n]"
+export CCY_PROMPT_NETWORK_CONNECT="Connect to this network?"
+export CCY_PROMPT_NETWORK_PICK="Select [0-"
+export CCY_PROMPT_NETWORK_SELECT="Select network ["
+export CCY_PROMPT_NETWORK_CONTAINER="Select container ["
+export CCY_PROMPT_NETWORK_ENGINE_CONFLICT="Select option [1-4]:"
+export CCY_PROMPT_RELABEL_FIX="Give them to you now? sudo asks for your password. [y/N]"
+export CCY_PROMPT_NETWORK_PRUNE="Choose cleanup method [a/b]:"
+export CCY_PROMPT_COMPOSE_START="Start services with"
+export CCY_PROMPT_COMPOSE_START_SAVED="Start compose services?"
+export CCY_PROMPT_COMPOSE_STOP="Stop compose services?"
+export CCY_PROMPT_TOKEN_SETUP="Press Enter to start the token setup container:"
 
 # ── a prompt nobody can answer ────────────────────────────────────────────────────────────
 #
@@ -135,7 +103,7 @@ ccy_launch_unattended() {
 }
 
 # ccy_prompt_refuse <prompt-name> <remedy> — say, on stderr, that the launch question
-# <prompt-name> (a ccy_known_prompts name) cannot be asked, and what to launch with instead.
+# <prompt-name> (a CCY_PROMPT_* value) cannot be asked, and what to launch with instead.
 # The caller then exits non-zero: this only reports.
 ccy_prompt_refuse() {
     local name="${1:?ccy_prompt_refuse requires a prompt name}"
@@ -208,43 +176,6 @@ selinux_enforcing_verdict() {
         *)     printf 'unknown\n' ;;
     esac
     return 0
-}
-
-# Print, one per line, the find(1) predicates that select an entry whose owner is outside
-# every range of a user-namespace uid map: the entries rootless podman cannot relabel.
-#
-# Rootless podman relabels a `:z` bind inside its user namespace, where it holds
-# CAP_FOWNER only over the uids the namespace maps: yours and your subordinate range. Any
-# other owner (root, typically) makes the relabel fail with EPERM and the container never
-# starts. PURE: the map arrives as text, `/proc/self/uid_map` as read inside
-# `podman unshare`, so every shape is testable (scripts/test-ccy-relabel-preflight.bash).
-#
-# Args:   the uid map, one "<inside> <outside> <count>" line per range
-# Prints: `! ( <range> -o <range> … )`, a range being `-uid N` or `( -uid +LO -uid -HI )`
-# Returns 1, printing nothing, when the map has no range or a line that is not three
-# numbers: an unreadable map must never read as "everyone is foreign".
-relabel_foreign_owner_args() {
-    local line outside count ranges=0
-    local -a preds=('!' '(')
-    while IFS= read -r line; do
-        [ -n "${line//[[:space:]]/}" ] || continue
-        read -r _ outside count _ <<<"$line"
-        if ! [[ "$line" =~ ^[[:space:]]*[0-9]+[[:space:]]+[0-9]+[[:space:]]+[0-9]+[[:space:]]*$ ]]; then
-            return 1
-        fi
-        [ "$ranges" -eq 0 ] || preds+=('-o')
-        if [ "$count" -eq 1 ]; then
-            preds+=('-uid' "$outside")
-        elif [ "$outside" -eq 0 ]; then
-            preds+=('-uid' "-$count")
-        else
-            preds+=('(' '-uid' "+$((outside - 1))" '-uid' "-$((outside + count))" ')')
-        fi
-        ranges=$((ranges + 1))
-    done <<<"$1"
-    [ "$ranges" -gt 0 ] || return 1
-    preds+=(')')
-    printf '%s\n' "${preds[@]}"
 }
 
 # Emit the `--device` flags that hand the container the host's GPU render nodes, or nothing.

@@ -14,6 +14,7 @@ import (
 
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/bus/seat"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/teams/teamtest"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/testbound"
 	"github.com/LongTermSupport/lts-agentic-go-kit/execx"
 )
 
@@ -35,10 +36,6 @@ type held struct {
 	peak    int
 }
 
-// stuck is how long a held call waits before it is let go: only a pass that makes the calls
-// one after another ever waits that long, and the test then fails there instead of hanging.
-const stuck = 20 * time.Second
-
 func commandKey(c execx.Cmd) string { return c.Line() + "|" + c.Dir }
 
 // seatsKey is the key of the in-process seat read of a checkout top.
@@ -59,8 +56,8 @@ func (h *held) pass(key string, answer func()) {
 	if ready := h.wait(key); ready != nil {
 		select {
 		case <-ready:
-		case <-time.After(stuck):
-			h.t.Errorf("%s was held %v: the calls it waits for did not run together", key, stuck)
+		case <-time.After(testbound.Wait):
+			h.t.Errorf("%s was held %v: the calls it waits for did not run together", key, testbound.Wait)
 		}
 	}
 	answer()
@@ -100,11 +97,11 @@ func overRunner(w *teamtest.World, h *held) *Collector {
 func busy(t *testing.T, teams []string, checkouts int) *teamtest.World {
 	t.Helper()
 	w := teamtest.New(t)
-	var declared, status, units, tmux strings.Builder
+	var declared, units, tmux strings.Builder
 	declared.WriteString("agent_bus_teams:\n")
 	for i, team := range teams {
 		fmt.Fprintf(&declared, "  - team: %s\n    port: %d\n", team, 6167+i)
-		fmt.Fprintf(&status, "STATUS\t%s\tcurrent\t-\n", team)
+		w.Stamp(t, team)
 		fmt.Fprintf(&units, "agent-bus-hs@%s.service loaded active running Homeserver %s\n", team, team)
 		w.On(teamtest.SudoBus+"list "+team, "HUMAN\towner\tjoin\nMEMBER\tp0.1+local.podman\tdev\tjoin\tactive\n", 0)
 		w.On(teamtest.SudoBus+"human devices "+team+" owner", "DEVICE\ta\t-\n", 0)
@@ -112,10 +109,9 @@ func busy(t *testing.T, teams []string, checkouts int) *teamtest.World {
 	for i := range checkouts {
 		dir := checkoutOf(w, i)
 		w.AddSeat(t, dir, teams[0], "1", filepath.Base(dir)+".1+local.podman")
-		fmt.Fprintf(&tmux, "ccy-p%d 0 %s\n", i, dir)
+		fmt.Fprintf(&tmux, "ccy-p%d:0:%s\n", i, dir)
 	}
 	w.WriteHostVars(t, declared.String())
-	w.OnDeclare("status", status.String())
 	w.On("systemctl list-units", units.String(), 0)
 	w.On("tmux -L ccy list-sessions", tmux.String(), 0)
 	w.OnNotARepository()
@@ -166,7 +162,7 @@ func TestCollectReadsTheSeatsOfACheckoutOnceHoweverItIsNamed(t *testing.T) {
 	if err := os.Symlink(h.Checkout(), alias); err != nil {
 		t.Fatal(err)
 	}
-	h.On("tmux -L ccy list-sessions", "ccy-proj 0 "+h.Checkout()+"\nccy-link 0 "+alias+"\n", 0)
+	h.On("tmux -L ccy list-sessions", "ccy-proj:0:"+h.Checkout()+"\nccy-link:0:"+alias+"\n", 0)
 	reads := seatReads(h.c)
 	s, err := h.c.Collect(t.Context())
 	if err != nil {

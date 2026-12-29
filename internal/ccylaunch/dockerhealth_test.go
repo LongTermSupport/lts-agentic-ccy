@@ -13,6 +13,7 @@ import (
 	"testing"
 
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/rootfs"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/testbound"
 )
 
 // menuPrelude sources the libraries the two container menus and the cross-engine cleanup need, then
@@ -130,7 +131,7 @@ func (w *dockerMenuWorld) run(t *testing.T, script, input string, env ...string)
 		t.Fatal(err)
 	}
 
-	ctx, cancel := context.WithTimeout(t.Context(), allowedRunTimeout)
+	ctx, cancel := context.WithTimeout(t.Context(), testbound.Wait)
 	defer cancel()
 
 	// Bash reads the script from a file and stdin stays the menu's answers, so the script is never a
@@ -238,6 +239,8 @@ func runMenuCases(t *testing.T, cases []containerMenuCase) {
 // "Invalid choice" 2.4 million times on a session's input fifo.
 // Ports the existing-containers section of scripts/test-ccy-container-menus.bash of fedora-desktop.
 func TestTheExistingContainersMenuNeverLoopsOnInputNobodyAnswers(t *testing.T) {
+	t.Parallel()
+
 	runMenuCases(t, []containerMenuCase{
 		{
 			name: "unattended continues alongside without asking", call: "check_project_containers_startup proj yolo true",
@@ -268,6 +271,8 @@ func TestTheExistingContainersMenuNeverLoopsOnInputNobodyAnswers(t *testing.T) {
 // "no containers" or "may already be stopped".
 // Ports the listings-and-stops section of scripts/test-ccy-container-menus.bash of fedora-desktop.
 func TestListingsAndStopsSayWhatFailed(t *testing.T) {
+	t.Parallel()
+
 	psFails := []string{"FAKE_PS_EXIT=" + engineFail, "FAKE_PS_ERR=" + lockedErr}
 	stopFails := []string{"FAKE_STOP_EXIT=" + engineFail, "FAKE_STOP_ERR=" + deniedErr}
 
@@ -310,6 +315,8 @@ func TestListingsAndStopsSayWhatFailed(t *testing.T) {
 // between the two calls is skipped.
 // Ports the zombie-scan cases of scripts/test-ccy-container-menus.bash of fedora-desktop.
 func TestTheZombieScanFailsOnAnEngineFailureAndSkipsAContainerThatExited(t *testing.T) {
+	t.Parallel()
+
 	w := newDockerMenuWorld(t)
 
 	cases := []struct {
@@ -357,6 +364,8 @@ func TestTheZombieScanFailsOnAnEngineFailureAndSkipsAContainerThatExited(t *test
 // The table of --top says what it knows of each row: an orphan only when the scan lists it, and
 // unknown when the scan could not look.
 func TestTheTopTableCallsAnOrphanOnlyWhatTheScanLists(t *testing.T) {
+	t.Parallel()
+
 	const stats = "get_container_stats() { printf '1%%|1MiB\\n'; }\nget_container_uptime() { printf 'a minute\\n'; }\n"
 
 	for want, env := range map[string][]string{
@@ -372,6 +381,8 @@ func TestTheTopTableCallsAnOrphanOnlyWhatTheScanLists(t *testing.T) {
 
 // Ports the orphaned-containers section of scripts/test-ccy-container-menus.bash of fedora-desktop.
 func TestTheOrphanedContainersMenuNeverLoopsOnInputNobodyAnswers(t *testing.T) {
+	t.Parallel()
+
 	runMenuCases(t, []containerMenuCase{
 		{
 			name: "unattended leaves them running without asking", call: "check_zombie_containers_startup yolo true",
@@ -390,6 +401,8 @@ func TestTheOrphanedContainersMenuNeverLoopsOnInputNobodyAnswers(t *testing.T) {
 // words, and never goes on to remove or prune what a failed stop or listing left in place.
 // Ports the cross-engine section of scripts/test-ccy-container-menus.bash of fedora-desktop.
 func TestTheDockerNetworkCleanupStopsOnTheFirstFailure(t *testing.T) {
+	t.Parallel()
+
 	w := newDockerMenuWorld(t)
 
 	const (
@@ -485,6 +498,8 @@ func TestTheDockerNetworkCleanupStopsOnTheFirstFailure(t *testing.T) {
 // while q exits cleanly.
 // Ports the launcher section of scripts/test-ccy-container-menus.bash of fedora-desktop.
 func TestTheLauncherCallsTheMenusAndTheCleanupAsTheLibraryNeeds(t *testing.T) {
+	t.Parallel()
+
 	raw, err := os.ReadFile(filepath.Join(launcherDir(t), "claude-yolo"))
 	if err != nil {
 		t.Fatal(err)

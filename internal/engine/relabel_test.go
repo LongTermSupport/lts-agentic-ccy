@@ -14,32 +14,48 @@ import (
 	"github.com/LongTermSupport/lts-agentic-go-kit/shellword"
 )
 
-func args(t *testing.T, uidMap string) string {
+func ranges(t *testing.T, idMap string) []Range {
 	t.Helper()
-	ranges, err := ParseUIDMap(uidMap)
+	r, err := ParseUIDMap(idMap)
 	if err != nil {
-		t.Fatalf("ParseUIDMap(%q): %v", uidMap, err)
+		t.Fatalf("ParseUIDMap(%q): %v", idMap, err)
 	}
-	return strings.Join(ForeignOwnerArgs(ranges), " ")
+	return r
 }
 
-// The pure cases of scripts/test-ccy-relabel-preflight.bash (relabel_foreign_owner_args).
+// podman may relabel a file it does not own only when its uid and its gid are both mapped
+// (issue 287).
 func TestForeignOwnerArgs(t *testing.T) {
 	desktop := "         0       1000          1\n         1     524288      65536\n"
 	cases := []struct {
-		name, uidMap, want string
+		name, uidMap, gidMap, want string
 	}{
-		{"a desktop's map: you, or your subordinate range", desktop, "! ( -uid 1000 -o ( -uid +524287 -uid -589824 ) )"},
-		{"a range starting at uid 0 has no lower bound", "0 0 10", "! ( -uid -10 )"},
-		{"a one-uid range at 0 is that uid", "0 0 1", "! ( -uid 0 )"},
-		{"blank lines are not ranges", "\n0 0 1\n\n", "! ( -uid 0 )"},
+		{
+			"a desktop's maps: you, or your subordinate ranges", desktop, desktop,
+			"( ! ( -uid 1000 -o ( -uid +524287 -uid -589824 ) ) -o ! -uid 1000 ! ( -gid 1000 -o ( -gid +524287 -gid -589824 ) ) )",
+		},
+		{
+			"the group map is its own", desktop, "0 2000 1\n1 300000 65536",
+			"( ! ( -uid 1000 -o ( -uid +524287 -uid -589824 ) ) -o ! -uid 1000 ! ( -gid 2000 -o ( -gid +299999 -gid -365536 ) ) )",
+		},
+		{"a range starting at 0 has no lower bound", "0 0 10", "0 0 10", "( ! ( -uid -10 ) -o ! -uid 0 ! ( -gid -10 ) )"},
+		{"blank lines are not ranges", "\n0 0 1\n\n", "0 0 1", "( ! ( -uid 0 ) -o ! -uid 0 ! ( -gid 0 ) )"},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			if got := args(t, c.uidMap); got != c.want {
-				t.Fatalf("ForeignOwnerArgs = %q, want %q", got, c.want)
+			got, err := ForeignOwnerArgs(ranges(t, c.uidMap), ranges(t, c.gidMap))
+			if err != nil || strings.Join(got, " ") != c.want {
+				t.Fatalf("ForeignOwnerArgs = %q, %v, want %q", strings.Join(got, " "), err, c.want)
 			}
 		})
+	}
+}
+
+// With nothing mapped to the namespace's 0, the user's own uid is unknown.
+func TestForeignOwnerArgsRefuseAMapWithNoRoot(t *testing.T) {
+	got, err := ForeignOwnerArgs(ranges(t, "1 524288 65536"), ranges(t, "1 524288 65536"))
+	if !errors.Is(err, ErrUnreadableUIDMap) {
+		t.Fatalf("ForeignOwnerArgs = %q, %v, want ErrUnreadableUIDMap", got, err)
 	}
 }
 
@@ -129,9 +145,12 @@ func TestLookAndFixCommands(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	preds := ForeignOwnerArgs(ranges)
+	preds, err := ForeignOwnerArgs(ranges, ranges)
+	if err != nil {
+		t.Fatal(err)
+	}
 	dir := "/home/user/a project"
-	wantPreds := `'!' '(' -uid 1007 -o '(' -uid +199999 -uid -200100 ')' ')'`
+	wantPreds := `'(' '!' '(' -uid 1007 -o '(' -uid +199999 -uid -200100 ')' ')' -o '!' -uid 1007 '!' '(' -gid 1007 -o '(' -gid +199999 -gid -200100 ')' ')' ')'`
 	look := LookCommand(dir, preds)
 	if want := "find '/home/user/a project' " + wantPreds + ` -printf '%U:%G  %p\n'`; look != want {
 		t.Fatalf("LookCommand =\n %s\nwant\n %s", look, want)
@@ -168,8 +187,12 @@ func TestFixArgvRunsUnderFind(t *testing.T) {
 		t.Fatal(err)
 	}
 	// A map of one uid no account has, so every entry the test made is foreign.
-	ranges := []Range{{Inside: 0, Outside: 4000000000, Count: 1}}
-	argv := FixArgv(dir, ForeignOwnerArgs(ranges), 1000, 1000)
+	none := []Range{{Inside: 0, Outside: 4000000000, Count: 1}}
+	preds, err := ForeignOwnerArgs(none, none)
+	if err != nil {
+		t.Fatal(err)
+	}
+	argv := FixArgv(dir, preds, 1000, 1000)
 	if argv[0] != "find" {
 		t.Fatalf("FixArgv runs %q, want find", argv[0])
 	}

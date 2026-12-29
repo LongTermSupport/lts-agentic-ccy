@@ -5,11 +5,11 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"syscall"
 	"testing"
 
-	"golang.org/x/sys/unix"
-
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/conversation"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/flock"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/registry"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/rootfs"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/teams/membership"
@@ -61,14 +61,15 @@ func (w *world) keeper(session, team string, running bool) {
 	if err != nil {
 		w.t.Fatal(err)
 	}
+	held, err := flock.Take(f, syscall.LOCK_EX)
+	if err != nil {
+		w.t.Fatal(err)
+	}
 	w.t.Cleanup(func() {
-		if err := f.Close(); err != nil {
+		if err := held.Release(); err != nil {
 			w.t.Error(err)
 		}
 	})
-	if err := unix.Flock(int(f.Fd()), unix.LOCK_EX); err != nil {
-		w.t.Fatal(err)
-	}
 }
 
 func heldSince(t *testing.T, team, name, session string, sinceMS int64) seat.Holding {

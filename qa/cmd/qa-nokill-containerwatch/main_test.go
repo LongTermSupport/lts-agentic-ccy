@@ -8,9 +8,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/LongTermSupport/lts-agentic-ccy/qa/internal/cmdmaintest"
-	"github.com/LongTermSupport/lts-agentic-ccy/qa/internal/proc"
+	"github.com/LongTermSupport/lts-agentic-ccy/qa/internal/leftprocess"
 	"github.com/LongTermSupport/lts-agentic-ccy/qa/nokill"
+	"github.com/LongTermSupport/lts-agentic-go-kit/qakit/proc"
 )
 
 func TestRunDispatchesThroughTheCommand(t *testing.T) {
@@ -80,9 +80,18 @@ func TestPublishedOutsideAWorkTreeIsAnError(t *testing.T) {
 	}
 }
 
+// git would answer for the outer work tree, so a root below its top level is refused (issue 308).
+func TestPublishedRefusesARootBelowTheTopLevel(t *testing.T) {
+	root := gitRepo(t, "", map[string]string{"copy/helpers/containerwatch/core.py": ""})
+	files, err := published(filepath.Join(root, "copy"))
+	if err == nil || !strings.Contains(err.Error(), "is not the top level") {
+		t.Fatalf("%q, %v", files, err)
+	}
+}
+
 // A listing from a git cut short is not the list of what would be published.
 func TestPublishedRefusesARunCutShort(t *testing.T) {
-	cmdmaintest.LeaveAProcess(t, "git")
+	leftprocess.LeaveAProcess(t, "git")
 	files, err := published(t.TempDir())
 	if err == nil || !strings.Contains(err.Error(), "holding its output") {
 		t.Fatalf("%q, %v", files, err)

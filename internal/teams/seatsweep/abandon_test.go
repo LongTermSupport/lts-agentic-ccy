@@ -8,10 +8,12 @@ import (
 	"os/user"
 	"path/filepath"
 	"strings"
+	"syscall"
 	"testing"
 
 	"golang.org/x/sys/unix"
 
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/flock"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/rootfs"
 	"github.com/LongTermSupport/lts-agentic-go-kit/term"
 	"github.com/LongTermSupport/lts-agentic-teamchat/paths"
@@ -91,14 +93,15 @@ func (w *world) running(session, team string) {
 	if err != nil {
 		w.t.Fatal(err)
 	}
+	lock, err := flock.Take(f, syscall.LOCK_EX)
+	if err != nil {
+		w.t.Fatal(err)
+	}
 	w.t.Cleanup(func() {
-		if err := f.Close(); err != nil {
+		if err := lock.Release(); err != nil {
 			w.t.Error(err)
 		}
 	})
-	if err := unix.Flock(int(f.Fd()), unix.LOCK_EX); err != nil {
-		w.t.Fatal(err)
-	}
 }
 
 // With no member named, every held seat of the team in the working directory's checkout is

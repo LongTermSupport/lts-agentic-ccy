@@ -19,6 +19,7 @@ import (
 
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/modroot"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/rootfs"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/testbound"
 )
 
 // lifecyclePrelude gives every script a clean slate (nothing inherited from the shell running the
@@ -71,7 +72,7 @@ func newLifeWorld(t *testing.T) *lifeWorld {
 	w.supervisor("_PLUGIN_API_MAJOR = 1\n")
 
 	// The library reads the supervisor only through the Go front beside the launcher.
-	ctx, cancel := context.WithTimeout(t.Context(), allowedBuildTimeout)
+	ctx, cancel := context.WithTimeout(t.Context(), testbound.Build)
 	defer cancel()
 
 	build := exec.CommandContext(ctx, "go", "build", "-trimpath", "-buildvcs=false", "-o", filepath.Join(w.front, "claude-yolo"), "./cmd/claude-yolo")
@@ -119,6 +120,8 @@ func (w *lifeWorld) validate(maxAge, runFor, until string, noSupervise ...string
 }
 
 func TestDurationsAreReadStrictly(t *testing.T) {
+	t.Parallel()
+
 	w := newLifeWorld(t)
 
 	for in, want := range map[string]string{
@@ -145,6 +148,8 @@ func TestDurationsAreReadStrictly(t *testing.T) {
 }
 
 func TestAnUntilTimeIsTheNextTimeItIsThatOnTheClock(t *testing.T) {
+	t.Parallel()
+
 	w := newLifeWorld(t)
 	now := time.Date(2026, time.October, 3, 12, 0, 0, 0, time.UTC)
 	at := func(day int, hour, minute int) string {
@@ -174,6 +179,8 @@ func TestAnUntilTimeIsTheNextTimeItIsThatOnTheClock(t *testing.T) {
 }
 
 func TestTheOptionsAreValidatedAsAWhole(t *testing.T) {
+	t.Parallel()
+
 	w := newLifeWorld(t)
 
 	for _, c := range []struct {
@@ -213,6 +220,8 @@ func TestTheOptionsAreValidatedAsAWhole(t *testing.T) {
 }
 
 func TestTheProjectsSupervisorMustTakeThePluginBeforeAnyPrompt(t *testing.T) {
+	t.Parallel()
+
 	w := newLifeWorld(t)
 
 	status := func(maxAge, until string) bashResult { return w.validate(maxAge, "", until) }
@@ -247,6 +256,8 @@ func TestTheProjectsSupervisorMustTakeThePluginBeforeAnyPrompt(t *testing.T) {
 }
 
 func TestHostDefaultsReachThePluginAndArgumentsBeatThem(t *testing.T) {
+	t.Parallel()
+
 	w := newLifeWorld(t)
 
 	for _, c := range []struct{ label, script, want string }{
@@ -279,6 +290,8 @@ func TestHostDefaultsReachThePluginAndArgumentsBeatThem(t *testing.T) {
 }
 
 func TestARelaunchKeepsTheDeadline(t *testing.T) {
+	t.Parallel()
+
 	w := newLifeWorld(t)
 
 	got := w.run(`CCY_RELAUNCH_DEADLINE_EPOCH=1790007200; ccy_lifecycle_validate_options 3d "" "" false
@@ -300,6 +313,8 @@ printf 'dl=%s run=%s' "${CCY_LIFECYCLE_DEADLINE_EPOCH:-}" "$CCY_LIFECYCLE_RUN_FO
 }
 
 func TestTheDeadlineIsFixedWhenTheContainerIsAboutToStart(t *testing.T) {
+	t.Parallel()
+
 	w := newLifeWorld(t)
 
 	got := w.run(`ccy_lifecycle_validate_options 3d 2h "" false
@@ -339,6 +354,8 @@ printf 'dl=%s quiet=%s' "${CCY_LIFECYCLE_DEADLINE_EPOCH:-}" "$(cat "$PROJECT/qui
 }
 
 func TestTheRegistryClassifiesTheLifecycleFlags(t *testing.T) {
+	t.Parallel()
+
 	w := newLifeWorld(t)
 	sid := "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"
 
@@ -367,6 +384,8 @@ func TestTheRegistryClassifiesTheLifecycleFlags(t *testing.T) {
 }
 
 func TestTheLauncherAndImageWireTheLifecycleLibraryIn(t *testing.T) {
+	t.Parallel()
+
 	dir := launcherDir(t)
 	launcher := fileText(t, filepath.Join(dir, "claude-yolo"))
 	dockerfile := fileText(t, filepath.Join(dir, "Dockerfile"))
@@ -443,6 +462,8 @@ func TestTheLauncherAndImageWireTheLifecycleLibraryIn(t *testing.T) {
 }
 
 func TestARestartCarriesTheDeadlineAndLeavesTheNextSupervisorsMarker(t *testing.T) {
+	t.Parallel()
+
 	w := newHandlerWorld(t)
 	good := goodRequest(t)
 

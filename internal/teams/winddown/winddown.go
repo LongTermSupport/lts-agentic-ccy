@@ -143,7 +143,16 @@ func New(h *host.Host, kit *flow.Kit, b *board.Collector) *WindDown {
 	}
 }
 
+// Summary is what wind-down does in a few lines. Its own help starts with it and ccy-teams' usage
+// text carries it.
+const Summary = `Tells every running session of the team on this desktop to commit
+its work, push what passes its QA gate and stop, then compacts the
+large ones. It lists what it will do and asks first; nothing is
+ended.`
+
 const helpText = `Usage: ccy-teams wind-down <team> [--yes]
+
+` + Summary + `
 
 Tells every running session of the team on this desktop, the coordinator included, that we are
 about to shut down: the work is not done, so commit what is in progress, stop sub-agents, push
@@ -152,8 +161,9 @@ tmux pane, at an idle moment (a busy one is waited for, up to 300 s, never inter
 types /goal clear and then that instruction, as if you typed them: it is your turn in the
 session, not a team message. Once a session has answered (it is idle again), it is typed
 /compact with a wind-down instruction when its context is at or above the compact floor
-(ccy_restore_compact_floor_tokens, read from ccy-sessions-set-going.service's environment), so tomorrow's resume reloads a small conversation; one session
-at a time, the coordinator first. All of it is bounded by a 15-minute window; a session still
+(ccy_restore_compact_floor_tokens, read from ccy-sessions-set-going.service's environment), so
+tomorrow's resume reloads a small conversation; the sessions compact at once, each as soon as it
+has answered. All of it is bounded by a 15-minute window; a session still
 answering or compacting at its end is named, never interrupted. Nothing is ended; ccy-teams
 shutdown <team> does that afterwards.
 An LXC member in a running container is reached in its session there (the agent-bus-claude
@@ -161,7 +171,7 @@ tmux session of its service unit), through sudo lxc-attach as its user. A member
 is stopped or was held back is offline: it is named, with nothing to wind down. An LXC member's
 transcript is in its container, so it is compacted whatever its size, and the end of its
 compaction is read from its pane. One on another machine is named, with the text to give it by
-hand. Without --yes it asks first.
+hand. Without --yes it asks first (default No); with no terminal, --yes is required.
 
 A v2 (teamchat) team is wound down the same way, in the sessions ccy-teams shutdown would find
 for it: each host seat's ccy session on this desktop's ccy tmux, and each LXC seat's session in
@@ -320,7 +330,8 @@ type plan struct {
 }
 
 // planFor is the team's running sessions, one job each, its members with no running session,
-// and its members out of reach (W2, D4).
+// and its members out of reach (W2, D4). Held sessions are not asked for: a job reads its pane,
+// and one that says its session has ended is failed by name with nothing typed.
 func planFor(snap *board.Snapshot, team string) plan {
 	var p plan
 	for _, row := range snap.Rows {
@@ -512,7 +523,7 @@ func (w *WindDown) preview(team string, p plan, floor string) {
 			threshold = "the compact floor"
 		}
 		w.tell("Then each session that has answered, and whose context is at or above " + threshold + ", is typed /compact, " +
-			"one at a time and the coordinator first, so its resume reloads a small conversation; an LXC member's context " +
+			"all of them at once, so each is compacted while its conversation is still cached; an LXC member's context " +
 			"is not read, so it is compacted whatever its size. All of it is bounded by a " + seconds(w.Waits.Window) +
 			" window, and nothing still going at its end is interrupted.")
 	}

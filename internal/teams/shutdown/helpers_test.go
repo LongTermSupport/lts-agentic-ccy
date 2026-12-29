@@ -51,6 +51,10 @@ type session struct {
 	// background task running: paneBackgroundWork, whose Enter goes on with the exit, or
 	// paneBackgroundStay, whose cursor is on Stay.
 	backgroundWork string
+	// over is a session holding only a failed start.
+	over bool
+	// overUnread fails the question of what its server's sessions hold.
+	overUnread bool
 	// seats are the seat names in the team that the session's process holds.
 	seats []string
 	// enters counts Enter presses, escapes Escape presses.
@@ -114,6 +118,7 @@ func (m *machine) build() {
 	closer := sessclose.New(h.Tmux, h.Registry, h.Getenv)
 	closer.Now, closer.Sleep = m.s.Now, m.s.Sleep
 	closer.Transcripts = m
+	closer.Alive = func(int) (bool, error) { return false, nil }
 	closer.Transcript = func(rec registry.Record) (string, error) { return "/t/" + rec.Name + ".jsonl", nil }
 	m.s.Closer = closer
 }
@@ -170,7 +175,7 @@ func (m *machine) tmuxOn(key string, args []string) execx.Result {
 		return execx.Result{ExitCode: 1, Stderr: []byte("no tmux command")}
 	}
 	var s *session
-	if args[0] != "list-sessions" {
+	if args[0] != "list-sessions" && args[0] != "list-panes" {
 		if s = m.find(target(args)); s == nil || s.server != key {
 			return execx.Result{ExitCode: 1, Stderr: []byte("can't find session: " + target(args))}
 		}
@@ -180,10 +185,16 @@ func (m *machine) tmuxOn(key string, args []string) execx.Result {
 		var b strings.Builder
 		for _, s := range m.sessions {
 			if s.server == key {
-				b.WriteString(s.name + " " + strconv.Itoa(s.attached) + " " + s.dir + "\n")
+				b.WriteString(s.name + ":" + strconv.Itoa(s.attached) + ":" + s.dir + "\n")
 			}
 		}
 		return execx.Result{Stdout: []byte(b.String())}
+	case "list-panes":
+		// Which sessions hold only a failed start.
+		if strings.Contains(args[len(args)-1], "pane_dead") {
+			return m.overOn(key)
+		}
+		return m.panesOn(key)
 	case "capture-pane":
 		pane := s.pane
 		if s.pane == paneBusy && s.busyLooks > 0 {
@@ -198,6 +209,29 @@ func (m *machine) tmuxOn(key string, args []string) execx.Result {
 		m.end(s)
 	}
 	return execx.Result{}
+}
+
+func (m *machine) overOn(key string) execx.Result {
+	var b strings.Builder
+	for _, s := range m.sessions {
+		if s.server == key && s.overUnread {
+			return execx.Result{ExitCode: 1, Stderr: []byte("panes cannot be read")}
+		}
+		if s.server == key && s.over {
+			b.WriteString(s.name + ":1\n")
+		}
+	}
+	return execx.Result{Stdout: []byte(b.String())}
+}
+
+func (m *machine) panesOn(key string) execx.Result {
+	var b strings.Builder
+	for i, s := range m.sessions {
+		if s.server == key {
+			b.WriteString(s.name + ":" + strconv.Itoa(4000+i) + "\n")
+		}
+	}
+	return execx.Result{Stdout: []byte(b.String())}
 }
 
 // press is one send-keys: the last two arguments are "-l <text>" or "<target> <key>".

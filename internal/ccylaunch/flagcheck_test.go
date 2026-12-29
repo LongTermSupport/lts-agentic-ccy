@@ -37,6 +37,8 @@ func suspectFlags(t *testing.T, beforeSeparator string, args ...string) string {
 // into the same array and were judged too, so the third of three back-to-back headless launches was
 // refused for flags that were all after the `--`.
 func TestOnlyTheFlagsBeforeTheSeparatorAreJudged(t *testing.T) {
+	t.Parallel()
+
 	for name, tc := range map[string]struct {
 		before string
 		args   []string
@@ -62,6 +64,8 @@ func TestOnlyTheFlagsBeforeTheSeparatorAreJudged(t *testing.T) {
 // Help text with no usage line is no help: both the host's and the image's help are dropped
 // unless one starts a line with Usage:, so an answer that is not the help does not stand in for it.
 func TestHelpTextWithNoUsageLineIsNoHelp(t *testing.T) {
+	t.Parallel()
+
 	launcher := fileText(t, filepath.Join(launcherDir(t), "claude-yolo"))
 
 	const dropped = `grep -q '^Usage:' <<< "$claude_help" || claude_help=""`

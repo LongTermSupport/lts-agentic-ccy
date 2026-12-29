@@ -10,17 +10,13 @@ import (
 	"strings"
 	"sync"
 	"testing"
-	"time"
 
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/modroot"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/rootfs"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/testbound"
 )
 
-const (
-	claimBuildTimeout = 10 * time.Minute
-	claimRunTimeout   = time.Minute
-	launcherNoClaim   = 91
-)
+const launcherNoClaim = 91
 
 // claimEngine is podman and docker as the launch sees them: containers are directories in
 // $TEST_STATE/containers. ps lists them after $TEST_PS_SLEEP seconds, or fails when
@@ -85,7 +81,7 @@ func newClaimWorld(t *testing.T) *claimWorld {
 		}
 	}
 
-	ctx, cancel := context.WithTimeout(t.Context(), claimBuildTimeout)
+	ctx, cancel := context.WithTimeout(t.Context(), testbound.Build)
 	defer cancel()
 
 	build := exec.CommandContext(ctx, "go", "build", "-tags", "ccyteamstest", "-trimpath", "-buildvcs=false",
@@ -131,7 +127,7 @@ func (w *claimWorld) container(name string) {
 func (w *claimWorld) run(script string, extra []string, args ...string) (stdout string, code int, stderr string) {
 	w.t.Helper()
 
-	ctx, cancel := context.WithTimeout(w.t.Context(), claimRunTimeout)
+	ctx, cancel := context.WithTimeout(w.t.Context(), testbound.Wait)
 	defer cancel()
 
 	cmd := exec.CommandContext(ctx, "bash", append([]string{"-s", "--"}, args...)...)
@@ -189,6 +185,8 @@ func (w *claimWorld) launchTogether(n int, project, hold string) []string {
 // second launcher must not be handed a name the first holds until the first's process has ended.
 // Ports scripts/test-ccy-container-name.bash of fedora-desktop.
 func TestTwoLaunchesAtOnceInOneProjectChooseDifferentNames(t *testing.T) {
+	t.Parallel()
+
 	w := newClaimWorld(t)
 	w.container("proj_yolo")
 
@@ -198,6 +196,8 @@ func TestTwoLaunchesAtOnceInOneProjectChooseDifferentNames(t *testing.T) {
 }
 
 func TestFourLaunchesAtOnceAllStart(t *testing.T) {
+	t.Parallel()
+
 	w := newClaimWorld(t)
 
 	want := []string{"proj_yolo", "proj_yolo_1", "proj_yolo_2", "proj_yolo_3"}
@@ -207,6 +207,8 @@ func TestFourLaunchesAtOnceAllStart(t *testing.T) {
 }
 
 func TestANameIsFreeAgainOnceItsLauncherHasGoneAndItsContainerWithIt(t *testing.T) {
+	t.Parallel()
+
 	w := newClaimWorld(t)
 
 	if got := w.launch(nil, "proj", "0"); got != "proj_yolo" {
@@ -223,6 +225,8 @@ func TestANameIsFreeAgainOnceItsLauncherHasGoneAndItsContainerWithIt(t *testing.
 }
 
 func TestAnExistingContainerKeepsItsNameTakenWithNoLauncher(t *testing.T) {
+	t.Parallel()
+
 	w := newClaimWorld(t)
 	w.container("proj_yolo")
 	w.container("proj_yolo_1")
@@ -233,6 +237,8 @@ func TestAnExistingContainerKeepsItsNameTakenWithNoLauncher(t *testing.T) {
 }
 
 func TestARelaunchByExecGetsItsOwnClaimBack(t *testing.T) {
+	t.Parallel()
+
 	w := newClaimWorld(t)
 
 	out, code, errText := w.run(relaunchScript, nil)
@@ -242,6 +248,8 @@ func TestARelaunchByExecGetsItsOwnClaimBack(t *testing.T) {
 }
 
 func TestAnotherProjectIsNotAffected(t *testing.T) {
+	t.Parallel()
+
 	w := newClaimWorld(t)
 
 	held := make(chan string, 1)
@@ -258,6 +266,8 @@ func TestAnotherProjectIsNotAffected(t *testing.T) {
 }
 
 func TestDockerSessionsUseTheSameClaim(t *testing.T) {
+	t.Parallel()
+
 	w := newClaimWorld(t)
 	w.container("proj_yolo")
 
@@ -276,6 +286,8 @@ func TestDockerSessionsUseTheSameClaim(t *testing.T) {
 }
 
 func TestTheClaimFailsLoudly(t *testing.T) {
+	t.Parallel()
+
 	w := newClaimWorld(t)
 
 	if err := os.WriteFile(filepath.Join(w.state, "ps-fails"), nil, 0o600); err != nil {

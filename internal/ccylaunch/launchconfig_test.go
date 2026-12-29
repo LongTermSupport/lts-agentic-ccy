@@ -89,6 +89,8 @@ func pinned(t *testing.T, path string) {
 }
 
 func TestAGoodSavedConfigIsHandedBackOneKeyALine(t *testing.T) {
+	t.Parallel()
+
 	path := configPath(t, new(savedConfig))
 	pinned(t, path)
 	r := configRun(t, path)
@@ -109,6 +111,8 @@ func TestAGoodSavedConfigIsHandedBackOneKeyALine(t *testing.T) {
 // The roles the launch summary remembers per team are a key of the file; a file written before
 // it existed has none, and is still read.
 func TestTheRememberedTeamRolesAreAKeyOfTheFile(t *testing.T) {
+	t.Parallel()
+
 	path := configPath(t, new(strings.Replace(savedConfig, "LAST_LAUNCH_DATE", "LAST_TEAM_ROLES=\"team-a=coordinator,team-b=worker\"\nLAST_LAUNCH_DATE", 1)))
 	pinned(t, path)
 	r := configRun(t, path)
@@ -121,6 +125,8 @@ func TestTheRememberedTeamRolesAreAKeyOfTheFile(t *testing.T) {
 }
 
 func TestAFileOfFewerKeysIsReadAsItIs(t *testing.T) {
+	t.Parallel()
+
 	// Which keys a format needs is the launcher's decision; the reader hands back what is there.
 	path := configPath(t, new("SAVED_CONFIG_VERSION=3\n"))
 	pinned(t, path)
@@ -160,6 +166,8 @@ func refused(t *testing.T, r *run, path, cause string, text *string) {
 }
 
 func TestAMissingFileIsNothingSaved(t *testing.T) {
+	t.Parallel()
+
 	r := configRun(t, configPath(t, nil))
 	if code := r.start(t); code != term.ExitOK || r.stdout.Len() != 0 || r.stderr.Len() != 0 {
 		t.Fatalf("exit %d, stdout %q, stderr %q", code, r.stdout, r.stderr)
@@ -167,6 +175,8 @@ func TestAMissingFileIsNothingSaved(t *testing.T) {
 }
 
 func TestAnUnreadableFileIsReportedAndKept(t *testing.T) {
+	t.Parallel()
+
 	// A directory cannot be read as a file, by root too.
 	path := configPath(t, nil)
 	if err := os.Mkdir(path, 0o700); err != nil {
@@ -179,6 +189,8 @@ func TestAnUnreadableFileIsReportedAndKept(t *testing.T) {
 }
 
 func TestAMalformedLineIsReportedAndKept(t *testing.T) {
+	t.Parallel()
+
 	cases := map[string]struct{ text, cause string }{
 		"no equals sign":         {"LAST_TOKEN\n", "line 1"},
 		"unquoted value":         {"LAST_TOKEN=personal\n", "line 1"},
@@ -206,12 +218,16 @@ func TestAMalformedLineIsReportedAndKept(t *testing.T) {
 }
 
 func TestAnUnknownKeyIsReportedAndKept(t *testing.T) {
+	t.Parallel()
+
 	text := savedConfig + "LAST_SHELL=\"zsh\"\n"
 	path := configPath(t, new(text))
 	refused(t, configRun(t, path), path, "LAST_SHELL", new(text))
 }
 
 func TestTheFlagTakesACheckoutAndWhetherAnyoneIsThere(t *testing.T) {
+	t.Parallel()
+
 	for _, args := range [][]string{{launchConfigFlag}, {launchConfigFlag, "a"}, {launchConfigFlag, "/a", "maybe"}, {launchConfigFlag, "/a", "attended", "b"}} {
 		r := newRun(install(t), args...)
 		if code := r.start(t); code != term.ExitUsage {
@@ -221,6 +237,8 @@ func TestTheFlagTakesACheckoutAndWhetherAnyoneIsThere(t *testing.T) {
 }
 
 func TestTheFlagIsAnsweredUnderLegacyToo(t *testing.T) {
+	t.Parallel()
+
 	// The bash launcher asks it; handing it back to the bash would ask the bash itself.
 	path := configPath(t, new(savedConfig))
 	pinned(t, path)
@@ -235,6 +253,8 @@ func TestTheFlagIsAnsweredUnderLegacyToo(t *testing.T) {
 // wrote itself or a person approved. A container's rewrite (another SSH key, another network)
 // is refused, naming the file and the verb that approves it, and nothing is handed back.
 func TestAnUnattendedLaunchTakesOnlyPinnedChoices(t *testing.T) {
+	t.Parallel()
+
 	path := configPath(t, new(savedConfig))
 	refused(t, configRunAs(t, path, "unattended"), path, "ccy-teams approve last-launch "+checkoutOf(path), new(savedConfig))
 	pinned(t, path)
@@ -265,6 +285,8 @@ func attendedRun(t *testing.T, path, answer string) *run {
 // a typed yes hands them back and records them as approved; Enter or no hands nothing back
 // (exit 0, so the launcher asks each choice), records nothing, and leaves the file as it is.
 func TestAnAttendedLaunchAsksBeforeItTakesChoicesCcyDidNotWrite(t *testing.T) {
+	t.Parallel()
+
 	for _, answer := range []string{"\n", "n\n"} {
 		path := configPath(t, new(savedConfig))
 		r := attendedRun(t, path, answer)
@@ -293,6 +315,8 @@ func TestAnAttendedLaunchAsksBeforeItTakesChoicesCcyDidNotWrite(t *testing.T) {
 // With no terminal to ask at, an attended read of choices ccy did not write is refused as an
 // unattended one is: nothing is accepted on nobody's word.
 func TestAnAttendedLaunchWithNoTerminalRefusesChoicesCcyDidNotWrite(t *testing.T) {
+	t.Parallel()
+
 	path := configPath(t, new(savedConfig))
 	r := configRun(t, path)
 	r.front.Stdin = strings.NewReader("y\n")
@@ -302,6 +326,8 @@ func TestAnAttendedLaunchWithNoTerminalRefusesChoicesCcyDidNotWrite(t *testing.T
 
 // Choices ccy wrote are handed back unasked, attended or not.
 func TestAnAttendedLaunchTakesItsOwnChoicesUnasked(t *testing.T) {
+	t.Parallel()
+
 	path := configPath(t, new(savedConfig))
 	pinned(t, path)
 	r := attendedRun(t, path, "")
@@ -343,6 +369,8 @@ func rewrite(t *testing.T, path, text string) {
 // each later content not approved is taken with a warning on stderr and told to the team's
 // coordinator once, the settings still handed back.
 func TestAtTheDefaultLevelChangedChoicesStartAndAreTold(t *testing.T) {
+	t.Parallel()
+
 	path := configPath(t, new(savedConfig))
 	checkout := checkoutOf(path)
 	r := levelRun(t, path, "unattended")
@@ -378,6 +406,8 @@ func TestAtTheDefaultLevelChangedChoicesStartAndAreTold(t *testing.T) {
 
 // A tell that fails is one stderr line and never blocks the launch.
 func TestAFailedTellDoesNotBlockTheLaunch(t *testing.T) {
+	t.Parallel()
+
 	path := configPath(t, new(savedConfig))
 	pinned(t, path)
 	rewrite(t, path, strings.Replace(savedConfig, "personal", "work", 1))
@@ -394,6 +424,8 @@ func TestAFailedTellDoesNotBlockTheLaunch(t *testing.T) {
 // balanced refuses only content reaching past the approved: a new SSH key is refused and told
 // (an attended launch would still ask), and content within the approval starts, told.
 func TestAtBalancedOnlyAWiderReachIsRefused(t *testing.T) {
+	t.Parallel()
+
 	path := configPath(t, new(savedConfig))
 	checkout := checkoutOf(path)
 	pinned(t, path)
@@ -417,6 +449,8 @@ func TestAtBalancedOnlyAWiderReachIsRefused(t *testing.T) {
 
 // max refuses and tells; a level that is not one of the three is refused before anything is read.
 func TestAtMaxARefusalIsToldAndAnUnknownLevelIsRefused(t *testing.T) {
+	t.Parallel()
+
 	path := configPath(t, new(savedConfig))
 	r := configRunAs(t, path, "unattended")
 	r.runner.On(tellPrefix, execx.Result{})
@@ -443,6 +477,8 @@ func writeRun(t *testing.T, path, text string) *run {
 // The launcher's write goes through the front, which pins exactly the bytes it writes, so the
 // next launch nobody attends takes them.
 func TestTheWriteIsPinned(t *testing.T) {
+	t.Parallel()
+
 	path := configPath(t, nil)
 	r := writeRun(t, path, savedConfig)
 	if code := r.start(t); code != term.ExitOK {
@@ -478,6 +514,8 @@ func networkRun(t *testing.T, path string, args ...string) *run {
 // result is pinned again only when what it changes was pinned: a file nobody approved is
 // removed instead, so a forget never approves a container's other choices.
 func TestTheSavedNetworkIsReadAndForgotten(t *testing.T) {
+	t.Parallel()
+
 	text := strings.Replace(savedConfig, "LAST_NETWORK=\"\"", "LAST_NETWORK=\"proj_net\"", 1)
 	path := configPath(t, new(text))
 	pinned(t, path)

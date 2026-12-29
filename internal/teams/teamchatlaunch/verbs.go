@@ -96,6 +96,8 @@ type Verbs struct {
 	// session as a child.
 	CC         CC
 	Foreground execx.Foregrounder
+	// HostTeamchat is what `teamchat --version` of the teamchat on PATH prints.
+	HostTeamchat func(ctx context.Context) (string, error)
 	// Hostname is the machine's hostname (os.Hostname), from which a host seat's hooks daemon
 	// hostname is made (daemonHostEnv).
 	Hostname func() (string, error)

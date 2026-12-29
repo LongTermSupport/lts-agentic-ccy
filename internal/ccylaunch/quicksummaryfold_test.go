@@ -74,6 +74,7 @@ func (w *qsfSummaryWorld) run(given string, replies ...string) bashResult {
 }
 
 func TestTheSummaryLoopAsksOneQuestionAtATimeAndShowsItAgain(t *testing.T) {
+	t.Parallel()
 	w := qsfNewSummaryWorld(t)
 	worker := `TEAMS\t1@a\nROLES\ta=worker\nASK\t`
 
@@ -106,6 +107,7 @@ func TestTheSummaryLoopAsksOneQuestionAtATimeAndShowsItAgain(t *testing.T) {
 }
 
 func TestATokenNotChosenLeavesTheSavedOne(t *testing.T) {
+	t.Parallel()
 	w := qsfNewSummaryWorld(t)
 	dir := w.replies(`TEAMS\t1@a\nROLES\ta=worker\nASK\ttoken\n`, `TEAMS\t1@a\nROLES\ta=worker\nASK\tnone\n`)
 
@@ -119,6 +121,7 @@ func TestATokenNotChosenLeavesTheSavedOne(t *testing.T) {
 // is left ends the launch, a summary that fails ends it with its status, and --no-bus alone decides
 // the teams as --teams does.
 func TestThePicksLeaveNothingSelectedAndAFailedStepEndsTheLaunch(t *testing.T) {
+	t.Parallel()
 	w := qsfNewSummaryWorld(t)
 	asking := `TEAMS\t1@a\nROLES\ta=worker\nASK\t`
 

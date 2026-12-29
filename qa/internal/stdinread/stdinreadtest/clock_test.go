@@ -4,13 +4,15 @@ import (
 	"context"
 	"testing"
 	"time"
+
+	"github.com/LongTermSupport/lts-agentic-ccy/qa/internal/testbound"
 )
 
 // A hold armed is awaited and fired once its receiver takes the tick; a stopped one is never
 // fired, and stop says whether it was still armed, as a timer's Stop does.
 func TestAHoldIsAwaitedFiredAndStopped(t *testing.T) {
 	c := NewClock()
-	ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
+	ctx, cancel := context.WithTimeout(context.Background(), testbound.Wait)
 	defer cancel()
 	tick, stop := c.Hold(time.Second)
 	if err := c.Await(ctx, time.Second); err != nil {

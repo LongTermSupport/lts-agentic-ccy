@@ -24,6 +24,7 @@ func newRig(t *testing.T) rig {
 	c := teamtest.Interactive(t, w)
 	b := board.New(w.Host)
 	o := ops.New(w.Host, b.Statuses, func() { b.ForgetDevices("") })
+	o.FileExists = teamtest.InstallerThere(o.FileExists)
 	return rig{World: w, Console: c, b: b, s: New(w.Host, flow.New(w.Host), o)}
 }
 

@@ -66,9 +66,12 @@ func newRig(t *testing.T) rig {
 	kit := flow.New(h)
 	b := board.Wired(h)
 	o := ops.New(h, b.Statuses, b.Changed)
+	o.FileExists = teamtest.InstallerThere(o.FileExists)
 	l := login.New(h, kit, b, o)
 	s := seats.New(h, kit, o)
 	w.On(h.Play, "", 0)
+	// No session holds only a failed start.
+	w.On("tmux -L ccy list-panes", "", 0)
 	p := New(h, kit, b, o, l, s, lxcadd.New(h, kit, o))
 	p.Shutdown = shutdown.New(h, kit, b)
 	p.Restart = restart.New(h, kit, b)
@@ -152,18 +155,13 @@ func (h rig) plays() int {
 	return n
 }
 
-// outdatedUntilApplied makes alpha out of date (in the way detail says) until the apply play has run.
-func (h rig) outdatedUntilApplied(detail string) {
-	applied := false
+// unbuiltUntilApplied declares a second team, beta, that is not built until the apply play has
+// run.
+func (h rig) unbuiltUntilApplied(t *testing.T) {
+	t.Helper()
+	h.WriteHostVars(t, teamtest.HostVarsAlpha+"  - team: beta\n    port: 6168\n")
 	h.Fake.OnFunc(strings.Fields(h.Host.Play), func(execx.Cmd) (execx.Result, error) {
-		applied = true
+		h.Stamp(t, "beta")
 		return execx.Result{}, nil
-	})
-	h.Fake.OnFunc(strings.Fields(h.DeclarePrefix("status")), func(execx.Cmd) (execx.Result, error) {
-		state := "STATUS\talpha\toutdated\t" + detail + "\n"
-		if applied {
-			state = "STATUS\talpha\tcurrent\t-\n"
-		}
-		return execx.Result{Stdout: []byte(state)}, nil
 	})
 }

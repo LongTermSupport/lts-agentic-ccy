@@ -763,8 +763,8 @@ create_token() {
             ccy_read token_name "Enter a name for this token (e.g., 'personal', 'work', 'default'): "
 
             # Validate token name (alphanumeric, dash, underscore only; never empty)
-            if ! [[ "$token_name" =~ ^[a-zA-Z0-9_-]+$ ]]; then
-                print_error "Token name must not be empty, and must contain only letters, numbers, dashes, and underscores"
+            if ! [[ "$token_name" =~ ^[a-zA-Z0-9_-]{1,64}$ ]]; then
+                print_error "Token name must be 1 to 64 letters, numbers, dashes and underscores"
                 continue
             fi
 
@@ -1377,7 +1377,7 @@ export_token() {
     # Find matching token file
     local matching_tokens=("$token_dir/${token_name}".*.token)
     if [ ! -f "${matching_tokens[0]}" ] || [ "${matching_tokens[0]}" = "$token_dir/${token_name}.*.token" ]; then
-        print_error "No token found with name: $token_name"
+        print_error "No token found with that name"
         echo ""
         echo "Available tokens:"
         list_tokens "$token_dir" "ccy"
@@ -1422,7 +1422,7 @@ export_token() {
 
     # The name is written into the import script, so it is held to create_token's grammar.
     if ! [[ "$token_name" =~ ^[a-zA-Z0-9_-]+$ ]]; then
-        print_error "Token name '$token_name' is not letters, digits, _ and - only"
+        print_error "That token name is not letters, digits, _ and - only"
         return 1
     fi
 

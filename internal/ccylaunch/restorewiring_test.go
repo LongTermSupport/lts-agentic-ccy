@@ -36,6 +36,8 @@ func requireLine(t *testing.T, text, line string) int {
 }
 
 func TestTheEntrypointAddsKeysThroughTheHelperAndFinishesBeforeClaudeStarts(t *testing.T) {
+	t.Parallel()
+
 	entrypoint := fileText(t, filepath.Join(launcherDir(t), "entrypoint.sh"))
 
 	add := requireLine(t, entrypoint, `        if ! restore_askpass_ssh_add "$RESTORE_ASKPASS_MOUNT" "$key" 2>&1; then`)
@@ -48,6 +50,8 @@ func TestTheEntrypointAddsKeysThroughTheHelperAndFinishesBeforeClaudeStarts(t *t
 }
 
 func TestTheLauncherTakesStagesAndHandsOnTheRestorePassphrase(t *testing.T) {
+	t.Parallel()
+
 	launcher := launcherText(t)
 
 	// A restart of a restored session relaunches unattended too, so the file is taken on any
@@ -59,6 +63,8 @@ func TestTheLauncherTakesStagesAndHandsOnTheRestorePassphrase(t *testing.T) {
 }
 
 func TestTheLaunchersCleanupAndProbeGuardAreWhereTheyMustBe(t *testing.T) {
+	t.Parallel()
+
 	launcher := launcherText(t)
 	cleanup := between(t, launcher, "\ncleanup() {", "\n}\n")
 

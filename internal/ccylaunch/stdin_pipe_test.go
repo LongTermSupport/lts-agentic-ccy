@@ -8,6 +8,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/testbound"
 	"github.com/LongTermSupport/lts-agentic-go-kit/clock"
 	"github.com/LongTermSupport/lts-agentic-go-kit/stdinread"
 	"github.com/LongTermSupport/lts-agentic-go-kit/term"
@@ -39,7 +40,7 @@ func startPiped(t *testing.T, r *run) term.ExitCode {
 	r.front.Stdin, r.front.InputClock = openPipe(t), f
 	done := make(chan term.ExitCode, 1)
 	go func() { done <- r.front.Run(context.Background()) }()
-	ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
+	ctx, cancel := context.WithTimeout(context.Background(), testbound.Wait)
 	defer cancel()
 	for _, d := range []time.Duration{stdinread.NoticeAfter, stdinread.PipedGiveUp - stdinread.NoticeAfter} {
 		if err := f.AwaitDue(ctx, d); err != nil {
@@ -53,6 +54,8 @@ func startPiped(t *testing.T, r *run) term.ExitCode {
 // Issue 260: a --build-lock answer that never comes on a pipe is said on stderr, then given up
 // on at the bound; nothing is stopped.
 func TestBuildLockGivesUpOnAPipedAnswerThatNeverComes(t *testing.T) {
+	t.Parallel()
+
 	r := liveBuild(t, "")
 	r.run.front.IsTerminal = func(any) bool { return false }
 	code := startPiped(t, r.run)
@@ -65,6 +68,8 @@ func TestBuildLockGivesUpOnAPipedAnswerThatNeverComes(t *testing.T) {
 // Issue 260: the Enter that clears the exported token, piped from a pipe nothing writes to, is
 // given up on at the bound, and the screen is left all the same.
 func TestExportTokenGivesUpOnAPipedEnterThatNeverComes(t *testing.T) {
+	t.Parallel()
+
 	r := repoRun(t, []string{"work.2030-06-01.token"}, "--export-token", "work")
 	stdout := r.stdout
 	r.front.IsTerminal = func(v any) bool { return v == stdout }
@@ -80,6 +85,8 @@ func TestExportTokenGivesUpOnAPipedEnterThatNeverComes(t *testing.T) {
 // grep, a vault decrypt), is never given up on: only the notice is armed (stdinread's Copy tests
 // prove it is said), and text that comes long after is shown and cleared on Enter.
 func TestSecretScreenSaysItIsWaitingButWaitsForALateText(t *testing.T) {
+	t.Parallel()
+
 	r := screenRun(t, "", true, strings.NewReader("\n"))
 	stdout := r.stdout
 	r.front.IsTerminal = func(v any) bool { return v == stdout }
@@ -96,7 +103,7 @@ func TestSecretScreenSaysItIsWaitingButWaitsForALateText(t *testing.T) {
 	r.front.Stdin, r.front.InputClock = stdin, f
 	done := make(chan term.ExitCode, 1)
 	go func() { done <- r.front.Run(context.Background()) }()
-	ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
+	ctx, cancel := context.WithTimeout(context.Background(), testbound.Wait)
 	defer cancel()
 	if err := f.AwaitDue(ctx, stdinread.NoticeAfter); err != nil {
 		t.Fatal(err)
@@ -119,6 +126,8 @@ func TestSecretScreenSaysItIsWaitingButWaitsForALateText(t *testing.T) {
 
 // A piped end of input clears the exported token as an Enter does.
 func TestExportTokenClearsOnTheEndOfInput(t *testing.T) {
+	t.Parallel()
+
 	r := repoRun(t, []string{"work.2030-06-01.token"}, "--export-token", "work")
 	stdout := r.stdout
 	r.front.IsTerminal = func(v any) bool { return v == stdout }

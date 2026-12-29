@@ -8,8 +8,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/LongTermSupport/lts-agentic-ccy/qa/internal/proc"
 	"github.com/LongTermSupport/lts-agentic-ccy/qa/internal/reporoot"
+	"github.com/LongTermSupport/lts-agentic-go-kit/qakit/proc"
 )
 
 // shippedExemptions and shippedDaemonOwned are the tables the gate runs with, before the tests

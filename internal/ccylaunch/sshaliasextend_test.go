@@ -65,6 +65,8 @@ func runExtend(t *testing.T, withCommand bool, env ...string) extended {
 }
 
 func TestALaunchWithNoAliasNeverReachesTheCommand(t *testing.T) {
+	t.Parallel()
+
 	got := runExtend(t, false)
 	if !strings.Contains(got.out, "rc=0\nb64=project\npins=\n") || got.argv != "" {
 		t.Fatalf("%+v", got)
@@ -72,6 +74,8 @@ func TestALaunchWithNoAliasNeverReachesTheCommand(t *testing.T) {
 }
 
 func TestAnAliasWithTheCommandMissingStopsTheLaunchNamingTheCommand(t *testing.T) {
+	t.Parallel()
+
 	got := runExtend(t, false, "CCY_SSH_ALIASES=deploy-a")
 	if !strings.Contains(got.out, "rc=1\n") || !strings.Contains(got.out, "_ccy-ssh-alias is not installed") || !strings.Contains(got.out, "b64=project\n") {
 		t.Fatalf("%+v", got)
@@ -79,6 +83,8 @@ func TestAnAliasWithTheCommandMissingStopsTheLaunchNamingTheCommand(t *testing.T
 }
 
 func TestAnAliasTakesTheStanzasAndPinsTheCommandAnswers(t *testing.T) {
+	t.Parallel()
+
 	got := runExtend(t, true, "CCY_SSH_ALIASES=deploy-a", "PROJECT_ALIAS=proj")
 	if !strings.Contains(got.out, "rc=0\nb64=stanzas\npins=ssh.github.com:443\n") {
 		t.Fatalf("%+v", got)
@@ -91,6 +97,8 @@ func TestAnAliasTakesTheStanzasAndPinsTheCommandAnswers(t *testing.T) {
 // A key the one-key agent forwards is never a file in the container, so the command is given an
 // empty entry in its place: the position stays the key's name and the command refuses the alias.
 func TestAKeyTheAgentForwardsIsPassedAsEmptyNotAsAFile(t *testing.T) {
+	t.Parallel()
+
 	got := runExtend(t, true, "CCY_SSH_ALIASES=deploy-a", "FILTERED=/keys/a")
 	if want := "compose\n--project\n\n--keys\n/keys/main\n\n"; got.argv != want {
 		t.Fatalf("argv %q, want %q", got.argv, want)
@@ -98,6 +106,8 @@ func TestAKeyTheAgentForwardsIsPassedAsEmptyNotAsAFile(t *testing.T) {
 }
 
 func TestSELinuxStagingIsPassedOnToTheCommand(t *testing.T) {
+	t.Parallel()
+
 	got := runExtend(t, true, "CCY_SSH_ALIASES=deploy-a", "CCY_SELINUX_MODE=enforcing")
 	if !strings.Contains(got.argv, "--selinux\n--keys\n") {
 		t.Fatalf("%+v", got)

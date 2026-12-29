@@ -71,7 +71,7 @@ func newRig(t *testing.T) *rig {
 	g.s = New(w.Host, flow.New(w.Host), func(_ context.Context, teams ...string) error {
 		g.applied = append(g.applied, teams...)
 		return nil
-	}, nil)
+	}, func() error { return nil }, nil)
 	g.s.Reader = g.r
 	w.On(setRole, "", 0)
 	w.OnDeclare("lxc-script", "THE-READER")
@@ -216,6 +216,21 @@ func TestAnEntryThatGivesItsSeatAndCannotBeReadIsNotToldToGiveItsSeat(t *testing
 	}
 	if got := g.changes(); len(got) != 0 {
 		t.Fatalf("changes %q", got)
+	}
+}
+
+// A declared member's role is in its entry and the apply that follows, so a change whose apply
+// cannot run edits no entry and no live role.
+func TestAChangeWhoseApplyCannotRunChangesNothing(t *testing.T) {
+	g := newRig(t)
+	g.WriteHostVars(t, teamtest.HostVarsWithLxc(entryA, entryB))
+	g.s.CanApply = func() error { return errors.New("the play is not there") }
+	_, err := g.s.Change(t.Context(), "alpha", g.say, Step{Handle: lxcHandle, From: agentbus.RoleWorker, To: agentbus.RoleCoordinator})
+	if err == nil || !strings.Contains(err.Error(), "the play is not there") || !strings.Contains(err.Error(), "no role was changed") {
+		t.Fatalf("err %v", err)
+	}
+	if got := g.changes(); len(got) != 0 || len(g.applied) != 0 {
+		t.Fatalf("changes %q, applied %q", got, g.applied)
 	}
 }
 

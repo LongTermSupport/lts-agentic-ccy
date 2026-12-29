@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/rootfs"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/testbound"
 )
 
 // A ccy session is in an agent team only when its launch names it. lib/agent-bus-seats.bash asks
@@ -140,6 +141,7 @@ esac
 // seatsDriver is what every case runs: the libraries, the launcher's debug and cleanup cut out of
 // it, stubs for the steps that need keys, and the helper functions the cases call.
 const seatsDriver = `. "$LIB_DIR/common-pure.bash"
+. "$LIB_DIR/reader-status.bash"
 . "$LIB_DIR/agent-bus-membership.bash"
 . "$LIB_DIR/agent-bus-seats.bash"
 ccy_tmux_current_session() { [ "${FAKE_SESSION_RC:-0}" -eq 0 ] || return 1; printf '%s' "${FAKE_SESSION-ccy-proj-1}"; }
@@ -298,11 +300,11 @@ func (w *seatWorld) seatsDir() {
 	}
 }
 
-// waitFor polls until cond holds or ten seconds pass.
+// waitFor polls until cond holds.
 func waitFor(t *testing.T, what string, cond func() bool) {
 	t.Helper()
 
-	for range 100 {
+	for polling := testbound.Polling(); polling(); {
 		if cond() {
 			return
 		}
@@ -314,6 +316,8 @@ func waitFor(t *testing.T, what string, cond func() bool) {
 }
 
 func TestAClosedTerminalStopsTheContainerBeforePingbusIsRun(t *testing.T) {
+	t.Parallel()
+
 	w := newSeatWorld(t)
 	disconnectLog := filepath.Join(w.root, ".claude", "ccy", "pingbus", "disconnect.log")
 
@@ -321,7 +325,7 @@ func TestAClosedTerminalStopsTheContainerBeforePingbusIsRun(t *testing.T) {
 
 	w.write("bus.log", "")
 
-	ctx, cancel := context.WithTimeout(t.Context(), tokenRunTimeout)
+	ctx, cancel := context.WithTimeout(t.Context(), testbound.Wait)
 	defer cancel()
 
 	cmd := exec.CommandContext(ctx, "bash", w.drv, "launch_then_wait_on_the_container", "dev1@team-a", "false", "false", "yolo-1")

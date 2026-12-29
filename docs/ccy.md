@@ -79,7 +79,7 @@ install or update it on its own:
 The default engine comes from `container_engine` in `vars/container-defaults.yml`
 (`podman`). Override per shell with `export CCY_CONTAINER_ENGINE=docker`, or per launch
 with `ccy --engine docker`. Podman is strongly preferred — see
-[Container Engines](../CLAUDE/ContainerEngines.md).
+[Container Engines](https://github.com/LongTermSupport/fedora-desktop/blob/3f12d5fcaba87fad263cfee190f589a6ac50fe34/CLAUDE/ContainerEngines.md).
 
 **What the playbook deploys**
 
@@ -100,7 +100,7 @@ Dockerfile (a release writes its own commit there), so that commit must be on Gi
 is not built: the builder downloads the teamchat release the Dockerfile's `TEAMCHAT_VERSION`
 names (the one `go.mod` pins) and refuses it unless its sha256 is the pinned one. The image
 carries the commit as the label `ccy-image-source-commit`. See
-[ContainerRules.md](../CLAUDE/ContainerRules.md).
+[ContainerRules.md](https://github.com/LongTermSupport/fedora-desktop/blob/3f12d5fcaba87fad263cfee190f589a6ac50fe34/CLAUDE/ContainerRules.md).
 
 ---
 
@@ -166,7 +166,7 @@ re-executes itself inside a tmux session before its first prompt, so the tmux se
 the pty and the terminal only holds a disposable tmux client.
 
 What you see: the terminal's window title reads `tmux: ccy-<project>  (F12 then Detach leaves it running)`, one line at the top of the session says the same, and F12 opens the
-tmux menu ([tmux sessions](tmux-sessions.md)). Otherwise nothing changes — until a
+tmux menu ([tmux sessions](https://github.com/LongTermSupport/fedora-desktop/blob/3f12d5fcaba87fad263cfee190f589a6ac50fe34/docs/tmux-sessions.md)). Otherwise nothing changes — until a
 terminal dies.
 Then `ccy` in the project directory finds the detached session and offers it in a picker:
 the same bordered list `ccy-sessions` uses, with the session name, its state and its
@@ -201,12 +201,14 @@ Each team seat a session holds has a line of its own, under its row in that tabl
 card: the team, the seat's handle without its `+host` part (with it where two listed seats would
 read the same), its nickname in front where the team declares one, and its role. The role is the
 team status record's, else the one the session recorded; a desktop that runs no team has neither
-a declaration nor a status record, and shows handle and recorded role.
+a declaration nor a status record, and shows handle and recorded role. Attaching or taking over
+from `ccy-sessions` also titles the session's window, and the terminal, with those nicknames.
 Arrow keys choose, and Enter on a session lists what can be done to it: attach it here,
 take it over (Ctrl-T), close it (`/compact`, then `/exit`, as you would type them: it ends
 cleanly and its next resume starts from the summary; or without compacting, `/exit` only), or
 end it (Ctrl-X, which kills it and everything in it). Each asks first. `ccy --stop SESSION... [--no-compact] [--retire]` is the same close from the command line, and `ccy-teams shutdown` closes a
-team's sessions the same way. A compaction not complete within 600 s fails the close and
+team's sessions the same way. A session that has not had a turn has nothing to compact and is
+sent `/exit` only, the result saying so. A compaction not complete within 600 s fails the close and
 leaves the session running, named. Before `/compact` and before `/exit` the close waits for
 the prompt and never interrupts a turn: a session seen in a turn is given up to 300 s, counted
 from the start of that wait, to finish it; one never seen busy whose prompt is not ready within
@@ -327,7 +329,7 @@ restored pane stuck on a dialog reads as waiting rather than OK.
 and the `ccy --teams` sessions in its seats, with keys to attach, start a session in a
 seat, keep a session out of the reboot restore, and open the team in its Matrix client
 (Lightning, or Element where the host_vars say so). See
-[agent-bus.md, Getting started](agent-bus.md#getting-started).
+[agent-bus.md, Getting started](https://github.com/LongTermSupport/fedora-desktop/blob/3f12d5fcaba87fad263cfee190f589a6ac50fe34/docs/agent-bus.md#getting-started).
 
 The host `cc` wrapper does all of the same: its sessions are `cc-<project>` on the same
 server, `cc` in a project directory offers a detached one back, and `ccy-sessions` lists
@@ -425,7 +427,7 @@ ccy_restore_sessions: true
 ```
 
 A box provisioned headless declares it with `RUN_BASH_CCY_RESTORE_SESSIONS=1`
-([headless-provisioning.md](headless-provisioning.md)). Then run `play-claude-yolo.yml`
+([headless-provisioning.md](https://github.com/LongTermSupport/fedora-desktop/blob/3f12d5fcaba87fad263cfee190f589a6ac50fe34/docs/headless-provisioning.md)). Then run `play-claude-yolo.yml`
 (part of `playbook-main.yml`). That enables
 `ccy-sessions-restore.service` in the user manager, wanted by `default.target`, which with
 linger (also part of `playbook-main.yml`) is reached at boot before anyone logs in. It runs
@@ -444,7 +446,8 @@ record to start fresh (below): `ccy --no-bus`, a plain `cc`, or a session that e
 its first prompt. The restore names it as a failure and keeps its
 record; bring it back with `ccy --resume` in its folder, whose picker lists the
 conversations. Such a record is called stale: no restore can start it, so once nothing in it
-is wanted, `ccy-sessions forget <name>` removes it (refused for a live session).
+is wanted, `ccy-sessions forget <name>` removes it (refused for a live session). To keep a
+record and only stop boots starting it, `ccy-sessions restore-off <name>`.
 A ccy session left in tmux with no container and no launcher running is stopped, and the
 reboot warning lists it at every warning; `ccy-sessions end-stopped` ends every such session
 and its record when asked (`--dry-run` says which first), and never by itself.
@@ -487,7 +490,11 @@ marked or not, and names each one, how to resume it as this session's, and how t
 on purpose with no terminal: `ccy-sessions retire-conversation CHECKOUT OLD-NAME` (it renames
 that file `conversation.retired.json`), then `ccy-sessions restore NAME` (an unmarked record
 is declared again with the mark first; the message gives the line). `ccy-sessions forget`
-retires the forgotten session's own conversation record, so it holds back nothing; a session ended by
+retires the forgotten session's own conversation record, so it holds back nothing. A teamed session
+is repaired with `ccy-teams seats conversation <team> --set ID` where the checkout's seat records
+give its own seats by team, and with `ccy-teams seats conversation --session NAME --set ID`
+otherwise; where neither would be accepted the refusal says what is missing. A conversation under
+the session's own name, on the agent bus, gets that repair alone. A session ended by
 `/exit` leaves its conversation record, and the refusal names it (fedora-desktop#431). The session
 record is another thing: `/exit` typed in the session removes it, as every returned launcher does
 (above); a close (`ccy-sessions`, `ccy --stop`, `ccy-teams restart`) writes it back.
@@ -497,8 +504,12 @@ root), it writes the record a `ccy` launch with the same arguments in that folde
 (same name, same replayed arguments) and adds the mark when given `--fresh-if-no-conversation`:
 
 ```
-ccy-sessions declare [--name ccy-NAME] [--fresh-if-no-conversation] [--replace] DIR [-- CCY-ARGS...]
+ccy-sessions declare [--name ccy-NAME] [--fresh-if-no-conversation] [--replace] [--restore on|off] DIR [-- CCY-ARGS...]
 ```
+
+A record with restore off keeps it off when it is declared again, and a line on stderr says so.
+`--restore on` or `off` sets it, with `--replace` when that changes a record already there.
+A `ccy` launch of the session without `--no-restore` turns it on again.
 
 `DIR` is absolute and must exist. The name defaults to the one `ccy` gives a session in that
 folder. Everything after the first `--` is `ccy`'s own command line. Nobody is there to answer
@@ -876,7 +887,7 @@ first), `NOT-FINISHED <why>` (the deadline came first, and it is left as it is),
 `SKIPPED <why>` (no record, nothing since its last compaction, or claude not running in it)
 or `FAILED <why>`. It exits 1 if any session is `NOT-FINISHED` or `FAILED`. The unattended
 self-update cycle runs it after its warnings and reboots when it returns
-([configuration.md](configuration.md#unattended-server-self-update)). The per-session step is
+([configuration.md](https://github.com/LongTermSupport/fedora-desktop/blob/3f12d5fcaba87fad263cfee190f589a6ac50fe34/docs/configuration.md#unattended-server-self-update)). The per-session step is
 `sessclose`'s `Compact`, the same compaction `ccy --stop` and ccy-teams shutdown use, without
 the `/exit`.
 
@@ -937,6 +948,15 @@ after the wind-down is there to keep out of.
 
 ---
 
+## Host Teamchat Version
+
+A host `cc` seat starts the `teamchat` on the host's PATH, which an update of ccy alone leaves
+behind. `cc` refuses one older than the floor ccy states (the refusal names it and the fix), and
+`ccy-sessions restore --check` reports such a `cc` record as `host-teamchat-unusable`. A teamchat
+built with no release tag cannot be compared, and starts with a line saying so.
+
+---
+
 ## Seat Floors and Models
 
 A team can declare, in its host_vars `teamchat_teams` entry, a model floor per role
@@ -974,22 +994,22 @@ risks are bounded and named below, not eliminated.
 
 ### What the container CAN reach
 
-| Exposed                                 | How                                                                                                                                                                                                                     |
-| --------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Your project directory                  | Bind-mounted read/write at `/workspace`                                                                                                                                                                                 |
-| One or more SSH private keys            | Mounted **read-only** at `/root/.ssh/key_N` (individual keys, not all of `~/.ssh`)                                                                                                                                      |
-| A Claude OAuth token                    | Environment variable — no credential files are mounted                                                                                                                                                                  |
-| A GitHub token for `gh`                 | Environment variable, from your existing `gh` login                                                                                                                                                                     |
-| Your git identity                       | A read-only copy of `~/.gitconfig`, to set `user.name` / `user.email`                                                                                                                                                   |
-| Commit signing                          | Through an ssh-agent holding the session's SSH key; no key is copied in for it (Plan 00139)                                                                                                                             |
-| Your Wayland or X11 display socket      | Mounted read-only and auto-detected, so the agent can open browser windows on your desktop and Ctrl+V can paste images ([container clipboard](features/container-clipboard.md))                                         |
-| The host GPU render device              | `--device /dev/dri` — always attached, for accelerated browser rendering                                                                                                                                                |
-| The network                             | The public internet, under the [network policy](#network-policy): the private and LAN ranges and the host itself are refused unless you allow them; optionally a named container network                                |
-| The host machine's name                 | `CCY_HOST_HOSTNAME` — the container's own `HOSTNAME` is its container id, not the machine                                                                                                                               |
-| The host's time zone                    | `TZ`, the host's IANA zone name (timedatectl, else the `/etc/localtime` link); the launch stops rather than run on UTC if neither gives one. An `export TZ=...` in `ccy.env` or `ccy.env.local` overrides it            |
-| Anything you add via `CCY_EXTRA_MOUNTS` | Explicit opt-in — see [debug mounts](ccy-debug-mounts.md)                                                                                                                                                               |
-| An agent team bus seat                  | Only when launched with `--teams`: each named seat's `member.json`, access token and pingbus state, in `.claude/ccy/pingbus/seats/<team>/<seat>/` inside the workspace (git-ignored), created on the host by the launch |
-| The agent team bus address              | Only with `--teams`: the team's homeserver at its `base_url`, through the container's usual route (pasta), the host's dummy bus address ([protocol](agent-bus-protocol.md))                                             |
+| Exposed                                 | How                                                                                                                                                                                                                                                                                  |
+| --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Your project directory                  | Bind-mounted read/write at `/workspace`                                                                                                                                                                                                                                              |
+| One or more SSH private keys            | Mounted **read-only** at `/root/.ssh/key_N` (individual keys, not all of `~/.ssh`)                                                                                                                                                                                                   |
+| A Claude OAuth token                    | Environment variable — no credential files are mounted                                                                                                                                                                                                                               |
+| A GitHub token for `gh`                 | Environment variable, from your existing `gh` login                                                                                                                                                                                                                                  |
+| Your git identity                       | A read-only copy of `~/.gitconfig`, to set `user.name` / `user.email`                                                                                                                                                                                                                |
+| Commit signing                          | Through an ssh-agent holding the session's SSH key; no key is copied in for it (Plan 00139)                                                                                                                                                                                          |
+| Your Wayland or X11 display socket      | Mounted read-only and auto-detected, so the agent can open browser windows on your desktop and Ctrl+V can paste images ([container clipboard](https://github.com/LongTermSupport/fedora-desktop/blob/3f12d5fcaba87fad263cfee190f589a6ac50fe34/docs/features/container-clipboard.md)) |
+| The host GPU render device              | `--device /dev/dri` — always attached, for accelerated browser rendering                                                                                                                                                                                                             |
+| The network                             | The public internet, under the [network policy](#network-policy): the private and LAN ranges and the host itself are refused unless you allow them; optionally a named container network                                                                                             |
+| The host machine's name                 | `CCY_HOST_HOSTNAME` — the container's own `HOSTNAME` is its container id, not the machine                                                                                                                                                                                            |
+| The host's time zone                    | `TZ`, the host's IANA zone name (timedatectl, else the `/etc/localtime` link); the launch stops rather than run on UTC if neither gives one. An `export TZ=...` in `ccy.env` or `ccy.env.local` overrides it                                                                         |
+| Anything you add via `CCY_EXTRA_MOUNTS` | Explicit opt-in — see [debug mounts](ccy-debug-mounts.md)                                                                                                                                                                                                                            |
+| An agent team bus seat                  | Only when launched with `--teams`: each named seat's `member.json`, access token and pingbus state, in `.claude/ccy/pingbus/seats/<team>/<seat>/` inside the workspace (git-ignored), created on the host by the launch                                                              |
+| The agent team bus address              | Only with `--teams`: the team's homeserver at its `base_url`, through the container's usual route (pasta), the host's dummy bus address ([protocol](https://github.com/LongTermSupport/fedora-desktop/blob/3f12d5fcaba87fad263cfee190f589a6ac50fe34/docs/agent-bus-protocol.md))     |
 
 ### What it CANNOT reach
 
@@ -1065,9 +1085,9 @@ file label permits). An Enforcing host makes them unreadable inside. A Permissiv
 lets them be read, but logs a denial for each access. A forwarded agent
 (`--ssh-agent`) is the same shape and is why that flag disables labelling for its container.
 
-**Entries podman cannot relabel.** Rootless podman may relabel only what you and your
-container uids own. One entry owned by anyone else, typically root after something ran in the
-project under `sudo`, fails the container on start (`lsetxattr … operation not permitted`). CCY
+**Entries podman cannot relabel.** Rootless podman may relabel only what you own, and what has
+both a container uid and a container gid. One entry of anyone else, typically root's after
+something ran in the project under `sudo`, fails the container on start (`lsetxattr … operation not permitted`). CCY
 checks first. It names those entries and prints two commands: one lists them, and one gives
 them to you with `sudo chown`. It then asks whether to run that fix now (`y/N`). Answering no,
 or launching with no terminal to answer on, stops the launch without changing anything. A
@@ -1454,7 +1474,7 @@ The image's `/etc/opencode/opencode.json` turns sharing off. opencode is in the 
 image's base stage, but the play builds only `claude-yolo:latest`: a project whose Dockerfile
 builds `FROM claude-yolo:base` has no opencode until `ccy --rebuild` is run there. opencode reads the project's `CLAUDE.md`
 and `.claude/skills/` when there is no `AGENTS.md`; moving projects to `AGENTS.md` is later work
-([Plan 00215](../CLAUDE/Plan/00215-opencode-install-and-agent-bus-member/PLAN.md)).
+([Plan 00215](https://github.com/LongTermSupport/fedora-desktop/blob/3f12d5fcaba87fad263cfee190f589a6ac50fe34/CLAUDE/Plan/00215-opencode-install-and-agent-bus-member/PLAN.md)).
 
 ## Command Reference
 
@@ -1562,7 +1582,7 @@ what the machine keeps outside the slice:
 | `ccy_agents_slice_memory_max_mb`    | unset    | the slice's `MemoryMax` as given, over everything above                                                                       |
 
 `provisioning_profile` is the repository's one desktop-or-server switch: `desktop` where
-`systemctl get-default` is `graphical.target`, else `server` ([architecture.md](architecture.md));
+`systemctl get-default` is `graphical.target`, else `server` ([architecture.md](https://github.com/LongTermSupport/fedora-desktop/blob/3f12d5fcaba87fad263cfee190f589a6ac50fe34/docs/architecture.md));
 set it in host_vars only where that detection is wrong (it decides every play's scope); to
 change only the slice's reserve, set `ccy_agents_slice_reserve_mb`. The default is the RAM less
 the reserve; where that leaves under 4 GiB (a desktop under 20 GiB, a server under 6 GiB)
@@ -1624,8 +1644,8 @@ are not given the limits.
 
 The setting lives in `lib/container-limits.bash` (the Go copy, `src-go/internal/ccylimits`, is
 tested against it). The rules that hold every ccy run to the whole set:
-[ccy-container-default-pids-limit](../CLAUDE/QA.md#ccy-container-default-pids-limit) (bash) and
-[project_container_pids_limit](../CLAUDE/GoProjectRules.md#project_container_pids_limit) (Go).
+[ccy-container-default-pids-limit](https://github.com/LongTermSupport/fedora-desktop/blob/3f12d5fcaba87fad263cfee190f589a6ac50fe34/CLAUDE/QA.md#ccy-container-default-pids-limit) (bash) and
+[project_container_pids_limit](https://github.com/LongTermSupport/fedora-desktop/blob/3f12d5fcaba87fad263cfee190f589a6ac50fe34/CLAUDE/GoProjectRules.md#project_container_pids_limit) (Go).
 
 **Team seats resume their conversation.** A plain `ccy --teams <team>` finds this checkout's
 seat by itself and resumes the conversation it recorded (`.claude/ccy/seat-conversations/`,
@@ -1799,7 +1819,7 @@ your whole team gets the same environment.
 ### 1. `Dockerfile` — project-specific tools
 
 The base image ships a general-purpose toolset and nothing else — see
-[what's included](containerization.md#custom-dockerfiles). Ansible and semgrep were
+[what's included](https://github.com/LongTermSupport/fedora-desktop/blob/3f12d5fcaba87fad263cfee190f589a6ac50fe34/docs/containerization.md#custom-dockerfiles). Ansible and semgrep were
 removed from it in image 2.33 after they leaked into every client project; a project
 that runs playbooks or pattern QA declares them in its own Dockerfile. When your
 project needs more (Ansible, a specific Python version, Go, PHP, a database client),
@@ -1812,7 +1832,7 @@ ccy --custom-docker   # AI-guided: Claude inspects the project and proposes tool
 
 The image is cached as `claude-yolo:<project-name>` and rebuilt automatically when the
 Dockerfile changes. The full workflow, templates and cache-mount patterns are documented
-in [containerization.md](containerization.md#custom-dockerfiles).
+in [containerization.md](https://github.com/LongTermSupport/fedora-desktop/blob/3f12d5fcaba87fad263cfee190f589a6ac50fe34/docs/containerization.md#custom-dockerfiles).
 
 ### 2. `ccy.env` — per-project environment
 
@@ -1886,7 +1906,7 @@ ccy --teams dev-team,other-team              # several teams; quote a list writt
 
 Bare `--teams` takes the one team this checkout has seats in, when there is exactly one;
 otherwise it opens the shared chooser (`ccy-teams choose-teams`), which `cc --teams` uses
-too, and never offers an agent-bus (v1) team (v1 is deactivated; with no teamchat team it says so and exits 78) ([A cc session](agent-bus.md#a-cc-session)). It lists every teamchat team on the machine with a description of what it is for, covering teams
+too, and never offers an agent-bus (v1) team (v1 is deactivated; with no teamchat team it says so and exits 78) ([A cc session](https://github.com/LongTermSupport/fedora-desktop/blob/3f12d5fcaba87fad263cfee190f589a6ac50fe34/docs/agent-bus.md#a-cc-session)). It lists every teamchat team on the machine with a description of what it is for, covering teams
 first, and a row to create a team (the teamchat wizard of `ccy-teams create`: it declares the
 team and names the next step, and the list comes back, as a new team runs only once its play
 has applied it); Tab marks several, and each marked team gets its own seat
@@ -1895,8 +1915,8 @@ checkout is refused (the widening would run the v1 play: v1 deactivated, exit 78
 block naming each team with its seat, role and description, and the status line shows
 `👥 A,B` in any checkout: the member kit makes `pingbus-status-line` (Go, no Python per refresh) the session's status
 line, which prints the checkout's own status line first (see
-[A session's status line](agent-bus.md#a-sessions-status-line)). The chooser's rules are step 3 of
-[Getting started in agent-bus.md](agent-bus.md#getting-started).
+[A session's status line](https://github.com/LongTermSupport/fedora-desktop/blob/3f12d5fcaba87fad263cfee190f589a6ac50fe34/docs/agent-bus.md#a-sessions-status-line)). The chooser's rules are step 3 of
+[Getting started in agent-bus.md](https://github.com/LongTermSupport/fedora-desktop/blob/3f12d5fcaba87fad263cfee190f589a6ac50fe34/docs/agent-bus.md#getting-started).
 
 On a terminal, a team named alone that this machine does not have is asked about first, in
 the chooser: create it now (the teamchat create wizard, with the name you typed as its id;
@@ -1906,7 +1926,7 @@ launcher then checks the resolved list on the host (v1 teams only, now refused w
 malformed list, 78 for a team whose homeserver is not running on this machine) before
 anything else runs; with no terminal that check refuses the list at once. For a team named
 alone it then takes this checkout's seat in the team, and asks only for a genuine choice
-([seats in agent-bus.md](agent-bus.md#a-ccy-session-seats)). ccy says the handle before it
+([seats in agent-bus.md](https://github.com/LongTermSupport/fedora-desktop/blob/3f12d5fcaba87fad263cfee190f589a6ac50fe34/docs/agent-bus.md#a-ccy-session-seats)). ccy says the handle before it
 takes the seat, and the chosen seats go into the launch's arguments. With several teams, every question is headed by its team and
 its place in the sequence (`New session › Team 2 of 3: <team> · step 1/2 Seat`). For a seat that exists it then asks the seat's role: keep it
 (the default), make it the coordinator of a team that has none, or, for the coordinator, stop
@@ -1944,8 +1964,8 @@ running no-team session in a team later was an agent-bus ability and is gone; st
 `--teams` (a teamchat team) instead. `ccy --no-bus` asks for the same and so changes nothing for a
 no-team launch; it cannot be combined with a team (64). A `ccy` run in a plain terminal has no
 session name and carries no kit. The dormant v1 code is `play-agent-bus.yml`'s; seats and their
-reuse are in [agent-bus.md](agent-bus.md), the protocol in
-[agent-bus-protocol.md](agent-bus-protocol.md).
+reuse are in [agent-bus.md](https://github.com/LongTermSupport/fedora-desktop/blob/3f12d5fcaba87fad263cfee190f589a6ac50fe34/docs/agent-bus.md), the protocol in
+[agent-bus-protocol.md](https://github.com/LongTermSupport/fedora-desktop/blob/3f12d5fcaba87fad263cfee190f589a6ac50fe34/docs/agent-bus-protocol.md).
 
 #### `CCY_CHILD_CLAUDE` — let a session spawn child `claude` processes
 
@@ -2294,7 +2314,7 @@ podman ps --filter label=ccy-github=<gh-username>       # …for one GitHub acco
 podfreeze freeze --github <gh-username>                 # freeze them all at once
 ```
 
-`podfreeze` (see [playbooks.md](playbooks.md#play-podfreezeyml)) is the intended consumer.
+`podfreeze` (see [playbooks.md](https://github.com/LongTermSupport/fedora-desktop/blob/3f12d5fcaba87fad263cfee190f589a6ac50fe34/docs/playbooks.md#play-podfreezeyml)) is the intended consumer.
 Nothing inside the container reads these labels, so they change no session behaviour.
 
 ---
@@ -2401,10 +2421,10 @@ registered read/write, or an account key).
 `ssh.github.com:443`. You can also enable it host-wide with `export GITHUB_SSH_443=1`
 before launching; CCY inherits that and shows it in the launch banner, and falls back to
 443 automatically when port 22 fails. Full background:
-[github-ssh-over-443.md](github-ssh-over-443.md).
+[github-ssh-over-443.md](https://github.com/LongTermSupport/fedora-desktop/blob/3f12d5fcaba87fad263cfee190f589a6ac50fe34/docs/github-ssh-over-443.md).
 
 For juggling several GitHub identities, see
-[github-multi-account.md](github-multi-account.md).
+[github-multi-account.md](https://github.com/LongTermSupport/fedora-desktop/blob/3f12d5fcaba87fad263cfee190f589a6ac50fe34/docs/github-multi-account.md).
 
 ---
 
@@ -2581,6 +2601,23 @@ ccy
 These tokens are passed through unvalidated and split on whitespace. Full details and
 the `scripts/desktop-symlinks` wrapper: [ccy-debug-mounts.md](ccy-debug-mounts.md).
 
+### Every launch on a host: `extra-mounts`
+
+A launch takes the environment of the tmux server it runs in, so a server first started from a
+shell without `CCY_EXTRA_MOUNTS` starts its sessions, restored ones too, without it. Mounts
+that every session of a host must have go in `~/.config/claude-yolo/extra-mounts`, the same
+tokens, one or more mounts to a line, `#` for a comment:
+
+```text
+-v /srv/agent-settings:/opt/agent-settings:ro
+--mount type=bind,src=/srv/reference,dst=/opt/reference,ro
+```
+
+Its mounts come first, then those of `CCY_EXTRA_MOUNTS`. A token ccy cannot judge, or a host
+path that is not there, stops the launch with the file and the path named. No file adds
+nothing. A restart keeps the environment it had, so a mount since removed from the file stays
+until the session is started afresh.
+
 ### Go projects: keep the Go cache in the checkout
 
 ccy mounts no Go cache. The cache lives wherever Go puts it by default, unless the project
@@ -2631,7 +2668,7 @@ stale, and nothing about it is ever deleted by hand; the mechanism is described 
 The launcher also carries a **self-hash guard**: if its content changes without a version
 bump, it says so. Contributors must bump `CCY_VERSION` when editing the script — a
 pre-commit hook enforces it. See
-[ContainerRules.md](../CLAUDE/ContainerRules.md#ccy-version-bump-requirement).
+[ContainerRules.md](https://github.com/LongTermSupport/fedora-desktop/blob/3f12d5fcaba87fad263cfee190f589a6ac50fe34/CLAUDE/ContainerRules.md#ccy-version-bump-requirement).
 
 Release notes for both version numbers live in [the CCY changelog](ccy-changelog.md). The
 one-line comment on the `CCY_VERSION` line describes only the current release — the rebuild
@@ -2796,7 +2833,7 @@ Two things are worth knowing if you (or an agent) are working *in* a session:
 
 - **This repo's rule: edit and commit only.** Never run Ansible playbooks from inside the
   container — it does not have the target users, groups, or system state. Deployment
-  happens on the host. See [ContainerRules.md](../CLAUDE/ContainerRules.md).
+  happens on the host. See [ContainerRules.md](https://github.com/LongTermSupport/fedora-desktop/blob/3f12d5fcaba87fad263cfee190f589a6ac50fe34/CLAUDE/ContainerRules.md).
 
 - **The container documents itself.** An agent inside a session can read:
 
@@ -2849,8 +2886,8 @@ behind it are in Plan 00140; find it by number under `CLAUDE/Plan/`.
 
 ## See Also
 
-- [Containerization Technologies](containerization.md#custom-dockerfiles) — the
+- [Containerization Technologies](https://github.com/LongTermSupport/fedora-desktop/blob/3f12d5fcaba87fad263cfee190f589a6ac50fe34/docs/containerization.md#custom-dockerfiles) — the
   custom-Dockerfile workflow and what the base image includes
 - [CCY Debug Mounts](ccy-debug-mounts.md) — read-only host access for debugging
-- [Container Engines](../CLAUDE/ContainerEngines.md) — why Podman is the default
-- [Container Rules](../CLAUDE/ContainerRules.md) — agent rules, version bumps, the retired ctrl+z patch
+- [Container Engines](https://github.com/LongTermSupport/fedora-desktop/blob/3f12d5fcaba87fad263cfee190f589a6ac50fe34/CLAUDE/ContainerEngines.md) — why Podman is the default
+- [Container Rules](https://github.com/LongTermSupport/fedora-desktop/blob/3f12d5fcaba87fad263cfee190f589a6ac50fe34/CLAUDE/ContainerRules.md) — agent rules, version bumps, the retired ctrl+z patch

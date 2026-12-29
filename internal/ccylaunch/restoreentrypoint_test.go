@@ -36,6 +36,8 @@ printf 'after-ppfile=%s\n' "${CCY_RESTORE_PP_FILE:-unset}"
 `
 
 func TestTheEntrypointAddsEachKeyThroughTheHelperForItsOwnRunOnly(t *testing.T) {
+	t.Parallel()
+
 	lifted := entrypointAskpass(t)
 
 	for _, tc := range []struct {
@@ -100,6 +102,8 @@ printf 'pp=%s askpass=%s dir=%s\n' "$([ -e "$2/pp" ] && echo left || echo gone)"
 `
 
 func TestTheEntrypointRemovesThePassphraseCopyAndTheHelperBeforeClaudeStartsAndMayRunTwice(t *testing.T) {
+	t.Parallel()
+
 	f := newAskpassFixture(t)
 	dir := filepath.Join(f.world.scratch, "mount")
 
@@ -123,6 +127,8 @@ func TestTheEntrypointRemovesThePassphraseCopyAndTheHelperBeforeClaudeStartsAndM
 
 // The launcher mounts the stage where the entrypoint looks for it; each names the path on its own.
 func TestTheLauncherAndTheEntrypointNameTheSameRestoreMountPath(t *testing.T) {
+	t.Parallel()
+
 	path := regexp.MustCompile(`(?m)^(?:CCY_)?RESTORE_ASKPASS_MOUNT="?([^"\n]+)"?$`)
 
 	entrypoint := path.FindStringSubmatch(fileText(t, filepath.Join(launcherDir(t), "entrypoint.sh")))

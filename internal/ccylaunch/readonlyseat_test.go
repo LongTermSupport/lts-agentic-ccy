@@ -18,6 +18,8 @@ func blockOf(t *testing.T, name string) string {
 // A read-only seat (a teamchat liaison) is given no forge token on purpose, so the entrypoint's
 // token check lets it start; every other launch still needs one (issue 203).
 func TestTheTokenCheckLetsAReadOnlySeatStartWithoutAToken(t *testing.T) {
+	t.Parallel()
+
 	block := blockOf(t, "TOKEN-CHECK")
 	cases := []struct {
 		name, env string
@@ -43,6 +45,8 @@ func TestTheTokenCheckLetsAReadOnlySeatStartWithoutAToken(t *testing.T) {
 
 // A read-only seat never logs gh in: it holds no token, and the login would fail.
 func TestTheGhLoginIsSkippedForAReadOnlySeatAndRunForAnyOther(t *testing.T) {
+	t.Parallel()
+
 	block := blockOf(t, "GH-LOGIN")
 	for _, c := range []struct {
 		name, mode string
@@ -66,6 +70,8 @@ func TestTheGhLoginIsSkippedForAReadOnlySeatAndRunForAnyOther(t *testing.T) {
 // A read-only seat keeps the agent's state in the session's own seat directory, never in the
 // checkout it cannot write; every other seat keeps it where it always did.
 func TestAReadOnlySeatKeepsItsStateBesideTheCheckoutNotInIt(t *testing.T) {
+	t.Parallel()
+
 	block := blockOf(t, "STATE-DIR")
 	if !strings.Contains(block, paths.SessionSeatMount+"/") {
 		t.Fatalf("the entrypoint's state directory is not under %s, where the launch mounts the session's seats", paths.SessionSeatMount)

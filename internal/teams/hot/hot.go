@@ -247,6 +247,11 @@ func (x *Hot) Run(ctx context.Context, args []string) term.ExitCode {
 
 // change runs one verb on a resolved session, under its change lock.
 func (x *Hot) change(ctx context.Context, t *target, r request) term.ExitCode {
+	if t.cc() && (r.verb == verbAdd || r.verb == verbMove) {
+		if code, held := x.ccHeld(ctx, t); held {
+			return code
+		}
+	}
 	if t.v2 != nil {
 		return x.changeV2(ctx, t, r)
 	}
@@ -756,7 +761,7 @@ func (x *Hot) usageError(msg string) term.ExitCode {
 
 // lastLine is the last non-empty line a command printed on stderr, for a ✗ line.
 func lastLine(err error) string {
-	if exitErr, ok := errors.AsType[*execx.ExitError](err); ok {
+	if exitErr, ok := errors.AsType[*execx.ExitError](err); ok && execx.ExitedNonZero(err) {
 		lines := strings.Split(strings.TrimSpace(exitErr.Stderr), "\n")
 		if last := strings.TrimSpace(lines[len(lines)-1]); last != "" {
 			return last

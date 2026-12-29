@@ -118,6 +118,17 @@ func (f fakeServer) List(context.Context) ([]tmuxccy.Session, error) {
 	return sessions, f.err
 }
 
+// None of them is over, so nothing is ever captured or closed.
+func (fakeServer) DeadSessions(context.Context) (map[string]bool, error) {
+	return map[string]bool{}, nil
+}
+
+func (fakeServer) CapturePane(context.Context, string, bool) (string, error) {
+	return "", errors.New("no session is over")
+}
+
+func (fakeServer) KillSession(context.Context, string) error { return errors.New("no session is over") }
+
 // here is the checkout every launch in these tests is made from.
 const here = "/w/proj"
 

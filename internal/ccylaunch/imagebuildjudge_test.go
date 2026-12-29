@@ -31,6 +31,8 @@ func wantOut(t *testing.T, label string, got bashResult, want string) {
 }
 
 func TestAnImageChangedWhileWaitingIsOneWhoseIdIsNotTheRecordedOne(t *testing.T) {
+	t.Parallel()
+
 	const script = `container_cmd() { printf '%s\n' "$FAKE_ID"; return "${FAKE_RC:-0}"; }
 ccy_image_changed claude-yolo:latest sha256:aaa; echo rc=$?`
 
@@ -42,6 +44,8 @@ ccy_image_changed claude-yolo:latest sha256:aaa; echo rc=$?`
 }
 
 func TestTheDailyUpdateIsSeenByTheClaudeCodeVersionTheImageAnswers(t *testing.T) {
+	t.Parallel()
+
 	const script = `container_cmd() { printf '%s\n' "$FAKE_PROBE"; return "${FAKE_RC:-0}"; }
 CCY_LIMIT_ARGS=()
 ccy_claude_is claude-yolo:latest 2.1.5; echo rc=$?`
@@ -62,6 +66,8 @@ ccy_claude_is claude-yolo:latest 2.1.5; echo rc=$?`
 }
 
 func TestTheProjectImageIsCurrentOnlyWhenItsHashFilesSayItWasBuiltFromThisDockerfileAndBase(t *testing.T) {
+	t.Parallel()
+
 	const script = `ccy_image_exists() { [ -z "${NO_IMAGE:-}" ]; }
 [ -n "${NO_HASH:-}" ] || printf %s H1 >"$D/hash"
 [ -n "${NO_BASE:-}" ] || printf %s B1 >"$D/base"
@@ -88,6 +94,8 @@ ccy_project_image_current "${REASON:-a version bump}" proj-image "$D/hash" "${WA
 }
 
 func TestABaseImageBuildClearsTheUpdateCheckStampsOnlyWhenTheBuildSucceeded(t *testing.T) {
+	t.Parallel()
+
 	const script = `print_error() { echo "ERROR: $*" >&2; }
 build_container_with_hash() { echo "built $1 $3"; return "${BUILD_RC:-0}"; }
 IMAGE_NAME=claude-yolo:latest BASE_IMAGE_NAME=claude-yolo:base
@@ -127,6 +135,8 @@ exit 99
 `
 
 func TestAPrunedBuildRecordsFirstAndReportsWhatItCouldNotRemoveWithoutFailingTheBuild(t *testing.T) {
+	t.Parallel()
+
 	const script = `build() { echo ran >>"$D/ran"; return "${BUILD_RC:-0}"; }
 CCY_CONTAINER_IMAGES="$D/container-images" CONTAINER_ENGINE=podman CCY_VERSION=0.9.9
 ccy_image_build_pruned lock claude-yolo build; echo rc=$?

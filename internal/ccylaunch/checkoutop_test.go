@@ -15,6 +15,8 @@ const allowedHosts = ".claude/ccy/allowed-hostnames"
 
 // F26: read prints a checkout file's bytes, exit 3 when there is none; a link at it is refused.
 func TestCheckoutFileRead(t *testing.T) {
+	t.Parallel()
+
 	r := filesRun(t, checkoutFileFlag, "CHECKOUT", "read", allowedHosts)
 	r.answered(t, exitAbsent)
 	if r.stdout.Len() != 0 {
@@ -34,6 +36,8 @@ func TestCheckoutFileRead(t *testing.T) {
 // F26: copy-out prints the private copy's path, nothing when absent; put writes a host file's
 // bytes into the checkout and never through a link; append-line adds a line.
 func TestCheckoutFileCopyOutPutAppend(t *testing.T) {
+	t.Parallel()
+
 	into := t.TempDir()
 	r := filesRun(t, checkoutFileFlag, "CHECKOUT", "copy-out", ".claude/ccy/Dockerfile", into)
 	r.answered(t, term.ExitOK)
@@ -83,6 +87,8 @@ func TestCheckoutFileCopyOutPutAppend(t *testing.T) {
 // F26: remove, remove-dir and remove-tree act on the names, never on what a link names;
 // count-dirs counts directories; private-modes prints how many it changed.
 func TestCheckoutFileRemoveCountModes(t *testing.T) {
+	t.Parallel()
+
 	host := hostFile(t)
 	r := filesRun(t, checkoutFileFlag, "CHECKOUT", "remove", ".claude/ccy/state/r.json")
 	r.link(t, ".claude/ccy/state/r.json", host)
@@ -143,6 +149,8 @@ func (e *editor) Foreground(c execx.Cmd) (execx.Exit, error) {
 // writes the copy back through the os.Root and removes it; an editor that fails leaves the file
 // as it was, and a link at it is refused before any editor runs.
 func TestCheckoutFileEdit(t *testing.T) {
+	t.Parallel()
+
 	ed := &editor{add: "RUN true\n"}
 	r := filesRun(t, checkoutFileFlag, "CHECKOUT", "edit", ".claude/ccy/Dockerfile")
 	r.front.Foreground = ed
@@ -182,6 +190,8 @@ func TestCheckoutFileEdit(t *testing.T) {
 // F26: a wrong verb, a missing or extra argument, a relative CHECKOUT, an absolute or escaping
 // REL, or a relative host path is exit 64.
 func TestCheckoutFileUsage(t *testing.T) {
+	t.Parallel()
+
 	for _, args := range [][]string{
 		{checkoutFileFlag},
 		{checkoutFileFlag, "CHECKOUT", "read"},

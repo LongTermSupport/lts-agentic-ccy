@@ -11,6 +11,8 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/testbound"
 )
 
 const (
@@ -41,7 +43,7 @@ type ranOut struct {
 func (w *allowedWorld) run(script, dir string, extra []string, args ...string) ranOut {
 	w.t.Helper()
 
-	ctx, cancel := context.WithTimeout(w.t.Context(), allowedRunTimeout)
+	ctx, cancel := context.WithTimeout(w.t.Context(), testbound.Wait)
 	defer cancel()
 
 	cmd := exec.CommandContext(ctx, "bash", append([]string{"-s", "--", filepath.Join(w.lib, "common.bash")}, args...)...)
@@ -141,6 +143,8 @@ func (w *allowedWorld) bashSyntax(file string) int {
 // commented placeholders for one install's overrides, never secrets, never sourced.
 // Ports scripts/test-ccy-env-local-dist.bash of fedora-desktop.
 func TestAFreshProjectGetsTheDistWithItsVersionAndNothingSet(t *testing.T) {
+	t.Parallel()
+
 	w := newAllowedWorld(t)
 	current := w.written()
 
@@ -185,6 +189,8 @@ func TestAFreshProjectGetsTheDistWithItsVersionAndNothingSet(t *testing.T) {
 }
 
 func TestAnUpToDateDistIsLeftAsItWasAndAnOldOneIsRewritten(t *testing.T) {
+	t.Parallel()
+
 	w := newAllowedWorld(t)
 	current := w.written()
 
@@ -204,6 +210,8 @@ func TestAnUpToDateDistIsLeftAsItWasAndAnOldOneIsRewritten(t *testing.T) {
 }
 
 func TestADistFromANewerCcyIsNotRewrittenDown(t *testing.T) {
+	t.Parallel()
+
 	w := newAllowedWorld(t)
 	version := w.written().version
 	newer := version + 1
@@ -228,6 +236,8 @@ func TestADistFromANewerCcyIsNotRewrittenDown(t *testing.T) {
 // A directory where the dist goes makes the write fail even for root, and a link a container put
 // there is refused, never written through.
 func TestADistThatCannotBeWrittenFailsTheSyncAndSaysWhy(t *testing.T) {
+	t.Parallel()
+
 	w := newAllowedWorld(t)
 
 	dir := w.project("dirdist", nil)
@@ -255,6 +265,8 @@ func TestADistThatCannotBeWrittenFailsTheSyncAndSaysWhy(t *testing.T) {
 // A real ccy.env.local, placed by the install's own IaC, names the dist version it was based on, and
 // ccy warns when the dist has moved on. The file is never written by ccy.
 func TestALocalFileOlderThanTheDistIsWarnedOf(t *testing.T) {
+	t.Parallel()
+
 	w := newAllowedWorld(t)
 	current := strconv.Itoa(w.written().version)
 
@@ -300,6 +312,8 @@ func (w *allowedWorld) mounts(dir, relabel string) mountResult {
 
 // What is bound read-only is a private copy of ccy.env.local, never the checkout path.
 func TestTheLocalFileIsMountedAsAPrivateReadOnlyCopy(t *testing.T) {
+	t.Parallel()
+
 	w := newAllowedWorld(t)
 	dir := w.project("mounted", nil)
 
@@ -334,6 +348,8 @@ func TestTheLocalFileIsMountedAsAPrivateReadOnlyCopy(t *testing.T) {
 // A container can put a link at ccy.env.local to a host file: the launch stops naming the file,
 // binds nothing and copies nothing.
 func TestALocalFileThatIsNotAFileOrIsALinkStopsTheLaunch(t *testing.T) {
+	t.Parallel()
+
 	w := newAllowedWorld(t)
 	dir := w.project("refused", nil)
 

@@ -11,6 +11,7 @@ import (
 	"testing"
 
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/registry"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/rootfs"
 	"github.com/LongTermSupport/lts-agentic-go-kit/execx"
 )
 
@@ -46,7 +47,7 @@ func runTests(m *testing.M) int {
 
 // restoreOnto is what the restore service does after a move: the session is back, new born, on a token.
 func (r *rig) restoreOnto(token string) {
-	r.tmux["ccy-a"] = "1796731300 " + dirA
+	r.tmux["ccy-a"] = "1796731300:" + dirA
 	r.containers["ccy-session=ccy-a"] = []string{token}
 	r.containers["ccy-project="+registry.ProjectName(dirA)] = []string{token}
 }
@@ -117,7 +118,7 @@ func TestAHostCcSeatWithNoRecordIsNotRedeclared(t *testing.T) {
 	r := newRig(t)
 	r.seat("ccy-a", dirA, "alpha", "beta")
 	r.lists = "ccy-a alpha beta\ncc-c alpha beta\n"
-	r.tmux["cc-c"] = fmt.Sprintf("%d %s", now-3600, dirB)
+	r.tmux["cc-c"] = fmt.Sprintf("%d:%s", now-3600, dirB)
 	r.panes["cc-c"] = "ccy exited with status 1. Press Enter to close this session.\n"
 
 	res := r.run()
@@ -441,7 +442,7 @@ func TestCooldown(t *testing.T) {
 	}
 
 	// The same name born again restarts the wait.
-	r.tmux["ccy-a"] = itoa(now-120) + " " + dirA
+	r.tmux["ccy-a"] = itoa(now-120) + ":" + dirA
 	r.clock = now + 900
 
 	if res := r.run(); !strings.Contains(res.line("ccy-a"), "780s left") || !strings.Contains(res.line("ccy-a"), "another") {
@@ -548,6 +549,37 @@ func TestNotRunning(t *testing.T) {
 	}
 }
 
+// A record marked restore off after the move began is newer than the copy, so the copy does not
+// replace it: putting it back would have a boot start a session somebody stopped (issue 234).
+func TestNotRunningKeepsARecordMarkedRestoreOffSince(t *testing.T) {
+	r := newRig(t)
+	r.seat("ccy-a", dirA, "alpha", "beta")
+	path := filepath.Join(r.base, "sessions", "ccy-a")
+
+	raw, err := r.store.Raw("ccy-a")
+	r.must(err)
+	off := []byte(strings.Replace(string(raw), "restore=yes\n", "restore=no\n", 1))
+
+	r.must(r.stateDir().ensure())
+	r.must(r.stateDir().keepMoved("ccy-a", raw))
+	r.must(rootfs.WriteFile(path, off, 0o600))
+	delete(r.tmux, "ccy-a")
+
+	res := r.run()
+	if res.code != 2 || !strings.HasPrefix(res.line("ccy-a"), "ccy-a FAILED ") {
+		t.Fatalf("got %+v", res)
+	}
+
+	kept, err := r.store.Raw("ccy-a")
+	r.must(err)
+	if string(kept) != string(off) {
+		t.Fatalf("the record became %q", kept)
+	}
+	if _, found, err := r.stateDir().moved("ccy-a"); err != nil || found {
+		t.Fatalf("the stale copy is still held: %v %v", found, err)
+	}
+}
+
 // E19: an interrupt mid-move prints the phase reached; once the session was ended the record is
 // put back and the restore asked to start without waiting. Exit 2.
 func TestInterruptedMove(t *testing.T) {
@@ -570,6 +602,44 @@ func TestInterruptedMove(t *testing.T) {
 
 	if !slices.Equal(r.restores, []bool{false}) {
 		t.Fatalf("the restore was not asked to start without waiting: %v", r.restores)
+	}
+}
+
+// A record read earlier in a run and written again (as an interrupted move does) does not turn
+// restore back on when the record has been marked off since (issue 234).
+func TestWritingAnEarlierRecordKeepsRestoreOffMarkedSince(t *testing.T) {
+	r := newRig(t)
+	r.seat("ccy-a", dirA, "alpha", "beta")
+	earlier, err := r.store.Get("ccy-a")
+	r.must(err)
+	r.must(r.store.SetRestore("ccy-a", false))
+
+	r.must((&runner{store: r.store}).writeKeepingOff(earlier))
+
+	rec, err := r.store.Get("ccy-a")
+	r.must(err)
+	if rec.Restore {
+		t.Fatal("the earlier record turned restore back on")
+	}
+}
+
+// A session marked restore off after the run read its record is not moved: a move ends it and
+// writes its record again, which would have a boot start it (issue 234).
+func TestASessionMarkedRestoreOffSinceTheLookIsNotMoved(t *testing.T) {
+	r := newRig(t)
+	r.seat("ccy-a", dirA, "alpha", "beta")
+	r.snapshot(dirA, 100)
+	r.onCapture = func() {
+		r.must(r.store.SetRestore("ccy-a", false))
+		r.onCapture = nil
+	}
+
+	res := r.run()
+
+	rec, err := r.store.Get("ccy-a")
+	r.must(err)
+	if rec.Restore || r.tokenOf("ccy-a") != "alpha" || len(r.killed) != 0 {
+		t.Fatalf("got %+v: restore %v on token %s, killed %v", res, rec.Restore, r.tokenOf("ccy-a"), r.killed)
 	}
 }
 
@@ -661,7 +731,7 @@ func TestUnknown(t *testing.T) {
 		{"another session uses the directory", func(r *rig) {
 			r.must(r.store.Write(registry.Record{Name: "ccy-z", Dir: dirA, Launcher: "claude-yolo", Prefix: "ccy", Args: []string{"--token", "alpha"}}))
 		}, "ccy-z"},
-		{"no creation time", func(r *rig) { r.tmux["ccy-a"] = "notanumber " + dirA }, "creation"},
+		{"no creation time", func(r *rig) { r.tmux["ccy-a"] = "notanumber:" + dirA }, "creation"},
 	}
 
 	for _, c := range cases {

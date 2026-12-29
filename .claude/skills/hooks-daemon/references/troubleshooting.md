@@ -152,12 +152,13 @@ Preferred — in the Claude Code chat:
 Manual — from a terminal:
 
 ```bash
-mkdir -p untracked/scratch
-curl -sSL https://raw.githubusercontent.com/Edmonds-Commerce-Limited/claude-code-hooks-daemon/main/scripts/upgrade.sh -o untracked/scratch/hooks-daemon-upgrade.sh
-bash untracked/scratch/hooks-daemon-upgrade.sh
+# by hand: the installed daemon may predate `scratch new --ttl`
+dir="untracked/scratch/ttl-24h/$(date +%s)-upgrade" && mkdir -p "$dir"
+curl -fsSL https://raw.githubusercontent.com/Edmonds-Commerce-Limited/claude-code-hooks-daemon/main/scripts/upgrade.sh -o "$dir/hooks-daemon-upgrade.sh"
+bash "$dir/hooks-daemon-upgrade.sh"
 ```
 
-The download is consumed by the run; scratch is swept after 24 hours by default.
+The download is consumed by the run; scratch is removed once its limit is up.
 
 ### Upgrade Hangs
 
@@ -197,6 +198,10 @@ cp .claude/hooks-daemon.yaml.backup .claude/hooks-daemon.yaml
 # `git checkout`: it rebuilds the venv and reinstalls the package for the target
 # version. A checkout alone moves the source but leaves the venv holding the
 # NEW version's dependencies.
+#
+# If the project path holds a tab or a line break, do not go back to v3.83.0 or
+# older: that version's removal of outdated venvs can delete a folder beside the
+# project (issue #1177).
 #
 # Use `git -C` and absolute paths — never `cd` into .claude/hooks-daemon/
 # (the daemon_location_guard handler blocks it, and daemon commands are
@@ -247,8 +252,8 @@ export HOOKS_DAEMON_LOG_LEVEL=DEBUG
 # ... perform action that should trigger handler ...
 ./scripts/debug_hooks.sh stop
 
-# Analyze captured events
-cat untracked/scratch/hook_debug_*.log | grep -A10 "event_type"
+# Analyze captured events: use the log path that `stop` prints
+grep -A10 "event_type" <log path printed by stop>
 ```
 
 See: the daemon clone's `CLAUDE/DEBUGGING_HOOKS.md` for the complete debugging workflow.

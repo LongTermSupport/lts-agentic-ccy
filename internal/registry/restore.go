@@ -582,11 +582,37 @@ func ReadStop(regdir, name string) (Stop, bool, error) {
 	return Stop{Reason: reason, Sentence: sentence}, true, nil
 }
 
+// keptDir is the directory beside the registry whose files, one a session name, tell that
+// session's trampoline to leave its record.
+const keptDir = "kept"
+
+// keptPath is the mark of the session named name whose record is at recordPath, spelled as the
+// trampolines spell it.
+func keptPath(recordPath, name string) string {
+	return filepath.Dir(recordPath) + "/../" + keptDir + "/" + name
+}
+
+// MarkKept tells the trampoline of the session named name to leave its record when its launcher
+// returns: for a close that ended the session while its pane still waits for an answer. The mark
+// is an empty file the next start of the name clears, so one left behind by a record removed
+// some other way changes nothing.
+func (s *Store) MarkKept(name string) error {
+	if err := validName(name); err != nil {
+		return err
+	}
+	dir := filepath.Join(filepath.Dir(s.dir), keptDir)
+	if err := os.MkdirAll(dir, 0o700); err != nil {
+		return fmt.Errorf("could not create %s: %w", dir, err)
+	}
+	return fsx.WriteAtomic(filepath.Join(dir, name), "kept-record mark", nil, 0o600)
+}
+
 // Trampoline is the `bash -c` string the tmux pane of a session started again from its record
 // runs (a restore's start, a restart's relaunch), the session named name and its record the file
 // at recordPath. It clears the session's stop file, runs the launcher (the pane's remaining
 // arguments) with StopEnv naming it, and removes the record only when the launcher returns
-// success. Any failure keeps the record and holds the window saying so: nobody may be watching,
+// success and no close marked it kept (MarkKept). Any failure keeps the record and holds the
+// window saying so: nobody may be watching,
 // and the record is what starts the session next time. The last line is what reads a held pane
 // (screen.EndedText), kept short so it does not wrap; ExitUnattendedStop has its own
 // (screen.UnattendedStopText). A session killed, as a reboot kills it, never gets here, so its
@@ -597,8 +623,14 @@ func ReadStop(regdir, name string) (Stop, bool, error) {
 func Trampoline(recordPath, name, prefix string) string {
 	shown := formatInSingleQuotes(prefix)
 	stop := shellword.Quote(stopPath(recordPath, name))
-	return `rm -f -- ` + stop + `; ` + StopEnv + `=` + stop + ` "$@"; rc=$?; if [ "$rc" -eq 0 ]; then rm -f -- ` +
-		shellword.Quote(recordPath) + `; exit 0; fi; if [ "$rc" -eq ` + strconv.Itoa(ExitUnattendedStop) +
+	kept := shellword.Quote(keptPath(recordPath, name))
+	// The mark goes before the held lines, so a tmux that refuses it says so above them. Only a
+	// trampoline that is the pane's own process marks it: run from inside another pane it would
+	// mark a session that goes on.
+	ended := `[ -z "${TMUX_PANE-}" ] || [ "$(tmux display-message -p -t "$TMUX_PANE" "#{pane_pid}")" != "$$" ] || tmux set-option -p -t "$TMUX_PANE" ` +
+		screen.EndedOption + ` 1; `
+	return `rm -f -- ` + stop + ` ` + kept + `; ` + StopEnv + `=` + stop + ` "$@"; rc=$?; if [ "$rc" -eq 0 ]; then [ -e ` + kept + ` ] || rm -f -- ` +
+		shellword.Quote(recordPath) + `; exit 0; fi; ` + ended + `if [ "$rc" -eq ` + strconv.Itoa(ExitUnattendedStop) +
 		` ]; then printf '\n` + shown + `: ` + screen.UnattendedWhyText + `\n` + shown + ` ` + screen.UnattendedStopText + ` ` +
 		screen.EndedText + `\n'; else printf '\n` + shown + `: ` + screen.KeptText + `\n` + shown + ` exited with status %s. ` +
 		screen.EndedText + `\n' "$rc"; fi; read -r; exit "$rc"`
