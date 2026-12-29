@@ -99,7 +99,7 @@ func (c *SeatConversation) setBySession(name, id string) term.ExitCode {
 	return c.set(wd, list, id)
 }
 
-// set is --set:the seats' records point at id, once its transcript is found here, keeping the
+// set is --set: the seats' records point at id, once its transcript is found here, keeping the
 // launcher (ccy or cc) their records already name, or for seats with none yet the launcher whose
 // transcript holds id (conversation.RepairLauncher).
 func (c *SeatConversation) set(wd, list, id string) term.ExitCode {
