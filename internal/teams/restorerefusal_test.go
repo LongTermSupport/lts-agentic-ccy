@@ -37,6 +37,8 @@ type refusedRestore struct {
 type madeUp struct {
 	launcher, list, below, recordedAs string
 	marked                            bool
+	// seatRecordOfAGoneConversation gives the list's seat a record whose transcript is not there.
+	seatRecordOfAGoneConversation bool
 }
 
 // Plan 00053 R1 and R3: the command the restore's refusal names is accepted, leaves the session
@@ -96,8 +98,18 @@ func TestRestoreRefusalOverAnotherNameNamesACommandThatIsAccepted(t *testing.T) 
 	}
 }
 
-// R4, a pin that passes before and after the change: a conversation under another session's name
-// is still named, with its id and the command that retires it.
+// R8's twin, a pin that passes before and after the change: with a seat record of the team, the
+// command named takes the team's name, and is accepted.
+func TestRestoreRefusalOverAnotherNameWithASeatRecordNamesTheTeam(t *testing.T) {
+	c := refuse(t, madeUp{launcher: membership.KindCcy, list: "1@team-a", recordedAs: "ccy-proj", seatRecordOfAGoneConversation: true})
+	if !strings.Contains(c.refusal, seatsCommand+"team-a --set "+seatConvID) {
+		t.Fatalf("the refusal does not name the command by the team: %s", c.refusal)
+	}
+	c.runNamedSeatsCommand(t)
+}
+
+// Pin R4, passing before and after the change: the other record's name, id and retire command are
+// named (the seats argument is not pinned here).
 func TestRestoreRefusalOverAnotherNameStillNamesIt(t *testing.T) {
 	c := refuse(t, madeUp{launcher: membership.KindCcy, list: "1@team-a", recordedAs: "ccy-proj"})
 	for _, want := range []string{"ccy-proj: conversation " + seatConvID, retireCommand + c.checkout + " ccy-proj"} {
@@ -144,6 +156,12 @@ func refuse(t *testing.T, m madeUp) refusedRestore {
 		recordedAs = c.rec.Name
 	}
 	c.plantAgentBusConversation(t, recordedAs)
+	if m.seatRecordOfAGoneConversation {
+		const gone = "1a2b3c4d-5e6f-4071-8293-a4b5c6d7e8f9"
+		if err := conversation.RecordSeatsOf(m.launcher, checkout, m.list, gone, conversation.SourceExit, 1791000000000); err != nil {
+			t.Fatal(err)
+		}
+	}
 	got, refusal := conversation.StartPlan(c.rec, c.where)
 	if refusal == nil {
 		t.Fatalf("StartPlan started the session (%+v), want a refusal", got)
