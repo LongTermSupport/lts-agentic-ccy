@@ -9,6 +9,13 @@ Choice A printed the session record's seat list for a person to type. The blocki
 `project_seat_number_text` refuses that: a person never types a seat number. The rule stands, with
 no allowance and no rename around it (CI run 52501729506 is its red).
 
+## What this is, and what stays
+
+This is a new input form of an existing verb, so the change is no longer one of text only: something
+newly becomes accepted. It sets nothing the seats form cannot set, and goes on the owner's list in
+those words. The rows already red, which the reviewer passed (R1 to R8 as the tests of
+`internal/teams/restorerefusal_test.go`), stay and hold for this form. The rows below are its own.
+
 ## The input form
 
 ```
@@ -50,8 +57,14 @@ Made-up records, conversations and seat state. Each change row is red by run id 
 | P1  | the seats form behaves as before (pin: the existing tests)                                        |                                                   |
 | P2  | a refusal over another name still names it and its retire command (pin)                           |                                                   |
 
-The analyzer is a row of its own: red at fd37ae228, green after. Each condition of a refusal gets
-a plant after the change.
+The analyzer is a row of its own: red at fd37ae228, green after, with no change to its
+configuration. Every row gets a plant after the change.
+
+E1 and E2 run for ccy and `cc`, each record naming a numbered seat.
+
+The session's name picks the record, and the record alone picks the teams and seats: no team is
+given beside it, so it cannot name another team's seats. A list naming a seat the checkout's pool
+does not hold is set as the seats form sets it today, no more and no less.
 
 ## Before the red rows
 
