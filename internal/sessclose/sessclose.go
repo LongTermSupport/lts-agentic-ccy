@@ -14,9 +14,10 @@
 //   - C3. Otherwise the session's own transcript is found first (its record's conversation,
 //     never the newest in a shared folder); one that has not grown since its last compaction
 //     (transcript.CompactedLast) goes straight to /exit, with no compaction noted.
-//   - C3a. A session whose recorded conversation has no transcript has had no turn, so there is
-//     nothing to compact (conversation.NoTurn): it goes straight to /exit and the note says so; a
-//     wind-down skips it (W4).
+//   - C3a. A session with nothing at the path of its recorded conversation's transcript reads as
+//     one that has had no turn, so there is nothing to compact (conversation.NoTurn): it goes
+//     straight to /exit and the note says so; a wind-down skips it (W4). Something there that
+//     cannot be read is C7's failure.
 //   - C4. At a ready, empty box /compact is typed with the close instruction, then Enter after
 //     the submit pause. A busy box is never interrupted (no Escape): once a turn is seen
 //     running, the wait for the box is extended from Waits.Prompt to Waits.Turn, both counted

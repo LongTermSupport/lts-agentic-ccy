@@ -14,6 +14,10 @@ reboot and of a team ask the same question of the same lookup and are part of it
 ## Goals
 
 - `ccy --stop NAME` closes a session that has had no turn.
+- The wind-down before a reboot skips such a session (row W4,
+  `TestCompactSkipsASessionWithNoTurn`).
+- The team wind-down reports it not compacted and does not fail (row WC2,
+  `TestASessionWithNoTurnIsNotCompactedAndDoesNotFail`).
 
 ## Non-Goals
 
@@ -31,6 +35,9 @@ reboot and of a team ask the same question of the same lookup and are part of it
 ## Success Criteria
 
 - [ ] The test of Task 1.2 failed before the change and passes after it, in CI.
+- [ ] So do the rows of the two wind-downs, W4 and WC2.
+- [ ] A session with something at its transcript's path that cannot be read is not treated as
+  one with no turn, on all three paths, in CI.
 
 ## Delivery & Milestones
 
