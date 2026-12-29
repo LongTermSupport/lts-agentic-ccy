@@ -17,17 +17,27 @@ from the code, not run). It is chosen only if row R1 passes with the command as 
   and asserts its exit and effect, that the session record is unchanged, and that the next restore
   starts the session on that conversation. Red first: today's text names a command that fails, so
   the half after that command is shown only once the text has changed.
+
 - **R2**: the refusal names that one command and no other. Plant: the old command text put back.
+
 - **R3**: R1 once for a ccy record and once for a host `cc` record, each with a numbered seat.
+
 - **R4**: a refusal over a conversation under another session's name reads as before. A pin: it
   passes before and after, and proves nothing about the change.
+
 - **R5**: a session record whose list names a team alone: the refusal names no command that would
   be refused. Plant: the command named for such a list.
+
 - **R6**: a record whose list names a seat that does not exist: the refusal names no command that
   would be refused, or says what is missing.
+
 - **R7**: a host `cc` record that ran below its checkout's top: the refusal names no command that
   would be refused, or says what is missing. Read from the code, A does not work there: the command
   takes the directory it is given as the checkout's top.
+
+- **R8**: a conversation under another session's name, for a teamed record with no seat record:
+  the command named is accepted, as in R1. The same text change covers it, and R4 stays a pin on
+  what does not change.
 
 ## C, the fallback
 

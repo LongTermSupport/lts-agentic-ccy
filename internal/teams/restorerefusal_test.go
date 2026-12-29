@@ -86,6 +86,16 @@ func TestRestoreRefusalNamesNoCommandThatWouldBeRefused(t *testing.T) {
 	}
 }
 
+// R8: the command named for a conversation under another session's name is accepted too.
+func TestRestoreRefusalOverAnotherNameNamesACommandThatIsAccepted(t *testing.T) {
+	for _, launcher := range []string{membership.KindCcy, membership.KindCC} {
+		t.Run(launcher, func(t *testing.T) {
+			c := refuse(t, madeUp{launcher: launcher, list: "1@team-a", recordedAs: launcher + "-proj"})
+			c.runNamedSeatsCommand(t)
+		})
+	}
+}
+
 // R4, a pin that passes before and after the change: a conversation under another session's name
 // is still named, with its id and the command that retires it.
 func TestRestoreRefusalOverAnotherNameStillNamesIt(t *testing.T) {
