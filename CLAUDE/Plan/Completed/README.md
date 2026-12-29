@@ -11,3 +11,5 @@ Rows aged out of the [Plans Index](../README.md), which keeps the newest ones.
 - [00004: port Plan 286's ccy changes](00004-port-plan-286-ccy-changes/PLAN.md) - Complete: machine-only commands take a `_ccy-` prefix and `ccy --network-policy-file`, delivered in v0.1.6 (a74a9b7)
 
 - [00002: seat floors and models](00002-seat-floors-and-models/PLAN.md) - Complete: the launcher's half of teamchat's team policy, delivered in v0.1.5 (fba2575)
+
+- [00003: session token failover](00003-session-token-failover/PLAN.md) - Complete: the Go port of the session token failover tool, delivered in v0.1.7 (f310211)
