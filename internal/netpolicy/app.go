@@ -172,9 +172,14 @@ func (a App) takeTokens(opts []string) ([]execx.Secret, error) {
 }
 
 func (a App) launch(ctx context.Context, l launch) term.ExitCode {
-	allow, hostFile, err := a.allowList()
-	if err != nil {
-		return a.fail("ccy: network policy: " + err.Error() + ". The session was not started.")
+	reader := isReader(l.opts)
+	var allow Allow
+	var hostFile string
+	if !reader {
+		var err error
+		if allow, hostFile, err = a.allowList(); err != nil {
+			return a.fail("ccy: network policy: " + err.Error() + ". The session was not started.")
+		}
 	}
 	runtime := a.Getenv("XDG_RUNTIME_DIR")
 	if runtime == "" {
@@ -185,6 +190,9 @@ func (a App) launch(ctx context.Context, l launch) term.ExitCode {
 		return a.notStarted(fmt.Errorf("the policy directory %s: %w", dir, dirErr))
 	}
 	defer a.cleanup(dir)
+	if reader {
+		return a.closed(ctx, l, dir)
+	}
 	seatMount, removeMount, err := a.usageMount(ctx, runtime, l)
 	if err != nil {
 		return a.fail("ccy: " + err.Error() + ". The session was not started.")
@@ -219,19 +227,28 @@ func (a App) launch(ctx context.Context, l launch) term.ExitCode {
 		return a.notStarted(err)
 	}
 	args := slices.Concat([]string{"create"}, l.opts, mount, []string{l.image}, withContext(l.cmd, cx.Text()))
-	if _, createErr := a.Runner.Run(ctx, execx.Cmd{Name: podman, Args: args, Secrets: l.tokens}); createErr != nil {
-		return a.notStarted(fmt.Errorf("podman create: %w", createErr))
+	p, err := a.createHeld(ctx, l, in, dir, cx, args)
+	if err != nil {
+		return a.notStarted(err)
+	}
+	a.say(fmt.Sprintf("✓ Network policy held in %s's own network namespace: the private ranges and this host refused; %d allowed range(s), %d port rule(s). Owner's list: %s\n",
+		l.name, len(p.Allow4)+len(p.Allow6), len(p.Ports), hostFile))
+	return a.foreground(execx.Cmd{Name: podman, Args: AttachArgs(l.name)})
+}
+
+// createHeld creates the container and holds its policy; one it cannot hold is removed.
+func (a App) createHeld(ctx context.Context, l launch, in Inputs, dir string, cx Context, args []string) (Policy, error) {
+	if _, err := a.Runner.Run(ctx, execx.Cmd{Name: podman, Args: args, Secrets: l.tokens}); err != nil {
+		return Policy{}, fmt.Errorf("podman create: %w", err)
 	}
 	p, err := a.hold(ctx, l, in, dir, cx)
 	if err != nil {
 		if _, rmErr := a.Runner.Run(ctx, execx.Cmd{Name: podman, Args: []string{"rm", "-f", "-t", "0", l.name}}); rmErr != nil {
 			err = errors.Join(err, fmt.Errorf("and removing the container failed: %w", rmErr))
 		}
-		return a.notStarted(err)
+		return Policy{}, err
 	}
-	a.say(fmt.Sprintf("✓ Network policy held in %s's own network namespace: the private ranges and this host refused; %d allowed range(s), %d port rule(s). Owner's list: %s\n",
-		l.name, len(p.Allow4)+len(p.Allow6), len(p.Ports), hostFile))
-	return a.foreground(execx.Cmd{Name: podman, Args: AttachArgs(l.name)})
+	return p, nil
 }
 
 // tokenLabel is the launcher's ccy-token label: the session's token by name, or "none". A run

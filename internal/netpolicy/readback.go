@@ -2,7 +2,6 @@ package netpolicy
 
 import (
 	"encoding/json"
-	"errors"
 	"fmt"
 	"net/netip"
 	"slices"
@@ -15,8 +14,9 @@ const outputChain = "output"
 type interval struct{ lo, hi netip.Addr }
 
 type listed struct {
-	sets   map[string][]interval
-	output bool
+	sets map[string][]interval
+	// policy is the output chain's, empty when no such chain is hooked on output.
+	policy string
 	rules  int
 }
 
@@ -45,8 +45,8 @@ func Verify(p Policy, out []byte) error {
 	if err != nil {
 		return err
 	}
-	if !l.output {
-		return errors.New("the table read back has no output chain hooked on output with policy accept")
+	if l.policy != p.chainPolicy() {
+		return fmt.Errorf("the table read back has no output chain hooked on output with policy %s", p.chainPolicy())
 	}
 	if l.rules != p.RuleCount() {
 		return fmt.Errorf("the output chain holds %d rules, %d were applied", l.rules, p.RuleCount())
@@ -104,7 +104,9 @@ func parseListing(out []byte) (listed, error) {
 			}
 			l.sets[item.Set.Name] = ivs
 		case item.Chain != nil && item.Chain.Table == Table && item.Chain.Name == outputChain:
-			l.output = item.Chain.Hook == outputChain && item.Chain.Policy == "accept"
+			if item.Chain.Hook == outputChain {
+				l.policy = item.Chain.Policy
+			}
 		case item.Rule != nil && item.Rule.Table == Table && item.Rule.Chain == outputChain:
 			l.rules++
 		}

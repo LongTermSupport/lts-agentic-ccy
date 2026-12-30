@@ -1,5 +1,6 @@
-// Package seatwall is the wall of a teamchat liaison seat: its checkout is mounted read-only and
-// no write credential reaches its container (the liaison launch contract, item 6; issue 203).
+// Package seatwall is the wall of a seat that must not write: a teamchat liaison (the liaison
+// launch contract, item 6; issue 203) or a reader (issue 374). Its checkout is mounted read-only
+// and no write credential reaches its container.
 // The seat's own tool guard denies writes, but a seat holding a credential could use it from
 // outside the guard, so the launcher is what holds the wall, and refuses to start a seat whose
 // run arguments get round it.
@@ -24,6 +25,36 @@ import (
 // and Apply keys on it.
 const Label = "ccy-duty=liaison"
 
+// ReaderLabel marks a launch that belongs to a reader: a seat that reads untrusted text, with no
+// bus and no forge, one socket folder and its own SELinux type (issue 374).
+const ReaderLabel = "ccy-duty=reader"
+
+// SocketMount is where a reader finds the socket folder of the local service it works through.
+// It is mounted read-only, which still lets a socket in it be connected to.
+const SocketMount = "/run/ccy/reader-socket"
+
+const (
+	// readerType is the SELinux option a reader runs under; the host's policy defines the type.
+	readerType   = "label=type:ccy_reader_t"
+	flagSecurity = "--security-opt"
+)
+
+// profile is what one duty's launch may carry beyond the options every walled launch may.
+type profile struct {
+	duty string
+	// mounts is every destination the launch mounts, and whether it must be read-only.
+	mounts   map[string]bool
+	envNames []string
+}
+
+// profileOf is the profile the labels of opts select, the liaison's where they name none.
+func profileOf(opts []string) profile {
+	if hasLabel(opts, ReaderLabel) {
+		return profile{duty: "reader", mounts: readerMounts, envNames: readerEnv}
+	}
+	return profile{duty: "liaison", mounts: liaisonMounts, envNames: liaisonEnv}
+}
+
 // ModeVar tells the image to start as a read-only seat: no forge token, and the agent's state
 // beside the checkout instead of in it (the entrypoint's TOKEN-CHECK, GH-LOGIN and STATE-DIR).
 const ModeVar = "CCY_READONLY_SEAT=1"
@@ -46,7 +77,7 @@ var (
 	boolFlags = []string{"--rm", "-it", "-i", "-t"}
 	// strippedFlags take a value and are removed from a liaison launch, which needs no GPU and
 	// no relaxed SELinux: a launch with one of them for any other value is refused.
-	strippedFlags = []string{"--device", "--security-opt"}
+	strippedFlags = []string{"--device", flagSecurity}
 )
 
 // desktopEnv is the display variables the launcher passes on a host with a desktop; a seat that
@@ -59,15 +90,18 @@ const envLocalDest = "/workspace/.claude/ccy/ccy.env.local"
 // modeName is the variable of ModeVar.
 const modeName = "CCY_READONLY_SEAT"
 
-// mounts is every destination a seat's launch mounts, and whether it must be read-only. The
-// checkout and the configuration import are read-only; the session's own seat directory is
-// where the seat keeps its keeper state and the agent's state, so it is writable.
-var mounts = map[string]bool{
-	workspace:                    true,
-	configImport:                 true,
-	paths.SessionSeatMount:       false,
-	paths.SessionMembershipMount: true,
-}
+// The checkout and the configuration import are read-only. A liaison's own seat directory is
+// where it keeps its keeper state and the agent's state, so it is writable; a reader keeps no
+// state, and its agent's is in the container's own layer.
+var (
+	liaisonMounts = map[string]bool{
+		workspace:                    true,
+		configImport:                 true,
+		paths.SessionSeatMount:       false,
+		paths.SessionMembershipMount: true,
+	}
+	readerMounts = map[string]bool{workspace: true, configImport: true, SocketMount: true}
+)
 
 // deniedEnv is every variable that hands a seat a way to write, or that the launcher passes
 // only to set one up: a forge token, an ssh agent or key list and its configuration, a program
@@ -79,13 +113,16 @@ var deniedEnv = []string{
 	"OPENROUTER_API_KEY",
 }
 
-// envNames and envPrefixes are every variable a seat's launch passes. CLAUDE_CODE_OAUTH_TOKEN
-// (under CLAUDE_CODE_) is the seat's own login, which cannot write to a checkout or a forge.
+// liaisonEnv or readerEnv, and envPrefixes, are every variable a walled launch passes.
+// CLAUDE_CODE_OAUTH_TOKEN (under CLAUDE_CODE_) is the seat's own login, which cannot write to a
+// checkout or a forge.
 var (
-	envNames = []string{
-		"COLORTERM", "DEBUG_MODE", "DEBUG_ENTRYPOINT", "FORCE_COLOR", "GITHUB_USERNAME",
-		"MAX_THINKING_TOKENS", "PINGBUS_MEMBERSHIP", "TEAMCHAT_MEMBERSHIP", "ANTHROPIC_MODEL", "TERM", "TZ",
+	commonEnv = []string{
+		"COLORTERM", "DEBUG_MODE", "DEBUG_ENTRYPOINT", "FORCE_COLOR", "MAX_THINKING_TOKENS",
+		"ANTHROPIC_MODEL", "TERM", "TZ",
 	}
+	liaisonEnv  = append([]string{"GITHUB_USERNAME", "PINGBUS_MEMBERSHIP", "TEAMCHAT_MEMBERSHIP"}, commonEnv...)
+	readerEnv   = append([]string{"MAIL_ADAPTER_READER_TOKEN"}, commonEnv...)
 	envPrefixes = []string{"CCY_", "CLAUDE_CODE_"}
 )
 
@@ -137,32 +174,38 @@ func each(opts []string, fn func(option)) {
 }
 
 // IsLiaison is whether opts carry Label.
-func IsLiaison(opts []string) bool {
+func IsLiaison(opts []string) bool { return hasLabel(opts, Label) }
+
+func hasLabel(opts []string, label string) bool {
 	found := false
 	each(opts, func(o option) {
-		found = found || (o.flag == flagLabel && o.value == Label)
+		found = found || (o.flag == flagLabel && o.value == label)
 	})
 	return found
 }
 
-// Apply returns opts as they are for a launch that is not a liaison's. For a liaison's it
-// makes the checkout mount read-only, removes every credential the launcher adds, names the
-// read-only mode to the image, and then verifies the result, refusing the launch when anything
-// the launcher does not emit for a seat is left.
+// Apply returns opts as they are for a launch that is neither a liaison's nor a reader's. For
+// one of those it makes the checkout mount read-only, removes every credential the launcher
+// adds, names the read-only mode to the image (and a reader's SELinux type to the engine), and
+// then verifies the result, refusing the launch when anything outside the profile is left.
 func Apply(opts []string) ([]string, error) {
-	if !IsLiaison(opts) {
+	reader := hasLabel(opts, ReaderLabel)
+	if !reader && !IsLiaison(opts) {
 		return opts, nil
 	}
-	out := make([]string, 0, len(opts)+2)
+	out := make([]string, 0, len(opts)+4)
 	each(opts, func(o option) { out = append(out, rewrite(o)...) })
 	out = append(out, "-e", ModeVar)
+	if reader {
+		out = append(out, flagSecurity, readerType)
+	}
 	if err := Verify(out); err != nil {
 		return nil, err
 	}
 	return out, nil
 }
 
-// rewrite is the arguments option o becomes in a liaison launch.
+// rewrite is the arguments option o becomes in a walled launch.
 func rewrite(o option) []string {
 	switch o.flag {
 	case flagVolume:
@@ -181,7 +224,7 @@ func rewrite(o option) []string {
 		}
 	case "--device":
 		return nil
-	case "--security-opt":
+	case flagSecurity:
 		if o.value == "label=disable" {
 			return nil
 		}
@@ -238,13 +281,16 @@ func readOnlyMode(parts []string) bool {
 	return slices.Contains(modes, "ro") && !slices.Contains(modes, "rw")
 }
 
-// Verify refuses opts that carry anything but what the launcher emits for a liaison seat:
-// the checkout read-only, no credential, key or agent, no engine socket, no other mount of or
-// above the checkout, no option or variable outside the lists above, and the read-only mode.
+// Verify refuses opts that carry anything but what their profile allows: the checkout
+// read-only, no credential, key or agent, no engine socket, no other mount of or above the
+// checkout, no option or variable outside the lists above, the read-only mode, and for a
+// reader its SELinux type and no liaison label.
 func Verify(opts []string) error {
 	var errs []error
-	checkout, modeSet := "", false
+	p := profileOf(opts)
+	checkout, modeSet, typeSet := "", false, false
 	each(opts, func(o option) {
+		typeSet = typeSet || (o.flag == flagSecurity && o.value == readerType)
 		parts := strings.SplitN(o.value, ":", 3)
 		if o.flag == flagVolume && len(parts) >= 2 && path.Clean(parts[1]) == workspace {
 			checkout = path.Clean(parts[0])
@@ -252,38 +298,48 @@ func Verify(opts []string) error {
 		modeSet = modeSet || (o.flag == flagEnv && o.value == ModeVar)
 	})
 	each(opts, func(o option) {
-		if err := verify(o, checkout); err != nil {
+		if err := verify(p, o, checkout); err != nil {
 			errs = append(errs, err)
 		}
 	})
 	if !modeSet {
 		errs = append(errs, errors.New("the read-only mode "+ModeVar+" is not passed, so the image would not start as a read-only seat"))
 	}
+	if hasLabel(opts, ReaderLabel) {
+		if !typeSet {
+			errs = append(errs, errors.New("the SELinux option "+readerType+" is not passed"))
+		}
+		if IsLiaison(opts) {
+			errs = append(errs, errors.New("the launch carries both "+Label+" and "+ReaderLabel))
+		}
+	}
 	if len(errs) > 0 {
-		return fmt.Errorf("a liaison seat's launch is refused: %w", errors.Join(errs...))
+		return fmt.Errorf("a %s seat's launch is refused: %w", p.duty, errors.Join(errs...))
 	}
 	return nil
 }
 
-func verify(o option, checkout string) error {
+func verify(p profile, o option, checkout string) error {
 	switch {
 	case o.flag == flagVolume:
-		return verifyVolume(o.value, checkout)
+		return verifyVolume(p, o.value, checkout)
 	case o.flag == flagEnv:
-		return verifyEnv(o.value)
+		return verifyEnv(p, o.value)
+	case o.flag == flagSecurity && o.value == readerType && p.duty == "reader":
+		return nil
 	case slices.Contains(valueFlags, o.flag) || slices.Contains(boolFlags, o.flag):
 		return nil
 	}
-	return fmt.Errorf("the option %q is not one a liaison seat's launch carries", strings.Join(o.raw, " "))
+	return fmt.Errorf("the option %q is not one a %s seat's launch carries", strings.Join(o.raw, " "), p.duty)
 }
 
-func verifyVolume(value, checkout string) error {
+func verifyVolume(p profile, value, checkout string) error {
 	parts := strings.SplitN(value, ":", 3)
 	if len(parts) < 2 {
 		return fmt.Errorf("the volume %q has no destination", value)
 	}
 	src, dst := path.Clean(parts[0]), path.Clean(parts[1])
-	mustBeReadOnly, known := mounts[dst]
+	mustBeReadOnly, known := p.mounts[dst]
 	switch {
 	case !path.IsAbs(parts[0]):
 		return fmt.Errorf("the source %q of a mount is not an absolute path, so what it shows cannot be judged", parts[0])
@@ -292,25 +348,30 @@ func verifyVolume(value, checkout string) error {
 	case engineSocket(src) || engineSocket(dst):
 		return fmt.Errorf("the engine socket in the mount of %q can start a container with any mount", src)
 	case !known:
-		return fmt.Errorf("the mount of %q at %s is not one a liaison seat's launch carries", src, dst)
+		return fmt.Errorf("the mount of %q at %s is not one a %s seat's launch carries", src, dst, p.duty)
+	case dst == SocketMount && (len(parts) < 3 || parts[2] != "ro"):
+		return fmt.Errorf("%s must be mounted ro and nothing else: it is never relabelled", dst)
 	case mustBeReadOnly && !readOnlyMode(parts):
-		return fmt.Errorf("%s is mounted read-write, and a liaison seat never writes there", dst)
+		return fmt.Errorf("%s is mounted read-write, and a %s seat never writes there", dst, p.duty)
 	case dst != workspace && checkout != "" && (within(src, checkout) || within(checkout, src)):
 		return fmt.Errorf("the mount of %q at %s shows the checkout %s", src, dst, checkout)
 	}
 	return nil
 }
 
-func verifyEnv(value string) error {
+func verifyEnv(p profile, value string) error {
 	name := envName(value)
 	switch {
+	// The reader's one secret is passed by name, so its value is in no argument list and no file.
+	case name == "MAIL_ADAPTER_READER_TOKEN" && value != name:
+		return fmt.Errorf("the variable %s is passed with a value, and is passed by name only", name)
 	case name == modeName && value != ModeVar:
 		return fmt.Errorf("the variable %s is passed as %q, not %q", modeName, value, ModeVar)
 	case slices.Contains(deniedEnv, name):
 		return fmt.Errorf("the variable %s is passed, and it could write", name)
-	case slices.Contains(envNames, name),
-		slices.ContainsFunc(envPrefixes, func(p string) bool { return strings.HasPrefix(name, p) }):
+	case slices.Contains(p.envNames, name),
+		slices.ContainsFunc(envPrefixes, func(prefix string) bool { return strings.HasPrefix(name, prefix) }):
 		return nil
 	}
-	return fmt.Errorf("the variable %q is not one a liaison seat's launch passes", name)
+	return fmt.Errorf("the variable %q is not one a %s seat's launch passes", name, p.duty)
 }

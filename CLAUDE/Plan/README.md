@@ -50,6 +50,8 @@ folder (e.g. `00001-feature-name/`) with a `PLAN.md` file.
 
 - [00057: temporary files created exclusively](00057-temporary-files-created-exclusively/PLAN.md) - Not Started: a blocking rule that every temporary file is created exclusively
 
+- [00060: reader seat launch](00060-reader-seat-launch/PLAN.md) - Not Started: a seat that reads untrusted text is locked down by the launcher: no credential, read-only checkout, closed network (issue 374)
+
 ## Completed Plans
 
 - [00054: stop closes a session with no turn](Completed/00054-stop-closes-a-session-with-no-turn/PLAN.md) - Complete: a session that has had no turn is closed without a compaction, the two wind-downs the same, delivered in f8bd1b35d
@@ -120,7 +122,7 @@ Older completed plans are listed in [Completed/README.md](Completed/README.md).
 
 ## Statistics
 
-- **Total**: 56
-- **Active**: 20
+- **Total**: 57
+- **Active**: 21
 - **Completed**: 35
 - **Cancelled**: 1

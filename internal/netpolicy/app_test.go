@@ -27,6 +27,7 @@ import (
 type fakeNft struct {
 	sets    map[string][]string
 	rules   int
+	policy  string // the output chain's, as the applied table gave it
 	applied []string
 	extra   string // an element the listing adds to allow4, as a table that drifted would
 	refuse  bool
@@ -36,7 +37,8 @@ var (
 	setRE    = regexp.MustCompile(`(?s)set (\w+) \{.*?(?:elements = \{ ([^}]*) \}\n)?    \}`)
 	addRE    = regexp.MustCompile(`add element inet ccy_netpolicy (\w+) \{ ([^}]*) \}`)
 	flushRE  = regexp.MustCompile(`flush set inet ccy_netpolicy (\w+)`)
-	ruleLine = regexp.MustCompile(`(?m)^        (oifname|ip|ip6) .*(accept|admin-prohibited)$`)
+	ruleLine = regexp.MustCompile(`(?m)^        (oifname|ip|ip6|reject) .*(accept|admin-prohibited)$`)
+	policyRE = regexp.MustCompile(`hook output priority filter; policy (\w+);`)
 )
 
 func (n *fakeNft) apply(text string) error {
@@ -50,6 +52,11 @@ func (n *fakeNft) apply(text string) error {
 			n.sets[m[1]] = splitElems(m[2])
 		}
 		n.rules = len(ruleLine.FindAllString(text, -1))
+		m := policyRE.FindStringSubmatch(text)
+		if m == nil {
+			return errors.New("the output chain names no policy")
+		}
+		n.policy = m[1]
 		return nil
 	}
 	for _, m := range flushRE.FindAllStringSubmatch(text, -1) {
@@ -98,7 +105,7 @@ func (n *fakeNft) list(t *testing.T) []byte {
 		}
 		items = append(items, map[string]any{"set": map[string]any{"name": name, "table": Table, "elem": js}})
 	}
-	items = append(items, map[string]any{"chain": map[string]any{"name": "output", "table": Table, "hook": "output", "policy": "accept"}})
+	items = append(items, map[string]any{"chain": map[string]any{"name": "output", "table": Table, "hook": "output", "policy": n.policy}})
 	for range n.rules {
 		items = append(items, map[string]any{"rule": map[string]any{"table": Table, "chain": "output"}})
 	}

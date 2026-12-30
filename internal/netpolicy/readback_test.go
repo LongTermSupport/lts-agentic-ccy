@@ -26,7 +26,11 @@ func listing(t *testing.T, p Policy, elem func(netip.Prefix) any, rules int) []b
 		}
 		items = append(items, map[string]any{"set": set})
 	}
-	items = append(items, map[string]any{"chain": map[string]any{"family": "inet", "table": Table, "name": "output", "type": "filter", "hook": "output", "prio": 0, "policy": "accept"}})
+	policy := "accept"
+	if p.Closed {
+		policy = "drop"
+	}
+	items = append(items, map[string]any{"chain": map[string]any{"family": "inet", "table": Table, "name": "output", "type": "filter", "hook": "output", "prio": 0, "policy": policy}})
 	for i := range rules {
 		items = append(items, map[string]any{"rule": map[string]any{"family": "inet", "table": Table, "chain": "output", "handle": 10 + i, "expr": []any{}}})
 	}
@@ -105,6 +109,18 @@ func TestVerifyRefuses(t *testing.T) {
 		} else if !strings.Contains(err.Error(), c.want) {
 			t.Errorf("%s: %v does not name %q", name, err, c.want)
 		}
+	}
+}
+
+func TestVerifyRefusesAClosedTableThatLetsTheRestThrough(t *testing.T) {
+	p := mustCompute(t, Inputs{Closed: true})
+	if err := Verify(p, listing(t, p, asNft, p.RuleCount())); err != nil {
+		t.Fatal(err)
+	}
+	open := p
+	open.Closed = false
+	if err := Verify(p, listing(t, open, asNft, p.RuleCount())); err == nil || !strings.Contains(err.Error(), "drop") {
+		t.Fatalf("a closed policy read back with policy accept: %v", err)
 	}
 }
 

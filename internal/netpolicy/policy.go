@@ -277,16 +277,35 @@ type Inputs struct {
 	Subnets     []netip.Prefix          `json:"subnets"`     // the project networks the session joins
 	LXC         []netip.Addr            `json:"lxc"`         // the LXC dev-site addresses, when Allow.LXC
 	Nameservers []netip.Addr            `json:"nameservers"` // the container's own, read before start
+	// Closed is a session that reaches the model service alone; nothing above widens it.
+	Closed bool `json:"closed"`
 }
 
 // Policy is one session's table, normalised.
 type Policy struct {
 	Allow4, Allow6, DNS4, DNS6, Block4, Block6 []netip.Prefix
 	Ports                                      []PortAllow
+	Closed                                     bool
+}
+
+// modelRanges are the model service's published inbound ranges
+// (https://platform.claude.com/docs/en/api/ip-addresses), all a closed session reaches.
+func modelRanges() []netip.Prefix {
+	v4 := func(a, b, c byte, bits int) netip.Prefix {
+		return netip.PrefixFrom(netip.AddrFrom4([4]byte{a, b, c, 0}), bits)
+	}
+	return []netip.Prefix{
+		v4(160, 79, 104, 23),
+		v4(153, 61, 224, 22),
+		netip.PrefixFrom(netip.AddrFrom16([16]byte{0x26, 0x07, 0x6b, 0xc0}), 48),
+	}
 }
 
 // Compute is the policy for the inputs, or why there can be none.
 func Compute(in Inputs) (Policy, error) {
+	if in.Closed {
+		return Policy{Closed: true}, nil
+	}
 	if in.Allow.Off {
 		return Policy{}, errors.New("the policy is off for this checkout")
 	}
@@ -389,6 +408,9 @@ func setsOf(p Policy) []namedSet {
 // discovery (ICMPv6 133 to 137) to a link-local address passes, so a session whose IPv6 gateway
 // is link-local (pasta) keeps IPv6; ff02::/16, where solicitations go, is never refused.
 func rulesOf(p Policy) []string {
+	if p.Closed {
+		return closedRules()
+	}
 	rules := []string{`oifname "lo" accept`, "ip daddr @allow4 accept", "ip6 daddr @allow6 accept"}
 	for _, pa := range p.Ports {
 		family := "ip6"
@@ -402,8 +424,36 @@ func rulesOf(p Policy) []string {
 	return append(rules,
 		"ip daddr @dns4 udp dport 53 accept", "ip daddr @dns4 tcp dport 53 accept",
 		"ip6 daddr @dns6 udp dport 53 accept", "ip6 daddr @dns6 tcp dport 53 accept",
-		"ip6 daddr "+linkLocal6().String()+" icmpv6 type { nd-router-solicit, nd-router-advert, nd-neighbor-solicit, nd-neighbor-advert, nd-redirect } accept",
+		neighbourDiscovery(linkLocal6().String()),
 		"ip daddr @block4 reject with icmpx admin-prohibited", "ip6 daddr @block6 reject with icmpx admin-prohibited")
+}
+
+func neighbourDiscovery(to string) string {
+	return "ip6 daddr " + to + " icmpv6 type { nd-router-solicit, nd-router-advert, nd-neighbor-solicit, nd-neighbor-advert, nd-redirect } accept"
+}
+
+// closedRules are a closed session's: loopback, the model ranges on TCP 443 and neighbour
+// discovery (to the multicast solicitations go to as well, which the drop would otherwise
+// take), then a rejection so anything else fails at once.
+func closedRules() []string {
+	rules := []string{`oifname "lo" accept`}
+	for _, p := range modelRanges() {
+		family := "ip6"
+		if p.Addr().Is4() {
+			family = "ip"
+		}
+		rules = append(rules, fmt.Sprintf("%s daddr %s tcp dport 443 accept", family, element(p)))
+	}
+	return append(rules, neighbourDiscovery(linkLocal6().String()), neighbourDiscovery("ff02::/16"),
+		"reject with icmpx admin-prohibited")
+}
+
+// chainPolicy is what the output chain does with a packet no rule matches.
+func (p Policy) chainPolicy() string {
+	if p.Closed {
+		return "drop"
+	}
+	return "accept"
 }
 
 // RuleCount is how many rules the output chain holds.
@@ -420,7 +470,7 @@ func (p Policy) Ruleset() string {
 		}
 		b.WriteString("    }\n")
 	}
-	b.WriteString("    chain output {\n        type filter hook output priority filter; policy accept;\n")
+	b.WriteString("    chain output {\n        type filter hook output priority filter; policy " + p.chainPolicy() + ";\n")
 	for _, r := range rulesOf(p) {
 		b.WriteString("        " + r + "\n")
 	}
