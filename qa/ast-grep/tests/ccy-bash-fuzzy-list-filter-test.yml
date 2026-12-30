@@ -1,0 +1,18 @@
+id: ccy-bash-fuzzy-list-filter
+valid:
+  - |
+    fzf --exact --ignore-case --ansi --no-multi
+  - |
+    out=$(printf '%s\n' "$rows" | fzf --ansi --exact \
+        --ignore-case --header="$2")
+  - |
+    command -v fzf >/dev/null
+invalid:
+  - |
+    fzf --ansi --no-multi
+  - |
+    out=$(printf '%s\n' "$rows" | fzf --ansi --no-sort)
+  - |
+    printf '%s\n' a b | fzf --exact
+  - |
+    printf '%s\n' a b | fzf --ignore-case

@@ -12,6 +12,7 @@ import (
 
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/freeze"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/freeze/cli"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/listfilter"
 	"github.com/LongTermSupport/lts-agentic-go-kit/term"
 	"github.com/LongTermSupport/lts-agentic-go-kit/ui"
 )
@@ -129,7 +130,7 @@ func session[R any](ctx context.Context, env freeze.Env, chooser freeze.Chooser,
 func terminalChooser(cfg freeze.Config, env freeze.Env) (freeze.Chooser, func() error) {
 	tc := &freeze.TTYChooser{
 		Cfg: cfg, Env: env,
-		Fzf: &ui.Picker{Runner: env.Runner, Stderr: env.Err},
+		Fzf: &ui.Picker{Runner: listfilter.Literal(env.Runner), Stderr: env.Err},
 	}
 	return tc, tc.Close
 }
