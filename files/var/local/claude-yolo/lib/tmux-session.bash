@@ -295,7 +295,7 @@ ccy_tmux_pick() {
     # is active; the same accent as ccy-teams' questions. The long --bind is Esc: fzf reads an
     # Esc and the key typed just after it as that key with Alt, so each is bound to abort but
     # fzf's word editing (alt-b, alt-f, alt-d, alt-bs) (project_esc_joined, CLAUDE/GoProjectRules.md).
-    out=$(printf '%s\n%s\n' "${rows%$'\n'}" "$CCY_TMUX_EXIT_ROW" | fzf --ansi --height=~70% --layout=reverse --no-multi --no-sort --no-info \
+    out=$(printf '%s\n%s\n' "${rows%$'\n'}" "$CCY_TMUX_EXIT_ROW" | fzf --exact --ignore-case --ansi --height=~70% --layout=reverse --no-multi --no-sort --no-info \
         --color='16,fg:-1,bg:-1,fg+:-1:bold,bg+:-1,hl:3,hl+:3:bold,gutter:-1,pointer:3,marker:3,prompt:3,spinner:3,info:-1,header:-1,border:-1,label:3:bold' \
         --border=rounded --border-label=" $1 " --border-label-pos=3 \
         --margin=1,2 --padding=1,2 --header-first --pointer='▶' --gutter=' ' \

@@ -20,6 +20,7 @@ import (
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/agentbus"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/declare"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/hostcheckout"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/listfilter"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/registry"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/teams/config"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/teams/teamsystemd"
@@ -265,7 +266,7 @@ func (h *Host) wireAsking() {
 		h.Gum = &ui.Gum{Runner: h.Runner, Stdin: h.Stdin, Stderr: h.Stderr, Plain: !h.Term.ColourOn(h.Stderr), Drain: drain}
 	}
 	if h.Picker == nil {
-		h.Picker = &ui.Picker{Runner: h.Runner, Stderr: h.Stderr, Plain: !h.Term.ColourOn(h.Stderr), Drain: drain}
+		h.Picker = &ui.Picker{Runner: listfilter.Literal(h.Runner), Stderr: h.Stderr, Plain: !h.Term.ColourOn(h.Stderr), Drain: drain}
 	}
 	if h.LookPath == nil {
 		h.LookPath = exec.LookPath

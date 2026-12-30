@@ -24,6 +24,7 @@ func TestDriverRegistersEveryRule(t *testing.T) {
 		"project_launcher_bare_name": true,
 		"project_run_cut_short":      true,
 		"project_tmux_name_field":    true,
+		"project_fuzzy_list_filter":  true,
 	}
 	for _, a := range as {
 		delete(want, a.Name)
