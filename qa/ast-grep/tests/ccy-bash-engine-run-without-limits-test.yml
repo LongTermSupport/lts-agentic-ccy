@@ -5,6 +5,7 @@ valid:
     TOKEN="$t" ccy_agent_container run $DOCKER_FLAGS --rm "${CCY_LIMIT_ARGS[@]}" \
         "$IMAGE_NAME"
   - container_cmd ps --quiet
+  - podman ps --quiet
   - '"$CONTAINER_ENGINE" "$@"'
   - echo "podman run --rm alpine"
 invalid:
@@ -12,6 +13,12 @@ invalid:
   - container_cmd run --rm "${CCY_LIMIT_ARGS[*]}" "$IMAGE_NAME"
   - ccy_agent_container run --rm "$IMAGE_NAME"
   - '"$CONTAINER_ENGINE" run --rm "$IMAGE_NAME"'
+  - podman run --rm "$IMAGE_NAME"
+  - docker run --rm "$IMAGE_NAME"
+  - $CONTAINER_ENGINE run --rm "$IMAGE_NAME"
+  - '"${CONTAINER_ENGINE}" run --rm "$IMAGE_NAME"'
+  - '"${CONTAINER_ENGINE:-podman}" run --rm "$IMAGE_NAME"'
+  - ccy_network_policy_launch run --rm "$IMAGE_NAME"
   - |
     if ! container_cmd run \
         --name "$n" "$IMAGE_NAME"; then :; fi

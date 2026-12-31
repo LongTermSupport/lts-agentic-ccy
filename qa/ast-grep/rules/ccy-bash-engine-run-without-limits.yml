@@ -1,4 +1,4 @@
-# Every container ccy starts carries the session limit set (lib/container-limits.bash).
+# Every engine `run` in ccy's bash passes the session limit set (lib/container-limits.bash).
 id: ccy-bash-engine-run-without-limits
 language: bash
 severity: error
@@ -11,7 +11,7 @@ rule:
   all:
     - has:
         field: name
-        regex: '^(container_cmd|ccy_agent_container|"\$\{?CONTAINER_ENGINE\}?")$'
+        regex: '^(container_cmd|ccy_agent_container|ccy_network_policy_launch|podman|docker|"?\$CONTAINER_ENGINE"?|"?\$\{CONTAINER_ENGINE(:-[a-z]+)?\}"?)$'
     - has:
         field: argument
         regex: '^run$'
