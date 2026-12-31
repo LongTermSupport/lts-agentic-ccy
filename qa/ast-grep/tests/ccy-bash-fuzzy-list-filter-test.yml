@@ -7,6 +7,10 @@ valid:
         --ignore-case --header="$2")
   - |
     command -v fzf >/dev/null
+  - |
+    command fzf --exact --ignore-case
+  - |
+    /usr/bin/fzf-tmux --exact --ignore-case -p
 invalid:
   - |
     fzf --ansi --no-multi
@@ -16,3 +20,17 @@ invalid:
     printf '%s\n' a b | fzf --exact
   - |
     printf '%s\n' a b | fzf --ignore-case
+  - |
+    command fzf --ansi
+  - |
+    env fzf --ansi
+  - |
+    /usr/local/bin/fzf --ansi
+  - |
+    \fzf --ansi
+  - |
+    fzf-tmux -p
+  - |
+    fzf --exact --ignore-case +i
+  - |
+    fzf --exact --ignore-case --no-exact
