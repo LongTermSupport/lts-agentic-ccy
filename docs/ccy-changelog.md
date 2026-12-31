@@ -17,6 +17,10 @@ Two version numbers move independently — see
 
 ---
 
+## 0.1.118 — container 2.84.772
+
+The image and ccy's commands carry teamchat v0.1.77.
+
 ## 0.1.117 — container 2.84.771
 
 - Typing in a list's filter keeps only the rows that contain every typed word, whatever its case,
