@@ -1,0 +1,37 @@
+# fzf is fuzzy unless told otherwise: a typed word lists rows that do not contain it.
+id: ccy-bash-fuzzy-list-filter
+language: bash
+severity: error
+message: give fzf --exact and --ignore-case, and nothing that undoes them
+note: |
+  See docs/defences/ccy-bash-fuzzy-list-filter.md.
+rule:
+  kind: command
+  all:
+    - any:
+        - has:
+            field: name
+            regex: '^\\?(.*/)?fzf(-tmux)?$'
+        - all:
+            - has:
+                field: name
+                regex: '^(command|env|exec|nohup)$'
+            - has:
+                field: argument
+                regex: '^(.*/)?fzf(-tmux)?$'
+            - not:
+                has:
+                  kind: word
+                  regex: '^-[vV]$'
+    - any:
+        - not:
+            has:
+              kind: word
+              regex: '^--exact$'
+        - not:
+            has:
+              kind: word
+              regex: '^--ignore-case$'
+        - has:
+            kind: word
+            regex: '^(\+i|\+e|--no-exact|--no-ignore-case|--smart-case)$'

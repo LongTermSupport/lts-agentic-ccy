@@ -17,8 +17,18 @@ Two version numbers move independently — see
 
 ---
 
+## 0.1.119 — container 2.84.773
+
+The image and ccy's commands carry teamchat v0.1.78.
+
+## 0.1.118 — container 2.84.772
+
+The image and ccy's commands carry teamchat v0.1.77.
+
 ## 0.1.117 — container 2.84.771
 
+- Typing in a list's filter keeps only the rows that contain every typed word, whatever its case,
+  in `ccy-sessions`, `ccy-teams`, `podfreeze` and the launcher's session list. Issue 375.
 - An image build installs one exact Claude Code version: the one the host names in
   `~/.config/claude-yolo/claude-code-version`, else the registry's newest, asked before the build.
   The image is labelled `claude-code-version` with what the build asked for. Issue 272.

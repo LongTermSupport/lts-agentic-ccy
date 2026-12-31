@@ -116,7 +116,12 @@ var unsafeName = regexp.MustCompile(`[^A-Za-z0-9._-]+`)
 // never in the checkout, so no container sees it. The name is the checkout's, then the start
 // of the SHA-256 of its path, so two checkouts of one name keep two files.
 func HostFile(home, checkout string) string {
+	return filepath.Join(home, ".config", "claude-yolo", "network", checkoutKey(checkout)+".env")
+}
+
+// checkoutKey names a checkout's host files.
+func checkoutKey(checkout string) string {
 	sum := sha256.Sum256([]byte(checkout))
 	name := strings.Trim(unsafeName.ReplaceAllString(filepath.Base(checkout), "-"), "-")
-	return filepath.Join(home, ".config", "claude-yolo", "network", name+"-"+hex.EncodeToString(sum[:])[:16]+".env")
+	return name + "-" + hex.EncodeToString(sum[:])[:16]
 }
