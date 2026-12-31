@@ -52,6 +52,8 @@ folder (e.g. `00001-feature-name/`) with a `PLAN.md` file.
 
 - [00060: reader seat launch](00060-reader-seat-launch/PLAN.md) - In Progress: a seat that reads untrusted text is locked down by the launcher: no credential, read-only checkout, closed network (issue 374)
 
+- [00061: mail room seat launch](00061-mail-room-seat-launch/PLAN.md) - Not Started: the seat that reads mail has teamchat's one notice tool and no other, restricted by the launcher too (issue 381)
+
 ## Completed Plans
 
 - [00054: stop closes a session with no turn](Completed/00054-stop-closes-a-session-with-no-turn/PLAN.md) - Complete: a session that has had no turn is closed without a compaction, the two wind-downs the same, delivered in f8bd1b35d
