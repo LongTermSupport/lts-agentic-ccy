@@ -24,8 +24,8 @@ installs one pinned release asset (`tasks/ccy-release-command.yml`).
 - Changing the manifest class of the two commands. They stay `none`: the plays that want them name
   them, and `user-bin` would put them on every host.
 - Changing what either command does.
-- Moving `desktopenv`, `matrixclients` or `playlock`, which fedora-desktop's `chat-client-info`
-  reads too.
+- Moving `desktopenv`, `matrixclients` or `playlock` out of fedora-desktop. Code that stays there
+  imports each: `internal/open`, `chat-client-info` and a test in `internal/checkoutguards`.
 
 ## Tasks
 
@@ -33,7 +33,9 @@ installs one pinned release asset (`tasks/ccy-release-command.yml`).
 
 - [ ] ⬜ **Task 1.1**: compare the packages the two commands build on (`internal/bus` and the
   shared packages) with fedora-desktop's copies, and take over any change only its side holds.
-  `internal/lightning` is compared: every difference is a later change made here.
+  `internal/lightning` is compared, with nothing to take over: the differences are later changes
+  made here, and fedora-desktop moving `team-defaults.json` to `vars/` (same content) and
+  dropping its test.
 
 ### Phase 2: fedora-desktop
 
