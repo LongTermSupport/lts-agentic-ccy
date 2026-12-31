@@ -31,7 +31,9 @@ n=$(wc -l <"$STUB_STATE/ups")
 	"ccy-teams": `#!/usr/bin/env bash
 case "$3" in
     compose) [ -z "${STUB_PIN_REFUSE:-}" ] || { echo "pin: the compose files changed since they were approved" >&2; exit 1; } ;;
-    compose-files) : >"$5/args" ;;
+    compose-files)
+        printf '%s\0' -f /pinned/compose.yml --env-file /pinned/env >"$5/args"
+        [ -z "${STUB_PIN_FILES_FAIL:-}" ] || { echo "pin: the compose files could not be copied" >&2; exit 1; } ;;
 esac
 `,
 	"sleep": "#!/usr/bin/env bash\nexit 0\n",
@@ -74,6 +76,7 @@ calls() (
 if [ -n "${TEST_TTY:-}" ]; then calls; else calls <"$2/answers"; fi
 printf 'exit=%s\n' "$?"
 printf 'ups=%s\n' "$(wc -l <"$2/ups")"
+printf 'upargs=[%s]\n' "$(cat "$2/ups")"
 printf 'tmpleft=[%s]\n' "$(ls -A "$CONFIG_TEMP")"
 if [ -e "$2/stopfile" ]; then printf 'stop=[%s]\n' "$(cat "$2/stopfile")"; fi
 `
@@ -150,6 +153,23 @@ func TestComposeStartWithNobodyToAskStartsOnceAndSaysWhyItDidNotAsk(t *testing.T
 			want: []string{"could not be started", "--compose start", "exit=1", "ups=1"},
 			// The call never returns: no rc= line.
 			wantNot: []string{"rc="},
+		},
+	})
+}
+
+func TestComposeUpIsGivenThePinnedArgumentsOrNotRun(t *testing.T) {
+	t.Parallel()
+
+	runComposeCases(t, []composeCase{
+		{
+			name: "up receives the pinned words",
+			env:  []string{"COMPOSE_MODE=start"},
+			want: []string{"upargs=[-f /pinned/compose.yml --env-file /pinned/env up -d]", "ups=1"},
+		},
+		{
+			name: "no pinned copy, no up",
+			env:  []string{"COMPOSE_MODE=start", "STUB_PIN_FILES_FAIL=1"},
+			want: []string{"could not be started", "exit=1", "ups=0"},
 		},
 	})
 }
