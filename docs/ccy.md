@@ -214,8 +214,10 @@ the prompt and never interrupts a turn: a session seen in a turn is given up to 
 from the start of that wait, to finish it; one never seen busy whose prompt is not ready within
 30 s (claude starting, a dialog, a hung screen) is not waited on longer. A session still not
 ready at its bound is stopped (its tmux session killed), and so is one still running 60 s after
-`/exit`. A close that stops a session then waits up to 90 s for the processes of its panes to
-end, and fails, naming the one left, if they do not. **A close keeps the session's record** whichever way it ended (exited cleanly, or
+`/exit`. Where a close is to keep the record of a session outside a container, it then waits up to
+90 s for the processes of the session's panes to end, and fails, naming the one left, if they do
+not; the token failover's move waits the same way before it writes the record back.
+**A close keeps the session's record** whichever way it ended (exited cleanly, or
 stopped after the bound), and says "record kept", so `ccy-sessions restore <name>` resumes it
 by its recorded conversation. A session whose token is used up is moved to another by
 `ccy-session-token-failover` (`--help`; `-n` only says what it would do; machine-only, run once a

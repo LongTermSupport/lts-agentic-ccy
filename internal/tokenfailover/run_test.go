@@ -565,8 +565,72 @@ func TestASessionWhoseProcessDoesNotEndIsAFailedMove(t *testing.T) {
 	r.onRestore = func() { r.restoreOnto("beta") }
 
 	res := r.run()
-	if res.code != 2 || !strings.Contains(res.line("ccy-a"), "process 4000 of its pane is still running") {
-		t.Fatalf("got %+v", res)
+	if res.code != 2 || !strings.Contains(res.line("ccy-a"), "process 4000 of its pane is still running") || len(r.restores) != 0 {
+		t.Fatalf("restores %v, got %+v", r.restores, res)
+	}
+
+	// With the record removed by the kill, the run that gave up does not put it back.
+	r = newRig(t)
+	r.seat("ccy-a", dirA, "alpha", "beta")
+	r.snapshot(dirA, 100)
+	r.fake.On([]string{"tmux", "-L", "ccy", "list-panes"}, execx.Result{Stdout: []byte("ccy-a:4000\n")})
+	r.alive = func(int) (bool, error) { return true, nil }
+	r.onKill = func(name string) { r.must(os.Remove(filepath.Join(r.base, "sessions", name))) }
+
+	res = r.run()
+	if _, err := r.store.Get("ccy-a"); err == nil || res.code != 2 || len(r.restores) != 0 {
+		t.Fatalf("record %v, restores %v, got %+v", err, r.restores, res)
+	}
+}
+
+// E19: an interrupt does not cut the wait for the ended session's processes: the record goes back
+// only once they are gone.
+func TestAnInterruptedMoveStillWaitsOutThePanesProcesses(t *testing.T) {
+	for _, c := range []struct {
+		name   string
+		atKill bool
+	}{{"just after the kill", true}, {"during the wait", false}} {
+		t.Run(c.name, func(t *testing.T) { interruptWhileProcessesLive(t, c.atKill) })
+	}
+}
+
+// interruptWhileProcessesLive moves a session whose pane's process ends on the third look,
+// removing the record as it goes, with TERM arriving at the kill or at the first look.
+func interruptWhileProcessesLive(t *testing.T, atKill bool) {
+	t.Helper()
+
+	r := newRig(t)
+	r.seat("ccy-a", dirA, "alpha", "beta")
+	r.snapshot(dirA, 100)
+	r.fake.On([]string{"tmux", "-L", "ccy", "list-panes"}, execx.Result{Stdout: []byte("ccy-a:4000\n")})
+	record := filepath.Join(r.base, "sessions", "ccy-a")
+
+	if atKill {
+		r.onKill = func(string) { r.interrupts <- syscall.SIGTERM }
+	}
+
+	looked := 0
+	r.alive = func(int) (bool, error) {
+		if looked++; looked == 1 && !atKill {
+			r.interrupts <- syscall.SIGTERM
+		}
+
+		if looked < 3 {
+			return true, nil
+		}
+
+		r.must(os.Remove(record)) // the launcher's last act
+
+		return false, nil
+	}
+
+	res := r.run()
+	if res.code != 2 || !strings.Contains(res.line("ccy-a"), "interrupted") || looked != 3 {
+		t.Fatalf("looked %d times, got %+v", looked, res)
+	}
+
+	if _, err := r.store.Get("ccy-a"); err != nil || !slices.Equal(r.restores, []bool{false}) {
+		t.Fatalf("record %v, restores %v", err, r.restores)
 	}
 }
 

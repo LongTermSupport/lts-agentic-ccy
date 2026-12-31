@@ -32,6 +32,15 @@ kept it.
 These tasks need behaviour that only a test with its own world shows; neither class is expressible
 as a static rule, so each is held by its test.
 
+## Known remaining cases
+
+Both behave as before this plan:
+
+- A later failover run that finds a session not running writes its kept record back without this
+  wait.
+- The system may stop the failover's service before the wait's bound ends; the kept copy then
+  stays for a later run.
+
 ## Success Criteria
 
 - [ ] Each task's test is red before its change and green after it.

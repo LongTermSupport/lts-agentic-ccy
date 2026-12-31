@@ -517,18 +517,11 @@ func (r *runner) interrupted() bool {
 
 var errInterrupted = errors.New("interrupted")
 
-// ending is the close's wait for a killed session's processes, stopped by an interrupt as
-// every other wait of a run is.
+// ending is the close's wait for a killed session's processes, over this run's clock.
 func (r *runner) ending() sessclose.Ending {
 	return sessclose.Ending{
 		Now: r.now, Waits: sessclose.DefaultWaits, Alive: r.deps.Alive, Children: r.deps.Children,
-		Sleep: func(d time.Duration) error {
-			if r.interrupted() {
-				return errInterrupted
-			}
-
-			return r.deps.Sleep(r.ctx, d)
-		},
+		Sleep: func(d time.Duration) error { return r.deps.Sleep(r.ctx, d) },
 	}
 }
 
@@ -748,18 +741,15 @@ func (m *mover) endSession() (outcome, bool) {
 	}
 
 	m.ended = true
+	m.phase = "waiting for its processes to end"
+
+	// An interrupt does not cut this wait: what it puts back first could still be removed.
+	if err := ending.Wait(pids); err != nil {
+		return failure("%v", err), true
+	}
 
 	if m.r.interrupted() {
 		return m.abort(), true
-	}
-
-	m.phase = "waiting for its processes to end"
-
-	switch err := ending.Wait(pids); {
-	case errors.Is(err, errInterrupted):
-		return m.abort(), true
-	case err != nil:
-		return failure("%v", err), true
 	}
 
 	m.phase = "putting its record back"
