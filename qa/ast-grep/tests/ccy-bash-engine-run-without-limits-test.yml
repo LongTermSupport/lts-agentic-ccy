@@ -91,3 +91,13 @@ invalid:
   # The set unquoted, or only its first word, is not the set.
   - podman run -d ${CCY_LIMIT_ARGS[@]} "$IMAGE"
   - podman run -d "$CCY_LIMIT_ARGS" "$IMAGE"
+  # A prefix that wraps, or whose value holds a substitution.
+  - |
+    CLAUDE_CODE_OAUTH_TOKEN="$T" GH_TOKEN="$G" \
+        ccy_agent_container run $DOCKER_FLAGS --rm "$IMAGE_NAME"
+  - A="$(cat "$f")" podman run x
+  - A=$(cat f) podman run x
+  # The engine word starting a continued line.
+  - |
+    nohup \
+        podman run -d "$IMAGE"

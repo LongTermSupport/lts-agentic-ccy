@@ -9,9 +9,18 @@ note: |
 rule:
   kind: command
   all:
-    # From the command's start, past assignments and exec, time, env or command: an engine word,
-    # then `run` or `create`, with or without `container` between.
-    - regex: '^(([A-Za-z_][A-Za-z0-9_]*=("[^"\n]*"|''[^''\n]*''|[^ \t\n;|&]*)|exec|time|env|command)[ \t]+)*(podman|docker|container_cmd|ccy_agent_container|ccy_network_policy_launch|"?\$\{?[A-Za-z_]*ENGINE[A-Za-z_]*(:-[a-z]+)?\}?"?)[ \t\\\n]+(container[ \t\\\n]+)?(run|create)([ \t\\\n]|$)'
+    - any:
+        # The command's own name, whatever its assignments hold.
+        - all:
+            - has:
+                field: name
+                regex: '^(podman|docker|container_cmd|ccy_agent_container|ccy_network_policy_launch|"?\$\{?[A-Za-z_]*ENGINE[A-Za-z_]*(:-[a-z]+)?\}?"?)$'
+            - has: {field: argument, regex: '^(run|create)$'}
+        # From the command's start, past assignments and exec, time, env or command: an engine
+        # word, then `run` or `create`, with or without `container` between.
+        - regex: '^(([A-Za-z_][A-Za-z0-9_]*=("[^"\n]*"|''[^''\n]*''|[^ \t\n;|&]*)|exec|time|env|command)([ \t]|\\\n)+)*(podman|docker|container_cmd|ccy_agent_container|ccy_network_policy_launch|"?\$\{?[A-Za-z_]*ENGINE[A-Za-z_]*(:-[a-z]+)?\}?"?)[ \t\\\n]+(container[ \t\\\n]+)?(run|create)([ \t\\\n]|$)'
+        # An engine word starting a continued line.
+        - regex: '\\\n[ \t]*(podman|docker|container_cmd|ccy_agent_container|ccy_network_policy_launch|"?\$\{?[A-Za-z_]*ENGINE[A-Za-z_]*(:-[a-z]+)?\}?"?)[ \t\\\n]+(container[ \t\\\n]+)?(run|create)([ \t\\\n]|$)'
     # Any direct child, not `field: argument`: that looks at the first argument only.
     - not:
         has:
