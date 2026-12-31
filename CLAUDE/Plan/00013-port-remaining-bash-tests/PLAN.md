@@ -188,20 +188,23 @@ branch per batch, reviewed before it lands.
     engine. 17 mutants of `image-build-lock.bash`, `image-build-prune.bash` and `image-build.bash`
     are all killed. Not ported: the Ansible play's argv checks and the checkout's image-source-paths
     and git-hook keys (fedora-desktop's), and the `--build-lock` section (`buildlock_test.go`). The
-    box stays open until the coordinator lifts the hold on the fedora-desktop deletion.
+    coordinator lifted the hold: the fedora-desktop deletion does not wait, as those suites test
+    its old copy, not what ccy releases, and history keeps them.
   - container-version-hook, the RANKING check: not a port. The gate it tests, a changed image
     source with no version bump and a launcher requiring a version the image does not carry, is
     ccy's own QA rule in `qa/imagebump` (`container_test.go`, `imagebump_test.go`, and
     `realgit_test.go` on a real repository), and the build-context coverage is `qa/buildercontext`.
     The Dockerfile label against the launcher's required version is also a case of
     `lifecyclelib_test.go`.
+- [ ] ⬜ **Task 4.2**: the independent mutation review of the ports, run later against the suites
+  as history keeps them.
 
 ## Success Criteria
 
 - [ ] Every row of [RANKING.md](RANKING.md) is ported, named as staying in fedora-desktop, or
   recorded as not a test.
-- [ ] No fedora-desktop bash test retires until its port has passed an independent mutation
-  review: each reviewer's surviving mutants are closed in a batch and the reviewer reruns them.
+- [ ] Each port has passed an independent mutation review (Task 4.2): each reviewer's surviving
+  mutants are closed in a batch and the reviewer reruns them. It holds no deletion back.
 
 ## Delivery & Milestones
 

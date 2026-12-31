@@ -1,5 +1,7 @@
 # lts-agentic-ccy
 
+<img src="assets/branding/agentic-favicon.svg" width="48" alt="lts-agentic">
+
 ccy ("Claude Code YOLO") runs Claude Code agents in rootless Podman containers, one sandbox per
 session, with a network policy, a session registry, restore across a reboot and agent teams on the
 teamchat bus. This repository is ccy's own home: the launcher, its Go commands (sessions,
