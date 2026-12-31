@@ -1,0 +1,53 @@
+# A launch that stops because nobody attends it ends through ccy_unattended_stop.
+id: ccy-unattended-refusal-status
+language: bash
+severity: error
+message: end an unattended stop with ccy_unattended_stop <reason> <sentence>
+note: |
+  See lib/unattended-stop.bash and docs/defences/ccy-unattended-refusal-status.md.
+utils:
+  other-exit:
+    kind: command
+    any:
+      - all:
+          - has: {field: name, regex: '^exit$'}
+          - not:
+              has: {field: argument, regex: 'CCY_EXIT_UNATTENDED_STOP'}
+      - all:
+          - has: {field: name, regex: '^return$'}
+          - has: {field: argument, regex: '^[1-9]'}
+  refusal:
+    any:
+      - kind: command
+        has: {field: name, regex: '^ccy_(prompt|restart)_refuse$'}
+  stands-aside:
+    regex: '^(ccy_launch_unattended[ \t]*\|\||if[ \t]+![ \t]*ccy_launch_unattended\b)'
+rule:
+  any:
+    # In the branch taken when nobody attends.
+    - matches: other-exit
+      inside:
+        stopBy:
+          any: [{kind: else_clause}, {kind: elif_clause}, {kind: function_definition}]
+        any: [{kind: if_statement}, {kind: elif_clause}]
+        regex: '^(el)?if[ \t]+(ccy_launch_unattended\b|ccy_nobody_to_ask\b|\[\[?[ \t]+-n[ \t]+"\$\{?CCY_RESTART_RELAUNCH_SESSION\b)'
+    # After the test that leaves only the unattended case.
+    - matches: other-exit
+      any:
+        - follows: {matches: stands-aside, stopBy: end}
+        - inside: {stopBy: end, follows: {matches: stands-aside, stopBy: end}}
+        - inside: {stopBy: end, matches: stands-aside}
+    - matches: other-exit
+      inside: {stopBy: end, kind: list, regex: '^ccy_launch_unattended[ \t]*&&'}
+    # After a refusal.
+    - matches: other-exit
+      any:
+        - follows: {matches: refusal, stopBy: end}
+        - inside: {stopBy: end, follows: {matches: refusal, stopBy: end}}
+    # A question's refusal is followed at once by the stop.
+    - kind: command
+      has: {field: name, regex: '^ccy_prompt_refuse$'}
+      not:
+        precedes:
+          kind: command
+          has: {field: name, regex: '^ccy_unattended_stop$'}
