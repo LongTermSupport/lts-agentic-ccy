@@ -9,6 +9,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/listfilter"
 	"github.com/LongTermSupport/lts-agentic-go-kit/execx"
 	"github.com/LongTermSupport/lts-agentic-go-kit/ui"
 )
@@ -263,7 +264,7 @@ func Interactive(t *testing.T, w *World) *Console {
 	h.Term.IsTerminal = h.IsTerminal
 	drain := &ui.Drain{}
 	h.Gum = &ui.Gum{Runner: c.Script, Stdin: h.Stdin, Stderr: w.ErrOut, Plain: true, Drain: drain}
-	h.Picker = &ui.Picker{Runner: c.Script, Stderr: w.ErrOut, Plain: true, Drain: drain}
+	h.Picker = &ui.Picker{Runner: listfilter.Literal(c.Script), Stderr: w.ErrOut, Plain: true, Drain: drain}
 	h.LookPath = func(name string) (string, error) { return "/usr/bin/" + name, nil }
 	h.OpenTTY = func() (io.ReadCloser, error) { return io.NopCloser(strings.NewReader(c.TTY)), nil }
 	h.Exec = func(path string, argv []string, dir string) error {

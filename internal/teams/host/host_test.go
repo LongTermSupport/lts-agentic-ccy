@@ -2,10 +2,12 @@ package host
 
 import (
 	"bytes"
+	"context"
 	"errors"
 	"os"
 	"os/user"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -81,6 +83,20 @@ func TestWireFillsOnlyWhatIsMissing(t *testing.T) {
 	h.Wire()
 	if h.Git != kept {
 		t.Fatal("Wire replaced an adapter that was already set")
+	}
+}
+
+func TestTheTeamListsFilterOnWhatIsTyped(t *testing.T) {
+	fake := &execx.Fake{}
+	fake.On([]string{"fzf"}, execx.Result{})
+	h := &Host{Runner: fake}
+	h.Wire()
+	if _, err := h.Picker.Runner.Run(context.Background(), execx.Cmd{Name: "fzf"}); err != nil {
+		t.Fatal(err)
+	}
+	calls := fake.Calls()
+	if len(calls) != 1 || !slices.Contains(calls[0].Args, "--exact") || !slices.Contains(calls[0].Args, "--ignore-case") {
+		t.Fatalf("the picker's fzf is not literal: %+v", calls)
 	}
 }
 

@@ -198,6 +198,44 @@ func TestComputeOffAndLXCWithoutAddresses(t *testing.T) {
 	}
 }
 
+// A closed session reaches the model service alone: nothing the owner or the host would open
+// widens it, not even off.
+func TestClosedIsNotWidened(t *testing.T) {
+	in := hostShape()
+	in.Closed = true
+	in.Allow = mustList(t, "off,lxc,192.0.2.10,203.0.113.7:22")
+	p := mustCompute(t, in)
+	if !p.Closed || len(p.Allow4)+len(p.Allow6)+len(p.Ports)+len(p.DNS4)+len(p.DNS6) != 0 {
+		t.Errorf("a closed policy opens something: %+v", p)
+	}
+}
+
+func TestClosedRuleset(t *testing.T) {
+	p := mustCompute(t, Inputs{Closed: true})
+	r := p.Ruleset()
+	for _, want := range []string{
+		"type filter hook output priority filter; policy drop;",
+		"oifname \"lo\" accept\n",
+		"ip daddr 160.79.104.0/23 tcp dport 443 accept\n",
+		"ip daddr 153.61.224.0/22 tcp dport 443 accept\n",
+		"ip6 daddr 2607:6bc0::/48 tcp dport 443 accept\n",
+		"ip6 daddr ff02::/16 icmpv6 type",
+		"reject with icmpx admin-prohibited\n    }\n}\n",
+	} {
+		if !strings.Contains(r, want) {
+			t.Errorf("the closed ruleset lacks %q:\n%s", want, r)
+		}
+	}
+	for _, not := range []string{"udp", "dport 53", "@allow4 accept"} {
+		if strings.Contains(r, not) {
+			t.Errorf("the closed ruleset holds %q:\n%s", not, r)
+		}
+	}
+	if got := p.RuleCount(); got != strings.Count(r, " accept\n")+strings.Count(r, " admin-prohibited\n") {
+		t.Errorf("RuleCount %d does not count the rendered rules", got)
+	}
+}
+
 func TestRulesetShape(t *testing.T) {
 	in := hostShape()
 	in.Allow = mustList(t, "203.0.113.7:22")

@@ -257,8 +257,16 @@ func (m *machine) answer(argv []string) execx.Result {
 	return execx.Result{Stderr: []byte("fake: unscripted command: " + string(unscripted) + "\n"), ExitCode: 127}
 }
 
+// literalFlags end every fzf run of the Go tools and of no bash one: the typed filter keeps only
+// what contains it (issue 375). They are required here and left out of the compared calls.
+var literalFlags = []string{"--exact", "--ignore-case"}
+
 func (m *machine) fzf(c execx.Cmd) (execx.Result, error) {
-	m.log(append([]string{"fzf"}, c.Args...)...)
+	asBash := len(c.Args) - len(literalFlags)
+	if asBash < 0 || !slices.Equal(c.Args[asBash:], literalFlags) {
+		return execx.Result{}, fmt.Errorf("fzf was run without %q: %q", literalFlags, c.Args)
+	}
+	m.log(append([]string{"fzf"}, c.Args[:asBash]...)...)
 	if c.Stdin == nil {
 		return execx.Result{}, errors.New("fzf was given no rows")
 	}

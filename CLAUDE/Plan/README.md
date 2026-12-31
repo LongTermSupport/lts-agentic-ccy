@@ -44,13 +44,17 @@ folder (e.g. `00001-feature-name/`) with a `PLAN.md` file.
 
 - [00037: v1 take down without the play](00037-v1-take-down-without-the-play/PLAN.md) - In Progress: a declared agent-bus team is taken down by the installed installer, with nothing edited when the means is missing (issue 299)
 
-- [00055: reader job runner design](00055-reader-job-runner-design/PLAN.md) - In Progress: the design of a job on untrusted text that returns only a structured result (issue 374)
-
 - [00056: bash launcher port to go](00056-bash-launcher-port-to-go/PLAN.md) - Not Started: the launcher and libraries are ported to Go, leaves first and the launcher last
 
 - [00057: temporary files created exclusively](00057-temporary-files-created-exclusively/PLAN.md) - Not Started: a blocking rule that every temporary file is created exclusively
 
 - [00058: stopped session leftovers](00058-stopped-session-leftovers/PLAN.md) - In Progress: a stopped session holds nothing back and a record said to be kept stays
+
+- [00059: seat lifecycle control](00059-seat-lifecycle-control/PLAN.md) - Not Started: start, exit, restart, freeze and thaw chosen from the menus (issues 100 and 140)
+
+- [00060: reader seat launch](00060-reader-seat-launch/PLAN.md) - In Progress: a seat that reads untrusted text is locked down by the launcher: no credential, read-only checkout, closed network (issue 374)
+
+- [00061: mail room seat launch](00061-mail-room-seat-launch/PLAN.md) - Not Started: the seat that reads mail has teamchat's one notice tool and no other, restricted by the launcher too (issue 381)
 
 ## Completed Plans
 
@@ -120,9 +124,11 @@ Older completed plans are listed in [Completed/README.md](Completed/README.md).
 
 - [00010: ccy project image rebuilds cheap](Cancelled/00010-ccy-project-image-rebuilds-cheap/PLAN.md) - Cancelled: scaffolded and never filled in; it reached the repository by mistake
 
+- [00055: reader job runner design](Cancelled/00055-reader-job-runner-design/PLAN.md) - Cancelled: the reader runs as a ccy seat with a locked-down configuration, so the runner is not built (issue 374)
+
 ## Statistics
 
-- **Total**: 57
-- **Active**: 21
+- **Total**: 60
+- **Active**: 23
 - **Completed**: 35
-- **Cancelled**: 1
+- **Cancelled**: 2
