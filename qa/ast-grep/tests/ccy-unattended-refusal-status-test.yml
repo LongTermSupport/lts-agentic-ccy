@@ -41,7 +41,49 @@ valid:
     ccy_prompt_refuse() {
         print_error "$1"
     }
+  - |
+    if [ -z "$sid" ]; then
+        ccy_restart_refuse "$other" "why"
+    else
+        exit 1
+    fi
+  - |
+    retry() {
+        for round in 1 2 3; do
+            if ccy_nobody_to_ask; then
+                ccy_prompt_refuse ssh-passphrase-retry "Load the key first."
+                ccy_unattended_stop ssh-passphrase-retry "nobody could retry"
+            fi
+        done
+        return 1
+    }
 invalid:
+  # The exit on the unattended path, past the block that holds the test.
+  - |
+    fall_through() {
+        case "$rc" in
+        3)
+            ccy_launch_unattended || return 0
+            print_error "Nobody is here"
+            ;;
+        esac
+        exit 1
+    }
+  - |
+    negated_then_later() {
+        if ! ccy_launch_unattended; then
+            return 0
+        fi
+        exit 1
+    }
+  - |
+    [ -z "$sid" ] || ccy_restart_refuse "$sid" "why"
+    exit 1
+  - |
+    ccy_restart_refuse "$sid" "why" >&2
+    exit 1
+  - '[ x ] && ccy_launch_unattended && exit 1'
+  - '[ x ] && ccy_launch_unattended || return 3'
   - |
     refusal_fallthrough() {
         case "$rc" in
