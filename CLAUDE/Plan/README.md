@@ -56,6 +56,8 @@ folder (e.g. `00001-feature-name/`) with a `PLAN.md` file.
 
 - [00062: release copy drift](00062-release-copy-drift/PLAN.md) - Not Started: a copy of a release file has one source or a check that fails when it differs from its release (issue 384)
 
+- [00064: lightning commands from the release](00064-lightning-commands-from-the-release/PLAN.md) - Not Started: the two Lightning commands are installed from a ccy release, so the desktop repository can drop its copy
+
 ## Completed Plans
 
 - [00058: stopped session leftovers](Completed/00058-stopped-session-leftovers/PLAN.md) - Complete: a stopped session holds nothing back and a record said to be kept stays, delivered in b11b64a01
@@ -130,7 +132,7 @@ Older completed plans are listed in [Completed/README.md](Completed/README.md).
 
 ## Statistics
 
-- **Total**: 61
-- **Active**: 23
+- **Total**: 62
+- **Active**: 24
 - **Completed**: 36
 - **Cancelled**: 2
