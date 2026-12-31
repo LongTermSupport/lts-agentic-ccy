@@ -1,0 +1,22 @@
+# Every container ccy starts carries the session limit set (lib/container-limits.bash).
+id: ccy-bash-engine-run-without-limits
+language: bash
+severity: error
+message: an engine run must pass "${CCY_LIMIT_ARGS[@]}"
+note: |
+  ccy_container_limits fills the set once per launch; every run passes it whole.
+  See docs/defences/ccy-bash-engine-run-without-limits.md.
+rule:
+  kind: command
+  all:
+    - has:
+        field: name
+        regex: '^(container_cmd|ccy_agent_container|"\$\{?CONTAINER_ENGINE\}?")$'
+    - has:
+        field: argument
+        regex: '^run$'
+    # Any direct child, not `field: argument`: that looks at the first argument only.
+    - not:
+        has:
+          kind: string
+          regex: '^"\$\{CCY_LIMIT_ARGS\[@\]\}"$'
