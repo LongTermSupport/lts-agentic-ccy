@@ -48,6 +48,8 @@ folder (e.g. `00001-feature-name/`) with a `PLAN.md` file.
 
 - [00057: temporary files created exclusively](00057-temporary-files-created-exclusively/PLAN.md) - Not Started: a blocking rule that every temporary file is created exclusively
 
+- [00058: stopped session leftovers](00058-stopped-session-leftovers/PLAN.md) - In Progress: a stopped session holds nothing back and a record said to be kept stays
+
 - [00059: seat lifecycle control](00059-seat-lifecycle-control/PLAN.md) - Not Started: start, exit, restart, freeze and thaw chosen from the menus (issues 100 and 140)
 
 - [00060: reader seat launch](00060-reader-seat-launch/PLAN.md) - In Progress: a seat that reads untrusted text is locked down by the launcher: no credential, read-only checkout, closed network (issue 374)
@@ -126,7 +128,7 @@ Older completed plans are listed in [Completed/README.md](Completed/README.md).
 
 ## Statistics
 
-- **Total**: 59
-- **Active**: 22
+- **Total**: 60
+- **Active**: 23
 - **Completed**: 35
 - **Cancelled**: 2

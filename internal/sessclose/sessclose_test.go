@@ -104,7 +104,8 @@ func newWorld(t *testing.T, names ...string) *world {
 		Sleep: func(d time.Duration) { w.now = w.now.Add(d) },
 		Waits: DefaultWaits,
 		// A killed pane's process is gone at once unless a test says otherwise.
-		Alive: func(int) (bool, error) { return false, nil },
+		Alive:    func(int) (bool, error) { return false, nil },
+		Children: func(int) ([]int, error) { return nil, nil },
 	}
 	return w
 }

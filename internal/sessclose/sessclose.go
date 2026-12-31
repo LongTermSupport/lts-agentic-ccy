@@ -91,12 +91,14 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io/fs"
 	"strconv"
 	"strings"
 	"syscall"
 	"time"
 
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/conversation"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/procfs"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/registry"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/restore"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/screen"
@@ -265,6 +267,9 @@ type Closer struct {
 	Waits      Waits
 	// Alive says whether the process of a killed pane is still there.
 	Alive func(pid int) (bool, error)
+	// Children lists the processes a pane's process has started: its launcher, which outlives it
+	// while it tidies up after a hang-up.
+	Children func(pid int) ([]int, error)
 }
 
 func processAlive(pid int) (bool, error) {
@@ -275,20 +280,38 @@ func processAlive(pid int) (bool, error) {
 	return err == nil, err
 }
 
-// kill kills the job's tmux session and, where its record is to be kept, waits for the pane's
-// processes to end: one still running may yet remove the record it is about to have written
-// back.
+// childrenOf is the processes pid has started, none once it has gone.
+func childrenOf(proc fs.FS, pid int) ([]int, error) {
+	name := fmt.Sprintf("%d/task/%d/children", pid, pid)
+	data, err := fs.ReadFile(proc, name)
+	if errors.Is(err, fs.ErrNotExist) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, fmt.Errorf("reading %s: %w", procfs.Shown(name), err)
+	}
+	var pids []int
+	for _, field := range strings.Fields(string(data)) {
+		child, err := strconv.Atoi(field)
+		if err != nil {
+			return nil, fmt.Errorf("%s holds %q, which is not a process id", procfs.Shown(name), field)
+		}
+		pids = append(pids, child)
+	}
+	return pids, nil
+}
+
+// kill kills the job's tmux session and, where its record is to be kept, waits out the processes
+// of its pane before the record is written back.
 func (c *Closer) kill(ctx context.Context, j *job) (gone bool, err error) {
+	ending := Ending{
+		Now: c.Now, Waits: c.Waits, Alive: c.Alive, Children: c.Children,
+		Sleep: func(d time.Duration) error { c.Sleep(d); return nil },
+	}
 	var pids []int
 	if !j.stay && j.Guest == nil && !j.Retire && j.record != nil {
-		panes, err := j.tmux.Panes(ctx)
-		if err != nil {
+		if pids, err = ending.Processes(ctx, j.tmux, j.pane); err != nil {
 			return false, err
-		}
-		for _, p := range panes {
-			if p.Session == j.pane {
-				pids = append(pids, p.PID)
-			}
 		}
 	}
 	err = j.tmux.KillSession(ctx, j.pane)
@@ -296,38 +319,79 @@ func (c *Closer) kill(ctx context.Context, j *job) (gone bool, err error) {
 	if err != nil && !gone {
 		return false, err
 	}
-	return gone, c.outlived(pids)
+	return gone, ending.Wait(pids)
 }
 
-// outlived waits, up to the exit bound, until none of the processes is left.
-func (c *Closer) outlived(pids []int) error {
-	by := c.Now().Add(c.Waits.Exit)
+// Ending waits out the processes of the panes of a session that is being killed: one still
+// running may yet remove the record that is to be written back.
+type Ending struct {
+	Now      func() time.Time
+	Sleep    func(time.Duration) error
+	Waits    Waits
+	Alive    func(pid int) (bool, error)
+	Children func(pid int) ([]int, error)
+}
+
+// Processes is the pane processes of the session name and their children, to be read before the
+// kill, which orphans the children.
+func (e Ending) Processes(ctx context.Context, t *tmuxccy.Tmux, name string) ([]int, error) {
+	panes, err := t.Panes(ctx)
+	if err != nil {
+		return nil, err
+	}
+	var pids []int
+	for _, p := range panes {
+		if p.Session != name {
+			continue
+		}
+		children, err := e.Children(p.PID)
+		if err != nil {
+			return nil, err
+		}
+		pids = append(append(pids, p.PID), children...)
+	}
+	return pids, nil
+}
+
+// Wait waits until none of the processes is left, up to the exit bound and the settle bound
+// together: a launcher tidying up may itself wait the whole exit bound for another program.
+func (e Ending) Wait(pids []int) error {
+	bound := e.Waits.Exit + e.Waits.Settle
+	by := e.Now().Add(bound)
 	for _, pid := range pids {
 		for {
-			alive, err := c.Alive(pid)
+			alive, err := e.Alive(pid)
 			if err != nil {
-				return fmt.Errorf("its tmux session was killed, but its pane's process %d cannot be looked at, so its record may yet be removed: %w", pid, err)
+				return fmt.Errorf("its tmux session was killed, but process %d of its pane cannot be looked at, so its record may yet be removed: %w", pid, err)
 			}
 			if !alive {
 				break
 			}
-			if !c.Now().Before(by) {
-				return fmt.Errorf("its tmux session was killed, but its pane's process %d is still running after %s, so its record may yet be removed", pid, Seconds(c.Waits.Exit))
+			if !e.Now().Before(by) {
+				return fmt.Errorf("its tmux session was killed, but process %d of its pane is still running after %s, so its record may yet be removed", pid, Seconds(bound))
 			}
-			c.Sleep(c.Waits.Poll)
+			if err := e.Sleep(e.Waits.Poll); err != nil {
+				return err
+			}
 		}
 	}
 	return nil
+}
+
+// SystemProcesses answers for Alive and Children on the running system.
+func SystemProcesses() (alive func(pid int) (bool, error), children func(pid int) ([]int, error)) {
+	return processAlive, func(pid int) ([]int, error) { return childrenOf(procfs.Dir(""), pid) }
 }
 
 // New is the production Closer over a tmux server and the session registry; getenv says where
 // Claude Code keeps a host session's transcripts.
 func New(t *tmuxccy.Tmux, reg func() (*registry.Store, error), getenv func(string) string) *Closer {
 	home := conversation.Here(getenv)
+	alive, children := SystemProcesses()
 	return &Closer{
 		Tmux: t, Registry: reg, Transcripts: transcript.NewCache(),
 		Transcript: func(rec registry.Record) (string, error) { return conversation.Transcript(rec, home) },
-		Now:        time.Now, Sleep: time.Sleep, Waits: DefaultWaits, Alive: processAlive,
+		Now:        time.Now, Sleep: time.Sleep, Waits: DefaultWaits, Alive: alive, Children: children,
 	}
 }
 

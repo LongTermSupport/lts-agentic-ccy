@@ -16,6 +16,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/sessclose"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/tokenfailover"
 	"github.com/LongTermSupport/lts-agentic-ccy/version"
 	"github.com/LongTermSupport/lts-agentic-go-kit/execx"
@@ -41,7 +42,11 @@ func run(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 
 	defer signal.Stop(interrupts)
 
+	alive, children := sessclose.SystemProcesses()
+
 	deps := tokenfailover.Deps{
+		Alive:      alive,
+		Children:   children,
 		Lookup:     os.LookupEnv,
 		Runner:     execx.OS{},
 		Now:        time.Now,

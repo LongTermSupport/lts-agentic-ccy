@@ -214,7 +214,10 @@ the prompt and never interrupts a turn: a session seen in a turn is given up to 
 from the start of that wait, to finish it; one never seen busy whose prompt is not ready within
 30 s (claude starting, a dialog, a hung screen) is not waited on longer. A session still not
 ready at its bound is stopped (its tmux session killed), and so is one still running 60 s after
-`/exit`. **A close keeps the session's record** whichever way it ended (exited cleanly, or
+`/exit`. Where a close is to keep the record of a session outside a container, it then waits up to
+90 s for the processes of the session's panes to end, and fails, naming the one left, if they do
+not; the token failover's move waits the same way before it writes the record back.
+**A close keeps the session's record** whichever way it ended (exited cleanly, or
 stopped after the bound), and says "record kept", so `ccy-sessions restore <name>` resumes it
 by its recorded conversation. A session whose token is used up is moved to another by
 `ccy-session-token-failover` (`--help`; `-n` only says what it would do; machine-only, run once a
@@ -667,7 +670,7 @@ A session left alone is one of two things:
   launch prompt when the wait ends, such as a desktop's SSH passphrase. Or someone is
   attached, or there is text in its input box. Or it is busy and its transcript shows it
   took input after this boot began, so it is working. Or it shares its
-  conversation with a session already set going: two sessions resuming the same
+  conversation with a running session already set going: two sessions resuming the same
   conversation, so only the first to draw its prompt is set going. The journal says `left <name> alone, as expected: <reason>; <why>`.
 - **A fault, and the unit fails**, naming each one: the launcher exited or the session died, a
   screen or transcript that cannot be read, keys that cannot be sent, or a prompt that never
