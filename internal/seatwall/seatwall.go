@@ -15,6 +15,7 @@ import (
 	"errors"
 	"fmt"
 	"path"
+	"regexp"
 	"slices"
 	"strings"
 
@@ -175,6 +176,72 @@ func each(opts []string, fn func(option)) {
 
 // IsLiaison is whether opts carry Label.
 func IsLiaison(opts []string) bool { return hasLabel(opts, Label) }
+
+// ReaderArgs is the options that give a reader the socket folder and its secret, and the name
+// the secret is passed by.
+func ReaderArgs(folder string) ([]string, string) {
+	name := readerEnv[0]
+	return []string{"-v", folder + ":" + SocketMount + ":ro", "-e", name}, name
+}
+
+// groupedVolume is -v behind other short flags of the engine, as in -itv.
+var groupedVolume = regexp.MustCompile(`^-[ditPq]+v(.*)$`)
+
+// Mounts is the host paths the mounts in opts name, a relative one taken from base as the
+// engine takes it, and whether opts copy another container's mounts.
+func Mounts(opts []string, base string) (sources []string, copies bool) {
+	for i := range opts {
+		o := mountOption(opts, i)
+		copies = copies || o.flag == "--volumes-from"
+		for _, source := range named(o) {
+			if !strings.HasPrefix(source, ".") && !strings.Contains(source, "/") {
+				continue // the name of a volume, not a path
+			}
+			if !path.IsAbs(source) {
+				source = path.Join(base, source)
+			}
+			sources = append(sources, path.Clean(source))
+		}
+	}
+	return sources, copies
+}
+
+// mountOption is the option that starts at opts[i], with a grouped -v read as one and a value
+// that stands as the next word taken from there.
+func mountOption(opts []string, i int) option {
+	o := take(opts, i)
+	if m := groupedVolume.FindStringSubmatch(opts[i]); m != nil {
+		o = option{flag: flagVolume, value: m[1], raw: []string{opts[i]}}
+	}
+	if len(o.raw) == 1 && o.value == "" && i+1 < len(opts) {
+		o.value = opts[i+1]
+	}
+	return o
+}
+
+// named is what the value of a volume or a mount option gives as its source.
+func named(o option) []string {
+	var sources []string
+	switch o.flag {
+	case flagVolume:
+		if source, _, found := strings.Cut(strings.TrimPrefix(o.value, "="), ":"); found {
+			sources = append(sources, source)
+		}
+	case "--mount":
+		for _, field := range strings.Split(o.value, ",") {
+			if key, source, _ := strings.Cut(field, "="); key == "source" || key == "src" {
+				sources = append(sources, source)
+			}
+		}
+	}
+	return sources
+}
+
+// Overlaps is whether one of two clean paths is the other or holds it.
+func Overlaps(a, b string) bool { return within(a, b) || within(b, a) }
+
+// IsReader is whether opts carry ReaderLabel.
+func IsReader(opts []string) bool { return hasLabel(opts, ReaderLabel) }
 
 func hasLabel(opts []string, label string) bool {
 	found := false

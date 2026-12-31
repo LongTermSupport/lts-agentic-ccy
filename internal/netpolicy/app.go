@@ -101,6 +101,9 @@ func (a App) Run(ctx context.Context) term.ExitCode {
 		if err != nil {
 			return a.usage()
 		}
+		if l.opts, err = a.readerMount(l.opts); err != nil {
+			return a.fail("ccy: " + err.Error() + ". The session was not started.")
+		}
 		if l.opts, err = seatwall.Apply(l.opts); err != nil {
 			return a.fail("ccy: " + err.Error() + ". The session was not started.")
 		}
@@ -172,7 +175,7 @@ func (a App) takeTokens(opts []string) ([]execx.Secret, error) {
 }
 
 func (a App) launch(ctx context.Context, l launch) term.ExitCode {
-	reader := isReader(l.opts)
+	reader := seatwall.IsReader(l.opts)
 	var allow Allow
 	var hostFile string
 	if !reader {

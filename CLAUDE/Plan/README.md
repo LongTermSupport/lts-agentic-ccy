@@ -50,7 +50,7 @@ folder (e.g. `00001-feature-name/`) with a `PLAN.md` file.
 
 - [00057: temporary files created exclusively](00057-temporary-files-created-exclusively/PLAN.md) - Not Started: a blocking rule that every temporary file is created exclusively
 
-- [00060: reader seat launch](00060-reader-seat-launch/PLAN.md) - Not Started: a seat that reads untrusted text is locked down by the launcher: no credential, read-only checkout, closed network (issue 374)
+- [00060: reader seat launch](00060-reader-seat-launch/PLAN.md) - In Progress: a seat that reads untrusted text is locked down by the launcher: no credential, read-only checkout, closed network (issue 374)
 
 ## Completed Plans
 

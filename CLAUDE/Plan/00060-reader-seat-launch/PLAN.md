@@ -1,6 +1,6 @@
 # Plan 00060: reader seat launch
 
-**Status**: Not Started
+**Status**: In Progress
 **Created**: 2026-12-30
 **Owner**: dev
 **Priority**: Medium
@@ -27,10 +27,11 @@ what must be true; this plan holds how ccy does it.
 
 ### Declaring a reader
 
-`ccy --reader`, kept in the session record and replayed by a restore. It implies no SSH key and no
-bus, asks for no forge token (none is read on the host), and labels the run `ccy-duty=reader`.
-The label is what the step every launch passes through acts on, as for the liaison seat
-(`internal/seatwall`).
+A Go command of its own, run in the reader's checkout; the bash launcher is not touched. It
+builds the whole run argv: the image already built, the checkout, the sign-in of the token named
+on its command line, and the label `ccy-duty=reader`, and hands it to the step every launch passes
+through (`_ccy-network-policy launch`). No forge token or SSH key can be read, because nothing in
+it reads one. The label is what that step acts on, as for the liaison seat (`internal/seatwall`).
 
 ### The wall
 
@@ -40,7 +41,10 @@ name), and `label=type:ccy_reader_t`. The entrypoint's read-only seat mode also 
 and no plugin.
 
 The socket folder is named in a host file of the checkout that no container sees, never in the
-repository. Every other launch refuses an extra mount of that folder.
+repository: `~/.config/claude-yolo/reader/<checkout key>`, one absolute path. Every other launch refuses an extra mount of that folder.
+
+The launcher picks that folder: it must be a folder the service makes for its own socket,
+holding nothing else. No other launch may mount it.
 
 ### The command
 
@@ -79,14 +83,18 @@ resume, no writable state kept. How it is woken is the adapter's open decision.
 
 ### Phase 1: the closed network
 
-- [ ] ⬜ **Task 1.1**: tests for the closed rules, then the policy mode; refused where it cannot
+- [x] ✅ **Task 1.1**: tests for the closed rules, then the policy mode; refused where it cannot
   be enforced.
 
 ### Phase 2: the wall and the flag
 
-- [ ] ⬜ **Task 2.1**: tests for what the reader profile strips, adds and refuses, then the profile.
-- [ ] ⬜ **Task 2.2**: `--reader`: no token read, no key, no bus; kept across a restore.
+- [x] ✅ **Task 2.1**: tests for what the reader profile strips, adds and refuses, then the profile.
+- [ ] ⬜ **Task 2.2**: the reader's launch command: no forge token, no key, no bus.
+- [ ] ⬜ **Task 2.5**: a restore brings a reader back (a later unit: a first live reader is started
+  by hand).
 - [ ] ⬜ **Task 2.3**: the socket folder and the secret; the folder refused elsewhere.
+- [ ] ⬜ **Task 2.4**: one exported function reads the duty label, used by `internal/netpolicy`
+  and `internal/seatwall` alike.
 
 ### Phase 3: the command and the image
 

@@ -5,7 +5,10 @@ import (
 	"errors"
 	"fmt"
 	"net/netip"
+	"os"
+	"path/filepath"
 	"slices"
+	"strings"
 
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/seatwall"
 	"github.com/LongTermSupport/lts-agentic-go-kit/execx"
@@ -16,14 +19,113 @@ import (
 // resolved on the host and pinned in the container.
 const modelHost = "api.anthropic.com"
 
-// isReader is whether the run options belong to a reader.
-func isReader(opts []string) bool {
-	for i := 0; i+1 < len(opts); i++ {
-		if opts[i] == "--label" && opts[i+1] == seatwall.ReaderLabel {
-			return true
+// readerDir holds one host file for each checkout that has a reader; no container sees it.
+func readerDir(home string) string {
+	return filepath.Join(home, ".config", "claude-yolo", "reader")
+}
+
+// readerFile is the host file that names the checkout's socket folder.
+func readerFile(home, checkout string) string {
+	return filepath.Join(readerDir(home), checkoutKey(checkout))
+}
+
+// folderIn is the socket folder a reader file names, empty where there is none.
+func folderIn(file string) (string, error) {
+	text, err := os.ReadFile(filepath.Clean(file))
+	if errors.Is(err, os.ErrNotExist) {
+		return "", nil
+	}
+	if err != nil {
+		return "", fmt.Errorf("reading %s: %w", file, err)
+	}
+	folder := strings.TrimSpace(string(text))
+	if folder != "" && (!filepath.IsAbs(folder) || filepath.Clean(folder) != folder || folder == "/" || strings.ContainsAny(folder, ":,\n")) {
+		return "", fmt.Errorf("%s does not name one folder by a plain absolute path", file)
+	}
+	return folder, nil
+}
+
+// readerMount gives a reader its socket folder and its secret, by name, and keeps every other
+// launch from mounting the socket folder of any checkout's reader.
+func (a App) readerMount(opts []string) ([]string, error) {
+	if !seatwall.IsReader(opts) {
+		return opts, a.noSocketFolder(opts)
+	}
+	folder, err := folderIn(readerFile(a.Getenv("HOME"), a.Dir))
+	if err != nil {
+		return nil, err
+	}
+	if folder == "" {
+		return nil, fmt.Errorf("no socket folder is declared for a reader of this checkout in %s", readerFile(a.Getenv("HOME"), a.Dir))
+	}
+	args, name := seatwall.ReaderArgs(folder)
+	if a.Getenv(name) == "" {
+		return nil, fmt.Errorf("%s is not set in the host shell", name)
+	}
+	return slices.Concat(opts, args), nil
+}
+
+// socketFolders is the socket folder of every checkout that declares one.
+func (a App) socketFolders() ([]string, error) {
+	dir := readerDir(a.Getenv("HOME"))
+	entries, err := os.ReadDir(dir)
+	if errors.Is(err, os.ErrNotExist) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, fmt.Errorf("reading %s: %w", dir, err)
+	}
+	var folders []string
+	for _, entry := range entries {
+		folder, err := folderIn(filepath.Join(dir, entry.Name()))
+		if err != nil {
+			return nil, err
+		}
+		if folder != "" {
+			folders = append(folders, folder)
 		}
 	}
-	return slices.Contains(opts, "--label="+seatwall.ReaderLabel)
+	return folders, nil
+}
+
+// noSocketFolder refuses options that would give a container a reader's socket folder.
+func (a App) noSocketFolder(opts []string) error {
+	folders, err := a.socketFolders()
+	if err != nil || len(folders) == 0 {
+		return err
+	}
+	sources, copies := seatwall.Mounts(opts, a.Dir)
+	if copies {
+		return errors.New("--volumes-from copies another container's mounts, which can hold a reader's socket folder")
+	}
+	for _, folder := range folders {
+		target, err := resolved(folder)
+		if err != nil {
+			return err
+		}
+		for _, source := range sources {
+			shown, err := resolved(source)
+			if err != nil {
+				return err
+			}
+			if seatwall.Overlaps(shown, target) {
+				return fmt.Errorf("the mount of %s shows the reader's socket folder %s", source, folder)
+			}
+		}
+	}
+	return nil
+}
+
+// resolved is p with its links followed, or p itself where nothing is there yet.
+func resolved(p string) (string, error) {
+	target, err := filepath.EvalSymlinks(p)
+	if errors.Is(err, os.ErrNotExist) {
+		return p, nil
+	}
+	if err != nil {
+		return "", fmt.Errorf("resolving %s: %w", p, err)
+	}
+	return target, nil
 }
 
 // modelAddr is the model service's IPv4 address inside its published ranges: an address
