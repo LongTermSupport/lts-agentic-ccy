@@ -44,11 +44,11 @@ folder (e.g. `00001-feature-name/`) with a `PLAN.md` file.
 
 - [00037: v1 take down without the play](00037-v1-take-down-without-the-play/PLAN.md) - In Progress: a declared agent-bus team is taken down by the installed installer, with nothing edited when the means is missing (issue 299)
 
-- [00055: reader job runner design](00055-reader-job-runner-design/PLAN.md) - In Progress: the design of a job on untrusted text that returns only a structured result (issue 374)
-
 - [00056: bash launcher port to go](00056-bash-launcher-port-to-go/PLAN.md) - Not Started: the launcher and libraries are ported to Go, leaves first and the launcher last
 
 - [00057: temporary files created exclusively](00057-temporary-files-created-exclusively/PLAN.md) - Not Started: a blocking rule that every temporary file is created exclusively
+
+- [00059: seat lifecycle control](00059-seat-lifecycle-control/PLAN.md) - Not Started: start, exit, restart, freeze and thaw chosen from the menus (issues 100 and 140)
 
 ## Completed Plans
 
@@ -118,9 +118,11 @@ Older completed plans are listed in [Completed/README.md](Completed/README.md).
 
 - [00010: ccy project image rebuilds cheap](Cancelled/00010-ccy-project-image-rebuilds-cheap/PLAN.md) - Cancelled: scaffolded and never filled in; it reached the repository by mistake
 
+- [00055: reader job runner design](Cancelled/00055-reader-job-runner-design/PLAN.md) - Cancelled: the reader runs as a ccy seat with a locked-down configuration, so the runner is not built (issue 374)
+
 ## Statistics
 
-- **Total**: 56
+- **Total**: 57
 - **Active**: 20
 - **Completed**: 35
-- **Cancelled**: 1
+- **Cancelled**: 2

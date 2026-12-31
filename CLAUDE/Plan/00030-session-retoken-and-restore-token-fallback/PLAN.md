@@ -29,7 +29,7 @@ never chooses another.
 ## Non-Goals
 
 - No new way to renew or create a token: renewing needs a person at a browser.
-- No change to the token pool's layout or to the token failover timer.
+- No change to the token pool's layout or to the token failover timer, except Task 2.4.
 - No token value anywhere: the verb takes and prints token NAMES only.
 - The `ccy-sessions` model and role columns are a separate unit, queued after this one.
 - Three record defects found beside this work, each its own issue and unit: declare flips restore
@@ -67,6 +67,9 @@ never chooses another.
   is used up stops the same way. A record with no list is not changed by the fallback.
 - [ ] ⬜ **Task 2.3**: A test shows a token's value is never read, printed or logged by the
   fallback, and `retoken` refuses a token outside the record's allowed list.
+- [ ] ⬜ **Task 2.4**: Test first, the expiry rule: the token failover moves a running session
+  whose token expires within a day, at its next idle moment, to a permitted token with room
+  (issue 176).
 
 ### Phase 3: independent review and landing
 

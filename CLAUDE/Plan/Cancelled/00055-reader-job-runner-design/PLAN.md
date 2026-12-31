@@ -1,9 +1,13 @@
 # Plan 00055: reader job runner design
 
-**Status**: In Progress
+**Status**: Cancelled
 **Created**: 2026-12-29
 **Owner**: dev
 **Priority**: Medium
+
+**Cancelled**: the owner ruled that the reader runs as a ccy seat in its own repository with a
+locked-down configuration, so the runner designed here is not built. Issue 374 carries what ccy
+needs for that seat.
 
 ## Overview
 
