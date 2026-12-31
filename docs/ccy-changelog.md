@@ -17,6 +17,10 @@ Two version numbers move independently — see
 
 ---
 
+## 0.1.119 — container 2.84.773
+
+The image and ccy's commands carry teamchat v0.1.78.
+
 ## 0.1.118 — container 2.84.772
 
 The image and ccy's commands carry teamchat v0.1.77.
