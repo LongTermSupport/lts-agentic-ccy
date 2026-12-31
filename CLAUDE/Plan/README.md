@@ -50,6 +50,8 @@ folder (e.g. `00001-feature-name/`) with a `PLAN.md` file.
 
 - [00057: temporary files created exclusively](00057-temporary-files-created-exclusively/PLAN.md) - Not Started: a blocking rule that every temporary file is created exclusively
 
+- [00058: stopped session leftovers](00058-stopped-session-leftovers/PLAN.md) - In Progress: a stopped session holds nothing back and a record said to be kept stays
+
 ## Completed Plans
 
 - [00054: stop closes a session with no turn](Completed/00054-stop-closes-a-session-with-no-turn/PLAN.md) - Complete: a session that has had no turn is closed without a compaction, the two wind-downs the same, delivered in f8bd1b35d
@@ -120,7 +122,7 @@ Older completed plans are listed in [Completed/README.md](Completed/README.md).
 
 ## Statistics
 
-- **Total**: 56
-- **Active**: 20
+- **Total**: 57
+- **Active**: 21
 - **Completed**: 35
 - **Cancelled**: 1

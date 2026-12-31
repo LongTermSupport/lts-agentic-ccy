@@ -104,6 +104,8 @@ type goingRun struct {
 	only []string
 	// building is the sessions the last pass saw at an image build: each one's wait starts again.
 	building map[string]bool
+	// live is the sessions the last pass saw on the server.
+	live map[string]bool
 }
 
 // setGoing types each restored session's first input, continue, once its prompt has drawn. It
@@ -368,6 +370,7 @@ func (g *goingRun) liveSessions(ctx context.Context) (map[string]bool, map[strin
 
 // pass acts once on each session still to go.
 func (g *goingRun) pass(ctx context.Context, work []string, live map[string]bool, attached map[string]int) error {
+	g.live = live
 	for _, name := range work {
 		i := g.manifest.Index(name)
 		if i < 0 {
@@ -489,11 +492,11 @@ func (g *goingRun) lookAt(ctx context.Context, name, prefix string, attached int
 	return look{kind: lookNotDrawn}
 }
 
-// conversationOwner is the other session already set going on this conversation. Two sessions
-// that resume the same conversation: only one may drive it.
+// conversationOwner is the other running session already set going on this conversation. Two
+// sessions that resume the same conversation: only one may drive it.
 func (g *goingRun) conversationOwner(file, name string) string {
 	for _, e := range g.manifest.Entries {
-		if e.Name == name || e.Transcript != file {
+		if e.Name == name || e.Transcript != file || !g.live[e.Name] {
 			continue
 		}
 		switch e.Going {

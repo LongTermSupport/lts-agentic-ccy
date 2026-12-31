@@ -119,6 +119,7 @@ func (m *machine) build() {
 	closer.Now, closer.Sleep = m.s.Now, m.s.Sleep
 	closer.Transcripts = m
 	closer.Alive = func(int) (bool, error) { return false, nil }
+	closer.Children = func(int) ([]int, error) { return nil, nil }
 	closer.Transcript = func(rec registry.Record) (string, error) { return "/t/" + rec.Name + ".jsonl", nil }
 	m.s.Closer = closer
 }

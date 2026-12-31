@@ -701,6 +701,21 @@ func TestSetGoingTypesIntoOneSessionPerConversation(t *testing.T) {
 	}
 }
 
+func TestSetGoingDoesNotHoldAConversationForASessionThatIsNotRunning(t *testing.T) {
+	h := goingHost(t)
+	a := realDir(t, h, "a")
+	writeTranscript(t, ccyTranscript(a), 5000)
+	stopped := pending("ccy-a", "ccy", a)
+	stopped.Going, stopped.Transcript = restore.GoingContinue, ccyTranscript(a)
+	writeEntries(t, h, stopped, pending("ccy-a-2", "ccy", a))
+	h.sessions("ccy-a-2 0 " + a)
+	showScreen(h, "ccy-a-2", promptScreen)
+	exitCodeIs(t, h.run("set-going", "ccy-a-2"), 0, h)
+	if typedInto(h, "ccy-a-2") != "-l continue|Enter" {
+		t.Fatalf("typed %q, said %s", typedInto(h, "ccy-a-2"), h.stderr())
+	}
+}
+
 func TestSetGoingLeavesASessionWhoseKeysCannotBeSent(t *testing.T) {
 	h := goingHost(t)
 	a := realDir(t, h, "a")

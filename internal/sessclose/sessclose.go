@@ -91,12 +91,14 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io/fs"
 	"strconv"
 	"strings"
 	"syscall"
 	"time"
 
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/conversation"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/procfs"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/registry"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/restore"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/screen"
@@ -265,6 +267,9 @@ type Closer struct {
 	Waits      Waits
 	// Alive says whether the process of a killed pane is still there.
 	Alive func(pid int) (bool, error)
+	// Children lists the processes a pane's process has started: its launcher, which outlives it
+	// while it tidies up after a hang-up.
+	Children func(pid int) ([]int, error)
 }
 
 func processAlive(pid int) (bool, error) {
@@ -275,9 +280,30 @@ func processAlive(pid int) (bool, error) {
 	return err == nil, err
 }
 
+// childrenOf is the processes pid has started, none once it has gone.
+func childrenOf(proc fs.FS, pid int) ([]int, error) {
+	name := fmt.Sprintf("%d/task/%d/children", pid, pid)
+	data, err := fs.ReadFile(proc, name)
+	if errors.Is(err, fs.ErrNotExist) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, fmt.Errorf("reading %s: %w", procfs.Shown(name), err)
+	}
+	var pids []int
+	for _, field := range strings.Fields(string(data)) {
+		child, err := strconv.Atoi(field)
+		if err != nil {
+			return nil, fmt.Errorf("%s holds %q, which is not a process id", procfs.Shown(name), field)
+		}
+		pids = append(pids, child)
+	}
+	return pids, nil
+}
+
 // kill kills the job's tmux session and, where its record is to be kept, waits for the pane's
-// processes to end: one still running may yet remove the record it is about to have written
-// back.
+// processes and their children to end: one still running may yet remove the record it is about
+// to have written back. The children are read before the kill, which orphans them.
 func (c *Closer) kill(ctx context.Context, j *job) (gone bool, err error) {
 	var pids []int
 	if !j.stay && j.Guest == nil && !j.Retire && j.record != nil {
@@ -287,7 +313,11 @@ func (c *Closer) kill(ctx context.Context, j *job) (gone bool, err error) {
 		}
 		for _, p := range panes {
 			if p.Session == j.pane {
-				pids = append(pids, p.PID)
+				children, err := c.Children(p.PID)
+				if err != nil {
+					return false, err
+				}
+				pids = append(append(pids, p.PID), children...)
 			}
 		}
 	}
@@ -299,9 +329,11 @@ func (c *Closer) kill(ctx context.Context, j *job) (gone bool, err error) {
 	return gone, c.outlived(pids)
 }
 
-// outlived waits, up to the exit bound, until none of the processes is left.
+// outlived waits until none of the processes is left, up to the exit bound and the settle bound
+// together: a launcher tidying up may itself wait the whole exit bound for another program.
 func (c *Closer) outlived(pids []int) error {
-	by := c.Now().Add(c.Waits.Exit)
+	bound := c.Waits.Exit + c.Waits.Settle
+	by := c.Now().Add(bound)
 	for _, pid := range pids {
 		for {
 			alive, err := c.Alive(pid)
@@ -312,7 +344,7 @@ func (c *Closer) outlived(pids []int) error {
 				break
 			}
 			if !c.Now().Before(by) {
-				return fmt.Errorf("its tmux session was killed, but its pane's process %d is still running after %s, so its record may yet be removed", pid, Seconds(c.Waits.Exit))
+				return fmt.Errorf("its tmux session was killed, but its pane's process %d is still running after %s, so its record may yet be removed", pid, Seconds(bound))
 			}
 			c.Sleep(c.Waits.Poll)
 		}
@@ -328,6 +360,7 @@ func New(t *tmuxccy.Tmux, reg func() (*registry.Store, error), getenv func(strin
 		Tmux: t, Registry: reg, Transcripts: transcript.NewCache(),
 		Transcript: func(rec registry.Record) (string, error) { return conversation.Transcript(rec, home) },
 		Now:        time.Now, Sleep: time.Sleep, Waits: DefaultWaits, Alive: processAlive,
+		Children: func(pid int) ([]int, error) { return childrenOf(procfs.Dir(""), pid) },
 	}
 }
 
