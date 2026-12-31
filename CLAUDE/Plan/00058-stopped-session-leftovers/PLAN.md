@@ -13,9 +13,10 @@ kept it.
 
 ## Goals
 
-- A session that is no longer running does not hold back set-going of another on its conversation.
-- "record kept" holds after the close has returned: nothing the closed session left running removes
-  the record.
+- A session that is no longer running, unlisted or listed with its launcher returned, does not hold
+  back set-going of another on its conversation.
+- A record said to be kept holds after the close, or the token failover's move, has written it
+  back: nothing the ended session left running removes it.
 
 ## Non-Goals
 
@@ -23,14 +24,13 @@ kept it.
 
 ## Tasks
 
-- [ ] 🔄 **Task 1.1**: set-going counts only a listed session as a conversation's owner.
+- [ ] 🔄 **Task 1.1**: set-going counts only a running session as a conversation's owner.
 - [ ] 🔄 **Task 1.2**: a close waits for the pane's child processes as well as the pane process.
+- [ ] 🔄 **Task 1.3**: the token failover's move waits the same way, by the same code, before it
+  writes the record back.
 
-Both tasks need behaviour that only a test with its own world shows; neither class is expressible
+These tasks need behaviour that only a test with its own world shows; neither class is expressible
 as a static rule, so each is held by its test.
-
-Why a session fails to end within the exit bound is not decidable from the code, and this plan
-does not shorten such a stop.
 
 ## Success Criteria
 

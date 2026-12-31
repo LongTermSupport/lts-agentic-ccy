@@ -716,6 +716,23 @@ func TestSetGoingDoesNotHoldAConversationForASessionThatIsNotRunning(t *testing.
 	}
 }
 
+// A session whose launcher has returned, its window held, is listed and drives nothing.
+func TestSetGoingDoesNotHoldAConversationForASessionWhosePaneIsHeld(t *testing.T) {
+	h := goingHost(t)
+	a := realDir(t, h, "a")
+	writeTranscript(t, ccyTranscript(a), 5000)
+	held := pending("ccy-a", "ccy", a)
+	held.Going, held.Transcript = restore.GoingContinue, ccyTranscript(a)
+	writeEntries(t, h, held, pending("ccy-a-2", "ccy", a))
+	// The list marks a session whose every pane is over with a leading ':'.
+	h.sessions(":ccy-a 0 "+a, "ccy-a-2 0 "+a)
+	showScreen(h, "ccy-a-2", promptScreen)
+	exitCodeIs(t, h.run("set-going", "ccy-a-2"), 0, h)
+	if typedInto(h, "ccy-a-2") != "-l continue|Enter" {
+		t.Fatalf("typed %q, said %s", typedInto(h, "ccy-a-2"), h.stderr())
+	}
+}
+
 func TestSetGoingLeavesASessionWhoseKeysCannotBeSent(t *testing.T) {
 	h := goingHost(t)
 	a := realDir(t, h, "a")

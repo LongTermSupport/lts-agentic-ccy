@@ -67,6 +67,9 @@ type rig struct {
 	weeklyReset map[string]string
 	// typed is what the run sent to a pane with send-keys: the text, and the key names.
 	typed []string
+	// alive and children answer for the processes of a pane; unset, a pane has none left.
+	alive    func(pid int) (bool, error)
+	children func(pid int) ([]int, error)
 }
 
 func newRig(t *testing.T) *rig {
@@ -387,6 +390,20 @@ func (r *rig) run(args ...string) result {
 			r.clock += int64(d / time.Second)
 
 			return nil
+		},
+		Alive: func(pid int) (bool, error) {
+			if r.alive == nil {
+				return false, nil
+			}
+
+			return r.alive(pid)
+		},
+		Children: func(pid int) ([]int, error) {
+			if r.children == nil {
+				return nil, nil
+			}
+
+			return r.children(pid)
 		},
 		Rand:       func(limit int64) (int64, error) { return limit - 1, nil },
 		Stdin:      strings.NewReader(""),

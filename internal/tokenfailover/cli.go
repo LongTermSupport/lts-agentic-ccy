@@ -269,6 +269,9 @@ type Deps struct {
 	Interrupts <-chan os.Signal
 	// Compactor compacts a session before it is moved; nil is the production one over tmux.
 	Compactor Compactor
+	// Alive and Children look at the processes of a session's panes, which a move waits out.
+	Alive    func(pid int) (bool, error)
+	Children func(pid int) ([]int, error)
 }
 
 // sink is a writer that keeps the first error it met, so a command that could not say what it did

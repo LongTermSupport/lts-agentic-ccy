@@ -106,6 +106,8 @@ type goingRun struct {
 	building map[string]bool
 	// live is the sessions the last pass saw on the server.
 	live map[string]bool
+	// over is those of them whose launcher has returned, the window held.
+	over map[string]bool
 }
 
 // setGoing types each restored session's first input, continue, once its prompt has drawn. It
@@ -362,8 +364,9 @@ func (g *goingRun) liveSessions(ctx context.Context) (map[string]bool, map[strin
 		return nil, nil, err
 	}
 	live, attached := map[string]bool{}, map[string]int{}
+	g.over = map[string]bool{}
 	for _, s := range sessions {
-		live[s.Name], attached[s.Name] = true, s.Attached
+		live[s.Name], attached[s.Name], g.over[s.Name] = true, s.Attached, s.Over
 	}
 	return live, attached, nil
 }
@@ -496,7 +499,7 @@ func (g *goingRun) lookAt(ctx context.Context, name, prefix string, attached int
 // sessions that resume the same conversation: only one may drive it.
 func (g *goingRun) conversationOwner(file, name string) string {
 	for _, e := range g.manifest.Entries {
-		if e.Name == name || e.Transcript != file || !g.live[e.Name] {
+		if e.Name == name || e.Transcript != file || !g.live[e.Name] || g.over[e.Name] {
 			continue
 		}
 		switch e.Going {

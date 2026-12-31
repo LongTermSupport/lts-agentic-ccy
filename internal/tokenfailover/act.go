@@ -11,6 +11,7 @@ import (
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/conversation"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/registry"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/screen"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/sessclose"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/sessprobe"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/tmuxccy"
 	"github.com/LongTermSupport/lts-agentic-go-kit/execx"
@@ -516,6 +517,21 @@ func (r *runner) interrupted() bool {
 
 var errInterrupted = errors.New("interrupted")
 
+// ending is the close's wait for a killed session's processes, stopped by an interrupt as
+// every other wait of a run is.
+func (r *runner) ending() sessclose.Ending {
+	return sessclose.Ending{
+		Now: r.now, Waits: sessclose.DefaultWaits, Alive: r.deps.Alive, Children: r.deps.Children,
+		Sleep: func(d time.Duration) error {
+			if r.interrupted() {
+				return errInterrupted
+			}
+
+			return r.deps.Sleep(r.ctx, d)
+		},
+	}
+}
+
 // waitFor polls until done, the limit passes or an interrupt arrives.
 func (r *runner) waitFor(limit time.Duration, done func() (bool, error)) (bool, error) {
 	deadline := r.now().Add(limit)
@@ -716,10 +732,16 @@ func (m *mover) tokenRejected() bool {
 	return known && verdict.Verdict == VerdictRejected
 }
 
-// endSession kills the tmux session, puts back a record the trampoline deleted and waits for
-// the old container to go.
+// endSession kills the tmux session, waits out its panes' processes, puts back a record the
+// trampoline deleted and waits for the old container to go.
 func (m *mover) endSession() (outcome, bool) {
 	m.phase = "ending its tmux session"
+	ending := m.r.ending()
+
+	pids, err := ending.Processes(m.r.ctx, m.r.tmux, m.v.l.name)
+	if err != nil {
+		return failure("%v", err), true
+	}
 
 	if err := m.r.tmux.KillSession(m.r.ctx, m.v.l.name); err != nil && !errors.Is(err, tmuxccy.ErrSessionGone) {
 		return failure("%v", err), true
@@ -729,6 +751,15 @@ func (m *mover) endSession() (outcome, bool) {
 
 	if m.r.interrupted() {
 		return m.abort(), true
+	}
+
+	m.phase = "waiting for its processes to end"
+
+	switch err := ending.Wait(pids); {
+	case errors.Is(err, errInterrupted):
+		return m.abort(), true
+	case err != nil:
+		return failure("%v", err), true
 	}
 
 	m.phase = "putting its record back"

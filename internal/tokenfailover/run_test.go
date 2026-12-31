@@ -522,6 +522,54 @@ func TestMovePutsBackADeletedRecord(t *testing.T) {
 	}
 }
 
+// E17: the record is put back only once nothing of the ended session's panes is left to remove it.
+func TestTheRecordIsPutBackOnceThePanesProcessesHaveEnded(t *testing.T) {
+	r := newRig(t)
+	r.seat("ccy-a", dirA, "alpha", "beta")
+	r.snapshot(dirA, 100)
+	r.fake.On([]string{"tmux", "-L", "ccy", "list-panes"}, execx.Result{Stdout: []byte("ccy-a:4000\n")})
+	record := filepath.Join(r.base, "sessions", "ccy-a")
+	r.children = func(int) ([]int, error) { return []int{4001}, nil }
+
+	looked := 0
+	r.alive = func(pid int) (bool, error) {
+		if pid != 4001 {
+			return false, nil
+		}
+
+		if looked++; looked < 3 {
+			return true, nil
+		}
+
+		r.must(os.Remove(record)) // the launcher's last act
+
+		return false, nil
+	}
+	r.onRestore = func() {
+		_, err := os.Stat(record)
+		r.must(err)
+		r.restoreOnto("beta")
+	}
+
+	if res := r.run(); !strings.HasPrefix(res.line("ccy-a"), "ccy-a MOVED ") || looked != 3 {
+		t.Fatalf("looked %d times, got %+v", looked, res)
+	}
+}
+
+func TestASessionWhoseProcessDoesNotEndIsAFailedMove(t *testing.T) {
+	r := newRig(t)
+	r.seat("ccy-a", dirA, "alpha", "beta")
+	r.snapshot(dirA, 100)
+	r.fake.On([]string{"tmux", "-L", "ccy", "list-panes"}, execx.Result{Stdout: []byte("ccy-a:4000\n")})
+	r.alive = func(int) (bool, error) { return true, nil }
+	r.onRestore = func() { r.restoreOnto("beta") }
+
+	res := r.run()
+	if res.code != 2 || !strings.Contains(res.line("ccy-a"), "process 4000 of its pane is still running") {
+		t.Fatalf("got %+v", res)
+	}
+}
+
 // E18: a session not running with a moved/ copy is FAILED and its record put back; with neither
 // session, record nor copy it is NOT-RUNNING.
 func TestNotRunning(t *testing.T) {
