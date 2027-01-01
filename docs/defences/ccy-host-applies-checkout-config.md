@@ -1,7 +1,8 @@
 # ccy-host-applies-checkout-config
 
-**Blocks:** host bash that names `.claude/ccy/mounts` or a checkout's `.last-launch.conf`, or that
-starts a compose `up`, `run` or `create` in a function with no `checkout-pin` line above it.
+**Blocks:** host bash that names `.claude/ccy/mounts` or a checkout's `.last-launch.conf`, that
+starts a compose `up`, `run` or `create` with no `ccy-teams internal checkout-pin compose` before it
+in the same function, or that calls `load_project_mounts` without stopping when it fails.
 
 **Hazard:** a session can write its checkout. The host applies what a checkout asks for only once a
 person has approved that content.
