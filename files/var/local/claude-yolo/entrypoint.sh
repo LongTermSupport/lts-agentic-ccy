@@ -53,11 +53,11 @@ fi
 # scripts/test-ccy-git-preflight.bash runs the block between the markers.
 # >>> GIT-PREFLIGHT
 # Git answers from inherited repository variables whatever folder it is asked about.
-local_git_vars="$(git rev-parse --local-env-vars)"
+local_git_vars="$(git -c core.fsmonitor=false -c core.hooksPath=/dev/null rev-parse --local-env-vars)"
 mapfile -t local_git_vars <<<"$local_git_vars"
 unset "${local_git_vars[@]}"
-if ! git_preflight_error=$(git -C /workspace rev-parse --git-dir 2>&1 >/dev/null); then
-    echo "ERROR: the container's git ($(git --version)) cannot read /workspace" >&2
+if ! git_preflight_error=$(git -C /workspace -c core.fsmonitor=false -c core.hooksPath=/dev/null rev-parse --git-dir 2>&1 >/dev/null); then
+    echo "ERROR: the container's git ($(git -c core.fsmonitor=false -c core.hooksPath=/dev/null --version)) cannot read /workspace" >&2
     echo "" >&2
     echo "What git said:" >&2
     printf '%s\n' "$git_preflight_error" >&2
@@ -66,7 +66,7 @@ if ! git_preflight_error=$(git -C /workspace rev-parse --git-dir 2>&1 >/dev/null
     echo "If the host's git is newer, the repository may use a feature this git predates." >&2
     exit 1
 fi
-echo "✓ $(git --version) reads /workspace"
+echo "✓ $(git -c core.fsmonitor=false -c core.hooksPath=/dev/null --version) reads /workspace"
 # <<< GIT-PREFLIGHT
 
 # Configure GitHub CLI with token (not for a read-only seat: it holds none)

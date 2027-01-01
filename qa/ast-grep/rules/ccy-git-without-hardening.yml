@@ -1,0 +1,25 @@
+# The launcher runs git on a checkout a container session can write.
+id: ccy-git-without-hardening
+language: bash
+severity: error
+message: run git with -c core.fsmonitor=false -c core.hooksPath=/dev/null
+# The bash ccy ships. Repository tooling outside files/ commits with its hooks on.
+files:
+  - files/**
+note: |
+  See docs/defences/ccy-git-without-hardening.md.
+utils:
+  fsmonitor-off:
+    kind: word
+    regex: '^core\.fsmonitor=false$'
+    follows: {regex: '^-c$'}
+  hooks-off:
+    kind: word
+    regex: '^core\.hooksPath=/dev/null$'
+    follows: {regex: '^-c$'}
+rule:
+  kind: command
+  has: {field: name, regex: '^git$'}
+  any:
+    - not: {has: {matches: fsmonitor-off}}
+    - not: {has: {matches: hooks-off}}

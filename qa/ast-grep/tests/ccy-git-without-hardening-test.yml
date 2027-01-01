@@ -1,0 +1,16 @@
+id: ccy-git-without-hardening
+valid:
+  - git -c core.fsmonitor=false -c core.hooksPath=/dev/null ls-files .claude/ccy
+  - |
+    GIT_COMMON_DIR="$PWD/.git/." git --git-dir="$PWD/.git/." -c core.fsmonitor=false -c core.hooksPath=/dev/null check-ignore -q x
+  - url=$(git -C "$repo" -c core.hooksPath=/dev/null -c core.fsmonitor=false config --get remote.origin.url)
+  - echo "git status"
+  - '# git status'
+invalid:
+  - git status
+  - git -c core.fsmonitor=false ls-files
+  - git -c core.hooksPath=/dev/null ls-files
+  - url=$(git -C "$repo" config --get remote.origin.url)
+  - if probe=$(LC_ALL=C git -C "$project" rev-parse --git-dir 2>&1); then :; fi
+  - git -c core.fsmonitor=true -c core.hooksPath=/dev/null status
+  - git config core.fsmonitor=false core.hooksPath=/dev/null
