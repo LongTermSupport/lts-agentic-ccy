@@ -122,6 +122,7 @@ var hardenedCalls = []string{
 	`g() { GIT_COMMON_DIR=a git ` + pins + ` "$@"; }`,
 	`trap 'git ` + flags + ` rev-parse HEAD' EXIT`,
 	`trap - EXIT`,
+	"bash <<EOF\nEOF",
 	"cat <<'BANNER'\n> git fetch origin && git checkout F45\nBANNER",
 	"cat <<'EOF' | grep git\ngit status\nEOF",
 }

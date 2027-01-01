@@ -43,9 +43,36 @@ func namesSavedChoices(value string) bool {
 	return false
 }
 
-// printsOnly says whether a command's arguments are a message and no path it uses.
+// printsOnly says whether a command's arguments are a message and no path it uses, when its
+// output reaches a person.
 func printsOnly(words []string) bool {
-	return len(words) > 0 && (words[0] == "echo" || words[0] == "printf" || strings.HasPrefix(words[0], "print_"))
+	if len(words) == 0 || slices.Contains(words, "-v") {
+		return false
+	}
+	return words[0] == "echo" || words[0] == "printf" || strings.HasPrefix(words[0], "print_")
+}
+
+// valueIn is the part of a node whose output the script uses as a value: a substitution, the
+// left of a pipe, or a statement whose standard output goes to a file.
+func valueIn(node syntax.Node) syntax.Node {
+	switch node := node.(type) {
+	case *syntax.CmdSubst, *syntax.ProcSubst:
+		return node
+	case *syntax.BinaryCmd:
+		if node.Op == syntax.Pipe || node.Op == syntax.PipeAll {
+			return node.X
+		}
+	case *syntax.Stmt:
+		for _, redirect := range node.Redirs {
+			switch redirect.Op {
+			case syntax.RdrOut, syntax.AppOut, syntax.RdrClob, syntax.RdrAll, syntax.AppAll:
+				if redirect.N == nil || redirect.N.Value == "1" {
+					return node
+				}
+			}
+		}
+	}
+	return nil
 }
 
 // operand is where the first word that is no option, option's value or expansion stands.
@@ -118,7 +145,16 @@ func judge(t *testing.T, name, text string) []uint {
 	var found []uint
 	messages := map[*syntax.Word]bool{}
 	stopped := map[syntax.Command]bool{}
+	used := map[*syntax.CallExpr]bool{}
 	walkShell(t, name, text, func(node syntax.Node, line uint, in *scope) {
+		if value := valueIn(node); value != nil {
+			syntax.Walk(value, func(inner syntax.Node) bool {
+				if call, ok := inner.(*syntax.CallExpr); ok {
+					used[call] = true
+				}
+				return true
+			})
+		}
 		switch node := node.(type) {
 		case *syntax.BinaryCmd:
 			if node.Op == syntax.OrStmt && stops(node.Y) {
@@ -126,7 +162,7 @@ func judge(t *testing.T, name, text string) []uint {
 			}
 		case *syntax.CallExpr:
 			words := wordsOf(node)
-			if printsOnly(words) {
+			if !used[node] && printsOnly(words) {
 				for _, argument := range node.Args {
 					messages[argument] = true
 				}
@@ -160,6 +196,7 @@ var passing = []string{
 	`cat ~/.claude/.last-launch.conf`,
 	`cat "${HOME}/.claude/.last-launch.conf"`,
 	`print_error "the .last-launch.conf is unreadable"`,
+	`echo "no .last-launch.conf yet" 2>/dev/null`,
 	`saved=$("$SCRIPT_DIR/claude-yolo" --read-launch-config "$PWD" "$mode")`,
 	`fixture_compose_pinned() {
     local restore_start=false
@@ -198,6 +235,14 @@ var failing = []string{
 	`echo x >.claude/ccy/.last-launch.conf`,
 	`printf '%s' "$(<.claude/ccy/.last-launch.conf)"`,
 	`cat "$X_HOME/.claude/.last-launch.conf"`,
+	"config=$(printf '%s/.last-launch.conf' \"$1\")\ncat \"$config\"",
+	"config=$(\n  echo \"$1/.last-launch.conf\"\n)",
+	`read -r config < <(echo .claude/ccy/.last-launch.conf)`,
+	`echo "$dir/.last-launch.conf" | xargs cat`,
+	`printf -v config '%s/.last-launch.conf' "$1"`,
+	`printf '%s\n' "$dir/.last-launch.conf" >list`,
+	`{ echo "$dir/.last-launch.conf"; } >list`,
+	`config=$(bash -c 'echo .claude/ccy/.last-launch.conf')`,
 	`fixture_compose_unpinned() {
     while true; do
         if "$@" up -d; then
