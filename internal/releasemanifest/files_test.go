@@ -3,6 +3,7 @@ package releasemanifest
 import (
 	"crypto/sha256"
 	"encoding/hex"
+	"encoding/json"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -59,7 +60,7 @@ func TestWhereAPackedFileIsInstalled(t *testing.T) {
 	const launcherTree, ccTree = "files/var/local/claude-yolo/", "files/var/local/claude-code/"
 
 	for path, want := range map[string]File{
-		launcherTree + "claude-yolo":                 {Class: LauncherLib, Name: "claude-yolo"},
+		launcherTree + "claude-yolo":                 {Class: LauncherLib, Name: "claude-yolo.bash"},
 		launcherTree + "lib/common.bash":             {Class: LauncherLib, Name: "lib/common.bash"},
 		launcherTree + "Dockerfile":                  {Class: ImageContext, Name: "Dockerfile"},
 		launcherTree + "source-commit":               {Class: ImageContext, Name: "source-commit"},
@@ -73,6 +74,72 @@ func TestWhereAPackedFileIsInstalled(t *testing.T) {
 		class, name, err := place(path)
 		if err != nil || class != want.Class || name != want.Name {
 			t.Errorf("%s: %q %q %v, want %q %q", path, class, name, err, want.Class, want.Name)
+		}
+	}
+}
+
+// Two rows for one destination would have an installer write one over the other.
+func TestNoTwoRowsAreInstalledToOnePlace(t *testing.T) {
+	m := build(t)
+	taken := map[Dir]string{}
+
+	claim := func(at Dir, what string) {
+		if at.Class == None {
+			return
+		}
+
+		if other, ok := taken[at]; ok {
+			t.Errorf("%s and %s are both installed as %s %s", other, what, at.Class, at.Name)
+		}
+
+		taken[at] = what
+	}
+
+	for _, c := range m.Commands {
+		claim(Dir{c.Class, c.Name}, "the command "+c.Asset)
+	}
+
+	for _, f := range m.Files {
+		claim(Dir{f.Class, f.Name}, f.Path)
+	}
+}
+
+// The release writes these two before it packs the tarball; a checkout holds neither.
+func TestTheFilesTheReleaseWritesHaveRows(t *testing.T) {
+	const sourceCommit = "files/var/local/claude-yolo/source-commit"
+
+	files, err := packedFiles(fstest.MapFS{
+		"VERSION":    {Data: []byte("1.2.3\n")},
+		sourceCommit: {Data: []byte("abc\n")},
+		"docs/a.md":  {Data: []byte("a")},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	var got []string
+	for _, f := range files {
+		got = append(got, f.Path)
+	}
+
+	if want := []string{"VERSION", "docs/a.md", sourceCommit}; !slices.Equal(got, want) {
+		t.Fatalf("files %v, want %v", got, want)
+	}
+}
+
+// An installer reads these keys by name.
+func TestTheManifestKeys(t *testing.T) {
+	data, err := json.Marshal(Manifest{Files: []File{{}}, Owned: []Dir{{}}})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	for _, want := range []string{
+		`"files":[{"path":"","sha256":"","class":"","name":""}]`,
+		`"owned":[{"class":"","name":""}]`,
+	} {
+		if !strings.Contains(string(data), want) {
+			t.Errorf("no %s in %s", want, data)
 		}
 	}
 }

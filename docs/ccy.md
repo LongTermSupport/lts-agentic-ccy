@@ -83,15 +83,16 @@ with `ccy --engine docker`. Podman is strongly preferred — see
 
 **What the playbook deploys**
 
-| Path                                   | Purpose                                            |
-| -------------------------------------- | -------------------------------------------------- |
-| `/var/local/claude-yolo/claude-yolo`   | The launcher (host-side)                           |
-| `/var/local/claude-yolo/lib/*.bash`    | Shared libraries (SSH, tokens, networking, health) |
-| `/opt/claude-yolo/Dockerfile`          | Base image build context                           |
-| `/opt/claude-yolo/entrypoint.sh`       | In-container entrypoint                            |
-| `/opt/claude-yolo/docs/`               | Guides readable *from inside* the container        |
-| `/opt/claude-yolo/custom-dockerfiles/` | Project Dockerfile templates                       |
-| `~/.claude-tokens/ccy/tokens/`         | The named token pool                               |
+| Path                                      | Purpose                                            |
+| ----------------------------------------- | -------------------------------------------------- |
+| `/var/local/claude-yolo/claude-yolo`      | The Go program `ccy` runs (host-side)              |
+| `/var/local/claude-yolo/claude-yolo.bash` | The bash launcher it hands over to                 |
+| `/var/local/claude-yolo/lib/*.bash`       | Shared libraries (SSH, tokens, networking, health) |
+| `/opt/claude-yolo/Dockerfile`             | Base image build context                           |
+| `/opt/claude-yolo/entrypoint.sh`          | In-container entrypoint                            |
+| `/opt/claude-yolo/docs/`                  | Guides readable *from inside* the container        |
+| `/opt/claude-yolo/custom-dockerfiles/`    | Project Dockerfile templates                       |
+| `~/.claude-tokens/ccy/tokens/`            | The named token pool                               |
 
 The playbook then builds the base image, tagged `claude-yolo:latest`. The build context holds
 repository files only. The image's `ccy-start-claude` is built inside the build by a builder

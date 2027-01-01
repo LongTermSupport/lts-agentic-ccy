@@ -73,6 +73,13 @@ func TestTheReleaseWorkflowVerifiesTheTagAndPublishesTheManifest(t *testing.T) {
 
 	verify := lineStep(t, build, `go run ./internal/releasetag/verify . "$TAG" "$GITHUB_SHA" "$DEFAULT"`)
 	manifest := lineStep(t, build, `go run ./internal/releasemanifest/gen . "$TAG" "$GITHUB_SHA" > dist/ccy-manifest.json`)
+	// The manifest digests what is packed, so the files the release writes must exist first.
+	script := build.Steps[manifest].Run
+	for _, written := range []string{"> VERSION\n", "> files/var/local/claude-yolo/source-commit\n"} {
+		if at := strings.Index(script, written); at < 0 || at > strings.Index(script, "go run ./internal/releasemanifest/gen ") {
+			t.Errorf("the manifest's step does not write %q before the manifest", written)
+		}
+	}
 	upload := slices.IndexFunc(build.Steps, func(s step) bool { return strings.HasPrefix(s.Uses, "actions/upload-artifact@") })
 	if verify >= manifest || manifest >= upload {
 		t.Errorf("want verify (%d) before the manifest (%d) before the upload (%d)", verify, manifest, upload)

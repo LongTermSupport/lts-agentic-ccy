@@ -19,8 +19,8 @@ type File struct {
 	Name   string `json:"name"`
 }
 
-// Dir is an install directory the release owns whole: a file there that no release holds is not
-// the release's. Every other install directory may hold other files.
+// Dir is an install directory the release owns whole: a file there that this release does not
+// hold does not belong to the install. Every other install directory may hold other files.
 type Dir struct {
 	Class Class  `json:"class"`
 	Name  string `json:"name"`
@@ -62,7 +62,10 @@ func place(path string) (Class, string, error) {
 
 	if name, ok := strings.CutPrefix(path, launcherDir+"/"); ok {
 		switch {
-		case name == "claude-yolo" || strings.HasPrefix(name, "lib/"):
+		// The Go program is installed as claude-yolo, and the bash launcher beside it.
+		case name == "claude-yolo":
+			return LauncherLib, name + ".bash", nil
+		case strings.HasPrefix(name, "lib/"):
 			return LauncherLib, name, nil
 		case strings.HasPrefix(name, "Dockerfile."):
 			return ImageContext, customDir + name, nil
