@@ -23,6 +23,8 @@ type Manifest struct {
 	Go        string    `json:"go"`
 	Libs      []string  `json:"libs"`
 	Commands  []Command `json:"commands"`
+	Files     []File    `json:"files"`
+	Owned     []Dir     `json:"owned"`
 }
 
 // Command is one released command: its asset's base name and how it is installed. The directory
@@ -103,7 +105,7 @@ var installs = map[string]Command{
 
 // Build reads the manifest of the release tag at commit from the checkout at root.
 func Build(root, tag, commit string) (Manifest, error) {
-	m := Manifest{Schema: 1, Version: strings.TrimPrefix(tag, "v"), Commit: commit}
+	m := Manifest{Schema: 1, Version: strings.TrimPrefix(tag, "v"), Commit: commit, Owned: ownedDirs()}
 	checkout := os.DirFS(root)
 	if err := m.readVersions(checkout); err != nil {
 		return Manifest{}, err
@@ -118,6 +120,9 @@ func Build(root, tag, commit string) (Manifest, error) {
 		}
 	}
 	if m.Commands, err = commands(checkout); err != nil {
+		return Manifest{}, err
+	}
+	if m.Files, err = packedFiles(checkout); err != nil {
 		return Manifest{}, err
 	}
 	return m, nil
