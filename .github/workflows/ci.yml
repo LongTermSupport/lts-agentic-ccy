@@ -79,7 +79,7 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      - uses: LongTermSupport/actions-qa-ci@1ad60094b77f0543260fc5ae1360a25b7c7b3e15 # v0.5.0
+      - uses: LongTermSupport/actions-qa-ci@d192890f87850a3fcb19d284c8be57c6036ec449 # v0.8.3
         with:
           args: version
       - name: Decide the scope of the change
@@ -132,7 +132,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Judge the workflows
-        uses: LongTermSupport/actions-qa-ci@1ad60094b77f0543260fc5ae1360a25b7c7b3e15 # v0.5.0
+        uses: LongTermSupport/actions-qa-ci@d192890f87850a3fcb19d284c8be57c6036ec449 # v0.8.3
 
   # The one required check of the judgement: it passes when every runner judged the workflows
   # clean, or when the scope gate left the judgement out (a skipped job counts as passed).
