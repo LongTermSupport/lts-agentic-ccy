@@ -33,6 +33,8 @@ git ls-files >/dev/null 2>&1
 rm "$2/marker"
 mkdir "$2/elsewhere"
 git config core.worktree "$2/elsewhere"
+# With this git reads core.worktree even though the common directory is given to it.
+git config extensions.worktreeConfig true
 printf '%s\n' "$2/elsewhere" >.git/commondir
 
 # Sourcing asks for a container engine on PATH; none is run here.
