@@ -23,5 +23,5 @@ Dockerfile copies has changed since the last release. The build context is assem
 `files/var/local/claude-yolo/` and `files/opt/claude-yolo/`, and the gate looks in both.
 
 On a host the release owns the library directory whole: the launcher hashes every file in it
-(`claude-yolo:133-146`). The other install directories are chosen by the installer, so the manifest
-has to say which of them are shared (Task 2.1).
+(`claude-yolo:133-146`). The other install directories are chosen by the installer and may hold
+other files; the manifest's `owned` key names the one owned whole.

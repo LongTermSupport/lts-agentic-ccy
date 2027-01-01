@@ -34,6 +34,7 @@ func TestBuildNamesWhatIsWrongWithACheckout(t *testing.T) {
 		launcherDir + "/lib/a":    "",
 		"cmd/ccy-teams/main.go":   "",
 		"qa/cmd/qa-bash-limits/a": "",
+		"docs/a.md":               "a\n",
 	}
 	for _, c := range []struct {
 		name   string
@@ -48,6 +49,8 @@ func TestBuildNamesWhatIsWrongWithACheckout(t *testing.T) {
 		{"no libs", map[string]string{launcherDir + "/lib/a": ""}, "lib"},
 		{"a command with no row", map[string]string{"cmd/nobody/main.go": "x"}, "cmd/nobody has no row"},
 		{"no qa commands", map[string]string{"qa/cmd/qa-bash-limits/a": ""}, "qa/cmd"},
+		{"a packed file with no row", map[string]string{"files/etc/new": "x"}, "files/etc/new has no row"},
+		{"no docs", map[string]string{"docs/a.md": ""}, "docs"},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			files := maps.Clone(good)

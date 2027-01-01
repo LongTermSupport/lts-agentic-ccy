@@ -30,8 +30,8 @@ A host installs ccy from a release, never from a checkout. Each release
   and named the same way, so a repository can run the same checks without a checkout of this one;
 - `ccy-<version>.tar.gz`: `files/` and `docs/` of the tagged commit (the image sources, the bash
   launcher, the plugins), `<version>` being the tag without its `v`;
-- `ccy-manifest.json`: the versions, the source commit, the lib files and where each command is
-  installed (`internal/releasemanifest` defines it);
+- `ccy-manifest.json`: the versions, the source commit, the lib files, where each command is
+  installed, and each tarball file's digest and place (`internal/releasemanifest` defines it);
 - `sha256sums.txt` over every other file, and `sha256sums.txt.sig`, its SSH signature in the
   namespace `file`, made with the release key.
 
