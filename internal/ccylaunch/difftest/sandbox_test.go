@@ -468,7 +468,7 @@ const sourceCommit = "0123456789abcdef0123456789abcdef01234567"
 // stageBuildContext copies the checkout's Dockerfile into the sandbox's build context, as the
 // play stages it, with startupText and sourceCommit beside it, and returns the marks a rule's output may use for
 // the image the Dockerfile would build: {image_version}, its claude-yolo-version label, and
-// {image_hash}, the hash the launcher compares (the first 16 hex digits of its md5).
+// {image_hash}, a stand-in for its context hash, which the fake container-images answers.
 func (s sandbox) stageBuildContext(t *testing.T) imageMarks {
 	t.Helper()
 	dir := filepath.Join(s.root, buildContext)

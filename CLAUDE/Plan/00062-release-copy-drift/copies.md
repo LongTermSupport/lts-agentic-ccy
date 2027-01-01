@@ -17,9 +17,10 @@ Launcher and library paths are under `files/var/local/claude-yolo/`.
 | Files or commands kept in other repositories            | by hand                                                  | neither                                                                              | no                        |
 
 The image is rebuilt when the container version the launcher requires (`claude-yolo:115`) or the
-Dockerfile's hash (`lib/common.bash:840`) differs from what the image carries. The version bump
-gate (`qa/imagebump/copies.go`) therefore requires a new container version when a file the
-Dockerfile copies has changed since the last release. The build context is assembled from
+hash of its build context (`internal/imagecontext`: the Dockerfile and every file it copies)
+differs from what the image carries. The version bump gate (`qa/imagebump/copies.go`) reads the
+same copy list, and requires a new container version when a file the Dockerfile copies has changed
+since the last release. The build context is assembled from
 `files/var/local/claude-yolo/` and `files/opt/claude-yolo/`, and the gate looks in both.
 
 On a host the release owns the library directory whole: the launcher hashes every file in it

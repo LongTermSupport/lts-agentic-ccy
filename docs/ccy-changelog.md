@@ -17,6 +17,11 @@ Two version numbers move independently — see
 
 ---
 
+## 0.1.121 — container 2.84.774
+
+- The base image is rebuilt when its Dockerfile or any file the Dockerfile copies differs from
+  what it was built from. `container-images context-hash` prints that hash. Issue 384.
+
 ## 0.1.120 — container 2.84.774
 
 - The launcher's and the image's git commands run with hooks and the fsmonitor off.

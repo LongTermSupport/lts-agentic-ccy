@@ -66,6 +66,29 @@ func TestImageBuildLockAVersionBumpMakesTwoLaunchesAtOnceRebuildOnce(t *testing.
 	want("the version of the rebuilt image", "9.9.10", w.imageField("latest", 1))
 }
 
+// A file the image copies is a build input as much as the Dockerfile is.
+func TestImageBuildLockAChangedContextFileRebuildsTheImageAndAnUncopiedOneDoesNot(t *testing.T) {
+	t.Parallel()
+
+	w := newIblWorld(t)
+	want := newWant(t)
+	dockerfile := filepath.Join(w.context, "Dockerfile")
+	copied := filepath.Join(w.context, "copied.txt")
+
+	w.writeFile(dockerfile, fileText(t, dockerfile)+"COPY copied.txt /copied\n")
+	w.writeFile(copied, "one")
+	want("the first launch", "0", strconv.Itoa(w.launch("base.bash", nil).code))
+
+	w.writeFile(filepath.Join(w.state, "builds.log"), "")
+	w.writeFile(filepath.Join(w.context, "uncopied.txt"), "x")
+	want("a launch after an uncopied file changed", "0", strconv.Itoa(w.launch("base.bash", nil).code))
+	want("its builds", "0", strconv.Itoa(len(w.builds())))
+
+	w.writeFile(copied, "two")
+	want("a launch after a copied file changed", "0", strconv.Itoa(w.launch("base.bash", nil).code))
+	want("its builds", "2", strconv.Itoa(len(w.builds())))
+}
+
 func TestImageBuildLockRebuildClaudeWithNoImageMakesTwoLaunchesAtOnceBuildItOnce(t *testing.T) {
 	t.Parallel()
 
