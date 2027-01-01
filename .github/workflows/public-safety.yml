@@ -8,8 +8,8 @@ name: Public safety
 #   commit.
 # - public-safety / Denylist scan (tree and history) (<runner>): go-qa-ci's denylist scan over the
 #   tree, every ref and commit, and a pull request's title and body, the terms coming from the
-#   PRIVATE_TERMS repository secret at run time. No secret (a fork's pull request has none) is a
-#   failure, never a pass with nothing checked.
+#   PRIVATE_TERMS repository secret at run time. require-private-terms makes a run without the
+#   secret fail, except a fork's pull request, which receives none: it warns and passes.
 #
 # The go-qa-ci commit here is the one ci.yml and qa/go.mod pin, so one version of the toolchain
 # judges every job. Bump them together.
@@ -39,9 +39,10 @@ concurrency:
 
 jobs:
   public-safety:
-    uses: LongTermSupport/go-qa-ci/.github/workflows/reusable-public-safety.yml@041b984ac0455fa3a35122c3bc64cbe3be7b9415
+    uses: LongTermSupport/go-qa-ci/.github/workflows/reusable-public-safety.yml@da15b3d9d2d6589db340d40482b0dfe1840bd72a
     with:
-      go-qa-ci-ref: 041b984ac0455fa3a35122c3bc64cbe3be7b9415
+      go-qa-ci-ref: da15b3d9d2d6589db340d40482b0dfe1840bd72a
+      require-private-terms: true
       # The owner's decision (Q166): the scan does not read the patch of the commits listed in the
       # repository variable, every other commit is still checked. The variable is the authority,
       # set by an administrator, so a pull request cannot change it; the file records it and the
