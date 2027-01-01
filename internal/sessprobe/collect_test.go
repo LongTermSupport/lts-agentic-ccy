@@ -100,7 +100,7 @@ func TestDetailRowsThroughTheNetworkPolicy(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := []sessprobe.Detail{{Session: "ccy-a", Network: "net1", Token: "work", Keys: "key_0", CPU: "50%"}}
+	want := []sessprobe.Detail{{Session: "ccy-a", Network: "net1", Token: "work", Keys: "key_0", CPU: "50%", Listed: true}}
 	if !slices.Equal(got, want) {
 		t.Fatalf("got %+v, want %+v", got, want)
 	}
@@ -137,7 +137,7 @@ func TestDetailRows(t *testing.T) {
 		t.Fatal(err)
 	}
 	want := []sessprobe.Detail{
-		{Session: "ccy-a", Network: "net1", Token: "work", Keys: "key_0", CPU: "50%"},
+		{Session: "ccy-a", Network: "net1", Token: "work", Keys: "key_0", CPU: "50%", Listed: true},
 		{Session: "cc-b", Network: "no container", Token: "-", Keys: "-", CPU: "10%"},
 	}
 	if !slices.Equal(got, want) {

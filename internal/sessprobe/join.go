@@ -15,6 +15,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/imagecontext"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/procfs"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/tmuxccy"
 )
@@ -444,7 +445,9 @@ func CPUWords(sessions []SessionProcs, before, after map[int]int64, elapsedMicro
 // label is space-separated itself.
 const (
 	// DetailFormat is the --format of `<engine> ps --filter label=ccy=true`.
-	DetailFormat = `{{.Names}}|{{.Networks}}|{{.Label "ccy-token"}}|{{.Label "ccy-ssh-keys"}}`
+	// The two labels of the image, which a container carries, follow the keys after tabs.
+	DetailFormat = `{{.Names}}|{{.Networks}}|{{.Label "ccy-token"}}|{{.Label "ccy-ssh-keys"}}` +
+		"\t" + `{{.Label "claude-yolo-dockerfile-hash"}}` + "\t" + `{{.Label "claude-yolo-version"}}`
 	// NamesFormat is the --format of the same query when only the running names are wanted.
 	NamesFormat = `{{.Names}}`
 	// PIDFormat is the --format of `<engine> inspect`.
@@ -463,18 +466,22 @@ type Container struct {
 	Networks string
 	Token    string
 	Keys     string
+	Image    imagecontext.Image
 }
 
 // ParseEnginePS reads `<engine> ps --format DetailFormat` output: name|networks|token|keys, the
-// keys taking the rest of the line. Lines without a name are skipped.
+// keys taking the rest up to the first tab, then the image's hash and version after tabs. Lines
+// without a name are skipped.
 func ParseEnginePS(out string) []Container {
 	var list []Container
 	for line := range strings.SplitSeq(out, "\n") {
+		line, labels, _ := strings.Cut(line, "\t")
 		parts := strings.SplitN(line, "|", 4)
 		if parts[0] == "" {
 			continue
 		}
 		c := Container{Name: parts[0]}
+		c.Image.Hash, c.Image.Version, _ = strings.Cut(labels, "\t")
 		if len(parts) > 1 {
 			c.Networks = parts[1]
 		}
@@ -526,6 +533,12 @@ func NetworkWord(container string, known []Container) string {
 		return "none"
 	}
 	return strings.Join(nets, ",")
+}
+
+// ImageOf is the image labels of a session's container, and whether an engine listed it.
+func ImageOf(container string, known []Container) (imagecontext.Image, bool) {
+	c, ok := find(container, known)
+	return c.Image, ok
 }
 
 // Identity is the token name and the SSH keys a session's container was started with.

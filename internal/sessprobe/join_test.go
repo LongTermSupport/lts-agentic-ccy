@@ -8,6 +8,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/imagecontext"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/netpolicy"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/sessprobe"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/tmuxccy"
@@ -422,6 +423,18 @@ old_yolo|n||`)
 		if got := sessprobe.IdentityWords(container, known); got != want {
 			t.Errorf("%q: got %+v, want %+v", container, got, want)
 		}
+	}
+}
+
+func TestParseEnginePSReadsTheImageLabelsAfterTheKeys(t *testing.T) {
+	got := sessprobe.ParseEnginePS("a|n|t|k|with|bars\tcafe\t1.2.3\nb|n|t|k\t\t\n")
+	want := []sessprobe.Container{
+		{Name: "a", Networks: "n", Token: "t", Keys: "k|with|bars", Image: imagecontext.Image{Hash: "cafe", Version: "1.2.3"}},
+		{Name: "b", Networks: "n", Token: "t", Keys: "k"},
+	}
+
+	if !slices.Equal(got, want) {
+		t.Errorf("%+v", got)
 	}
 }
 

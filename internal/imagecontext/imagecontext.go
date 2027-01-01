@@ -26,7 +26,34 @@ const (
 	hashLen = 16
 )
 
-var escapeDirective = regexp.MustCompile(`(?im)^#\s*escape\s*=`)
+var (
+	escapeDirective = regexp.MustCompile(`(?im)^#\s*escape\s*=`)
+	versionLabel    = regexp.MustCompile(`(?m)^LABEL claude-yolo-version="([^"]+)"`)
+)
+
+// Image is what an image's labels say it was built from: the context hash and the container
+// version. An empty field is a label the image does not have.
+type Image struct{ Hash, Version string }
+
+// Installed is the Image a build of the context in dir would carry.
+func Installed(dir string) (Image, error) {
+	text, err := rootfs.ReadFileFollowing(filepath.Join(dir, dockerfileName))
+	if err != nil {
+		return Image{}, err
+	}
+
+	label := versionLabel.FindSubmatch(text)
+	if label == nil {
+		return Image{}, fmt.Errorf("%s in %s has no claude-yolo-version label", dockerfileName, dir)
+	}
+
+	hash, err := Hash(dir)
+	if err != nil {
+		return Image{}, err
+	}
+
+	return Image{Hash: hash, Version: string(label[1])}, nil
+}
 
 // Sources are the build context paths the Dockerfile text copies, as it writes them. A form this
 // cannot read is an error, never a source left out.

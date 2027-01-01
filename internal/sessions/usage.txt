@@ -38,7 +38,10 @@ so 100% is one whole core. The list therefore takes about a second to appear.
 Usage:
   ccy-sessions                                    the picker (needs a terminal)
   ccy-sessions -l|--list                          print the same table, with a heading, on
-                                                  stdout and exit; no terminal needed
+                                                  stdout and exit; no terminal needed.
+                                                  A session whose container runs an image that
+                                                  differs from the installed release says so;
+                                                  nothing is restarted
   ccy-sessions notify going-down --minutes N [--dry-run]
                                                   tell every live session's project that
                                                   the machine goes down in N minutes, as

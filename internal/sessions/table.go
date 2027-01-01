@@ -3,9 +3,11 @@ package sessions
 import (
 	"context"
 	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/heldsession"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/imagecontext"
 	"github.com/LongTermSupport/lts-agentic-go-kit/term"
 )
 
@@ -27,6 +29,9 @@ type tableRow struct {
 	Teams    []TeamRole
 	TeamsErr string
 	Seats    [][]string
+	// Image is the labels of the session's container, and Listed whether an engine listed one.
+	Image  imagecontext.Image
+	Listed bool
 }
 
 // stateWord is what the row's state column says.
@@ -64,7 +69,7 @@ func (a *App) rows(ctx context.Context) ([]tableRow, error) {
 		a.sayf("The CPU, network, token and SSH key columns read 'unknown' for every session — see the error above.\n")
 	}
 	for _, d := range details {
-		byName[d.Session] = tableRow{Network: d.Network, Token: d.Token, Keys: d.Keys, CPU: d.CPU}
+		byName[d.Session] = tableRow{Network: d.Network, Token: d.Token, Keys: d.Keys, CPU: d.CPU, Image: d.Image, Listed: d.Listed}
 	}
 	sessions, err := a.Tmux.List(ctx)
 	if err != nil {
@@ -88,6 +93,37 @@ func (a *App) rows(ctx context.Context) ([]tableRow, error) {
 	return rows, nil
 }
 
+// imageMarker gives the line to put under a row whose container runs an image that differs from
+// the installed release, and says once why no row can be compared. It changes no session.
+func (a *App) imageMarker(rows []tableRow) func(tableRow) []string {
+	none := func(tableRow) []string { return nil }
+	if !slices.ContainsFunc(rows, func(r tableRow) bool { return r.Listed }) {
+		return none
+	}
+
+	installed, err := a.InstalledImage()
+	if err != nil {
+		a.sayf("The images of the sessions cannot be compared with the installed release: %s\n", err)
+		return none
+	}
+
+	return func(r tableRow) []string {
+		var differs []string
+		if r.Image.Hash != installed.Hash {
+			differs = append(differs, "content")
+		}
+		if r.Image.Version != installed.Version {
+			differs = append(differs, "container version")
+		}
+		if !r.Listed || len(differs) == 0 {
+			return nil
+		}
+
+		return []string{"  image differs from the installed release (" + strings.Join(differs, ", ") +
+			"): a new session gets the installed one"}
+	}
+}
+
 // list prints the heading and the rows on stdout, each with its seats' lines under it, with no
 // terminal needed.
 func (a *App) list(ctx context.Context) term.ExitCode {
@@ -102,8 +138,10 @@ func (a *App) list(ctx context.Context) term.ExitCode {
 	home := a.Getenv("HOME")
 	lines := make([]string, 0, len(rows))
 	said := map[string]bool{}
+	mark := a.imageMarker(rows)
 	for _, r := range a.withTeams(rows) {
 		lines = append(lines, r.text(home))
+		lines = append(lines, mark(r)...)
 		if r.TeamsErr != "" {
 			if !said[r.TeamsErr] {
 				said[r.TeamsErr] = true
