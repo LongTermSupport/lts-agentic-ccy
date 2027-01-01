@@ -56,6 +56,8 @@ type Paths struct {
 	SeatSettings      string // the settings a team seat's launch adds: the seat output style
 	GlobalConfig      string // Claude Code's global config, where it records the owner's answers
 	UserSettings      string // Claude Code's user settings, whose env block can turn Code Mode on
+	ImageRoot         string // where the image keeps what a start installs in StateDir
+	StateDir          string // Claude Code's directory, kept by the project between sessions
 }
 
 // ImagePaths are the ccy image's.
@@ -70,6 +72,8 @@ func ImagePaths() Paths {
 		SeatSettings:      "/opt/claude-yolo/seat-settings.json",
 		GlobalConfig:      "/root/.claude.json",
 		UserSettings:      "/root/.claude/settings.json",
+		ImageRoot:         "/opt/claude-yolo",
+		StateDir:          "/root/.claude",
 	}
 }
 
@@ -136,7 +140,10 @@ func (s *start) arg0() string {
 func Start(ctx context.Context, sess Session) term.ExitCode {
 	s := &start{Session: sess}
 	s.cmd.Args = slices.Clone(s.Args)
-	err := s.bus()
+	err := s.imageItems()
+	if err == nil {
+		err = s.bus()
+	}
 	if err == nil {
 		err = s.codeMode()
 	}

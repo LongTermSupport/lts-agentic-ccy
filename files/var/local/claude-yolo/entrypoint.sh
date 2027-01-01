@@ -360,36 +360,6 @@ SETTINGS_EOF
     echo "✓ Created settings.json with LSP enabled (PHPantom default)"
 fi
 
-# Install PHPantom LSP plugin if not already present
-# This copies the plugin from the image to the user's plugin directory
-PHPANTOM_PLUGIN_DIR="/root/.claude/plugins/phpantom-lsp"
-if [ ! -d "$PHPANTOM_PLUGIN_DIR/.claude-plugin" ]; then
-    mkdir -p "$PHPANTOM_PLUGIN_DIR"
-    cp -r /opt/claude-yolo/plugins/phpantom-lsp/.claude-plugin "$PHPANTOM_PLUGIN_DIR/"
-    echo "✓ PHPantom LSP plugin installed"
-else
-    echo "✓ PHPantom LSP plugin already present"
-fi
-
-# Install the CCY built-in skills from their staging area in the image.
-#
-# This MUST run after the /root/.claude symlink above: the Dockerfile cannot write
-# them to /root/.claude/skills/ directly, because the symlink step rm -rf's that
-# directory on every start. Copied UNCONDITIONALLY (unlike the plugin above, which is
-# install-once) so a rebuilt image always delivers current guidance — these are
-# image-owned content, not user state, and a stale skill teaching a stale rule is the
-# failure mode this whole path exists to prevent.
-CCY_SKILLS_SRC="/opt/claude-yolo/skills"
-if [ -d "$CCY_SKILLS_SRC" ]; then
-    mkdir -p /root/.claude/skills
-    cp -r "$CCY_SKILLS_SRC/." /root/.claude/skills/
-    echo "✓ CCY skills installed: $(find /root/.claude/skills -mindepth 1 -maxdepth 1 -printf '%f ')"
-else
-    echo "ERROR: $CCY_SKILLS_SRC is missing from the image — skills cannot be installed." >&2
-    echo "  The image is built by files/var/local/claude-yolo/Dockerfile." >&2
-    exit 1
-fi
-
 # Create .claude.json if it doesn't exist (preserves existing state in project)
 if [ ! -f /root/.claude.json ]; then
     cat > /root/.claude.json <<'EOF'
@@ -446,20 +416,14 @@ done
 # ── Optional: child-claude spawn mode (Plan 00092) ────────────────────────────
 #
 # Opt-in per project with CCY_CHILD_CLAUDE=1 in the ccy.env (or ccy.env.local) sourced just above.
-# When on, a session gets `ccy-claude` on PATH and a skill telling the agent the
-# capability exists. When off, it gets neither.
-#
-# THIS MUST RUN AFTER the ccy.env source — the flag does not exist before it —
-# and therefore AFTER the unconditional skills install higher up. That ordering
-# is why the optional tree lives OUTSIDE /opt/claude-yolo/skills/: everything in
-# that directory is copied to every session, so an opt-in skill cannot live there.
+# When on, a session gets `ccy-claude` on PATH and, from ccy-start-claude, a skill telling the
+# agent the capability exists. When off, it gets neither.
 #
 # What this gate is, and is not: it decides whether the TOOLING and the GUIDANCE
 # are installed. It is not a security control and must never be described as one.
 # The agent runs as root and the token is in PID 1's environment, so anything
 # root can do here it could already do. See the plan's SECURITY-MODEL.md.
 _ccy_child_claude_src="/opt/claude-yolo/optional/child-claude"
-_ccy_child_claude_skill="/root/.claude/skills/child-claude"
 _ccy_child_claude_bin="/usr/local/bin/ccy-claude"
 
 case "${CCY_CHILD_CLAUDE:-}" in
@@ -484,11 +448,6 @@ if [ "${CCY_CHILD_CLAUDE:-}" = "1" ]; then
 
     ln -sf "$_ccy_child_claude_src/bin/ccy-claude" "$_ccy_child_claude_bin"
 
-    # Replaced wholesale, not merged, so a rebuilt image always delivers current
-    # guidance — same reasoning as the unconditional skills install above.
-    rm -rf "$_ccy_child_claude_skill"
-    cp -r "$_ccy_child_claude_src/skills/child-claude" "$_ccy_child_claude_skill"
-
     # Validated on the same terms as CCY_CHILD_CLAUDE above, and for the same reason.
     # ccy-claude re-checks this at use time, but the banner below is printed NOW and
     # would announce "max depth abc" as though it were a working bound — the operator
@@ -506,30 +465,7 @@ if [ "${CCY_CHILD_CLAUDE:-}" = "1" ]; then
     export CCY_CHILD_CLAUDE
     export CCY_CHILD_CLAUDE_MAX_DEPTH="${CCY_CHILD_CLAUDE_MAX_DEPTH:-1}"
 
-    echo "✓ child-claude mode ON: ccy-claude on PATH, skill installed, max depth $CCY_CHILD_CLAUDE_MAX_DEPTH" >&2
-else
-    # The removal is the whole reason this branch exists. /root/.claude is a
-    # symlink to /workspace/.claude/ccy, so the skills directory is HOST-PERSISTED
-    # across containers — a skill installed by an earlier enabled session would
-    # otherwise still be there, and the mode could be turned on but never off.
-    #
-    # Only the skill needs this. The PATH symlink lives on the container's own
-    # filesystem, which is discarded on every run (`podman run --rm`).
-    #
-    # Removed only when it is recognisably OURS. The skills directory is the user's
-    # real filesystem and the unconditional install above merges into it, so a
-    # user-authored skill could share the name; deleting that by name alone would
-    # destroy someone else's work. The shipped SKILL.md carries its own name in the
-    # frontmatter, which is the marker checked here.
-    if [ -e "$_ccy_child_claude_skill" ]; then
-        if [ -f "$_ccy_child_claude_skill/SKILL.md" ] \
-            && grep -q '^name: child-claude$' "$_ccy_child_claude_skill/SKILL.md"; then
-            rm -rf "$_ccy_child_claude_skill"
-            echo "child-claude mode off: removed the skill left by an earlier session" >&2
-        else
-            echo "WARNING: $_ccy_child_claude_skill exists but is not the shipped skill — left untouched" >&2
-        fi
-    fi
+    echo "✓ child-claude mode ON: ccy-claude on PATH, max depth $CCY_CHILD_CLAUDE_MAX_DEPTH" >&2
 fi
 
 # The package caches stay under one size limit (CCY_CACHE_LIMIT_MIB, default 1024). The first call
