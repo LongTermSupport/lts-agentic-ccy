@@ -53,7 +53,7 @@ get_expected_network_name() {
     # PRIORITY 3: Try to get repo name from git remote
     # git config exits 1 for a key that is not set, in a repository or out of one.
     local repo_url
-    repo_url=$(git config --get remote.origin.url) || [ "$?" -eq 1 ] || return 2
+    repo_url=$(git -c core.fsmonitor=false -c core.hooksPath=/dev/null config --get remote.origin.url) || [ "$?" -eq 1 ] || return 2
     if [ -n "$repo_url" ]; then
         # Extract repo name from URL (handles both HTTP and SSH formats)
         local repo_name

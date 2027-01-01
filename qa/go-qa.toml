@@ -141,7 +141,7 @@ command = ["go", "-C", "qa", "test", "-timeout=60m", "./enginerun"]
 name = "ccy-host-applies-checkout-config"
 phase = "detectors"
 cache = false
-says = "the repository's bash applies a checkout's own config only as a person approved it"
+says = "the repository's bash applies a checkout's own config only as a person approved it, and the shipped bash runs git hardened"
 fix = "Ask ccy-teams, or the launcher's Go front, as docs/defences/ccy-host-applies-checkout-config.md says"
 command = ["go", "-C", "qa", "test", "-timeout=60m", "./hostconfig"]
 

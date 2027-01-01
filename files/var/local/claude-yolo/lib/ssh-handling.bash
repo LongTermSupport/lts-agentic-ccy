@@ -51,9 +51,9 @@ get_project_remote_url() {
     local repo_path="${1:-.}" url listed
 
     # git config exits 1 for a key that is not set, in a repository or out of one.
-    url=$(git -C "$repo_path" config --get remote.origin.url) || [ "$?" -eq 1 ] || return 1
+    url=$(git -C "$repo_path" -c core.fsmonitor=false -c core.hooksPath=/dev/null config --get remote.origin.url) || [ "$?" -eq 1 ] || return 1
     if [ -z "$url" ]; then
-        listed=$(git -C "$repo_path" config --get-regexp '^remote\..*\.url$') || [ "$?" -eq 1 ] || return 1
+        listed=$(git -C "$repo_path" -c core.fsmonitor=false -c core.hooksPath=/dev/null config --get-regexp '^remote\..*\.url$') || [ "$?" -eq 1 ] || return 1
         # Sorted by remote name, as git remote lists them.
         listed=$(LC_ALL=C sort <<<"${listed//.url / }")
         listed=${listed%%$'\n'*}
@@ -1809,7 +1809,7 @@ _host_signing_key_for() {
     # include reports the scope of the file including it.
     local fields=() probe config_file top
     probe=$(mktemp) || { print_error "Could not create a temporary file"; return 1; }
-    git -C "$project" config -z --show-scope --show-origin --get user.signingkey >"$probe" && rc=0 || rc=$?
+    git -C "$project" -c core.fsmonitor=false -c core.hooksPath=/dev/null config -z --show-scope --show-origin --get user.signingkey >"$probe" && rc=0 || rc=$?
     mapfile -d '' -t fields <"$probe"
     rm -f "$probe"
     if [ "$rc" -gt 1 ]; then
@@ -1830,9 +1830,9 @@ _host_signing_key_for() {
                 # work tree (a bare repository, or ccy started inside .git), to the git
                 # directory. The failed probe's message is replaced by the next one's.
                 if [ "${config_file#/}" = "$config_file" ]; then
-                    if top=$(git -C "$project" rev-parse --show-toplevel 2>&1); then
+                    if top=$(git -C "$project" -c core.fsmonitor=false -c core.hooksPath=/dev/null rev-parse --show-toplevel 2>&1); then
                         config_file="$top/$config_file"
-                    elif top=$(git -C "$project" rev-parse --absolute-git-dir 2>&1); then
+                    elif top=$(git -C "$project" -c core.fsmonitor=false -c core.hooksPath=/dev/null rev-parse --absolute-git-dir 2>&1); then
                         config_file="$top/$config_file"
                     else
                         echo "    (relative to the git directory of $project: $top)" >&2
@@ -1901,7 +1901,7 @@ configure_git_signing() {
     local in_repo=false probe signing_on_in="in ~/.gitconfig"
 
     # A directory outside any repository has no local config. Any other failure is not that.
-    if probe=$(LC_ALL=C git -C "$project" rev-parse --git-dir 2>&1); then
+    if probe=$(LC_ALL=C git -C "$project" -c core.fsmonitor=false -c core.hooksPath=/dev/null rev-parse --git-dir 2>&1); then
         in_repo=true
     elif [[ "$probe" != *"not a git repository"* ]]; then
         print_error "Could not tell whether $project is a git repository: $probe"
@@ -1911,7 +1911,7 @@ configure_git_signing() {
     for name in commit.gpgsign tag.gpgsign; do
         rc=1
         if [ "$in_repo" = true ]; then
-            value=$(git -C "$project" config --local --type=bool --get "$name" 2>&1) && rc=0 || rc=$?
+            value=$(git -C "$project" -c core.fsmonitor=false -c core.hooksPath=/dev/null config --local --type=bool --get "$name" 2>&1) && rc=0 || rc=$?
             if [ "$rc" -gt 1 ]; then
                 print_error "Could not read $name from the git config of $project (git config exit $rc): $value"
                 return 1
@@ -1921,7 +1921,7 @@ configure_git_signing() {
             fi
         fi
         if [ "$rc" -eq 1 ]; then
-            value=$(git config --file "$gitconfig" --type=bool --get "$name") && rc=0 || rc=$?
+            value=$(git -c core.fsmonitor=false -c core.hooksPath=/dev/null config --file "$gitconfig" --type=bool --get "$name") && rc=0 || rc=$?
             if [ "$rc" -gt 1 ]; then
                 print_error "Could not read $name from $gitconfig (git config exit $rc)"
                 return 1
@@ -1933,7 +1933,7 @@ configure_git_signing() {
     done
     [ "$signing" = true ] || return 0
 
-    format=$(git config --file "$gitconfig" --get gpg.format) && rc=0 || rc=$?
+    format=$(git -c core.fsmonitor=false -c core.hooksPath=/dev/null config --file "$gitconfig" --get gpg.format) && rc=0 || rc=$?
     if [ "$rc" -gt 1 ]; then
         print_error "Could not read gpg.format from $gitconfig (git config exit $rc)"
         return 1

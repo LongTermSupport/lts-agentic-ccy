@@ -10,4 +10,14 @@ person has approved that content.
 with the launcher's `--read-launch-config`, `--write-launch-config` or `--launch-network`, and ask
 `ccy-teams internal checkout-pin compose` before a compose start.
 
-The check is the gate stage of the same name, which runs the test in `qa/hostconfig`.
+**Also blocks:** a `git` command in the bash ccy ships (`files/`) without both
+`-c core.fsmonitor=false` and `-c core.hooksPath=/dev/null` before its subcommand; and, for any
+subcommand but `rev-parse`, `config`, `remote` and `--version`, one that does not pin the
+repository with `--git-dir`, `--work-tree` (or `GIT_DIR=`, `GIT_WORK_TREE=`) and
+`GIT_COMMON_DIR=`. A checkout's git config can name programs git runs, and can move git to
+another directory.
+
+**Instead:**
+`GIT_COMMON_DIR="$PWD/.git/." git --git-dir="$PWD/.git/." --work-tree="$PWD" -c core.fsmonitor=false -c core.hooksPath=/dev/null ...`.
+
+The check is the gate stage of the same name, which runs the tests in `qa/hostconfig`.

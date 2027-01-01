@@ -156,7 +156,10 @@ func judged(file, text string) bool {
 	return ext == ".bash" || ext == ".sh" || shellLine.MatchString(text)
 }
 
-func TestNoBashInTheRepositoryAppliesACheckoutsConfigUnapproved(t *testing.T) {
+// eachShellFile calls read with every shell file of the repository outside qa and the plans, and
+// fails when the launcher is not among them.
+func eachShellFile(t *testing.T, read func(file, text string)) {
+	t.Helper()
 	root := reporoot.Dir(t)
 	listed, err := bashlimits.OSGit{}.Run(context.Background(), root,
 		"ls-files", "-z", "--cached", "--others", "--exclude-standard")
@@ -181,11 +184,18 @@ func TestNoBashInTheRepositoryAppliesACheckoutsConfigUnapproved(t *testing.T) {
 			continue
 		}
 		sawLauncher = sawLauncher || file == launcher
-		for _, number := range judge(text) {
-			t.Errorf("%s:%d: a checkout's config is applied with nobody asked", file, number)
-		}
+		read(file, text)
 	}
 	if !sawLauncher {
 		t.Fatal("the launcher was not judged, so this test proves nothing")
 	}
+}
+
+func TestNoBashInTheRepositoryAppliesACheckoutsConfigUnapproved(t *testing.T) {
+	t.Parallel()
+	eachShellFile(t, func(file, text string) {
+		for _, number := range judge(text) {
+			t.Errorf("%s:%d: a checkout's config is applied with nobody asked", file, number)
+		}
+	})
 }

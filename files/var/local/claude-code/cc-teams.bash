@@ -112,7 +112,7 @@ cc_teams_prepare() {
     local tmp="${1:?cc_teams_prepare requires a private directory}" checkout session
     shift
     type -P "$CC_TEAMS_CCY_TEAMS" >/dev/null || { print_error "--teams and --bus need $CC_TEAMS_CCY_TEAMS on this host, and it is not installed: run play-claude-yolo.yml."; return 78; }
-    checkout=$(git rev-parse --show-toplevel) || { print_error "cc --teams and cc --bus run in a git checkout: the seats live there."; return 78; }
+    checkout=$(git -c core.fsmonitor=false -c core.hooksPath=/dev/null rev-parse --show-toplevel) || { print_error "cc --teams and cc --bus run in a git checkout: the seats live there."; return 78; }
     # The owner's consent is asked inside the chooser, so a declined start makes nothing: no
     # member, and not even the checkout's .claude/ccy/ (S-E4), which the chooser makes after it.
     cc_teams_choose || return
