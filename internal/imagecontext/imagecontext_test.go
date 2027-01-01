@@ -54,6 +54,45 @@ func TestTheSourcesAreWhatTheDockerfileCopiesFromItsContext(t *testing.T) {
 	}
 }
 
+// The build follows a link it is told to copy, so what the link leads to is an input.
+func TestAFollowedLinksContentIsPartOfTheHash(t *testing.T) {
+	dir := t.TempDir()
+	target := filepath.Join(t.TempDir(), "target")
+
+	write := func(path, data string) {
+		t.Helper()
+
+		if err := rootfs.WriteFile(path, []byte(data), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	hash := func() string {
+		t.Helper()
+
+		got, err := imagecontext.Hash(dir)
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		return got
+	}
+
+	write(filepath.Join(dir, "Dockerfile"), "FROM x\nCOPY one /one\n")
+	write(target, "1")
+
+	if err := os.Symlink(target, filepath.Join(dir, "one")); err != nil {
+		t.Fatal(err)
+	}
+
+	before := hash()
+
+	write(target, "2")
+
+	if after := hash(); after == before {
+		t.Errorf("the content behind the link changed and the hash did not: %s", after)
+	}
+}
+
 func TestTheHashCoversEveryContextInput(t *testing.T) {
 	base := hashOf(t, context())
 	if len(base) != 16 || hashOf(t, context()) != base {
