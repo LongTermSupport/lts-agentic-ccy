@@ -14,7 +14,7 @@ single source, or a check fails when it differs from the release it claims to be
 ## Goals
 
 - Every path by which a release file is copied is listed, with its answer.
-- One command compares an install, or a kept copy, with a signed release.
+- One command compares a whole install with a signed release.
 - The image's version and its launch check cover every input the image is built from.
 - A running session whose image differs from the installed build inputs is reported.
 
@@ -106,7 +106,7 @@ the verb.
 
 ### Phase 4: consumers
 
-- [x] ✅ **Task 4.1**: the documentation says how to take a file from a release or verify a kept one,
+- [x] ✅ **Task 4.1**: the documentation says how to take a file from a release or verify an install,
   and a test runs the documented command against a built release tree.
 
 ## Success Criteria
