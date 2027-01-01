@@ -189,6 +189,16 @@ says = "every command the Dockerfile installs onto PATH has a row in qa/command-
 fix = "Add, rename or remove the row of the command the finding names in qa/command-classes.tsv (the commands of an npm -g package in qa/command-classes-npm.tsv first); rename a MACHINE command to _<family>-<name> with its callers, or give its row an exemption with its reason"
 command = ["bash", "-c", 'set -euo pipefail; go -C qa run ./cmd/qa-command-class']
 
+# A change to the launcher's bash alone selects no Go package, so the tests that run its network
+# library have their own stage. cache = false: what they source is read by bash, not by Go.
+[[stage]]
+name = "ccy-compose-restore-test"
+phase = "detectors"
+cache = false
+says = "the launcher's compose and network questions, and what they hand to the engine, hold in its bash"
+fix = "Fix what the tests name; they run the functions of lib/network-management.bash"
+command = ["go", "test", "-timeout=60m", "-run", "^Test(Compose|Disconnect|Connect|Network|AskWithNobody)", "./internal/ccylaunch"]
+
 # A link inside the repository leads somewhere: the file is tracked and the heading of its anchor
 # is there (qa/doclinks). Every -skip is an exemption, named with its reason; one is added only by
 # the owner's word. No `when`, so every run without a `-t` list runs it; `docs_only` adds it to
