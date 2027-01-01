@@ -115,6 +115,7 @@ func TestAnUnrecordedChildClaudeSkillIsRemovedOnlyWhenItIsTheShippedOne(t *testi
 	f.mustStart(t)
 	wantGone(t, f.state("skills/child-claude"))
 
+	f = newFixture(t)
 	writeFile(t, f.state("skills/child-claude/SKILL.md"), "---\nname: my-own\n---\n")
 	got := f.mustStart(t)
 	wantText(t, f.state("skills/child-claude/SKILL.md"), "---\nname: my-own\n---\n")
@@ -140,6 +141,146 @@ func TestARecordNamingAnythingButAnImageItemRefusesTheStart(t *testing.T) {
 
 		wantText(t, f.state("settings.json"), "{}\n")
 		wantText(t, f.state("skills/mine/SKILL.md"), "mine\n")
+	}
+}
+
+func linkAt(t *testing.T, target, at string) {
+	t.Helper()
+
+	if err := os.MkdirAll(filepath.Dir(at), 0o700); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := os.Symlink(target, at); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// Whatever the record says, a file the start did not put there stays.
+func TestARecordNeverRemovesWhatTheUserPutThere(t *testing.T) {
+	t.Parallel()
+
+	noDigest := strings.Repeat("0", 64) + "  "
+	for _, line := range []string{
+		"skills/", "skills/mine", "skills/mine/SKILL.md",
+		noDigest + "skills/", noDigest + "skills/mine", noDigest + "skills/mine/SKILL.md",
+		noDigest + "settings.json", noDigest + "skills/../settings.json", noDigest + "/etc/hostname",
+	} {
+		f := newFixture(t)
+		writeFile(t, f.state("settings.json"), "{}\n")
+		writeFile(t, f.state("skills/mine/SKILL.md"), "mine\n")
+		writeFile(t, f.state(itemsRecord), line+"\n")
+
+		f.itemsStart(t)
+
+		wantText(t, f.state("settings.json"), "{}\n")
+		wantText(t, f.state("skills/mine/SKILL.md"), "mine\n")
+	}
+}
+
+func TestNothingIsRemovedThroughALink(t *testing.T) {
+	t.Parallel()
+
+	f := newFixture(t)
+	writeFile(t, f.image("skills/old/SKILL.md"), "old\n")
+	f.mustStart(t)
+
+	// The directory the item was installed in now leads somewhere else, to a file with the same
+	// text.
+	removeTree(t, f.state("skills/old"))
+	writeFile(t, f.state("projects/SKILL.md"), "old\n")
+	linkAt(t, "../projects", f.state("skills/old"))
+	removeTree(t, f.image("skills/old"))
+	f.mustStart(t)
+
+	wantText(t, f.state("projects/SKILL.md"), "old\n")
+}
+
+func TestARecordCannotReachAnotherDirectoryThroughALink(t *testing.T) {
+	t.Parallel()
+
+	f := newFixture(t)
+	writeFile(t, f.state("projects/transcript"), "kept\n")
+	linkAt(t, ".", f.state("skills"))
+	writeFile(t, f.state(itemsRecord), "skills/projects\n")
+
+	f.itemsStart(t)
+
+	wantText(t, f.state("projects/transcript"), "kept\n")
+}
+
+func TestTheUsersFilesBesideTheImagesStay(t *testing.T) {
+	t.Parallel()
+
+	f := newFixture(t)
+	writeFile(t, f.state("skills/browsing/notes.md"), "notes\n")
+	f.mustStart(t)
+	f.mustStart(t)
+
+	wantText(t, f.state("skills/browsing/notes.md"), "notes\n")
+	wantText(t, f.state("skills/browsing/SKILL.md"), "browsing\n")
+}
+
+func TestAnInstalledFileTheUserChangedStaysWhenTheImageDropsIt(t *testing.T) {
+	t.Parallel()
+
+	f := newFixture(t)
+	f.mustStart(t, "CCY_CHILD_CLAUDE", "1")
+	writeFile(t, f.state("skills/child-claude/SKILL.md"), "rewritten\n")
+	f.mustStart(t)
+
+	wantText(t, f.state("skills/child-claude/SKILL.md"), "rewritten\n")
+}
+
+func TestALinkedSkillsDirectoryStillStarts(t *testing.T) {
+	t.Parallel()
+
+	f := newFixture(t)
+	elsewhere := filepath.Join(f.dir, "elsewhere")
+	writeFile(t, filepath.Join(elsewhere, "mine/SKILL.md"), "mine\n")
+	linkAt(t, elsewhere, f.state("skills"))
+	f.mustStart(t)
+
+	wantText(t, filepath.Join(elsewhere, "browsing/SKILL.md"), "browsing\n")
+	wantText(t, filepath.Join(elsewhere, "mine/SKILL.md"), "mine\n")
+}
+
+func TestAFileWhereTheChildClaudeSkillWouldBeIsLeftWithTheModeOff(t *testing.T) {
+	t.Parallel()
+
+	f := newFixture(t)
+	writeFile(t, f.state("skills/child-claude"), "a file\n")
+	f.mustStart(t)
+
+	wantText(t, f.state("skills/child-claude"), "a file\n")
+}
+
+func TestASkillWithASpaceInItsNameStartsTwice(t *testing.T) {
+	t.Parallel()
+
+	f := newFixture(t)
+	writeFile(t, f.image("skills/two words/SKILL.md"), "two\n")
+	f.mustStart(t)
+	f.mustStart(t)
+
+	wantText(t, f.state("skills/two words/SKILL.md"), "two\n")
+}
+
+// What a start installed before it failed is recorded, so a later image can still remove it.
+func TestAFailedInstallRecordsWhatItMayHaveInstalled(t *testing.T) {
+	t.Parallel()
+
+	f := newFixture(t)
+	writeFile(t, f.image("skills/zz/SKILL.md"), "zz\n")
+	writeFile(t, f.state("skills/zz"), "a file\n")
+
+	if got := f.itemsStart(t); got.code != int(term.ExitFailure) {
+		t.Fatalf("%+v", got)
+	}
+
+	record, err := os.ReadFile(filepath.Clean(f.state(itemsRecord)))
+	if err != nil || !strings.Contains(string(record), "skills/browsing/SKILL.md") {
+		t.Errorf("record %q: %v", record, err)
 	}
 }
 

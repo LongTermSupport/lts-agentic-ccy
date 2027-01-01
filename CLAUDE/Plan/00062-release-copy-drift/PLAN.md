@@ -71,9 +71,9 @@ labels of each session's image with the installed release, the content hash and
 **Session state.** What the entrypoint copies from the image into the state directory is made to
 match the image, including the removal of an item an earlier image put there. Items the user put
 there are left alone. The copying moves from the entrypoint into `ccy-start-claude`, which records
-in the state directory the items it installed: at each start it removes the recorded items, copies
-what this image ships and writes the record again. An item in the directory that no record names is
-the user's and is never removed, so a stale item installed before the first record stays.
+in the state directory each file it installed with its digest: at each start it writes what this
+image ships and removes a recorded, unchanged file that this image does not ship. Every other file
+is the user's and is never removed, so a stale file installed before the first record stays.
 
 **Detectors.** For the image the class is "a build input outside the content set", held by the gate
 that derives the set. For installs and kept copies only a comparison of content can see it, which is

@@ -1,6 +1,7 @@
 package main
 
 import (
+	"os"
 	"path/filepath"
 	"testing"
 
@@ -19,6 +20,14 @@ func TestRunStartsTheSessionInTheImagePaths(t *testing.T) {
 	// empty directory.
 	s.Paths.GlobalConfig = filepath.Join(t.TempDir(), ".claude.json")
 	s.Paths.UserSettings = filepath.Join(t.TempDir(), "settings.json")
+	// A start writes into the state directory, so neither it nor the image may be the real one.
+	s.Paths.ImageRoot, s.Paths.StateDir = t.TempDir(), t.TempDir()
+	if err := os.Mkdir(filepath.Join(s.Paths.ImageRoot, "skills"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.MkdirAll(filepath.Join(s.Paths.ImageRoot, "plugins/phpantom-lsp/.claude-plugin"), 0o700); err != nil {
+		t.Fatal(err)
+	}
 	s.Env = func(k string) (string, bool) {
 		v, ok := map[string]string{"PINGBUS_MEMBERSHIP": "off", "CCY_NO_SUPERVISOR": "1"}[k]
 		return v, ok
