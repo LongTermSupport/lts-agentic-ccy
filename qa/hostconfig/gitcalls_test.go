@@ -1,6 +1,7 @@
 package hostconfig
 
 import (
+	"fmt"
 	"path"
 	"slices"
 	"strings"
@@ -11,9 +12,8 @@ import (
 
 // The bash ccy ships. It runs git on a checkout a session can write, whose config can name
 // programs git runs and can move git to another directory. Every git command there, each nested
-// one on its own, sets the two hardening keys among git's global options; outside the subcommands
-// that only read, it also pins the repository. Not seen: git named by a variable, and git inside
-// eval, bash -c, a heredoc's text or a wrapper function.
+// one on its own and those in text handed to a shell, sets the two hardening keys among git's
+// global options; outside the subcommands that only read, it also pins the repository.
 const shipped = "files/"
 
 var (
@@ -28,7 +28,8 @@ func spelled(parts []syntax.WordPart) string {
 	for _, part := range parts {
 		switch part := part.(type) {
 		case *syntax.Lit:
-			text.WriteString(strings.ReplaceAll(part.Value, `\`, ""))
+			joined := strings.ReplaceAll(part.Value, "\\\n", "")
+			text.WriteString(strings.ReplaceAll(joined, `\`, ""))
 		case *syntax.SglQuoted:
 			text.WriteString(part.Value)
 		case *syntax.DblQuoted:
@@ -40,12 +41,13 @@ func spelled(parts []syntax.WordPart) string {
 	return text.String()
 }
 
-// gitAt is where a command's words run git: first, or behind a wrapper word. -1 is nowhere.
-func gitAt(words []string) int {
+// runsAt is where a command's words run one of the programs: first, or behind a wrapper word.
+// -1 is nowhere.
+func runsAt(words []string, programs ...string) int {
 	if len(words) == 0 {
 		return -1
 	}
-	if path.Base(words[0]) == "git" {
+	if slices.Contains(programs, path.Base(words[0])) {
 		return 0
 	}
 	if !slices.Contains(wrappers, words[0]) {
@@ -55,11 +57,62 @@ func gitAt(words []string) int {
 		if words[0] == "command" && (words[at] == "-v" || words[at] == "-V") {
 			return -1
 		}
-		if path.Base(words[at]) == "git" {
+		if slices.Contains(programs, path.Base(words[at])) {
 			return at
 		}
 	}
 	return -1
+}
+
+// handedOn is the text a command gives a shell to run as its own words: eval's, trap's action and
+// the argument of a shell's -c.
+func handedOn(words []string) (string, bool) {
+	at := runsAt(words, "eval", "trap", "bash", "sh")
+	if at < 0 {
+		return "", false
+	}
+	program, args := path.Base(words[at]), words[at+1:]
+	commandString := false
+	for i, word := range args {
+		switch {
+		case word == "--":
+		case program == "eval":
+			return strings.Join(args[i:], " "), true
+		case program == "trap":
+			return word, !strings.HasPrefix(word, "-")
+		case strings.HasPrefix(word, "-"):
+			commandString = commandString || !strings.HasPrefix(word, "--") && strings.Contains(word, "c")
+		case commandString:
+			return word, true
+		}
+	}
+	return "", false
+}
+
+// fedTo is the text of the heredocs and here-strings a statement gives a shell on its input.
+func fedTo(stmt *syntax.Stmt) []string {
+	call, ok := stmt.Cmd.(*syntax.CallExpr)
+	if !ok || runsAt(wordsOf(call), "bash", "sh") < 0 {
+		return nil
+	}
+	var texts []string
+	for _, redirect := range stmt.Redirs {
+		switch redirect.Op {
+		case syntax.Hdoc, syntax.DashHdoc:
+			texts = append(texts, spelled(redirect.Hdoc.Parts))
+		case syntax.WordHdoc:
+			texts = append(texts, spelled(redirect.Word.Parts))
+		}
+	}
+	return texts
+}
+
+func wordsOf(call *syntax.CallExpr) []string {
+	words := make([]string, len(call.Args))
+	for i, word := range call.Args {
+		words[i] = spelled(word.Parts)
+	}
+	return words
 }
 
 // hardened says whether one git command, its words after "git" and the variables set for it, is
@@ -112,16 +165,29 @@ func judgeGit(t *testing.T, name, text string) (int, []uint) {
 	}
 	calls := 0
 	var found []uint
+	// A shell's text is judged as a file of its own, its findings on the line that holds it.
+	inner := func(text string, line uint) {
+		held, lines := judgeGit(t, fmt.Sprintf("%s:%d", name, line), text)
+		calls += held
+		if len(lines) > 0 {
+			found = append(found, line)
+		}
+	}
 	syntax.Walk(file, func(node syntax.Node) bool {
+		if stmt, ok := node.(*syntax.Stmt); ok {
+			for _, text := range fedTo(stmt) {
+				inner(text, stmt.Pos().Line())
+			}
+		}
 		call, ok := node.(*syntax.CallExpr)
 		if !ok {
 			return true
 		}
-		words := make([]string, len(call.Args))
-		for i, word := range call.Args {
-			words[i] = spelled(word.Parts)
+		words := wordsOf(call)
+		if text, ok := handedOn(words); ok {
+			inner(text, call.Pos().Line())
 		}
-		at := gitAt(words)
+		at := runsAt(words, "git")
 		if at < 0 {
 			return true
 		}
@@ -162,6 +228,9 @@ var hardenedCalls = []string{
 	`local filter_cmd="git filter-repo --invert-paths"`,
 	`echo "  The agent is mounted; git inside signs with every key it holds."`,
 	`# git status`,
+	`trap 'git ` + flags + ` rev-parse HEAD' EXIT`,
+	`trap - EXIT`,
+	"cat <<'BANNER'\n> git fetch origin && git checkout F45\nBANNER",
 }
 
 var unhardenedCalls = []string{
@@ -192,6 +261,15 @@ var unhardenedCalls = []string{
 	`"git" rev-parse HEAD`,
 	`cd -- "$kept" && git fetch`,
 	`wc -c < <(git ls-files -z)`,
+	`eval "cd x && git status"`,
+	`trap 'rm -f y; git gc' EXIT`,
+	"bash -s <<'EOF'\ngit status\nEOF",
+	"sh <<-EOF\n\tgit status\n\tEOF",
+	`bash <<<"git status"`,
+	`bash -c 'git status'`,
+	`sh -c "cd $d && git status"`,
+	`sudo -u u bash -euo pipefail -c 'git status'`,
+	`bash -lc "eval 'git status'"`,
 }
 
 func TestAGitCommandIsJudged(t *testing.T) {
