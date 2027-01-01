@@ -17,6 +17,11 @@ Two version numbers move independently — see
 
 ---
 
+## 0.1.120 — container 2.84.774
+
+The launcher's and the image's git commands run with hooks and the fsmonitor off. No change in
+behaviour.
+
 ## 0.1.119 — container 2.84.773
 
 The image and ccy's commands carry teamchat v0.1.78.

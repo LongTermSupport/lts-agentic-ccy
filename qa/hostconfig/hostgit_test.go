@@ -10,7 +10,8 @@ import (
 )
 
 // The gitignore checks of lib/common.bash in a repository whose config names an fsmonitor program
-// that leaves a marker. A plain git call first, so a git that never runs it cannot pass this.
+// that leaves a marker, then names another folder as its work tree and its common directory. A
+// plain git call before that, so a git that never runs the program cannot pass this.
 const hostGitScript = `set -euo pipefail
 mapfile -t vars <<<"$(git rev-parse --local-env-vars)"
 unset "${vars[@]}"
@@ -30,6 +31,9 @@ git config core.fsmonitor "$2/monitor"
 git ls-files >/dev/null 2>&1
 [ -e "$2/marker" ] || exit 96
 rm "$2/marker"
+mkdir "$2/elsewhere"
+git config core.worktree "$2/elsewhere"
+printf '%s\n' "$2/elsewhere" >.git/commondir
 
 # Sourcing asks for a container engine on PATH; none is run here.
 CCY_CONTAINER_ENGINE=true
