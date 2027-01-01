@@ -54,7 +54,7 @@ folder (e.g. `00001-feature-name/`) with a `PLAN.md` file.
 
 - [00061: mail room seat launch](00061-mail-room-seat-launch/PLAN.md) - Not Started: the seat that reads mail has teamchat's one notice tool and no other, restricted by the launcher too (issue 381)
 
-- [00062: release copy drift](00062-release-copy-drift/PLAN.md) - Not Started: a copy of a release file has one source or a check that fails when it differs from its release (issue 384)
+- [00062: release copy drift](00062-release-copy-drift/PLAN.md) - In Progress: a copy of a release file has one source or a check that fails when it differs from its release (issue 384)
 
 - [00064: lightning commands from the release](00064-lightning-commands-from-the-release/PLAN.md) - Not Started: the two Lightning commands are installed from a ccy release, so the desktop repository can drop its copy
 
