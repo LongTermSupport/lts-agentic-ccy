@@ -113,8 +113,8 @@ func release(t *testing.T, m releasemanifest.Manifest) releaseverify.Request {
 
 	write(t, r.Manifest, string(data))
 
-	sums := fmt.Sprintf("%s  ccy-manifest.json\n%s  tool-linux-arm64\n%s  tool-linux-amd64\n%s  extra-linux-arm64\n",
-		digest(string(data)), digest("tool arm64"), digest("tool amd64"), digest("extra arm64"))
+	sums := fmt.Sprintf("%s  ccy-manifest.json\n%s  tool-linux-arm64\n%s  tool-linux-amd64\n%s  extra-linux-arm64\n%s  extra-linux-amd64\n",
+		digest(string(data)), digest("tool arm64"), digest("tool amd64"), digest("extra arm64"), digest("extra amd64"))
 	write(t, r.Sums, sums)
 	sshKeygen(t, "-q", "-Y", "sign", "-f", key, "-n", "file", r.Sums)
 
@@ -214,6 +214,20 @@ func TestADifferenceIsReported(t *testing.T) {
 				write(t, installed(r, releasemanifest.CCLib, "cc/inner"), "cc")
 			}, "not a regular file",
 		},
+		"an optional command that is a link to nothing": {
+			func(t *testing.T, r releaseverify.Request) {
+				t.Helper()
+				remove(t, installed(r, releasemanifest.UserBin, "extra"))
+				link(t, filepath.Join(t.TempDir(), "none"), installed(r, releasemanifest.UserBin, "extra"))
+			}, "link to nothing",
+		},
+		// A file's name cannot add a line to the report.
+		"a name holding a newline": {
+			func(t *testing.T, r releaseverify.Request) {
+				t.Helper()
+				write(t, installed(r, releasemanifest.LauncherLib, "lib/a\nb"), "x")
+			}, `a\nb`,
+		},
 	} {
 		t.Run(name, func(t *testing.T) {
 			r := release(t, manifest())
@@ -224,11 +238,64 @@ func TestADifferenceIsReported(t *testing.T) {
 				t.Fatal(err)
 			}
 
-			if len(report.Differences) != 1 || !strings.Contains(report.Differences[0], tc.want) {
+			if len(report.Differences) != 1 || !strings.Contains(report.Differences[0], tc.want) ||
+				strings.Contains(report.Differences[0], "\n") {
 				t.Errorf("differences %q, want one saying %q", report.Differences, tc.want)
 			}
 		})
 	}
+}
+
+func link(t *testing.T, target, path string) {
+	t.Helper()
+
+	if err := os.Symlink(target, path); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func passes(t *testing.T, r releaseverify.Request) {
+	t.Helper()
+
+	report, err := verify(t, r)
+	if err != nil || len(report.Differences) != 0 {
+		t.Fatalf("differences %q, error %v, want none", report.Differences, err)
+	}
+}
+
+// Content is what is compared, so a link to a matching file is a faithful entry.
+func TestALinkToAMatchingFilePasses(t *testing.T) {
+	r := release(t, manifest())
+	elsewhere := filepath.Join(t.TempDir(), "cc")
+	write(t, elsewhere, "cc")
+	remove(t, installed(r, releasemanifest.CCLib, "cc"))
+	link(t, elsewhere, installed(r, releasemanifest.CCLib, "cc"))
+
+	passes(t, r)
+}
+
+func TestAnOwnedDirectoryThatIsALinkIsReadThrough(t *testing.T) {
+	r := release(t, manifest())
+	elsewhere := t.TempDir()
+	write(t, filepath.Join(elsewhere, "a.bash"), "library")
+	write(t, filepath.Join(elsewhere, "more.bash"), "x")
+	remove(t, installed(r, releasemanifest.LauncherLib, "lib/a.bash"))
+	remove(t, installed(r, releasemanifest.LauncherLib, "lib"))
+	link(t, elsewhere, installed(r, releasemanifest.LauncherLib, "lib"))
+
+	report, err := verify(t, r)
+	if err != nil || len(report.Differences) != 1 || !strings.Contains(report.Differences[0], "more.bash") {
+		t.Fatalf("differences %q, error %v, want the extra file", report.Differences, err)
+	}
+}
+
+func TestTheArchitectureChoosesTheAsset(t *testing.T) {
+	r := release(t, manifest())
+	r.Arch = "amd64"
+	write(t, installed(r, releasemanifest.UserBin, "_tool"), "tool amd64")
+	write(t, installed(r, releasemanifest.UserBin, "extra"), "extra amd64")
+
+	passes(t, r)
 }
 
 // A command class a host does not install is compared only when its directory is given.
@@ -264,6 +331,51 @@ func TestARefusal(t *testing.T) {
 				t.Helper()
 				write(t, r.Manifest, "{}")
 			}, want: "ccy-manifest.json",
+		},
+		"a manifest that is not the signed one": {
+			change: func(t *testing.T, r *releaseverify.Request) {
+				t.Helper()
+				m := manifest()
+				m.Files[2].SHA256 = digest("other")
+
+				data, err := json.Marshal(m)
+				if err != nil {
+					t.Fatal(err)
+				}
+
+				write(t, r.Manifest, string(data))
+				write(t, installed(*r, releasemanifest.CCLib, "cc"), "other")
+			}, want: "is not the",
+		},
+		"a file of an unknown class": {
+			manifest: func(m *releasemanifest.Manifest) { m.Files[4].Class = "new-class" }, want: "new-class",
+		},
+		"a command of an unknown class": {
+			manifest: func(m *releasemanifest.Manifest) { m.Commands[2].Class = "new-class" }, want: "new-class",
+		},
+		"a manifest that lists no commands": {
+			manifest: func(m *releasemanifest.Manifest) { m.Commands = nil }, want: "no commands",
+		},
+		"a manifest that names no owned directory": {
+			manifest: func(m *releasemanifest.Manifest) { m.Owned = nil }, want: "no owned",
+		},
+		"an owned directory that leaves its class": {
+			manifest: func(m *releasemanifest.Manifest) { m.Owned[0].Name = "../x" }, want: "../x",
+		},
+		"a directory the release installs nothing in": {
+			manifest: func(m *releasemanifest.Manifest) { m.Commands = m.Commands[:3] },
+			change: func(t *testing.T, r *releaseverify.Request) {
+				t.Helper()
+				r.Dirs[releasemanifest.Gate] = t.TempDir()
+			}, want: "nothing of class gate",
+		},
+		"nothing to compare": {
+			manifest: func(m *releasemanifest.Manifest) {
+				m.Commands, m.Files = m.Commands[2:3], m.Files[4:]
+			},
+			change: func(_ *testing.T, r *releaseverify.Request) {
+				r.Dirs = map[releasemanifest.Class]string{}
+			}, want: "nothing to compare",
 		},
 		"a format this does not know": {
 			manifest: func(m *releasemanifest.Manifest) { m.Schema = 2 }, want: "schema",

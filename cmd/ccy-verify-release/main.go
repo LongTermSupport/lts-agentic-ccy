@@ -1,6 +1,7 @@
 // Command ccy-verify-release compares an install, or a kept copy, with a signed release: it
 // verifies the signature of the release's sha256sums.txt and the manifest's digest, then compares
-// each directory given with what the manifest installs there. It exits 0 only when nothing differs.
+// each directory given with what the manifest installs there. It exits 0 only when nothing differs,
+// 1 when something does and 2 when the release or the request cannot be compared with.
 // See internal/releaseverify.
 package main
 
@@ -22,9 +23,10 @@ import (
 const (
 	usage = "usage: ccy-verify-release --sums FILE --signature FILE --signers FILE --manifest FILE " +
 		"--arch amd64|arm64 --dir CLASS=DIRECTORY... (classes: user-bin, launcher-lib, cc-lib, image-context, gate)"
-	exitDiffers = 1
-	exitUsage   = 64
-	exitWrite   = 74
+	exitDiffers    = 1
+	exitUnverified = 2
+	exitUsage      = 64
+	exitWrite      = 74
 )
 
 func main() {
@@ -74,14 +76,14 @@ func run(ctx context.Context, runner execx.Runner, args []string, out, errOut io
 
 	report, err := releaseverify.Verify(ctx, runner, r)
 	if err != nil {
-		return say(errOut, exitDiffers, err.Error())
+		return say(errOut, exitUnverified, err.Error())
 	}
 
 	if n := len(report.Differences); n != 0 {
 		return say(errOut, exitDiffers, append(report.Differences, fmt.Sprintf("%d differences from ccy %s", n, report.Version))...)
 	}
 
-	return say(out, 0, fmt.Sprintf("%d files match ccy %s", report.Checked, report.Version))
+	return say(out, 0, fmt.Sprintf("%d files match ccy %s (contents compared, not file modes)", report.Checked, report.Version))
 }
 
 // say writes each line and returns the exit code; a line that cannot be written is exit 74, so a

@@ -55,6 +55,11 @@ var installedClasses = []releasemanifest.Class{
 	releasemanifest.UserBin, releasemanifest.LauncherLib, releasemanifest.CCLib, releasemanifest.ImageContext,
 }
 
+// knownClasses are the classes of the manifest format this reads.
+var knownClasses = append([]releasemanifest.Class{
+	releasemanifest.Gate, releasemanifest.Image, releasemanifest.None,
+}, installedClasses...)
+
 // entry is one file the release says is installed.
 type entry struct {
 	class    releasemanifest.Class
@@ -147,11 +152,57 @@ func signedManifest(path string, sums map[string]string) (releasemanifest.Manife
 		return m, fmt.Errorf("%s has schema %d, and this reads schema %d", path, m.Schema, schema)
 	}
 
-	if len(m.Files) == 0 {
-		return m, fmt.Errorf("%s lists no files: the release is too old to be compared", path)
+	for what, n := range map[string]int{"files": len(m.Files), "commands": len(m.Commands), "owned directories": len(m.Owned)} {
+		if n == 0 {
+			return m, fmt.Errorf("%s lists no %s: it cannot be compared with", path, what)
+		}
 	}
 
 	return m, nil
+}
+
+// selection collects the entries to compare, for the directories given.
+type selection struct {
+	dirs    map[releasemanifest.Class]string
+	entries []entry
+}
+
+func (s *selection) add(e entry) error {
+	// A class this does not know could hold anything, so nothing is said to match.
+	if !slices.Contains(knownClasses, e.class) {
+		return fmt.Errorf("the manifest has a class this does not know: %q", e.class)
+	}
+
+	if _, given := s.dirs[e.class]; !given {
+		if slices.Contains(installedClasses, e.class) {
+			return fmt.Errorf("the release installs files of class %s: give its directory", e.class)
+		}
+
+		return nil
+	}
+
+	if !filepath.IsLocal(e.name) {
+		return fmt.Errorf("the manifest's name %q leaves its directory", e.name)
+	}
+
+	s.entries = append(s.entries, e)
+
+	return nil
+}
+
+// complete refuses a directory nothing is compared in, and a comparison of nothing.
+func (s *selection) complete() error {
+	for class := range s.dirs {
+		if !slices.ContainsFunc(s.entries, func(e entry) bool { return e.class == class }) {
+			return fmt.Errorf("the release installs nothing of class %s: give no directory for it", class)
+		}
+	}
+
+	if len(s.entries) == 0 {
+		return errors.New("there is nothing to compare")
+	}
+
+	return nil
 }
 
 // wanted is every entry the directories are compared with.
@@ -162,25 +213,7 @@ func wanted(m releasemanifest.Manifest, sums map[string]string, r Request) ([]en
 		}
 	}
 
-	var all []entry
-
-	add := func(e entry) error {
-		if _, given := r.Dirs[e.class]; !given {
-			if slices.Contains(installedClasses, e.class) {
-				return fmt.Errorf("the release installs files of class %s: give its directory", e.class)
-			}
-
-			return nil
-		}
-
-		if !filepath.IsLocal(e.name) {
-			return fmt.Errorf("the manifest's name %q leaves its directory", e.name)
-		}
-
-		all = append(all, e)
-
-		return nil
-	}
+	s := selection{dirs: r.Dirs}
 
 	for _, c := range m.Commands {
 		asset := c.Asset + "-linux-" + r.Arch
@@ -188,53 +221,71 @@ func wanted(m releasemanifest.Manifest, sums map[string]string, r Request) ([]en
 			return nil, fmt.Errorf("the signed checksums do not list %s", asset)
 		}
 
-		if err := add(entry{class: c.Class, name: c.Name, digest: sums[asset], optional: c.Optional}); err != nil {
+		if err := s.add(entry{class: c.Class, name: c.Name, digest: sums[asset], optional: c.Optional}); err != nil {
 			return nil, err
 		}
 	}
 
 	for _, f := range m.Files {
-		if err := add(entry{class: f.Class, name: f.Name, digest: f.SHA256}); err != nil {
+		if err := s.add(entry{class: f.Class, name: f.Name, digest: f.SHA256}); err != nil {
 			return nil, err
 		}
 	}
 
-	return all, nil
+	return s.entries, s.complete()
 }
 
 func (report *Report) compare(entries []entry, dirs map[releasemanifest.Class]string) error {
 	for _, e := range entries {
-		path := filepath.Join(dirs[e.class], e.name)
-
-		info, err := os.Stat(path)
-		if errors.Is(err, fs.ErrNotExist) || errors.Is(err, syscall.ENOTDIR) {
-			if !e.optional {
-				report.differ("%s is missing", path)
-			}
-
-			continue
-		}
-
-		if err != nil {
+		if err := report.one(filepath.Join(dirs[e.class], e.name), e); err != nil {
 			return err
 		}
+	}
 
-		report.Checked++
+	return nil
+}
 
-		if !info.Mode().IsRegular() {
-			report.differ("%s is not a regular file", path)
-
-			continue
+// one compares the entry installed at path.
+func (report *Report) one(path string, e entry) error {
+	_, err := os.Lstat(path)
+	if errors.Is(err, fs.ErrNotExist) || errors.Is(err, syscall.ENOTDIR) {
+		if !e.optional {
+			report.differ("%q is missing", path)
 		}
 
-		data, err := rootfs.ReadFileFollowing(path)
-		if err != nil {
-			return err
-		}
+		return nil
+	}
 
-		if digest(data) != e.digest {
-			report.differ("%s differs from the release", path)
-		}
+	if err != nil {
+		return err
+	}
+
+	report.Checked++
+
+	info, err := os.Stat(path)
+	if errors.Is(err, fs.ErrNotExist) {
+		report.differ("%q is a link to nothing", path)
+
+		return nil
+	}
+
+	if err != nil {
+		return err
+	}
+
+	if !info.Mode().IsRegular() {
+		report.differ("%q is not a regular file", path)
+
+		return nil
+	}
+
+	data, err := rootfs.ReadFileFollowing(path)
+	if err != nil {
+		return err
+	}
+
+	if digest(data) != e.digest {
+		report.differ("%q differs from the release", path)
 	}
 
 	return nil
@@ -292,7 +343,7 @@ func (report *Report) unheld(base, dir string, held map[string]bool) error {
 		}
 
 		if !held[filepath.Join(dir, rel)] {
-			report.differ("%s is not part of the release", filepath.Join(root, rel))
+			report.differ("%q is not part of the release", filepath.Join(root, rel))
 		}
 
 		return nil

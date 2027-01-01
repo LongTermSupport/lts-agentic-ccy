@@ -2,11 +2,16 @@ package main
 
 import (
 	"bytes"
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
 	"io"
+	"path/filepath"
 	"strings"
 	"testing"
 
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/releasemanifest"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/rootfs"
 	"github.com/LongTermSupport/lts-agentic-go-kit/execx"
 )
 
@@ -48,10 +53,84 @@ func TestAWrongCommandLineIsRefused(t *testing.T) {
 	}
 }
 
-// A release that cannot be checked is a failure, never a pass.
+// A release that cannot be checked is told apart from an install that differs.
 func TestAFailureToVerifyExitsNonZero(t *testing.T) {
 	var errOut bytes.Buffer
-	if code := run(t.Context(), &execx.Fake{}, arguments(), io.Discard, &errOut); code != 1 || errOut.Len() == 0 {
+	if code := run(t.Context(), &execx.Fake{}, arguments(), io.Discard, &errOut); code != 2 || errOut.Len() == 0 {
 		t.Errorf("exit %d, stderr %q", code, errOut.String())
+	}
+}
+
+// install writes a release of one file and an install holding installed in its place, and gives
+// the command line that compares them. The signature is the runner's to answer.
+func install(t *testing.T, installed string) ([]string, *execx.Fake) {
+	t.Helper()
+	dir := t.TempDir()
+	digest := func(data []byte) string {
+		sum := sha256.Sum256(data)
+
+		return hex.EncodeToString(sum[:])
+	}
+
+	manifest, err := json.Marshal(releasemanifest.Manifest{
+		Schema:   1,
+		Version:  "9.9.9",
+		Commands: []releasemanifest.Command{{Asset: "inside", Name: "inside", Class: releasemanifest.Image}},
+		Files:    []releasemanifest.File{{SHA256: digest([]byte("cc")), Class: releasemanifest.CCLib, Name: "cc"}},
+		Owned:    []releasemanifest.Dir{{Class: releasemanifest.LauncherLib, Name: "lib"}},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	for name, data := range map[string]string{
+		"ccy-manifest.json": string(manifest),
+		"sha256sums.txt":    digest(manifest) + "  ccy-manifest.json\n",
+		"cc":                installed,
+	} {
+		if err := rootfs.WriteFile(filepath.Join(dir, name), []byte(data), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	signed := &execx.Fake{}
+	signed.On([]string{"ssh-keygen"}, execx.Result{})
+
+	return []string{
+		"--sums", filepath.Join(dir, "sha256sums.txt"), "--signature", "g", "--signers", "k",
+		"--manifest", filepath.Join(dir, "ccy-manifest.json"), "--arch", "amd64", "--dir", "cc-lib=" + dir,
+	}, signed
+}
+
+func TestAFaithfulInstallExitsZero(t *testing.T) {
+	args, signed := install(t, "cc")
+
+	var out, errOut bytes.Buffer
+	if code := run(t.Context(), signed, args, &out, &errOut); code != 0 || errOut.Len() != 0 ||
+		!strings.Contains(out.String(), "1 files match ccy 9.9.9") {
+		t.Errorf("exit %d, stdout %q, stderr %q", code, out.String(), errOut.String())
+	}
+}
+
+func TestAnAlteredInstallExitsOne(t *testing.T) {
+	args, signed := install(t, "other")
+
+	var out, errOut bytes.Buffer
+	if code := run(t.Context(), signed, args, &out, &errOut); code != 1 || out.Len() != 0 ||
+		!strings.Contains(errOut.String(), "differs") {
+		t.Errorf("exit %d, stdout %q, stderr %q", code, out.String(), errOut.String())
+	}
+}
+
+type broken struct{}
+
+func (broken) Write([]byte) (int, error) { return 0, io.ErrClosedPipe }
+
+// A report that cannot be written is never a pass.
+func TestAReportThatCannotBeWrittenFails(t *testing.T) {
+	args, signed := install(t, "cc")
+
+	if code := run(t.Context(), signed, args, broken{}, io.Discard); code != exitWrite {
+		t.Errorf("exit %d, want %d", code, exitWrite)
 	}
 }
