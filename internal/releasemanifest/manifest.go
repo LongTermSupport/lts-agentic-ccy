@@ -87,6 +87,7 @@ var installs = map[string]Command{
 	"ccy-start-claude":           {Name: "_ccy-start-claude", Class: Image},
 	"ccy-teams":                  {Name: "ccy-teams", Class: UserBin},
 	"ccy-token-usable":           {Name: "_ccy-token-usable", Class: UserBin},
+	"ccy-verify-release":         {Name: "ccy-verify-release", Class: UserBin, Optional: true},
 	"claude-yolo":                {Name: "claude-yolo", Class: LauncherLib},
 	"container-images":           {Name: "container-images", Class: UserBin},
 	"lxcfreeze":                  {Name: "lxcfreeze", Class: UserBin, Optional: true},
