@@ -221,6 +221,14 @@ func TestADifferenceIsReported(t *testing.T) {
 				link(t, filepath.Join(t.TempDir(), "none"), installed(r, releasemanifest.UserBin, "extra"))
 			}, "link to nothing",
 		},
+		"an owned directory that is a link to nothing": {
+			func(t *testing.T, r releaseverify.Request) {
+				t.Helper()
+				remove(t, installed(r, releasemanifest.LauncherLib, "lib/a.bash"))
+				remove(t, installed(r, releasemanifest.LauncherLib, "lib"))
+				link(t, filepath.Join(t.TempDir(), "none"), installed(r, releasemanifest.LauncherLib, "lib"))
+			}, "missing",
+		},
 		// A file's name cannot add a line to the report.
 		"a name holding a newline": {
 			func(t *testing.T, r releaseverify.Request) {
@@ -352,6 +360,22 @@ func TestARefusal(t *testing.T) {
 		},
 		"a command of an unknown class": {
 			manifest: func(m *releasemanifest.Manifest) { m.Commands[2].Class = "new-class" }, want: "new-class",
+		},
+		"an owned directory of an unknown class": {
+			manifest: func(m *releasemanifest.Manifest) {
+				m.Owned = append(m.Owned, releasemanifest.Dir{Class: "new-class", Name: "x"})
+			}, want: "new-class",
+		},
+		// Every entry compared may be absent, and none is there.
+		"nothing present": {
+			manifest: func(m *releasemanifest.Manifest) {
+				m.Commands, m.Files = m.Commands[1:3], m.Files[4:]
+			},
+			change: func(t *testing.T, r *releaseverify.Request) {
+				t.Helper()
+				remove(t, installed(*r, releasemanifest.UserBin, "extra"))
+				r.Dirs = map[releasemanifest.Class]string{releasemanifest.UserBin: r.Dirs[releasemanifest.UserBin]}
+			}, want: "nothing was compared",
 		},
 		"a manifest that lists no commands": {
 			manifest: func(m *releasemanifest.Manifest) { m.Commands = nil }, want: "no commands",

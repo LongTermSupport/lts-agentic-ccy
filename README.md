@@ -56,6 +56,8 @@ ssh-keygen -Y verify -f /path/to/release-signers -I release -n file \
 `sha256sum --check` must report every file `OK`, and `ssh-keygen` must print `Good "file" signature for release`. Install the binaries for the host's architecture and the tarball's
 `files/` where the launcher expects them; an upgrade is the same with a newer tag, and the
 `--version` of each command says which release is installed.
+[docs/release-files.md](docs/release-files.md) says how to take one file from a release, and how to
+verify an install.
 
 An installer that runs unattended (fedora-desktop's plays are one) does not trust a download: it
 pins the version and the sha256 of each asset it installs, in a commit that is reviewed, downloads

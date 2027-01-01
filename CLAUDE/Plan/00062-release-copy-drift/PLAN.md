@@ -106,7 +106,7 @@ the verb.
 
 ### Phase 4: consumers
 
-- [ ] ⬜ **Task 4.1**: the documentation says how to take a file from a release or verify a kept one,
+- [x] ✅ **Task 4.1**: the documentation says how to take a file from a release or verify a kept one,
   and a test runs the documented command against a built release tree.
 
 ## Success Criteria

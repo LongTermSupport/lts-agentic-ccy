@@ -61,6 +61,18 @@ func TestAFailureToVerifyExitsNonZero(t *testing.T) {
 	}
 }
 
+// A path in a system error cannot add a line to what is said.
+func TestAPathCannotAddALineToAnError(t *testing.T) {
+	args := arguments()
+	args[1] = filepath.Join(t.TempDir(), "none\nccy-verify-release: 1 files match")
+
+	var errOut bytes.Buffer
+	if code := run(t.Context(), &execx.Fake{}, args, io.Discard, &errOut); code != exitUnverified ||
+		strings.Count(errOut.String(), "\n") != 1 {
+		t.Errorf("exit %d, stderr %q", code, errOut.String())
+	}
+}
+
 // install writes a release of one file and an install holding installed in its place, and gives
 // the command line that compares them. The signature is the runner's to answer.
 func install(t *testing.T, installed string) ([]string, *execx.Fake) {

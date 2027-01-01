@@ -99,6 +99,10 @@ func Verify(ctx context.Context, run execx.Runner, r Request) (Report, error) {
 		return Report{}, err
 	}
 
+	if report.Checked == 0 && len(report.Differences) == 0 {
+		return Report{}, errors.New("none of the release's files is there: nothing was compared")
+	}
+
 	return report, nil
 }
 
@@ -167,10 +171,18 @@ type selection struct {
 	entries []entry
 }
 
+// known refuses a class this does not know: it could hold anything, so nothing is said to match.
+func known(class releasemanifest.Class) error {
+	if !slices.Contains(knownClasses, class) {
+		return fmt.Errorf("the manifest has a class this does not know: %q", class)
+	}
+
+	return nil
+}
+
 func (s *selection) add(e entry) error {
-	// A class this does not know could hold anything, so nothing is said to match.
-	if !slices.Contains(knownClasses, e.class) {
-		return fmt.Errorf("the manifest has a class this does not know: %q", e.class)
+	if err := known(e.class); err != nil {
+		return err
 	}
 
 	if _, given := s.dirs[e.class]; !given {
@@ -294,6 +306,10 @@ func (report *Report) one(path string, e entry) error {
 // extras reports what an owned directory holds that the release does not.
 func (report *Report) extras(owned []releasemanifest.Dir, entries []entry, dirs map[releasemanifest.Class]string) error {
 	for _, dir := range owned {
+		if err := known(dir.Class); err != nil {
+			return err
+		}
+
 		base, given := dirs[dir.Class]
 		if !given {
 			continue

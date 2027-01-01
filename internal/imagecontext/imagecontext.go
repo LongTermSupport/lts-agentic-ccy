@@ -90,14 +90,21 @@ func Hash(dir string) (string, error) {
 	}
 
 	names := []string{dockerfileName}
+	// The build follows a link it is told to copy, and copies one it finds below a directory as a link.
+	followed := map[string]bool{dockerfileName: true}
 
 	for _, source := range sources {
+		if err := inContext(dir, path.Clean(source)); err != nil {
+			return "", fmt.Errorf("%s copies %s: %w", dockerfileName, source, err)
+		}
+
 		found, err := filesOf(dir, path.Clean(source))
 		if err != nil {
 			return "", fmt.Errorf("%s copies %s: %w", dockerfileName, source, err)
 		}
 
 		names = append(names, found...)
+		followed[path.Clean(source)] = true
 	}
 
 	slices.Sort(names)
@@ -105,12 +112,27 @@ func Hash(dir string) (string, error) {
 	sum := sha256.New()
 
 	for _, name := range slices.Compact(names) {
-		if err := addFile(sum, dir, name); err != nil {
+		if err := addFile(sum, dir, name, followed[name]); err != nil {
 			return "", err
 		}
 	}
 
 	return hex.EncodeToString(sum.Sum(nil))[:hashLen], nil
+}
+
+// inContext refuses a source reached by a link that is absolute or leads out of dir: the builder
+// resolves it inside the context, so the host would read another file than the build does.
+func inContext(dir, source string) (err error) {
+	root, err := os.OpenRoot(dir)
+	if err != nil {
+		return err
+	}
+
+	defer func() { err = errors.Join(err, root.Close()) }()
+
+	_, err = root.Stat(source)
+
+	return err
 }
 
 // filesOf are the names under dir of source: itself, or every entry below it.
@@ -128,8 +150,9 @@ func filesOf(dir, source string) ([]string, error) {
 	return names, err
 }
 
-// addFile writes one entry to the hash: a link as what it points to, as the build copies it.
-func addFile(to io.Writer, dir, name string) error {
+// addFile writes one name to the hash: a link as the name of its target, and what the build
+// reads through a followed name as that file's content.
+func addFile(to io.Writer, dir, name string, followed bool) error {
 	full := filepath.Join(dir, filepath.FromSlash(name))
 
 	info, err := os.Lstat(full)
@@ -137,30 +160,37 @@ func addFile(to io.Writer, dir, name string) error {
 		return err
 	}
 
-	var data []byte
-
-	kind := "file"
-
-	switch {
-	case info.Mode()&fs.ModeSymlink != 0 && name != dockerfileName:
+	link := info.Mode()&fs.ModeSymlink != 0
+	if link && name != dockerfileName {
 		target, err := os.Readlink(full)
 		if err != nil {
 			return err
 		}
 
-		kind, data = "link", []byte(target)
-	default:
-		data, err = rootfs.ReadFileFollowing(full)
-		if err != nil {
+		if err := addEntry(to, "link", name, []byte(target)); err != nil {
 			return err
 		}
 	}
 
+	if link && !followed {
+		return nil
+	}
+
+	data, err := rootfs.ReadFileFollowing(full)
+	if err != nil {
+		return err
+	}
+
+	return addEntry(to, "file", name, data)
+}
+
+// addEntry frames one record of the hash by its kind, name and length.
+func addEntry(to io.Writer, kind, name string, data []byte) error {
 	if _, err := fmt.Fprintf(to, "%s\x00%s\x00%d\x00", kind, name, len(data)); err != nil {
 		return err
 	}
 
-	_, err = to.Write(data)
+	_, err := to.Write(data)
 
 	return err
 }

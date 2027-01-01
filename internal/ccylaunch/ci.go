@@ -277,7 +277,10 @@ func (f Front) ciRun(ctx context.Context, eng engine.Engine, job ciJob, lim ccyl
 		flags = append(flags, "--name", job.name)
 	}
 
+	// A job chooses no identity, token or key by name. The labels are set empty because a label
+	// the engine is not given is taken from the image.
 	flags = append(flags, "--label", "ccy=true", "--label", "ccy-project="+registry.ProjectName(checkout),
+		"--label", "ccy-github=", "--label", "ccy-token=", "--label", "ccy-ssh-keys=",
 		"-v", bind(checkout, "/workspace", "", relabel), "-w", "/workspace", "-e", checkEnvName,
 		"-e", skipPermissionsEnv+"=1")
 	command := []string{"claude", "--dangerously-skip-permissions", "-p", job.prompt}

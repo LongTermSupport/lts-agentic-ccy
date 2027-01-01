@@ -122,6 +122,25 @@ if [ -e "$D/stamps" ]; then echo stamps=kept; else echo stamps=cleared; fi`
 	}
 }
 
+func TestAContextThatCannotBeHashedBuildsNothingAndJudgesNothing(t *testing.T) {
+	t.Parallel()
+
+	// context-hash fails and every other verb answers. An image with no hash label answers the hash
+	// question with nothing, as an unanswered hash would read.
+	const stubs = `fake_images() { [ "$1" != context-hash ] || return 3; echo 2.1.5; }
+container_cmd() { case "$*" in *claude-yolo-version*) echo 1.0.0 ;; *inspect*) echo ;; *) echo "engine $1" ;; esac; }
+CCY_CONTAINER_IMAGES=fake_images CCY_VERSION=0.9.9
+mkdir -p "$D/context" && echo abc >"$D/context/source-commit" && : >"$D/context/Dockerfile"
+`
+
+	libs := []string{"common"}
+	env := []string{"CCY_CONTAINER_ENGINE=true"}
+
+	wantOut(t, "a build", judge(t, libs, env, stubs+`build_container_with_hash claude-yolo:latest "$D/context"; echo rc=$?`), "rc=3")
+	wantOut(t, "a check of the image",
+		judge(t, libs, env, stubs+`(validate_container_version claude-yolo:latest "$D/context/Dockerfile" 1.0.0); echo rc=$?`), "rc=1")
+}
+
 // fakeContainerImages stands in for the container-images command: it logs each call and answers
 // `before` with a record, `replaced` and `stale` with the exit codes the case gives.
 const fakeContainerImages = `#!/usr/bin/env bash

@@ -12,7 +12,9 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"strconv"
 	"strings"
+	"unicode"
 
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/releasemanifest"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/releaseverify"
@@ -87,9 +89,14 @@ func run(ctx context.Context, runner execx.Runner, args []string, out, errOut io
 }
 
 // say writes each line and returns the exit code; a line that cannot be written is exit 74, so a
-// caller never reads a lost report as a pass.
+// caller never reads a lost report as a pass. A line holding a control character, which a path
+// can, is written quoted, so it stays one line.
 func say(to io.Writer, code int, lines ...string) int {
 	for _, line := range lines {
+		if strings.ContainsFunc(line, unicode.IsControl) {
+			line = strconv.Quote(line)
+		}
+
 		if _, err := fmt.Fprintln(to, "ccy-verify-release: "+line); err != nil {
 			return exitWrite
 		}
