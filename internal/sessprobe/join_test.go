@@ -3,12 +3,15 @@ package sessprobe_test
 import (
 	"os"
 	"path/filepath"
+	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
 
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/imagecontext"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/modroot"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/netpolicy"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/sessprobe"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/tmuxccy"
@@ -427,7 +430,7 @@ old_yolo|n||`)
 }
 
 func TestParseEnginePSReadsTheImageLabelsAfterTheKeys(t *testing.T) {
-	got := sessprobe.ParseEnginePS("a|n|t|k|with|bars\tcafe\t1.2.3\nb|n|t|k\t\t\n")
+	got := sessprobe.ParseEnginePS("a|n|t|k|with|bars\t\"cafe\"\t\"1.2.3\"\nb|n|t|k\t\"\"\t\"\"\n")
 	want := []sessprobe.Container{
 		{Name: "a", Networks: "n", Token: "t", Keys: "k|with|bars", Image: imagecontext.Image{Hash: "cafe", Version: "1.2.3"}},
 		{Name: "b", Networks: "n", Token: "t", Keys: "k"},
@@ -435,6 +438,47 @@ func TestParseEnginePSReadsTheImageLabelsAfterTheKeys(t *testing.T) {
 
 	if !slices.Equal(got, want) {
 		t.Errorf("%+v", got)
+	}
+}
+
+// A label's text is the image's own. Quoted by the format, a line break or a tab in it stays
+// inside its field and adds no container.
+func TestParseEnginePSKeepsALabelsTextInItsField(t *testing.T) {
+	label := "1\nother|net|word|word\t2"
+	got := sessprobe.ParseEnginePS("a|n|t|k\t" + strconv.Quote(label) + "\t" + strconv.Quote(label) + "\n")
+	want := []sessprobe.Container{
+		{Name: "a", Networks: "n", Token: "t", Keys: "k", Image: imagecontext.Image{Hash: label, Version: label}},
+	}
+
+	if !slices.Equal(got, want) {
+		t.Errorf("%+v", got)
+	}
+
+	format := sessprobe.DetailFormat
+	for _, name := range []string{"claude-yolo-dockerfile-hash", "claude-yolo-version"} {
+		if !strings.Contains(format, `{{printf "%q" (.Label "`+name+`")}}`) {
+			t.Errorf("%s is not quoted in %q", name, format)
+		}
+	}
+}
+
+// The list's format asks for the labels by the names the image's Dockerfile gives them.
+func TestTheDetailFormatNamesTheDockerfilesLabels(t *testing.T) {
+	dockerfile, err := os.ReadFile(filepath.Join(modroot.Dir(t), "files", "var", "local", "claude-yolo", "Dockerfile"))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	labels := regexp.MustCompile(`(?m)^LABEL (claude-yolo-[a-z-]+)=`).FindAllStringSubmatch(string(dockerfile), -1)
+	if len(labels) != 2 {
+		t.Fatalf("the Dockerfile's labels: %q", labels)
+	}
+
+	format := sessprobe.DetailFormat
+	for _, label := range labels {
+		if !strings.Contains(format, `.Label "`+label[1]+`"`) {
+			t.Errorf("%s is not asked for in %q", label[1], format)
+		}
 	}
 }
 

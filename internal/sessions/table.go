@@ -94,7 +94,8 @@ func (a *App) rows(ctx context.Context) ([]tableRow, error) {
 }
 
 // imageMarker gives the line to put under a row whose container runs an image that differs from
-// the installed release, and says once why no row can be compared. It changes no session.
+// the installed release, and says once why no row can be compared. A label an image does not have
+// cannot be compared, and is not a difference. It changes no session.
 func (a *App) imageMarker(rows []tableRow) func(tableRow) []string {
 	none := func(tableRow) []string { return nil }
 	if !slices.ContainsFunc(rows, func(r tableRow) bool { return r.Listed }) {
@@ -109,13 +110,13 @@ func (a *App) imageMarker(rows []tableRow) func(tableRow) []string {
 
 	return func(r tableRow) []string {
 		var differs []string
-		if r.Image.Hash != installed.Hash {
+		if r.Image.Hash != "" && r.Image.Hash != installed.Hash {
 			differs = append(differs, "content")
 		}
-		if r.Image.Version != installed.Version {
+		if r.Image.Version != "" && r.Image.Version != installed.Version {
 			differs = append(differs, "container version")
 		}
-		if !r.Listed || len(differs) == 0 {
+		if len(differs) == 0 {
 			return nil
 		}
 

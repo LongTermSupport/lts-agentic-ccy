@@ -54,11 +54,14 @@ func TestListMarksASessionWhoseImageDiffersFromTheInstalledRelease(t *testing.T)
 	for name, c := range map[string]struct {
 		labels, mark string
 	}{
-		"current":            {"\taaaa\t2.0.1", ""},
-		"old":                {"\tbbbb\t2.0.0", "content, container version"},
-		"unlabelled":         {"\t\t", "content, container version"},
-		"only its Go":        {"\taaaa\t2.0.0", "container version"},
-		"relabelled content": {"\tbbbb\t2.0.1", "content"},
+		"current":            {"\t\"aaaa\"\t\"2.0.1\"", ""},
+		"old":                {"\t\"bbbb\"\t\"2.0.0\"", "content, container version"},
+		"only its Go":        {"\t\"aaaa\"\t\"2.0.0\"", "container version"},
+		"relabelled content": {"\t\"bbbb\"\t\"2.0.1\"", "content"},
+		// The base stage has the version label and no hash label; another image has neither.
+		"base stage, current": {"\t\"\"\t\"2.0.1\"", ""},
+		"base stage, old":     {"\t\"\"\t\"2.0.0\"", "container version"},
+		"neither label":       {"\t\"\"\t\"\"", ""},
 	} {
 		h := newHarness(t)
 		probeTables(h, h.env["HOME"])

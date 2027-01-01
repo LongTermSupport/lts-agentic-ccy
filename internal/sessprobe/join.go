@@ -445,9 +445,11 @@ func CPUWords(sessions []SessionProcs, before, after map[int]int64, elapsedMicro
 // label is space-separated itself.
 const (
 	// DetailFormat is the --format of `<engine> ps --filter label=ccy=true`.
-	// The two labels of the image, which a container carries, follow the keys after tabs.
+	// The two labels of the image, which a container carries, follow the keys after tabs. Their
+	// text is the image's, so each is quoted and stays one field of one line.
 	DetailFormat = `{{.Names}}|{{.Networks}}|{{.Label "ccy-token"}}|{{.Label "ccy-ssh-keys"}}` +
-		"\t" + `{{.Label "claude-yolo-dockerfile-hash"}}` + "\t" + `{{.Label "claude-yolo-version"}}`
+		"\t" + `{{printf "%q" (.Label "claude-yolo-dockerfile-hash")}}` +
+		"\t" + `{{printf "%q" (.Label "claude-yolo-version")}}`
 	// NamesFormat is the --format of the same query when only the running names are wanted.
 	NamesFormat = `{{.Names}}`
 	// PIDFormat is the --format of `<engine> inspect`.
@@ -470,8 +472,8 @@ type Container struct {
 }
 
 // ParseEnginePS reads `<engine> ps --format DetailFormat` output: name|networks|token|keys, the
-// keys taking the rest up to the first tab, then the image's hash and version after tabs. Lines
-// without a name are skipped.
+// keys taking the rest up to the first tab, then the image's quoted hash and version after tabs.
+// Lines without a name are skipped.
 func ParseEnginePS(out string) []Container {
 	var list []Container
 	for line := range strings.SplitSeq(out, "\n") {
@@ -481,7 +483,8 @@ func ParseEnginePS(out string) []Container {
 			continue
 		}
 		c := Container{Name: parts[0]}
-		c.Image.Hash, c.Image.Version, _ = strings.Cut(labels, "\t")
+		hash, version, _ := strings.Cut(labels, "\t")
+		c.Image.Hash, c.Image.Version = unquoted(hash), unquoted(version)
 		if len(parts) > 1 {
 			c.Networks = parts[1]
 		}
@@ -494,6 +497,17 @@ func ParseEnginePS(out string) []Container {
 		list = append(list, c)
 	}
 	return list
+}
+
+// unquoted is a label's text, empty when the field does not hold a quoted string: a label that
+// cannot be read is one the image does not have.
+func unquoted(field string) string {
+	text, err := strconv.Unquote(field)
+	if err != nil {
+		return ""
+	}
+
+	return text
 }
 
 func find(container string, known []Container) (Container, bool) {
