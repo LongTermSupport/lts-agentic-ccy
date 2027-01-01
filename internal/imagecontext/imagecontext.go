@@ -94,6 +94,10 @@ func Hash(dir string) (string, error) {
 	followed := map[string]bool{dockerfileName: true}
 
 	for _, source := range sources {
+		if err := inContext(dir, path.Clean(source)); err != nil {
+			return "", fmt.Errorf("%s copies %s: %w", dockerfileName, source, err)
+		}
+
 		found, err := filesOf(dir, path.Clean(source))
 		if err != nil {
 			return "", fmt.Errorf("%s copies %s: %w", dockerfileName, source, err)
@@ -114,6 +118,21 @@ func Hash(dir string) (string, error) {
 	}
 
 	return hex.EncodeToString(sum.Sum(nil))[:hashLen], nil
+}
+
+// inContext refuses a source reached by a link that is absolute or leads out of dir: the builder
+// resolves it inside the context, so the host would read another file than the build does.
+func inContext(dir, source string) (err error) {
+	root, err := os.OpenRoot(dir)
+	if err != nil {
+		return err
+	}
+
+	defer func() { err = errors.Join(err, root.Close()) }()
+
+	_, err = root.Stat(source)
+
+	return err
 }
 
 // filesOf are the names under dir of source: itself, or every entry below it.

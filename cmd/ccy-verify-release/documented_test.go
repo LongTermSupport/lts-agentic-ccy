@@ -1,10 +1,13 @@
 package main
 
 import (
+	"bytes"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"fmt"
+	"io/fs"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -174,7 +177,7 @@ func buildRelease(t *testing.T) built {
 
 	return built{work: work, env: map[string]string{
 		"PATH": bin + string(os.PathListSeparator) + os.Getenv("PATH"), asCommand: "1",
-		"SIGNERS": signers, "ARCH": "amd64", "FILE": "files/var/local/claude-code/cc",
+		"SIGNERS": signers, "ARCH": "amd64", "FILE": "files/var/local/claude-code/cc", "version": "v9.9.9",
 		"USER_BIN": dirs[releasemanifest.UserBin], "LAUNCHER_LIB": dirs[releasemanifest.LauncherLib],
 		"CC_LIB": dirs[releasemanifest.CCLib], "IMAGE_CONTEXT": dirs[releasemanifest.ImageContext],
 	}}
@@ -194,6 +197,92 @@ func (b built) run(t *testing.T, script string) (string, error) {
 	out, err := cmd.CombinedOutput()
 
 	return string(out), err
+}
+
+// spoil changes one asset of a downloaded release.
+func (b built) spoil(t *testing.T, asset string) {
+	t.Helper()
+
+	path := filepath.Join(b.work, "ccy-release", asset)
+
+	data, err := rootfs.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	put(t, path, append(data, '\n'))
+}
+
+// another puts a second tarball, holding its own FILE, beside the release's.
+func (b built) another(t *testing.T) {
+	t.Helper()
+
+	other := t.TempDir()
+	put(t, filepath.Join(other, b.env["FILE"]), []byte("not the release's"))
+	command(t, other, "tar", "-czf", filepath.Join(b.work, "ccy-release", "ccy-0.0.0.tar.gz"), "files")
+}
+
+func TestTheDocumentedTakeScriptWritesNothingFromAReleaseThatDoesNotCheckOut(t *testing.T) {
+	take := documented(t, "take")
+
+	for name, change := range map[string]func(*testing.T, built){
+		"an altered tarball": func(t *testing.T, b built) {
+			t.Helper()
+			b.spoil(t, "ccy-9.9.9.tar.gz")
+		},
+		"a bad signature": func(t *testing.T, b built) {
+			t.Helper()
+			b.spoil(t, "sha256sums.txt")
+		},
+		"another version": func(t *testing.T, b built) {
+			t.Helper()
+			b.env["version"] = "v9.9.8"
+		},
+		"only another tarball": func(t *testing.T, b built) {
+			t.Helper()
+			b.another(t)
+
+			if err := os.Remove(filepath.Join(b.work, "ccy-release", "ccy-9.9.9.tar.gz")); err != nil {
+				t.Fatal(err)
+			}
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			b := buildRelease(t)
+			change(t, b)
+
+			if out, err := b.run(t, take); err == nil {
+				t.Errorf("take succeeded: %s", out)
+			}
+
+			if _, err := rootfs.Stat(filepath.Join(b.work, b.env["FILE"])); !errors.Is(err, fs.ErrNotExist) {
+				t.Errorf("the file was written: %v", err)
+			}
+		})
+	}
+}
+
+func TestTheDocumentedTakeScriptReadsTheTarballTheSumsList(t *testing.T) {
+	b := buildRelease(t)
+	b.another(t)
+
+	if out, err := b.run(t, documented(t, "take")); err != nil {
+		t.Fatalf("take: %v: %s", err, out)
+	}
+
+	taken, err := rootfs.ReadFile(filepath.Join(b.work, b.env["FILE"]))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	want, err := rootfs.ReadFile(filepath.Join(modroot.Dir(t), b.env["FILE"]))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if !bytes.Equal(taken, want) {
+		t.Errorf("the file taken is not the release's: %q", taken)
+	}
 }
 
 func TestTheDocumentedScriptsRunAgainstABuiltRelease(t *testing.T) {

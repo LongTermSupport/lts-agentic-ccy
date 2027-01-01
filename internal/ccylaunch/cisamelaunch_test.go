@@ -206,6 +206,20 @@ func TestACIJobLabelsItsProjectAsAnInteractiveLaunchDoes(t *testing.T) {
 	}
 }
 
+func TestACIJobSetsTheIdentityLabelsEmpty(t *testing.T) {
+	t.Parallel()
+
+	r := ciRun(t, "--prompt", "hi")
+	passes(t, r)
+
+	args := jobCall(t, r).Args
+	for _, want := range []string{"ccy-github=", "ccy-token=", "ccy-ssh-keys="} {
+		if !slices.Contains(args, want) {
+			t.Errorf("no empty label %s: %v", want, args)
+		}
+	}
+}
+
 func TestACheckoutWithAProjectDockerfileRunsInItsProjectImage(t *testing.T) {
 	t.Parallel()
 

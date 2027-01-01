@@ -23,7 +23,8 @@ Two version numbers move independently — see
   what it was built from. `container-images context-hash` prints that hash. Issue 384.
 - `ccy-sessions --list` says which running sessions have an image that differs from the installed
   release, in its content or its container version. Nothing is restarted. Issue 384.
-- The image hash covers the content of a link the Dockerfile copies. Issue 384.
+- The image hash covers the content of a link the Dockerfile copies. Such a link is relative and
+  stays inside the build context, or the hash is refused. Issue 384.
 - A `--ci` job's container carries empty `ccy-github`, `ccy-token` and `ccy-ssh-keys` labels.
 - `ccy-verify-release` refuses an owned directory of a class it does not know, and a comparison
   that finds none of the release's files; a message holding a control character is quoted. Issue
