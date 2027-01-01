@@ -136,6 +136,15 @@ says = "every engine run or create in the repository's bash passes the session l
 fix = "Pass \"${CCY_LIMIT_ARGS[@]}\" among the command's options"
 command = ["go", "-C", "qa", "test", "-timeout=60m", "./enginerun"]
 
+# cache = false: as for the stage above.
+[[stage]]
+name = "ccy-host-applies-checkout-config"
+phase = "detectors"
+cache = false
+says = "the repository's bash applies a checkout's own config only as a person approved it"
+fix = "Ask ccy-teams, or the launcher's Go front, as docs/defences/ccy-host-applies-checkout-config.md says"
+command = ["go", "-C", "qa", "test", "-timeout=60m", "./hostconfig"]
+
 # Tooling is Go: a bash file stays within the limits CLAUDE.md names, and the ratchet allowlist
 # (qa/bash-limits.allowlist) is empty, so no file is over them. The gate is compared with the
 # allowlist at the merge base, so an entry can never be added.
