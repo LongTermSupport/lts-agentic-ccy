@@ -340,6 +340,11 @@ func (c *Client) userRun(ctx context.Context, dir string, args ...string) (execx
 
 func (c *Client) rootRun(ctx context.Context, tool string, argv ...string) (string, error) {
 	out, err := c.Root.AsRoot(ctx, argv...)
+	// Nothing was printed for sudo wanting a password. The exit it wraps is left off, as a
+	// caller takes an exit to have said why.
+	if errors.Is(err, sudo.ErrNeedsPassword) {
+		return "", fmt.Errorf("%s: %w", tool, sudo.ErrNeedsPassword)
+	}
 	return out, classify(tool, err)
 }
 

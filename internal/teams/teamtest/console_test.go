@@ -30,6 +30,17 @@ func TestInteractiveMakesTheHostATerminalWithScriptedFzfAndGum(t *testing.T) {
 	}
 }
 
+func TestRecordedSpellsAGumQuestionsFlagsAsWordsAndLeavesOtherCommandsAlone(t *testing.T) {
+	gum := execx.Cmd{Name: "gum", Args: []string{"choose", "--header=Which?", "--selected=a=b", "--", "--value=x", "--"}}
+	if got, want := Recorded(gum), "gum choose --header Which? --selected a=b --value=x --"; got != want {
+		t.Fatalf("got %q, want %q", got, want)
+	}
+	fzf := execx.Cmd{Name: "fzf", Args: []string{"--header=keys", "--"}}
+	if got, want := Recorded(fzf), fzf.Line(); got != want {
+		t.Fatalf("got %q, want %q", got, want)
+	}
+}
+
 // The heading of each screen is kept apart from what the screen asks: Headings and HeadingAt
 // read it, and GumLog and HeaderOf read the screen without it.
 func TestEveryScreensHeadingIsRecordedApartFromWhatItAsks(t *testing.T) {

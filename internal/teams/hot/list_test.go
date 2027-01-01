@@ -171,7 +171,7 @@ func TestListSaysWhenATeamsStateCannotBeRead(t *testing.T) {
 		return execx.Result{}, errors.New("no systemctl")
 	})
 	if code := r.run(t, "list"); code != term.ExitOK ||
-		!strings.HasSuffix(r.Out.String(), "\twhether its teams' homeservers are up cannot be read: no systemctl\n") {
+		!strings.HasSuffix(r.Out.String(), "\twhether its teams' homeservers are up cannot be read: systemctl is-active agent-bus-hs@alpha.service: no systemctl\n") {
 		t.Fatalf("exit %d: %q", code, r.Out.String())
 	}
 }

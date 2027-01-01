@@ -270,7 +270,7 @@ func (r *opsRig) lines() []string {
 		if c.Name == "tput" { // ui reading the terminal's width for a heading
 			continue
 		}
-		out = append(out, teamtest.Unheaded(c).Line())
+		out = append(out, teamtest.Recorded(c))
 	}
 	return out
 }
