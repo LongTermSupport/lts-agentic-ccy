@@ -46,8 +46,14 @@ func newFixture(t *testing.T) fixture {
 		TeamchatLink:      filepath.Join(dir, "bin/teamchat"),
 		TeamchatDesired:   filepath.Join(dir, "run-teamchat-membership"),
 		SeatSettings:      filepath.Join(dir, "image/seat-settings.json"),
+		ImageRoot:         filepath.Join(dir, "image"),
+		StateDir:          filepath.Join(dir, "state"),
 	}}
 	files := map[string]string{
+		"image/skills/browsing/SKILL.md":                           "browsing\n",
+		"image/plugins/phpantom-lsp/.claude-plugin/plugin.json":    "{}\n",
+		"image/optional/child-claude/skills/child-claude/SKILL.md": childSkill,
+		"state/.keep":                          "",
 		"run-ccy-membership/membership.json":   "{}\n",
 		"plugins/ccy_lifecycle.py":             "# plugin\nPLUGIN_API = 1\n",
 		"ws/claude-supervise.py":               "_PLUGIN_API_MAJOR = 1\n",

@@ -70,7 +70,10 @@ labels of each session's image with the installed release, the content hash and
 
 **Session state.** What the entrypoint copies from the image into the state directory is made to
 match the image, including the removal of an item an earlier image put there. Items the user put
-there are left alone.
+there are left alone. The copying moves from the entrypoint into `ccy-start-claude`, which records
+in the state directory the items it installed: at each start it removes the recorded items, copies
+what this image ships and writes the record again. An item in the directory that no record names is
+the user's and is never removed, so a stale item installed before the first record stays.
 
 **Detectors.** For the image the class is "a build input outside the content set", held by the gate
 that derives the set. For installs and kept copies only a comparison of content can see it, which is
@@ -98,7 +101,7 @@ the verb.
 - [ ] ⬜ **Task 3.2**: the launch hash covers the context inputs; test first.
 - [ ] ⬜ **Task 3.3**: the session list marks a differing image; tested with an old, a current, an
   unlabelled and a relabelled image, and one that differs only in its Go.
-- [ ] ⬜ **Task 3.4**: the state directory follows the image; tested with an item removed between two
+- [x] ✅ **Task 3.4**: the state directory follows the image; tested with an item removed between two
   images and a user's own item beside it.
 
 ### Phase 4: consumers
