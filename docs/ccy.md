@@ -128,7 +128,9 @@ the real order the launcher executes in.
 05. **Safety guard.** The launcher refuses to continue if you are running as root.
 06. **Version check.** If the base image's version label is older than the launcher's
     `REQUIRED_CONTAINER_VERSION`, a rebuild is forced. Claude Code inside the image is
-    also updated if it is behind — see [Keeping CCY Current](#keeping-ccy-current).
+    also updated if it is behind — see [Keeping CCY Current](#keeping-ccy-current). The base
+    image is also rebuilt when its Dockerfile, or a file the Dockerfile copies, differs from what
+    it was built from.
 07. **Image resolution.** If `.claude/ccy/Dockerfile` exists, the image becomes
     `claude-yolo:<project-name>` and is rebuilt when the Dockerfile's hash or the base
     image changes.

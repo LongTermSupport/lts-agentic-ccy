@@ -84,10 +84,13 @@ podman ps --filter name=difftest-project_yolo --format '{{.Names}}'
 podman image inspect --format '{{.Id}}' claude-yolo:latest
 podman image inspect claude-yolo:latest --format '{{index .Config.Labels "claude-yolo-version"}}'
 podman image inspect claude-yolo:latest --format '{{index .Config.Labels "claude-yolo-dockerfile-hash"}}'
+container-images context-hash '{sandbox}/opt/claude-yolo'
 podman image inspect --format '{{.Id}}' claude-yolo:latest
 podman image inspect claude-yolo:latest --format '{{index .Config.Labels "claude-yolo-version"}}'
 podman image inspect claude-yolo:latest --format '{{index .Config.Labels "claude-yolo-dockerfile-hash"}}'
+container-images context-hash '{sandbox}/opt/claude-yolo'
 container-images --engine podman before claude-yolo
+container-images context-hash '{sandbox}/opt/claude-yolo'
 container-images claude-version
 podman info --format '{{.Host.Security.Rootless}}'
 podman build --build-arg CCY_SOURCE_COMMIT=0123456789abcdef0123456789abcdef01234567 --build-arg 'DOCKERFILE_HASH={image_hash}' --build-arg CLAUDE_CODE_VERSION=2.1.300 --label 'ccy-version={ccy_version}' --target base -t claude-yolo:base '{sandbox}/opt/claude-yolo'

@@ -98,7 +98,7 @@ the verb.
 
 - [x] ✅ **Task 3.1**: the gate derives the content set from the Dockerfile; shown failing when a
   copied file changes without a version bump.
-- [ ] ⬜ **Task 3.2**: the launch hash covers the context inputs; test first.
+- [x] ✅ **Task 3.2**: the launch hash covers the context inputs; test first.
 - [ ] ⬜ **Task 3.3**: the session list marks a differing image; tested with an old, a current, an
   unlabelled and a relabelled image, and one that differs only in its Go.
 - [x] ✅ **Task 3.4**: the state directory follows the image; tested with an item removed between two

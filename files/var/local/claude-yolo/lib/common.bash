@@ -764,8 +764,8 @@ validate_container_version() {
     image_hash=$(container_cmd image inspect "$image_name" \
         --format '{{index .Config.Labels "claude-yolo-dockerfile-hash"}}') || exit 1
 
-    # Calculate current Dockerfile hash (16 char md5, like CCY_HASH)
-    current_hash=$(md5sum "$dockerfile_path" | cut -d' ' -f1 | cut -c1-16)
+    # The hash of the Dockerfile and every file it copies from its context
+    current_hash=$("${CCY_CONTAINER_IMAGES:-container-images}" context-hash "${dockerfile_path%/*}") || exit 1
 
     # Validate version and hash together (like CCY version validation)
     local version_match=false
@@ -800,15 +800,15 @@ validate_container_version() {
         # VERSION same but HASH different = Developer forgot to update version!
         echo ""
         echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━" >&2
-        echo "⚠️  DEVELOPER ERROR: Dockerfile modified without version bump" >&2
+        echo "⚠️  DEVELOPER ERROR: image build inputs changed without version bump" >&2
         echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━" >&2
         echo "Version:       $required_version (unchanged)" >&2
         echo "Image hash:    $image_hash" >&2
         echo "Current hash:  $current_hash" >&2
         echo "" >&2
-        echo "The Dockerfile has been modified but claude-yolo-version was not updated." >&2
+        echo "The Dockerfile or a file it copies changed, and claude-yolo-version did not." >&2
         echo "This is a developer error - version numbers must be incremented" >&2
-        echo "when the Dockerfile changes to ensure proper deployment." >&2
+        echo "when a build input changes to ensure proper deployment." >&2
         echo "" >&2
         echo "Rebuilding container automatically..." >&2
         echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━" >&2
@@ -837,7 +837,7 @@ validate_container_version() {
 # extend the lean base and add only the LSPs they need (shares layers with the full build).
 build_container_with_hash() {
     local image_name="$1" dockerfile_dir="$2" base_image_name="${4:-}" dockerfile_hash build extra_flags=(${3:+"$3"})
-    dockerfile_hash=$(md5sum "$dockerfile_dir/Dockerfile" | cut -d' ' -f1 | cut -c1-16)
+    dockerfile_hash=$("${CCY_CONTAINER_IMAGES:-container-images}" context-hash "$dockerfile_dir") || return
     # The commit the play deployed this Dockerfile from (tasks/claude-yolo-image.yml): the image's
     # builder stage clones it and builds the image's Go commands and pingbus there (issue 235).
     if [[ ! -f "$dockerfile_dir/source-commit" ]]; then

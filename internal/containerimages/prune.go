@@ -169,7 +169,9 @@ const (
        container-images [--engine podman|docker] stale [--lock <file>] [--yes] <ccy-version>
        container-images old-range scan|triage|plan|reown|remove ...
        container-images claude-version
+       container-images context-hash <build context directory>
 
+  context-hash   print the hash of the Dockerfile there and every file it copies
   claude-version print the exact Claude Code version an image build installs on this host:
                  the one ~/.config/claude-yolo/claude-code-version names, else (no file,
                  or "latest" in it) the registry's newest
@@ -238,6 +240,9 @@ func (a App) Run(ctx context.Context, args []string) term.ExitCode {
 	if name == verbClaudeVersion && len(rest) == 0 {
 		return a.claudeVersion(ctx)
 	}
+	if name == verbContextHash && len(rest) == 1 {
+		return a.contextHash(rest[0])
+	}
 	req, words, selfPrune := selfPruneArgs(a.Env.Getenv(engine.EnvName), args)
 	switch {
 	case name == verbPrune && (len(rest) == 0 || len(rest) == 1 && rest[0] == flagYes):
@@ -276,6 +281,7 @@ var verbs = []route{
 	{verbStale, true},
 	{verbOldRange, false},
 	{verbClaudeVersion, false},
+	{verbContextHash, false},
 }
 
 // routedVerb is the verb args name, past a leading --engine for a verb that takes it, and the

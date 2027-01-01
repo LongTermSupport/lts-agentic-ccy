@@ -45,6 +45,7 @@ func TestHelpVerbsAreTheDispatchTables(t *testing.T) {
 		{"stale"},
 		{"old-range"},
 		{"claude-version"},
+		{"context-hash"},
 		{"old-range", "plan"},
 		{"old-range", "remove"},
 		{"old-range", "reown"},
