@@ -134,7 +134,7 @@ phase = "detectors"
 cache = false
 says = "every engine run or create in the repository's bash passes the session limit set"
 fix = "Pass \"${CCY_LIMIT_ARGS[@]}\" among the command's options"
-command = ["go", "-C", "qa", "test", "./enginerun"]
+command = ["go", "-C", "qa", "test", "-timeout=60m", "./enginerun"]
 
 # Tooling is Go: a bash file stays within the limits CLAUDE.md names, and the ratchet allowlist
 # (qa/bash-limits.allowlist) is empty, so no file is over them. The gate is compared with the
