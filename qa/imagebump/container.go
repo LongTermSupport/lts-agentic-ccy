@@ -89,7 +89,7 @@ func CheckContainer(ctx context.Context, git bashlimits.Git, dir string) (Contai
 
 	verdict := ContainerVerdict{Tag: tag, Label: label, Required: required}
 
-	copied, err := copiedPaths(ctx, git, dir)
+	copied, err := CopiedPaths(ctx, git, dir)
 	if err != nil {
 		return ContainerVerdict{}, err
 	}

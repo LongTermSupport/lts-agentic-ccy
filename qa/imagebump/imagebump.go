@@ -22,6 +22,7 @@ const LauncherPath = "files/var/local/claude-yolo/claude-yolo"
 // Go the image's builder stage compiles (ccy-start-claude and what it imports).
 var ImagePaths = []string{
 	"files/var/local/claude-yolo",
+	"files/opt/claude-yolo",
 	"cmd/ccy-start-claude",
 	"cmd/ccy-defect-report",
 	"cmd/ccy-session-token-name",

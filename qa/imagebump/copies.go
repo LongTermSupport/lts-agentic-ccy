@@ -2,19 +2,31 @@ package imagebump
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"path"
+	"regexp"
+	"slices"
 	"strings"
 
 	"github.com/LongTermSupport/lts-agentic-ccy/qa/bashlimits"
 )
 
-// copiedPaths are the repository paths of the files HEAD's Dockerfile copies from its build
-// context, which is the directory it is in.
-func copiedPaths(ctx context.Context, git bashlimits.Git, dir string) ([]string, error) {
+// contextRoots are the repository directories an install assembles the build context from.
+var contextRoots = []string{"files/var/local/claude-yolo", "files/opt/claude-yolo"}
+
+var escapeDirective = regexp.MustCompile(`(?im)^#\s*escape\s*=`)
+
+// CopiedPaths are the repository paths, in either context tree, of what HEAD's Dockerfile copies
+// from its build context. A source that names no tracked file is an error.
+func CopiedPaths(ctx context.Context, git bashlimits.Git, dir string) ([]string, error) {
 	text, err := git.Run(ctx, dir, "show", "HEAD:"+DockerfilePath)
 	if err != nil {
 		return nil, fmt.Errorf("%s at HEAD: %w", DockerfilePath, err)
+	}
+
+	if escapeDirective.MatchString(text) {
+		return nil, errors.New(DockerfilePath + " at HEAD: the rule does not read an escape directive")
 	}
 
 	var paths []string
@@ -26,15 +38,44 @@ func copiedPaths(ctx context.Context, git bashlimits.Git, dir string) ([]string,
 		}
 
 		for _, source := range sources {
-			paths = append(paths, path.Join(path.Dir(DockerfilePath), source))
+			found, err := inContext(ctx, git, dir, source)
+			if err != nil {
+				return nil, fmt.Errorf("%s at HEAD: %q: %w", DockerfilePath, line, err)
+			}
+
+			paths = append(paths, found...)
 		}
 	}
 
 	return paths, nil
 }
 
+// inContext are the places source may name in the repository. Both are returned, so that a file
+// added to or removed from either tree is seen.
+func inContext(ctx context.Context, git bashlimits.Git, dir, source string) ([]string, error) {
+	paths := make([]string, 0, len(contextRoots))
+	args := []string{"ls-files", "--full-name", "--"}
+
+	for _, root := range contextRoots {
+		candidate := path.Join(root, source)
+		paths = append(paths, candidate)
+		args = append(args, ":(top)"+candidate)
+	}
+
+	tracked, err := git.Run(ctx, dir, args...)
+	if err != nil {
+		return nil, fmt.Errorf("the tracked files %s names: %w", source, err)
+	}
+
+	if strings.TrimSpace(tracked) == "" {
+		return nil, fmt.Errorf("%s names no tracked file under %s", source, strings.Join(contextRoots, " or "))
+	}
+
+	return paths, nil
+}
+
 // instructions are a Dockerfile's instructions, each on one line: continuations are joined, and
-// comment lines are dropped, as the builder drops them.
+// comment and blank lines are dropped, as the builder drops them.
 func instructions(text string) []string {
 	var (
 		lines   []string
@@ -43,7 +84,7 @@ func instructions(text string) []string {
 
 	for line := range strings.Lines(text) {
 		line = strings.TrimSpace(line)
-		if strings.HasPrefix(line, "#") {
+		if line == "" || strings.HasPrefix(line, "#") {
 			continue
 		}
 
@@ -60,7 +101,7 @@ func instructions(text string) []string {
 	return append(lines, pending)
 }
 
-// contextSources are the build-context paths one instruction copies. A form this cannot read is an
+// contextSources are the build-context paths one instruction reads. A form this cannot read is an
 // error, never a source left unwatched.
 func contextSources(line string) ([]string, error) {
 	words := strings.Fields(line)
@@ -70,14 +111,47 @@ func contextSources(line string) ([]string, error) {
 
 	switch strings.ToUpper(words[0]) {
 	case "ADD":
-		return nil, fmt.Errorf("the rule reads COPY, not ADD")
+		return nil, errors.New("the rule reads COPY, not ADD")
+	case "RUN":
+		return nil, contextMount(words[1:])
 	case "COPY":
+		return copySources(words[1:])
 	default:
 		return nil, nil
 	}
+}
 
-	args := words[1:]
+// contextMount refuses a RUN flag that mounts the build context, which the rule does not read.
+func contextMount(args []string) error {
+	for _, arg := range args {
+		if !strings.HasPrefix(arg, "--") {
+			return nil
+		}
 
+		options, isMount := strings.CutPrefix(arg, "--mount=")
+		if !isMount {
+			continue
+		}
+
+		fields := strings.Split(options, ",")
+		elsewhere := slices.ContainsFunc(fields, func(field string) bool {
+			switch field {
+			case "type=cache", "type=secret", "type=ssh", "type=tmpfs":
+				return true
+			default:
+				return strings.HasPrefix(field, "from=")
+			}
+		})
+
+		if !elsewhere {
+			return fmt.Errorf("the rule does not read what %s takes from the context", arg)
+		}
+	}
+
+	return nil
+}
+
+func copySources(args []string) ([]string, error) {
 	for len(args) > 0 && strings.HasPrefix(args[0], "--") {
 		switch flag, _, _ := strings.Cut(args[0], "="); flag {
 		case "--from":
@@ -90,7 +164,7 @@ func contextSources(line string) ([]string, error) {
 	}
 
 	if len(args) < 2 {
-		return nil, fmt.Errorf("no source and destination")
+		return nil, errors.New("no source and destination")
 	}
 
 	sources := args[:len(args)-1]

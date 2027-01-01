@@ -6,29 +6,39 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/LongTermSupport/lts-agentic-ccy/qa/bashlimits"
 	"github.com/LongTermSupport/lts-agentic-ccy/qa/imagebump"
+	"github.com/LongTermSupport/lts-agentic-ccy/qa/internal/reporoot"
 )
 
-const contextDir = "files/var/local/claude-yolo/"
+const (
+	contextDir = "files/var/local/claude-yolo/"
+	sharedDir  = "files/opt/claude-yolo/"
+)
 
-// pathGit is containerGit with a diff that answers only for the paths it is asked about, as git
-// does.
+// pathGit is containerGit over a tree: its diff and its file list answer only for the paths they
+// are asked about, as git does.
 type pathGit struct{ containerGit }
 
 func (f pathGit) Run(ctx context.Context, dir string, args ...string) (string, error) {
-	if args[0] != "diff" {
+	var known []string
+
+	switch args[0] {
+	case "diff":
+		known = strings.Fields(f.changed)
+	case "ls-files":
+		known = []string{contextDir + "entrypoint.sh", contextDir + "other", sharedDir + "skills/browsing/SKILL.md"}
+	default:
 		return f.containerGit.Run(ctx, dir, args...)
 	}
 
-	asked := args[slices.Index(args, "--")+1:]
-
 	var found []string
 
-	for _, changed := range strings.Fields(f.changed) {
-		for _, path := range asked {
+	for _, name := range known {
+		for _, path := range args[slices.Index(args, "--")+1:] {
 			path = strings.TrimPrefix(path, ":(top)")
-			if changed == path || strings.HasPrefix(changed, path+"/") {
-				found = append(found, changed)
+			if name == path || strings.HasPrefix(name, path+"/") {
+				found = append(found, name)
 
 				break
 			}
@@ -41,6 +51,7 @@ func (f pathGit) Run(ctx context.Context, dir string, args ...string) (string, e
 func copying(changed, lines string) pathGit {
 	f := files("2.0.0", "2.0.0", "2.0.0")
 	f["HEAD:"+imagebump.DockerfilePath] += lines
+	f["v1.0.0:"+imagebump.LauncherPath] = launcherRequiring("2.0.0")
 
 	return pathGit{containerGit{changed: changed, files: f}}
 }
@@ -48,28 +59,27 @@ func copying(changed, lines string) pathGit {
 func TestAChangedCopiedFileUnderTheSameContainerVersionIsRefused(t *testing.T) {
 	t.Parallel()
 
-	for name, line := range map[string]string{
-		"a file":                 "COPY entrypoint.sh /usr/local/bin/entrypoint.sh\n",
-		"a directory":            "COPY skills/ /opt/skills/\n",
-		"several sources":        "COPY other entrypoint.sh skills /opt/\n",
-		"flags before a source":  "COPY --chown=root:root --chmod=755 entrypoint.sh /usr/local/bin/\n",
-		"a lower case directive": "copy ./entrypoint.sh /usr/local/bin/\n",
-		"a continued line":       "COPY entrypoint.sh \\\n    # why\n    /usr/local/bin/\n",
-	} {
-		changed := contextDir + "entrypoint.sh"
-		if name == "a directory" {
-			changed = contextDir + "skills/browsing/SKILL.md"
-		}
+	entrypoint := contextDir + "entrypoint.sh"
+	skill := sharedDir + "skills/browsing/SKILL.md"
 
-		verdict, err := imagebump.CheckContainer(context.Background(), copying(changed, line), ".")
+	for name, c := range map[string]struct{ line, changed string }{
+		"a file":                   {"COPY entrypoint.sh /usr/local/bin/entrypoint.sh\n", entrypoint},
+		"a directory":              {"COPY skills/ /opt/skills/\n", skill},
+		"several sources":          {"COPY other entrypoint.sh skills /opt/\n", entrypoint},
+		"flags before a source":    {"COPY --chown=root:root --chmod=755 entrypoint.sh /usr/local/bin/\n", entrypoint},
+		"a lower case directive":   {"copy ./entrypoint.sh /usr/local/bin/\n", entrypoint},
+		"a continued line":         {"COPY entrypoint.sh \\\n    # why\n\n    /usr/local/bin/\n", entrypoint},
+		"a file of the other tree": {"COPY skills/browsing/SKILL.md /opt/\n", skill},
+	} {
+		verdict, err := imagebump.CheckContainer(context.Background(), copying(c.changed, c.line), ".")
 		if err != nil {
 			t.Errorf("%s: %v", name, err)
 
 			continue
 		}
 
-		if verdict.OK() || !strings.Contains(verdict.Message(), changed) {
-			t.Errorf("%s: a changed %s passed", name, changed)
+		if verdict.OK() || !strings.Contains(verdict.Message(), c.changed) {
+			t.Errorf("%s: a changed %s passed", name, c.changed)
 		}
 	}
 }
@@ -89,7 +99,8 @@ func TestAChangedFileTheImageDoesNotCopyNeedsNoNewContainerVersion(t *testing.T)
 	}
 }
 
-// A form the rule cannot read is a rule with no verdict, never a source left unwatched.
+// A form the rule cannot read, or a source it cannot find, is a rule with no verdict, never a
+// source left unwatched.
 func TestACopyTheRuleCannotReadIsNotAPass(t *testing.T) {
 	t.Parallel()
 
@@ -101,9 +112,54 @@ func TestACopyTheRuleCannotReadIsNotAPass(t *testing.T) {
 		"COPY --parents entrypoint.sh /usr/local/bin/\n",
 		"COPY ../outside /usr/local/bin/\n",
 		"COPY entrypoint.sh\n",
+		"COPY no-such-file /usr/local/bin/\n",
+		"COPY entrypoint.sh no-such-file /usr/local/bin/\n",
+		"COPY \"entrypoint.sh\" /usr/local/bin/\n",
+		"RUN --mount=type=bind,target=/x true\n",
+		"RUN --mount=target=/x true\n",
+		"# escape=`\n",
 	} {
 		if _, err := imagebump.CheckContainer(context.Background(), copying("", line), "."); err == nil {
 			t.Errorf("%q gave a verdict", line)
+		}
+	}
+}
+
+func TestAMountThatReadsNothingFromTheContextIsNotASource(t *testing.T) {
+	t.Parallel()
+
+	lines := "RUN --mount=type=cache,target=/c true\nRUN --mount=type=bind,from=builder,target=/x true\n"
+
+	if _, err := imagebump.CheckContainer(context.Background(), copying("", lines), "."); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestAChangedFileOfTheOtherContextTreeNeedsANewRelease(t *testing.T) {
+	t.Parallel()
+
+	verdict, err := imagebump.Check(context.Background(), copying(sharedDir+"docs/guide.txt", ""), ".")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if verdict.OK() {
+		t.Fatal("a changed file under files/opt passed under the tag's CCY_VERSION")
+	}
+}
+
+// The real Dockerfile and tree: every source it copies is found.
+func TestEveryCopySourceInTheRealDockerfileResolves(t *testing.T) {
+	t.Parallel()
+
+	paths, err := imagebump.CopiedPaths(context.Background(), bashlimits.OSGit{}, reporoot.Dir(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	for _, want := range []string{contextDir + "entrypoint.sh", sharedDir + "docs/CCY-GUIDE.txt", sharedDir + "optional"} {
+		if !slices.Contains(paths, want) {
+			t.Errorf("%s is not among the copied paths", want)
 		}
 	}
 }
