@@ -17,8 +17,9 @@ Launcher and library paths are under `files/var/local/claude-yolo/`.
 | Files or commands kept in other repositories            | by hand                                                  | neither                                                                             | no                                 |
 
 The image is rebuilt when the container version the launcher requires (`claude-yolo:115`) or the
-Dockerfile's hash (`lib/common.bash:840`) differs from what the image carries. A copied file that
-changes with neither changing reaches an installed image only through the version bump gate.
+Dockerfile's hash (`lib/common.bash:840`) differs from what the image carries. The version bump
+gate (`qa/imagebump/copies.go`) therefore requires a new container version when a file the
+Dockerfile copies has changed since the last release.
 
 On a host the release owns the library directory whole: the launcher hashes every file in it
 (`claude-yolo:133-146`). The other install directories are chosen by the installer, so the manifest
