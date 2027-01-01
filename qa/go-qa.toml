@@ -145,15 +145,6 @@ says = "the repository's bash applies a checkout's own config only as a person a
 fix = "Ask ccy-teams, or the launcher's Go front, as docs/defences/ccy-host-applies-checkout-config.md says"
 command = ["go", "-C", "qa", "test", "-timeout=60m", "./hostconfig"]
 
-# A change to the launcher's bash alone selects no Go package. cache = false: as above.
-[[stage]]
-name = "ccy-project-mounts-test"
-phase = "detectors"
-cache = false
-says = "the project mounts reach the engine only as ccy-teams answers, in the launcher's bash"
-fix = "Fix what the test names; it runs load_project_mounts of lib/common.bash"
-command = ["go", "test", "-timeout=60m", "-run", "^TestProjectMounts", "./internal/ccylaunch"]
-
 # Tooling is Go: a bash file stays within the limits CLAUDE.md names, and the ratchet allowlist
 # (qa/bash-limits.allowlist) is empty, so no file is over them. The gate is compared with the
 # allowlist at the merge base, so an entry can never be added.

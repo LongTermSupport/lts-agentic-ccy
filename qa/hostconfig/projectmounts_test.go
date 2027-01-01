@@ -1,4 +1,4 @@
-package ccylaunch_test
+package hostconfig
 
 import (
 	"os/exec"
@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/LongTermSupport/lts-agentic-ccy/internal/modroot"
+	"github.com/LongTermSupport/lts-agentic-ccy/qa/internal/reporoot"
 )
 
 // load_project_mounts (lib/common.bash) with a stand-in ccy-teams that answers as $2 says.
@@ -30,7 +30,7 @@ printf '%s\n' "status=$status" "${DOCKER_MOUNTS[@]}"
 func TestProjectMountsReachTheEngineOnlyAsCcyTeamsAnswers(t *testing.T) {
 	t.Parallel()
 
-	launcherDir := filepath.Join(modroot.Dir(t), "files", "var", "local", "claude-yolo")
+	launcherDir := filepath.Join(reporoot.Dir(t), "files", "var", "local", "claude-yolo")
 
 	for answer, want := range map[string]string{
 		"approved": "status=0\n-v\n/host:/workspace:Z\n-v\n/srv/data:/data:ro\n",
