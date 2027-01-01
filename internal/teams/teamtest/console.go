@@ -90,6 +90,34 @@ func Unheaded(c execx.Cmd) execx.Cmd {
 	return c
 }
 
+// gumValueFlags are the gum flags whose value a recorded line spells as its own word.
+var gumValueFlags = []string{"--header", "--placeholder", "--selected", "--value"}
+
+// Recorded is the line a test reads a command by: Unheaded, and for gum each question flag and
+// its value as two words with the end-of-flags "--" left out. What ui.Gum hands gum word for
+// word is the kit's to test; a test here reads what was asked.
+func Recorded(c execx.Cmd) string {
+	c = Unheaded(c)
+	if c.Name != gumProgram {
+		return c.Line()
+	}
+	args := make([]string, 0, len(c.Args))
+	flags := true
+	for _, a := range c.Args {
+		if flags && a == "--" {
+			flags = false
+			continue
+		}
+		if name, value, ok := strings.Cut(a, "="); flags && ok && slices.Contains(gumValueFlags, name) {
+			args = append(args, name, value)
+			continue
+		}
+		args = append(args, a)
+	}
+	c.Args = args
+	return c.Line()
+}
+
 // screenText is the header or prompt a heading is drawn on: fzf's --header, gum's --header, or
 // gum confirm's prompt (its last argument).
 func screenText(c execx.Cmd) string {
@@ -213,7 +241,7 @@ func (s *Script) runGum(c execx.Cmd) (execx.Result, error) {
 		s.Styled = append(s.Styled, c.Line())
 		return execx.Result{}, nil
 	}
-	s.GumLog = append(s.GumLog, Unheaded(c).Line())
+	s.GumLog = append(s.GumLog, Recorded(c))
 	if len(c.Args) > 0 && c.Args[0] != "style" && c.Args[0] != "spin" {
 		s.Headings = append(s.Headings, HeadingOf(screenText(c)))
 	}

@@ -49,6 +49,7 @@ func newWorld(t *testing.T) *world {
 	home := t.TempDir()
 	run := &execx.Fake{}
 	run.On([]string{"git"}, execx.Result{})
+	answerGitVersion(run)
 	run.On([]string{"podman", "image", "inspect"}, execx.Result{Stdout: []byte("2.79.15\n")})
 	w := &world{run: run, guard: &fakeGuard{}, home: home, stdout: &bytes.Buffer{}, stderr: &bytes.Buffer{}}
 	w.app = &App{
@@ -84,7 +85,7 @@ func (w *world) putToken(t *testing.T, name string) {
 func (w *world) gitArgs() [][]string {
 	var got [][]string
 	for _, c := range w.run.Calls() {
-		if c.Name == "git" {
+		if c.Name == "git" && !slices.Equal(c.Args, []string{"version"}) {
 			got = append(got, c.Args)
 		}
 	}

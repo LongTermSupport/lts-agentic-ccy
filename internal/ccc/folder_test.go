@@ -12,10 +12,16 @@ import (
 	"github.com/LongTermSupport/lts-agentic-go-kit/gitx"
 )
 
+// answerGitVersion answers the question gitx asks before it reads a checkout.
+func answerGitVersion(f *execx.Fake) {
+	f.On([]string{"git", "version"}, execx.Result{Stdout: []byte("git version 2.56.1\n")})
+}
+
 func prepare(t *testing.T, dir string) (*execx.Fake, error) {
 	t.Helper()
 	f := &execx.Fake{}
 	f.On([]string{"git"}, execx.Result{})
+	answerGitVersion(f)
 	return f, prepareFolder(context.Background(), gitx.New(f), dir, Claude, Identity{Login: "pat", FullName: "Pat Example"})
 }
 
@@ -27,8 +33,8 @@ func TestANewFolderIsARepositoryWithItsOwnIdentity(t *testing.T) {
 	}
 	want := [][]string{
 		{"init", "--quiet", "--initial-branch", "main"},
-		{"config", "--local", "user.name", "Pat Example"},
-		{"config", "--local", "user.email", "pat@localhost"},
+		{"config", "--local", "--end-of-options", "user.name", "Pat Example"},
+		{"config", "--local", "--end-of-options", "user.email", "pat@localhost"},
 		{"config", "--list", "--show-scope", "-z", "--includes"},
 		{"ls-files", "--stage", "-z"},
 		{"ls-files", "--others", "--exclude-standard", "-z"},
@@ -39,6 +45,9 @@ func TestANewFolderIsARepositoryWithItsOwnIdentity(t *testing.T) {
 	calls := f.Calls()
 	got := make([][]string, 0, len(calls))
 	for _, c := range calls {
+		if slices.Equal(c.Args, []string{"version"}) {
+			continue
+		}
 		got = append(got, c.Args)
 		if c.Dir != dir {
 			t.Fatalf("git ran in %q", c.Dir)
@@ -125,10 +134,11 @@ func TestAFailedInitStopsThePreparation(t *testing.T) {
 	dir := filepath.Join(t.TempDir(), FolderName)
 	f := &execx.Fake{}
 	f.On([]string{"git"}, execx.Result{ExitCode: 128, Stderr: []byte("fatal")})
+	answerGitVersion(f)
 	if err := prepareFolder(context.Background(), gitx.New(f), dir, Claude, Identity{Login: "pat"}); err == nil {
 		t.Fatal("want an error")
 	}
-	if len(f.Calls()) != 1 {
+	if calls := f.Calls(); len(calls) == 0 || !slices.Contains(calls[len(calls)-1].Args, "init") {
 		t.Fatalf("ran on: %v", f.Calls())
 	}
 }

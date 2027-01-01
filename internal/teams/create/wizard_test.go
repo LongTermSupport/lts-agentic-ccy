@@ -94,7 +94,7 @@ func (s *wzScript) queue(key string, results ...execx.Result) {
 func (s *wzScript) lines() []string {
 	out := make([]string, 0, len(s.calls))
 	for _, c := range s.calls {
-		out = append(out, teamtest.Unheaded(c).Line())
+		out = append(out, teamtest.Recorded(c))
 	}
 	return out
 }
@@ -107,7 +107,7 @@ func (s *wzScript) headings() []string {
 			continue
 		}
 		for _, a := range c.Args {
-			if heading := teamtest.HeadingOf(a); heading != "" {
+			if heading := teamtest.HeadingOf(strings.TrimPrefix(a, "--header=")); heading != "" {
 				out = append(out, heading)
 				break
 			}
