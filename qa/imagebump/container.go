@@ -13,8 +13,8 @@ import (
 // DockerfilePath is the image's Dockerfile, which holds LABEL claude-yolo-version.
 const DockerfilePath = "files/var/local/claude-yolo/Dockerfile"
 
-// ContainerPaths are what the image's content is: its Dockerfile and the Go it builds into
-// ccy-start-claude. A change to the launcher alone is not an image change, so it is not here.
+// ContainerPaths are the image's Dockerfile and the Go it builds. With the files the Dockerfile
+// copies they are the image's content. A change to the launcher alone is not an image change.
 var ContainerPaths = []string{
 	DockerfilePath,
 	"cmd/ccy-start-claude",
@@ -89,8 +89,13 @@ func CheckContainer(ctx context.Context, git bashlimits.Git, dir string) (Contai
 
 	verdict := ContainerVerdict{Tag: tag, Label: label, Required: required}
 
+	copied, err := CopiedPaths(ctx, git, dir)
+	if err != nil {
+		return ContainerVerdict{}, err
+	}
+
 	diffArgs := []string{"diff", "--name-only", tag, "HEAD", "--"}
-	for _, path := range ContainerPaths {
+	for _, path := range append(copied, ContainerPaths...) {
 		diffArgs = append(diffArgs, ":(top)"+path)
 	}
 

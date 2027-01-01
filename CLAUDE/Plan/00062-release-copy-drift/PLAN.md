@@ -93,7 +93,7 @@ the verb.
 
 ### Phase 3: the image
 
-- [ ] ⬜ **Task 3.1**: the gate derives the content set from the Dockerfile; shown failing when a
+- [x] ✅ **Task 3.1**: the gate derives the content set from the Dockerfile; shown failing when a
   copied file changes without a version bump.
 - [ ] ⬜ **Task 3.2**: the launch hash covers the context inputs; test first.
 - [ ] ⬜ **Task 3.3**: the session list marks a differing image; tested with an old, a current, an
