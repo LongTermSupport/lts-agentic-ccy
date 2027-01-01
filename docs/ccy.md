@@ -199,7 +199,10 @@ started with, read off its `ccy-token` and `ccy-ssh-keys` labels: `none` when it
 none, `-` when there is no container to ask. A CPU column says how busy each session is: the
 CPU used by everything it runs, container and host side, over a one-second sample, where 100%
 is one whole core (so the list takes a second to appear). `ccy-sessions --list` (or `-l`) prints the same
-table with a heading on stdout and exits, opening nothing and needing no terminal.
+table with a heading on stdout and exits, opening nothing and needing no terminal. It puts a line
+under a session whose container runs an image that differs from the installed release, in its
+content or its container version. A running session keeps its image; a new one gets the installed
+image. A label an image does not carry is not compared.
 Each team seat a session holds has a line of its own, under its row in that table and on its
 card: the team, the seat's handle without its `+host` part (with it where two listed seats would
 read the same), its nickname in front where the team declares one, and its role. The role is the

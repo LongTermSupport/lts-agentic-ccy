@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/ccylaunch"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/imagecontext"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/registry"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/sessprobe"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/teams/teamchatlaunch"
@@ -139,6 +140,8 @@ func newHarness(t *testing.T) *harness {
 		Seats:        saying(fakeFacts{}),
 		HostTeamchat: func(context.Context) (string, error) { return teamchatlaunch.MinHostTeamchat + " digest\n", nil },
 	}
+	// A listed container with no labels is current here, and no test reads the installed one.
+	h.app.InstalledImage = func() (imagecontext.Image, error) { return imagecontext.Image{}, nil }
 	h.app.wire()
 	// Root's LXC configuration is absent: LXC keeps its containers in the default path.
 	h.app.Checkouts.ReadFile = func(string) ([]byte, error) { return nil, fs.ErrNotExist }

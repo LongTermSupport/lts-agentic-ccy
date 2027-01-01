@@ -24,6 +24,7 @@ import (
 
 	"github.com/LongTermSupport/lts-agentic-ccy/ccyenv"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/hostcheckout"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/imagecontext"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/listfilter"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/registry"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/restartvm"
@@ -202,6 +203,9 @@ type App struct {
 	Teams Memberships
 	// Seats makes the reader of what those teams say of each seat, one for each draw.
 	Seats func() SeatFacts
+	// InstalledImage is the labels a build of the installed release would carry: the list marks
+	// the sessions whose images differ.
+	InstalledImage func() (imagecontext.Image, error)
 
 	// Now is the clock. Pause waits d, or until a signal arrives on sig, and reports whether
 	// it was interrupted. Signals starts listening for INT and TERM and returns the channel
@@ -230,6 +234,9 @@ type App struct {
 	cfg      Config
 	writeErr error // the first failed write to Stdout through out
 }
+
+// installedContext is where an install puts the image's build context.
+const installedContext = "/opt/claude-yolo"
 
 // NewApp is the production App: the real OS and the process's own streams.
 func NewApp() *App {
@@ -437,6 +444,15 @@ func (a *App) wireTokens() {
 
 // wireSeams fills the clock, wait, signal and file-system seams.
 func (a *App) wireSeams() {
+	if a.InstalledImage == nil {
+		a.InstalledImage = func() (imagecontext.Image, error) {
+			dir := a.Getenv("CCY_DOCKERFILE_DIR")
+			if dir == "" {
+				dir = installedContext
+			}
+			return imagecontext.Installed(dir)
+		}
+	}
 	if a.Now == nil {
 		a.Now = time.Now
 	}

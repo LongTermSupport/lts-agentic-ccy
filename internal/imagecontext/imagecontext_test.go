@@ -89,6 +89,35 @@ func TestTheHashCoversEveryContextInput(t *testing.T) {
 	}
 }
 
+func TestTheInstalledImageIsTheContextsHashAndVersionLabel(t *testing.T) {
+	dir := t.TempDir()
+	write := func(text string) {
+		t.Helper()
+
+		if err := rootfs.WriteFile(filepath.Join(dir, "Dockerfile"), []byte(text), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	write("FROM x\nLABEL claude-yolo-version=\"1.2.3\"\n")
+
+	hash, err := imagecontext.Hash(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	got, err := imagecontext.Installed(dir)
+	if err != nil || got != (imagecontext.Image{Hash: hash, Version: "1.2.3"}) {
+		t.Errorf("installed %+v, %v", got, err)
+	}
+
+	write("FROM x\n")
+
+	if got, err := imagecontext.Installed(dir); err == nil {
+		t.Errorf("no version label: %+v, want an error", got)
+	}
+}
+
 func TestAContextThatCannotBeReadHasNoHash(t *testing.T) {
 	for name, files := range map[string]map[string]string{
 		"no Dockerfile":     {},

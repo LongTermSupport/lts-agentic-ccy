@@ -21,6 +21,8 @@ Two version numbers move independently — see
 
 - The base image is rebuilt when its Dockerfile or any file the Dockerfile copies differs from
   what it was built from. `container-images context-hash` prints that hash. Issue 384.
+- `ccy-sessions --list` says which running sessions have an image that differs from the installed
+  release, in its content or its container version. Nothing is restarted. Issue 384.
 
 ## 0.1.120 — container 2.84.774
 

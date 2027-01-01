@@ -1,9 +1,11 @@
 package sessions
 
 import (
+	"errors"
 	"strings"
 	"testing"
 
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/imagecontext"
 	"github.com/LongTermSupport/lts-agentic-go-kit/execx"
 )
 
@@ -42,6 +44,59 @@ func TestListPrintsTheHeadingThenOneRowPerSessionOnStdout(t *testing.T) {
 	if !strings.HasPrefix(lines[1], "ccy-a"+strings.Repeat(" ", 23)+"  detached") {
 		t.Fatalf("columns are padded: %q", lines[1])
 	}
+}
+
+// A running session keeps the image it was started from, so the list says which of them differ
+// from the installed release.
+func TestListMarksASessionWhoseImageDiffersFromTheInstalledRelease(t *testing.T) {
+	installed := imagecontext.Image{Hash: "aaaa", Version: "2.0.1"}
+
+	for name, c := range map[string]struct {
+		labels, mark string
+	}{
+		"current":            {"\t\"aaaa\"\t\"2.0.1\"", ""},
+		"old":                {"\t\"bbbb\"\t\"2.0.0\"", "content, container version"},
+		"only its Go":        {"\t\"aaaa\"\t\"2.0.0\"", "container version"},
+		"relabelled content": {"\t\"bbbb\"\t\"2.0.1\"", "content"},
+		// The base stage has the version label and no hash label; another image has neither.
+		"base stage, current": {"\t\"\"\t\"2.0.1\"", ""},
+		"base stage, old":     {"\t\"\"\t\"2.0.0\"", "container version"},
+		"neither label":       {"\t\"\"\t\"\"", ""},
+	} {
+		h := newHarness(t)
+		probeTables(h, h.env["HOME"])
+		h.app.InstalledImage = func() (imagecontext.Image, error) { return installed, nil }
+		h.fake.On([]string{"podman", "ps"}, execx.Result{Stdout: []byte("a_yolo|[a-net]|work|key_0" + c.labels + "\n")})
+		exitCodeIs(t, h.run("--list"), 0, h)
+
+		lines := strings.Split(strings.TrimSuffix(h.stdout(), "\n"), "\n")
+		if c.mark == "" {
+			if len(lines) != 3 {
+				t.Errorf("%s: marked: %q", name, h.stdout())
+			}
+
+			continue
+		}
+
+		want := "  image differs from the installed release (" + c.mark + "): a new session gets the installed one"
+		if len(lines) != 4 || lines[2] != want {
+			t.Errorf("%s: %q, want the line %q under ccy-a", name, h.stdout(), want)
+		}
+	}
+}
+
+// An installed release that cannot be read is said, and the list is still shown.
+func TestListSaysWhenTheInstalledImageCannotBeRead(t *testing.T) {
+	h := newHarness(t)
+	probeTables(h, h.env["HOME"])
+	h.app.InstalledImage = func() (imagecontext.Image, error) { return imagecontext.Image{}, errors.New("no context") }
+	exitCodeIs(t, h.run("--list"), 0, h)
+
+	if lines := strings.Split(strings.TrimSuffix(h.stdout(), "\n"), "\n"); len(lines) != 3 {
+		t.Errorf("the list is whole and unmarked: %q", h.stdout())
+	}
+
+	contains(t, "said", h.stderr(), "no context")
 }
 
 // Issue 102: a session that holds only the dead pane of a failed start reads "not started", not

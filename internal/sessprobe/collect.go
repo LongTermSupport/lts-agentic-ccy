@@ -9,6 +9,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/imagecontext"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/tmuxccy"
 	"github.com/LongTermSupport/lts-agentic-go-kit/execx"
 )
@@ -62,6 +63,9 @@ type Detail struct {
 	Token   string
 	Keys    string
 	CPU     string
+	// Image is the labels of the session's container, and Listed whether an engine listed one.
+	Image  imagecontext.Image
+	Listed bool
 }
 
 // Detail is the network, token, key and CPU columns for every session on the CCY server, in
@@ -116,7 +120,11 @@ func (p *Probe) Detail(ctx context.Context) ([]Detail, error) {
 		if !found {
 			word = unknownWord
 		}
-		rows = append(rows, Detail{Session: o.Session, Network: NetworkWord(o.Container, known), Token: id.Token, Keys: id.Keys, CPU: word})
+		image, listed := ImageOf(o.Container, known)
+		rows = append(rows, Detail{
+			Session: o.Session, Network: NetworkWord(o.Container, known), Token: id.Token, Keys: id.Keys,
+			CPU: word, Image: image, Listed: listed,
+		})
 	}
 	return rows, nil
 }
