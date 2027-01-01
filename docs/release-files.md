@@ -32,7 +32,7 @@ tarball="ccy-${version#v}.tar.gz"
 
 `ccy-verify-release` is one of the release's commands. Use the installed one, or the download's
 `ccy-verify-release-linux-<arch>` once it checks out against the signed sums as the tarball does
-above. It compares the contents of the four directories an install holds, not file modes. `ARCH` is
+above: `chmod u+x` it and call it by its path. It compares the contents of the four directories an install holds, not file modes. `ARCH` is
 `amd64` or `arm64`.
 
 <!-- tested: verify -->
@@ -45,4 +45,6 @@ ccy-verify-release --sums ccy-release/sha256sums.txt --signature ccy-release/sha
 ```
 
 It exits 0 when nothing differs, 1 when something does, naming each difference, 2 when the release
-cannot be compared with, 64 for a usage error and 74 when the report cannot be written.
+cannot be compared with, 64 for a usage error and 74 when the report cannot be written. It names the
+version of the release it compared with; check that it is your `version`, since an older release
+checked against its own assets also passes.
