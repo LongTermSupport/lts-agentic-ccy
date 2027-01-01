@@ -1,6 +1,6 @@
 # Plan 00062: release copy drift
 
-**Status**: Not Started
+**Status**: In Progress
 **Created**: 2026-12-31
 **Owner**: dev
 **Priority**: Medium
@@ -80,7 +80,7 @@ the verb.
 
 ### Phase 1: the inventory is confirmed
 
-- [ ] ⬜ **Task 1.1**: a table in this plan folder lists each copy path with the source `file:line`
+- [x] ✅ **Task 1.1**: [copies.md](copies.md) lists each copy path with the source `file:line`
   that makes the copy, what keeps that copy current, and which directories the release owns whole.
 
 ### Phase 2: the drift check
