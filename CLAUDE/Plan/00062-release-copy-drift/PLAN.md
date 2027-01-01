@@ -90,7 +90,7 @@ the verb.
 
 - [x] ✅ **Task 2.1**: the manifest carries digest and install place for each packed file; a test
   fails when a packed file has no row.
-- [ ] ⬜ **Task 2.2**: the verify verb, test first: a bad signature, an altered file, an altered
+- [x] ✅ **Task 2.2**: the verify verb, test first: a bad signature, an altered file, an altered
   command, a missing file and an extra file in an owned directory each fail; a faithful install
   passes.
 
