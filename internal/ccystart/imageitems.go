@@ -311,13 +311,51 @@ func (s *start) removeUnrecordedChildSkill() error {
 	return s.remove(childText)
 }
 
-// install writes one shipped file. A link or other thing the user put in its place stays, and
-// the file is then not installed.
+// makeParents makes the directories the file name goes in, and reports false at a link. Only the
+// skills directory itself may be a link: any other would take the write wherever it leads.
+func (s *start) makeParents(name string) (bool, error) {
+	at := s.Paths.StateDir
+	parts := strings.Split(path.Dir(name), "/")
+
+	for i, part := range parts {
+		at = filepath.Join(at, part)
+
+		info, err := os.Lstat(at)
+		if errors.Is(err, fs.ErrNotExist) {
+			if err := os.Mkdir(at, 0o700); err != nil {
+				return false, err
+			}
+
+			continue
+		}
+
+		if err != nil {
+			return false, err
+		}
+
+		linked := info.Mode()&fs.ModeSymlink != 0
+		if linked && (i > 0 || part != skillsDir) {
+			s.sayf("CCY: %s is reached through a link: left untouched\n", name)
+
+			return false, nil
+		}
+
+		if !linked && !info.IsDir() {
+			return false, fmt.Errorf("%s is not a directory", at)
+		}
+	}
+
+	return true, nil
+}
+
+// install writes one shipped file. A link or other thing the user put in its place, or on the
+// way to it, stays, and the file is then not installed.
 func (s *start) install(file shippedFile) (bool, error) {
-	target := filepath.Join(s.Paths.StateDir, file.name)
-	if err := os.MkdirAll(filepath.Dir(target), 0o700); err != nil {
+	if ok, err := s.makeParents(file.name); err != nil || !ok {
 		return false, err
 	}
+
+	target := filepath.Join(s.Paths.StateDir, file.name)
 
 	info, err := os.Lstat(target)
 	if err != nil && !errors.Is(err, fs.ErrNotExist) {

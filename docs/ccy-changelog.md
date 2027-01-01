@@ -24,6 +24,9 @@ Two version numbers move independently — see
   skill) follow the image: a file the image ships is replaced at each start, and a file an earlier
   start installed, that this image does not ship and that is unchanged, is removed. Every other
   file stays. `.claude/ccy/image-files` is the record. Issue 384.
+- `.claude/ccy/skills` may be a link. A file that would be reached through any other link there is
+  not installed, and the start says so.
+- A custom image whose skills hold a linked directory is refused at the start.
 
 ## 0.1.119 — container 2.84.773
 

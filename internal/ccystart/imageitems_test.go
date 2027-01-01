@@ -209,6 +209,46 @@ func TestARecordCannotReachAnotherDirectoryThroughALink(t *testing.T) {
 	wantText(t, f.state("projects/transcript"), "kept\n")
 }
 
+func TestNothingIsWrittenThroughALinkBelowTheSkillsDirectory(t *testing.T) {
+	t.Parallel()
+
+	for _, at := range []string{"skills/browsing", "plugins", "plugins/phpantom-lsp", pluginItem} {
+		f := newFixture(t)
+		outside := filepath.Join(f.dir, "outside")
+		writeFile(t, filepath.Join(outside, ".keep"), "")
+		linkAt(t, outside, f.state(at))
+
+		got := f.mustStart(t)
+
+		for _, written := range []string{"SKILL.md", "plugin.json", ".claude-plugin", "phpantom-lsp"} {
+			wantGone(t, filepath.Join(outside, written))
+		}
+
+		if !strings.Contains(got.stderr, "left untouched") {
+			t.Errorf("%s: what was not installed is not said: %q", at, got.stderr)
+		}
+	}
+}
+
+// A true digest is not enough: only a file inside an image item is ever removed.
+func TestARecordWithATrueDigestStillNamesOnlyImageItems(t *testing.T) {
+	t.Parallel()
+
+	for _, name := range []string{"settings.json", "skills/../settings.json", "plugins/../settings.json"} {
+		f := newFixture(t)
+		writeFile(t, f.state("settings.json"), "{}\n")
+		writeFile(t, f.state("skills/mine/SKILL.md"), "mine\n")
+		writeFile(t, f.state("plugins/mine"), "mine\n")
+		writeFile(t, f.state(itemsRecord), digestOf([]byte("{}\n"))+"  "+name+"\n")
+
+		if got := f.itemsStart(t); got.code != int(term.ExitFailure) {
+			t.Errorf("%q: %+v", name, got)
+		}
+
+		wantText(t, f.state("settings.json"), "{}\n")
+	}
+}
+
 func TestTheUsersFilesBesideTheImagesStay(t *testing.T) {
 	t.Parallel()
 
