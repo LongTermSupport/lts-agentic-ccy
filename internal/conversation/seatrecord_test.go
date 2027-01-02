@@ -344,6 +344,23 @@ func TestSyncSessionLeavesATakeMadeBeforeItsLaterClear(t *testing.T) {
 	}
 }
 
+// A join time that cannot be read ends the sync with that error, and no record is written.
+func TestSyncSessionWithAnUnreadableJoinTimeWritesNothing(t *testing.T) {
+	w := newWorld(t)
+	w.v1Session("ccy-proj", id, strconv.FormatInt(recordMS, 10), "1@alpha")
+	w.transcriptFor(otherID)
+	w.record("1@alpha", otherID, SourceFresh)
+	where := w.where()
+	unreadable := errors.New("membership cut short")
+	where.Joined = func(registry.Record) (int64, bool, error) { return 0, false, unreadable }
+	if got, err := SyncSession(membership.KindCcy, w.checkout, "ccy-proj", where, recordMS+2); !errors.Is(err, unreadable) {
+		t.Fatalf("SyncSession = %+v, %v; want the join time's error", got, err)
+	}
+	if seated, err := w.forSeats("1@alpha"); err != nil || seated.ID != otherID {
+		t.Fatalf("ForSeats = %+v, %v; a record was written", seated, err)
+	}
+}
+
 // joinedAt is a Where whose agent-bus membership of session says it joined its seats at ms.
 func (w *world) joinedAt(session string, ms int64) Where {
 	where := w.where()
