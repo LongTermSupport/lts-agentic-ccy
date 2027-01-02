@@ -714,10 +714,10 @@ func newLaunch(h *host.Host, membershipInit *membership.Init, sys *system.Cmd) *
 			return store.RemoveSession(session)
 		},
 		SyncSeats: func(launcher, checkout, session string) (conversation.Synced, error) {
-			return conversation.SyncSession(launcher, checkout, session, conversation.Here(h.Getenv), nowMS())
+			return conversation.SyncSession(launcher, checkout, session, endWhere(h.Getenv), nowMS())
 		},
 		SyncHostSeats: func(checkout, dir, session string) (conversation.Synced, error) {
-			return conversation.SyncSessionIn(membership.KindCC, checkout, dir, session, conversation.Here(h.Getenv), nowMS())
+			return conversation.SyncSessionIn(membership.KindCC, checkout, dir, session, endWhere(h.Getenv), nowMS())
 		},
 		HostSeats: func(checkout, dir, list string) (conversation.Seated, error) {
 			return conversation.ForSeatsRecordedIn(membership.KindCC, checkout, dir, list, conversation.Here(h.Getenv))

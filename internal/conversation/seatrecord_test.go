@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
 	"syscall"
 	"testing"
@@ -314,6 +315,57 @@ func TestSyncSessionGoesByWhoHoldsTheSeat(t *testing.T) {
 			}
 		})
 	}
+}
+
+// A /clear moves the time of the closing session's own record past a later take of a seat it no
+// longer holds; the take still keeps the seat, judged from when the session joined its seats.
+func TestSyncSessionLeavesATakeMadeBeforeItsLaterClear(t *testing.T) {
+	for _, kind := range []string{"teamchat", "agent-bus"} {
+		t.Run(kind, func(t *testing.T) {
+			w := newWorld(t)
+			where := w.where()
+			cleared := int64(recordMS + 1)
+			if kind == "teamchat" {
+				w.v2Session("ccy-proj", id, cleared, "1@alpha")
+			} else {
+				w.v1Session("ccy-proj", id, strconv.FormatInt(cleared, 10), "1@alpha")
+				where = w.joinedAt("ccy-proj", recordMS-1)
+			}
+			w.transcriptFor(otherID)
+			w.record("1@alpha", otherID, SourceFresh)
+			got, err := SyncSession(membership.KindCcy, w.checkout, "ccy-proj", where, recordMS+2)
+			if err != nil || got.Nothing == "" {
+				t.Fatalf("SyncSession = %+v, %v; want nothing carried", got, err)
+			}
+			if seated, err := w.forSeats("1@alpha"); err != nil || seated.ID != otherID {
+				t.Fatalf("ForSeats = %+v, %v; the later take was overwritten", seated, err)
+			}
+		})
+	}
+}
+
+// A join time that cannot be read ends the sync with that error, and no record is written.
+func TestSyncSessionWithAnUnreadableJoinTimeWritesNothing(t *testing.T) {
+	w := newWorld(t)
+	w.v1Session("ccy-proj", id, strconv.FormatInt(recordMS, 10), "1@alpha")
+	w.transcriptFor(otherID)
+	w.record("1@alpha", otherID, SourceFresh)
+	where := w.where()
+	unreadable := errors.New("membership cut short")
+	where.Joined = func(registry.Record) (int64, bool, error) { return 0, false, unreadable }
+	if got, err := SyncSession(membership.KindCcy, w.checkout, "ccy-proj", where, recordMS+2); !errors.Is(err, unreadable) {
+		t.Fatalf("SyncSession = %+v, %v; want the join time's error", got, err)
+	}
+	if seated, err := w.forSeats("1@alpha"); err != nil || seated.ID != otherID {
+		t.Fatalf("ForSeats = %+v, %v; a record was written", seated, err)
+	}
+}
+
+// joinedAt is a Where whose agent-bus membership of session says it joined its seats at ms.
+func (w *world) joinedAt(session string, ms int64) Where {
+	where := w.where()
+	where.Joined = func(rec registry.Record) (int64, bool, error) { return ms, rec.Name == session, nil }
+	return where
 }
 
 // holdSeat gives seat 1 of team's pool a held record naming session, as a take leaves it.
