@@ -22,3 +22,16 @@ func TestATakeDownActsOnARunningSessionWhoseSeatAHeldMembershipNames(t *testing.
 		t.Fatalf("ccy-proj was not acted on:\n%s", m.ErrOut.String())
 	}
 }
+
+// Nor does its record: the running session is acted on and the held one is left alone.
+func TestATakeDownActsOnARunningSessionWhoseSeatAHeldRecordNames(t *testing.T) {
+	m := newMachine(t)
+	m.noLxc()
+	m.record("ccy-zheld", "ccy", m.Checkout(), "1@alpha")
+	m.sessions = append(m.sessions, &session{name: "ccy-zheld", dir: m.Checkout(), pane: paneReady, over: true})
+	m.build()
+	m.run("alpha", "--yes")
+	if typed, left := m.typedInto("ccy-proj"), m.typedInto("ccy-zheld"); len(typed) == 0 || len(left) != 0 {
+		t.Fatalf("ccy-proj typed %q, ccy-zheld typed %q:\n%s", typed, left, m.ErrOut.String())
+	}
+}

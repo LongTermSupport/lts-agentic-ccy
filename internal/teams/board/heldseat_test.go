@@ -26,3 +26,22 @@ func TestAHeldSessionsMembershipTakesNoSeatFromARunningOne(t *testing.T) {
 		t.Fatalf("seat 1 is named %q", got)
 	}
 }
+
+// Nor does its record, though it is read after the running session's; a seat only the held
+// session's record names stays its.
+func TestAHeldSessionsRecordTakesNoSeatFromARunningOne(t *testing.T) {
+	h := populated(t)
+	h.On("tmux -L ccy list-sessions", ":ccy-zheld:0:"+h.Checkout()+"\nccy-proj:0:"+h.Checkout()+"\n", 0)
+	teamtest.MustWrite(t, filepath.Join(h.Root, "home/.local/state/ccy/sessions/ccy-zheld"),
+		"ccy-session-record 1\nname=ccy-zheld\ndir="+h.Checkout()+"\nlauncher=/x/ccy\nprefix=ccy\nrestore=yes\narg=--teams\narg=1@alpha,8@alpha\n")
+	s := NewSnapshot()
+	if err := h.c.collectSessions(t.Context(), s); err != nil {
+		t.Fatal(err)
+	}
+	if got := s.SeatSession[h.Checkout()+"|1@alpha"]; got != "ccy-proj" {
+		t.Errorf("seat 1 is named %q", got)
+	}
+	if got := s.SeatSession[h.Checkout()+"|8@alpha"]; got != "ccy-zheld" {
+		t.Errorf("seat 8 is named %q", got)
+	}
+}

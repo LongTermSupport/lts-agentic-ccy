@@ -68,6 +68,6 @@ by the lock, whatever the panes say.
 
 ## Desired membership
 
-`board/snapshot.go:293` `addDesired` takes no seat from a held session's membership. A held
-session keeps the seats its record names; where two records name one seat, `AddRecord` takes
-the last one read, held or not.
+`board/snapshot.go:293` `addDesired` takes no seat from a held session's membership. Where two
+records name one seat the last one read keeps it, so `board/collect.go` `collectSessions` reads
+held sessions' records first: a held session keeps only the seats no other record names.
