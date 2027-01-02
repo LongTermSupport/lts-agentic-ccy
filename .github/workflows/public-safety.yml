@@ -39,9 +39,9 @@ concurrency:
 
 jobs:
   public-safety:
-    uses: LongTermSupport/go-qa-ci/.github/workflows/reusable-public-safety.yml@fbdb61c270cecb5b3aee93d75ad62b03d08fdf97
+    uses: LongTermSupport/go-qa-ci/.github/workflows/reusable-public-safety.yml@e80dce8595492ad8aaa0702b0d10b932c6e2058a
     with:
-      go-qa-ci-ref: fbdb61c270cecb5b3aee93d75ad62b03d08fdf97
+      go-qa-ci-ref: e80dce8595492ad8aaa0702b0d10b932c6e2058a
       require-private-terms: true
       # The owner's decision (Q166): the scan does not read the patch of the commits listed in the
       # repository variable, every other commit is still checked. The variable is the authority,

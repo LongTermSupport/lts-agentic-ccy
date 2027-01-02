@@ -47,7 +47,7 @@ concurrency:
 
 jobs:
   go-qa:
-    uses: LongTermSupport/go-qa-ci/.github/workflows/reusable-go-qa.yml@fbdb61c270cecb5b3aee93d75ad62b03d08fdf97
+    uses: LongTermSupport/go-qa-ci/.github/workflows/reusable-go-qa.yml@e80dce8595492ad8aaa0702b0d10b932c6e2058a
     with:
       module-dir: qa
       command: go tool go-qa --root .. run
@@ -59,7 +59,7 @@ jobs:
       apt-packages: "tmux jq"
 
   cross-build:
-    uses: LongTermSupport/go-qa-ci/.github/workflows/reusable-cross-build.yml@fbdb61c270cecb5b3aee93d75ad62b03d08fdf97
+    uses: LongTermSupport/go-qa-ci/.github/workflows/reusable-cross-build.yml@e80dce8595492ad8aaa0702b0d10b932c6e2058a
     with:
       commands: ./...
       tool-dir: qa
@@ -79,7 +79,7 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      - uses: LongTermSupport/actions-qa-ci@1ad60094b77f0543260fc5ae1360a25b7c7b3e15 # v0.5.0
+      - uses: LongTermSupport/actions-qa-ci@86e6652d233eccd256eeef2fd18acc69adfd230a # v0.8.9
         with:
           args: version
       - name: Decide the scope of the change
@@ -132,7 +132,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Judge the workflows
-        uses: LongTermSupport/actions-qa-ci@1ad60094b77f0543260fc5ae1360a25b7c7b3e15 # v0.5.0
+        uses: LongTermSupport/actions-qa-ci@86e6652d233eccd256eeef2fd18acc69adfd230a # v0.8.9
 
   # The one required check of the judgement: it passes when every runner judged the workflows
   # clean, or when the scope gate left the judgement out (a skipped job counts as passed).
