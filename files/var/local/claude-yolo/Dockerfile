@@ -778,7 +778,7 @@ CMD ["claude", "--help"]
 FROM base AS full
 RUN npm install -g \
     typescript-language-server \
-    typescript \
+    typescript@7 \
     pyright \
     bash-language-server \
     intelephense

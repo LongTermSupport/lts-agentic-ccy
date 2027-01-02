@@ -331,33 +331,24 @@ ln -sf "$ccy_state_dir" /root/.claude
 
 
 # Ensure Claude Code settings have LSP enabled (non-destructive: preserves existing settings)
-# Language servers are pre-installed in the image; this flag activates the LSP tool.
-# PHPantom LSP plugin is enabled by default; Intelephense available as fallback.
-# To switch PHP LSP: change enabledPlugins in settings.json
-#   PHPantom (default):  "phpantom-lsp": true,  "php-lsp@claude-plugins-official": false
-#   Intelephense:        "phpantom-lsp": false,  "php-lsp@claude-plugins-official": true
+# Language servers are pre-installed in the image; this flag activates the LSP tool. The start
+# program (ccy-start-claude) hands claude a plugin for each server it finds.
 SETTINGS_FILE="/root/.claude/settings.json"
 if [ -f "$SETTINGS_FILE" ]; then
-    # Merge ENABLE_LSP_TOOL and PHPantom plugin into existing settings without overwriting other keys
-    UPDATED=$(jq '
-        .env = ((.env // {}) + {"ENABLE_LSP_TOOL": "1"}) |
-        .enabledPlugins = ((.enabledPlugins // {}) + {"phpantom-lsp": true})
-    ' "$SETTINGS_FILE") \
+    # Merge ENABLE_LSP_TOOL into existing settings without overwriting other keys
+    UPDATED=$(jq '.env = ((.env // {}) + {"ENABLE_LSP_TOOL": "1"})' "$SETTINGS_FILE") \
         && echo "$UPDATED" > "$SETTINGS_FILE"
-    echo "✓ LSP enabled in existing settings.json (PHPantom default)"
+    echo "✓ LSP enabled in existing settings.json"
 else
     cat > "$SETTINGS_FILE" <<'SETTINGS_EOF'
 {
   "env": {
     "ENABLE_LSP_TOOL": "1"
-  },
-  "enabledPlugins": {
-    "phpantom-lsp": true
   }
 }
 SETTINGS_EOF
     chmod 600 "$SETTINGS_FILE"
-    echo "✓ Created settings.json with LSP enabled (PHPantom default)"
+    echo "✓ Created settings.json with LSP enabled"
 fi
 
 # Create .claude.json if it doesn't exist (preserves existing state in project)

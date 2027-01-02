@@ -5,6 +5,7 @@ package main
 import (
 	"context"
 	"os"
+	"os/exec"
 
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/ccystart"
 	"github.com/LongTermSupport/lts-agentic-ccy/version"
@@ -21,12 +22,13 @@ func main() {
 
 func session(args []string) ccystart.Session {
 	return ccystart.Session{
-		Env:    os.LookupEnv,
-		Args:   args,
-		Paths:  ccystart.ImagePaths(),
-		Stderr: os.Stderr,
-		Runner: execx.OS{},
-		Execer: execx.OS{},
+		Env:      os.LookupEnv,
+		Args:     args,
+		Paths:    ccystart.ImagePaths(),
+		Stderr:   os.Stderr,
+		Runner:   execx.OS{},
+		Execer:   execx.OS{},
+		LookPath: exec.LookPath,
 	}
 }
 

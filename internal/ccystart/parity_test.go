@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io/fs"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -33,6 +34,10 @@ type fixture struct {
 	dir         string
 	paths       Paths
 	pingbusLink string
+	servers     []string // the language servers on the session's PATH
+	relative    string   // a server reached only through a relative PATH entry
+
+	unsearchable string // a server whose search of the PATH fails
 }
 
 func newFixture(t *testing.T) fixture {
@@ -48,6 +53,9 @@ func newFixture(t *testing.T) fixture {
 		SeatSettings:      filepath.Join(dir, "image/seat-settings.json"),
 		ImageRoot:         filepath.Join(dir, "image"),
 		StateDir:          filepath.Join(dir, "state"),
+		LSPDir:            filepath.Join(dir, "lsp-plugins"),
+		UserSettings:      filepath.Join(dir, "state/settings.json"),
+		ProjectClaudeDir:  filepath.Join(dir, "ws/.claude"),
 	}}
 	files := map[string]string{
 		"image/skills/browsing/SKILL.md":                           "browsing\n",
@@ -196,6 +204,18 @@ func (f fixture) runGo(t *testing.T, env map[string]string, args []string) outco
 		Stderr: &stderr,
 		Runner: envRunner{env: env, dir: f.dir},
 		Execer: fake,
+		LookPath: func(name string) (string, error) {
+			if name == f.relative {
+				return name, &exec.Error{Name: name, Err: exec.ErrDot}
+			}
+			if name == f.unsearchable {
+				return "", fs.ErrPermission
+			}
+			if !slices.Contains(f.servers, name) {
+				return "", exec.ErrNotFound
+			}
+			return "/usr/bin/" + name, nil
+		},
 	}
 	code := Start(context.Background(), s)
 	o := outcome{code: int(code), stderr: stderr.String(), link: readLink(f.pingbusLink), wrapper: "unset", execs: fake.Execs()}

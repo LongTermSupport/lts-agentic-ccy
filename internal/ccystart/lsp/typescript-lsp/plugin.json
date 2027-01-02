@@ -1,0 +1,21 @@
+{
+  "name": "typescript-lsp",
+  "description": "TypeScript and JavaScript language server for code intelligence",
+  "version": "1.0.0",
+  "lspServers": {
+    "typescript": {
+      "command": "tsc",
+      "args": ["--lsp", "--stdio"],
+      "extensionToLanguage": {
+        ".ts": "typescript",
+        ".tsx": "typescriptreact",
+        ".mts": "typescript",
+        ".cts": "typescript",
+        ".js": "javascript",
+        ".jsx": "javascriptreact",
+        ".mjs": "javascript",
+        ".cjs": "javascript"
+      }
+    }
+  }
+}

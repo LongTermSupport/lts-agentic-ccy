@@ -40,11 +40,12 @@ func TestASupervisorProbeThatJudgedNothingSaysItsCause(t *testing.T) {
 
 					return v, ok
 				},
-				Args:   []string{"claude"},
-				Paths:  f.paths,
-				Stderr: &stderr,
-				Runner: r,
-				Execer: &execx.Fake{},
+				Args:     []string{"claude"},
+				Paths:    f.paths,
+				Stderr:   &stderr,
+				Runner:   r,
+				Execer:   &execx.Fake{},
+				LookPath: noServers,
 			})
 
 			said := strings.ReplaceAll(stderr.String(), filepath.Clean(f.dir), "")

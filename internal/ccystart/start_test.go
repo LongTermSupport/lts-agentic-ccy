@@ -167,11 +167,12 @@ func TestExecFailureIsReported(t *testing.T) {
 			v, ok := map[string]string{"PINGBUS_MEMBERSHIP": "off", envNoSup: "1"}[k]
 			return v, ok
 		},
-		Args:   []string{"claude"},
-		Paths:  f.paths,
-		Stderr: &stderr,
-		Runner: execx.OS{},
-		Execer: fake,
+		Args:     []string{"claude"},
+		Paths:    f.paths,
+		Stderr:   &stderr,
+		Runner:   execx.OS{},
+		Execer:   fake,
+		LookPath: noServers,
 	})
 	if code != term.ExitFailure || !strings.Contains(stderr.String(), "no such program") {
 		t.Fatalf("code %d, stderr %q", code, stderr.String())
