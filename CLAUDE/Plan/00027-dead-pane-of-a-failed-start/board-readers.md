@@ -27,7 +27,7 @@ seat counts as not running, so it is taken over like a stopped one and its resto
 
 | Line                   | Words                                    | With a held session     |
 | ---------------------- | ---------------------------------------- | ----------------------- |
-| `board/collect.go:600` | `session += "(stopped)"` when not listed | name shown without mark |
+| `board/collect.go:606` | `session += "(stopped)"` when not listed | name shown without mark |
 | `board/v2.go:150`      | `session += "(stopped)"` when not listed | name shown without mark |
 | `board/table.go:131`   | prints `r.Session`                       | prints the name         |
 | `board/graph.go:146`   | `"session "+r.Session`                   | prints the name         |
@@ -68,6 +68,6 @@ by the lock, whatever the panes say.
 
 ## Desired membership
 
-`board/snapshot.go:293` `addDesired` takes no seat from a held session's membership. A held
-session keeps the seats its record names; where two records name one seat, `AddRecord` takes
-the last one read, held or not.
+`board/snapshot.go:293` `addDesired` takes no seat from a held session's membership. Where two
+records name one seat the last one read keeps it, so `board/collect.go` `collectSessions` reads
+held sessions' records first: a held session keeps only the seats no other record names.

@@ -326,8 +326,14 @@ func (c *Collector) collectSessions(ctx context.Context, s *Snapshot) error {
 		c.Term.PrintError("the session record " + file + " could not be read; its seats show no session.")
 		s.Incomplete = "a session record is unreadable"
 	}
-	for _, rec := range listing.Records {
-		s.addRecord(rec)
+	// The last record naming a seat keeps it, so the held sessions' are read first: they have no
+	// agent, and any other record takes the seat from them.
+	for _, held := range []bool{true, false} {
+		for _, rec := range listing.Records {
+			if s.Over[rec.Name] == held {
+				s.addRecord(rec)
+			}
+		}
 	}
 	c.addDesired(s, listing.Records)
 	c.addWorkTree(ctx, s)
