@@ -684,8 +684,7 @@ RUN chmod 444 /opt/claude-yolo/docs/CUSTOM-DOCKERFILES.txt \
 # sessions persist in the project — and it `rm -rf`s the real directory first. Anything
 # baked into /root/.claude at build time is therefore DELETED on every container start,
 # which is exactly what happened to this skill: it shipped in the image and no agent
-# could ever load it. ccy-start-claude installs it after the symlink exists, the same way
-# the PHPantom plugin is handled.
+# could ever load it. ccy-start-claude installs it after the symlink exists.
 COPY skills/browsing/ /opt/claude-yolo/skills/browsing/
 
 # OPT-IN tooling, staged outside skills/ on purpose (Plan 00092).

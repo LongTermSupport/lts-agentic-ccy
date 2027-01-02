@@ -19,9 +19,14 @@ import (
 const (
 	// itemsRecord lists the files a start installed in the state directory, a line each: the
 	// digest of what was written, two spaces and the file's path.
-	itemsRecord  = "image-files"
-	skillsDir    = "skills"
+	itemsRecord = "image-files"
+	skillsDir   = "skills"
+	// pluginsDir is Claude Code's own, and stays.
+	pluginsDir = "plugins"
+	// pluginItem is the image's PHPantom manifest, which the start hands to claude. No start
+	// installs it: a copy in the state directory is removed, and a record may name it.
 	pluginItem   = "plugins/phpantom-lsp/.claude-plugin"
+	pluginText   = pluginItem + "/plugin.json"
 	childItem    = "skills/child-claude"
 	childText    = childItem + "/SKILL.md"
 	envChildMode = "CCY_CHILD_CLAUDE"
@@ -81,6 +86,10 @@ func (s *start) syncItems() error {
 		return err
 	}
 
+	if err := s.removePluginCopy(); err != nil {
+		return err
+	}
+
 	if !recorded && s.get(envChildMode) != "1" {
 		if err := s.removeUnrecordedChildSkill(); err != nil {
 			return err
@@ -106,7 +115,7 @@ func (s *start) syncItems() error {
 // shipped is every file this image installs for this session.
 func (s *start) shipped() ([]shippedFile, error) {
 	image := os.DirFS(s.Paths.ImageRoot)
-	sources := map[string]string{pluginItem: pluginItem, skillsDir: skillsDir}
+	sources := map[string]string{skillsDir: skillsDir}
 
 	if s.get(envChildMode) == "1" {
 		sources[childItem] = "optional/child-claude/" + childItem
@@ -114,7 +123,7 @@ func (s *start) shipped() ([]shippedFile, error) {
 
 	var files []shippedFile
 
-	for _, target := range []string{pluginItem, skillsDir, childItem} {
+	for _, target := range []string{skillsDir, childItem} {
 		source, ok := sources[target]
 		if !ok {
 			continue
@@ -136,11 +145,6 @@ func shippedUnder(image fs.FS, target, source string) ([]shippedFile, error) {
 	var files []shippedFile
 
 	err := fs.WalkDir(image, source, func(at string, entry fs.DirEntry, err error) error {
-		// An image built on the base stage has no plugin to install.
-		if at == pluginItem && errors.Is(err, fs.ErrNotExist) {
-			return nil
-		}
-
 		if err != nil || entry.IsDir() {
 			return err
 		}
@@ -283,7 +287,7 @@ func (s *start) remove(name string) error {
 		return err
 	}
 
-	for dir := path.Dir(name); dir != skillsDir && dir != path.Dir(pluginItem); dir = path.Dir(dir) {
+	for dir := path.Dir(name); dir != skillsDir && dir != pluginsDir; dir = path.Dir(dir) {
 		at := filepath.Join(s.Paths.StateDir, dir)
 
 		left, err := os.ReadDir(at)
@@ -301,6 +305,33 @@ func (s *start) remove(name string) error {
 	}
 
 	return nil
+}
+
+// removePluginCopy removes a plugin manifest in the state directory that holds the image's own
+// text, which covers a copy no record names. An image built on the base stage ships none.
+func (s *start) removePluginCopy() error {
+	shipped, err := rootfs.ReadFile(filepath.Join(s.Paths.ImageRoot, pluginText))
+	if errors.Is(err, fs.ErrNotExist) {
+		return nil
+	}
+
+	if err != nil {
+		return err
+	}
+
+	own, err := s.ownFile(pluginText)
+	if err != nil || !own {
+		return err
+	}
+
+	text, err := rootfs.ReadFile(filepath.Join(s.Paths.StateDir, pluginText))
+	if err != nil || !bytes.Equal(text, shipped) {
+		return err
+	}
+
+	s.sayf("CCY: removed %s, which a session no longer needs\n", pluginText)
+
+	return s.remove(pluginText)
 }
 
 // removeUnrecordedChildSkill removes a child-claude skill installed before there was a record, as

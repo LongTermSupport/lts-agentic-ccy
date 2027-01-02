@@ -80,18 +80,99 @@ func TestTheStateDirectoryFollowsTheImage(t *testing.T) {
 	removeTree(t, f.image("skills/old"))
 	removeTree(t, f.image("skills/browsing/extra.md"))
 	writeFile(t, f.image("skills/browsing/SKILL.md"), "newer\n")
-	writeFile(t, f.image("plugins/phpantom-lsp/.claude-plugin/plugin.json"), "{\"v\":2}\n")
 
 	got := f.mustStart(t)
 
 	wantGone(t, f.state("skills/old"))
 	wantGone(t, f.state("skills/browsing/extra.md"))
 	wantText(t, f.state("skills/browsing/SKILL.md"), "newer\n")
-	wantText(t, f.state("plugins/phpantom-lsp/.claude-plugin/plugin.json"), "{\"v\":2}\n")
 	wantText(t, f.state("skills/mine/SKILL.md"), "mine\n")
 
 	if !strings.Contains(got.stderr, "skills/old") {
 		t.Errorf("the removal is not said: %q", got.stderr)
+	}
+}
+
+const (
+	pluginCopy     = pluginItem + "/plugin.json"
+	shippedPlugin  = "{}\n"
+	pluginCopyHome = "plugins/phpantom-lsp"
+)
+
+// A session is handed its language-server plugins by the start program, so the state directory
+// holds no copy.
+func TestAStartInstallsNoPluginFile(t *testing.T) {
+	t.Parallel()
+
+	f := newFixture(t)
+	f.mustStart(t)
+
+	wantGone(t, f.state("plugins"))
+}
+
+// A copy an earlier start installed goes, whether a record names it or it is older than the
+// record; one somebody has changed stays.
+func TestAnEarlierPluginCopyIsRemovedUnlessItWasChanged(t *testing.T) {
+	t.Parallel()
+
+	for name, recorded := range map[string]bool{"recorded": true, "unrecorded": false} {
+		for text, stays := range map[string]bool{shippedPlugin: false, "{\"mine\":1}\n": true} {
+			f := newFixture(t)
+			writeFile(t, f.state(pluginCopy), text)
+
+			if recorded {
+				writeFile(t, f.state(itemsRecord), digestOf([]byte(shippedPlugin))+"  "+pluginCopy+"\n")
+			}
+
+			f.mustStart(t)
+			f.mustStart(t)
+
+			if stays {
+				wantText(t, f.state(pluginCopy), text)
+
+				continue
+			}
+
+			t.Log(name)
+			wantGone(t, f.state(pluginCopyHome))
+		}
+	}
+}
+
+// A recorded copy goes when it holds what was recorded, whether this image's manifest says
+// something else or it ships none.
+func TestARecordedPluginCopyGoesOnAnImageWithoutItsText(t *testing.T) {
+	t.Parallel()
+
+	for _, shipsOne := range []bool{true, false} {
+		f := newFixture(t)
+		writeFile(t, f.state(pluginCopy), "{\"old\":1}\n")
+		writeFile(t, f.state(itemsRecord), digestOf([]byte("{\"old\":1}\n"))+"  "+pluginCopy+"\n")
+
+		if !shipsOne {
+			removeTree(t, f.image(pluginItem))
+		}
+
+		f.mustStart(t)
+
+		wantGone(t, f.state(pluginCopyHome))
+	}
+}
+
+// An unrecorded copy is not reached through a link.
+func TestAnEarlierPluginCopyIsNotRemovedThroughALink(t *testing.T) {
+	t.Parallel()
+
+	for _, at := range []string{"plugins", pluginCopyHome, pluginItem} {
+		f := newFixture(t)
+		outside := filepath.Join(f.dir, "outside")
+		rest := strings.TrimPrefix(strings.TrimPrefix(pluginCopy, at), "/")
+		writeFile(t, filepath.Join(outside, rest), shippedPlugin)
+		linkAt(t, outside, f.state(at))
+
+		f.mustStart(t)
+
+		wantText(t, filepath.Join(outside, rest), shippedPlugin)
 	}
 }
 
@@ -212,7 +293,7 @@ func TestARecordCannotReachAnotherDirectoryThroughALink(t *testing.T) {
 func TestNothingIsWrittenThroughALinkBelowTheSkillsDirectory(t *testing.T) {
 	t.Parallel()
 
-	for _, at := range []string{"skills/browsing", "plugins", "plugins/phpantom-lsp", pluginItem} {
+	for _, at := range []string{"skills/browsing"} {
 		f := newFixture(t)
 		outside := filepath.Join(f.dir, "outside")
 		writeFile(t, filepath.Join(outside, ".keep"), "")
