@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io/fs"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -35,6 +36,8 @@ type fixture struct {
 	pingbusLink string
 	servers     []string // the language servers on the session's PATH
 	relative    string   // a server reached only through a relative PATH entry
+
+	unsearchable string // a server whose search of the PATH fails
 }
 
 func newFixture(t *testing.T) fixture {
@@ -204,6 +207,9 @@ func (f fixture) runGo(t *testing.T, env map[string]string, args []string) outco
 		LookPath: func(name string) (string, error) {
 			if name == f.relative {
 				return name, &exec.Error{Name: name, Err: exec.ErrDot}
+			}
+			if name == f.unsearchable {
+				return "", fs.ErrPermission
 			}
 			if !slices.Contains(f.servers, name) {
 				return "", exec.ErrNotFound

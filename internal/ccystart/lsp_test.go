@@ -2,9 +2,7 @@ package ccystart
 
 import (
 	"encoding/json"
-	"errors"
 	"io/fs"
-	"os"
 	"os/exec"
 	"path/filepath"
 	"slices"
@@ -12,7 +10,6 @@ import (
 	"testing"
 
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/rootfs"
-	"github.com/LongTermSupport/lts-agentic-go-kit/term"
 )
 
 var allServers = []string{"bash-language-server", "phpantom_lsp", "pyright-langserver", "typescript-language-server"}
@@ -110,50 +107,48 @@ func TestACommandThatIsNotClaudeGetsNoPlugin(t *testing.T) {
 	}
 }
 
-func TestAPluginThatCannotBeSetUpRefusesTheStart(t *testing.T) {
+// A language server never stops a session: a plugin that cannot be set up is named and left out.
+func TestAPluginThatCannotBeSetUpIsSaidAndLeftOut(t *testing.T) {
 	cases := []struct {
 		name  string
 		setup func(*testing.T, fixture)
-		says  string
+		says  []string
+		left  int
 	}{
-		{"an unreadable image manifest", func(t *testing.T, f fixture) {
+		{"an image manifest that is not JSON", func(t *testing.T, f fixture) {
 			t.Helper()
-			removeAll(t, f.expand("{d}/"+phpManifest))
-			if err := os.Mkdir(f.expand("{d}/"+phpManifest), 0o750); err != nil {
-				t.Fatal(err)
-			}
-		}, "phpantom-lsp"},
+			writeFile(t, f.expand("{d}/"+phpManifest), "{")
+		}, []string{"phpantom-lsp"}, len(allServers) - 1},
 		{"nowhere to write", func(t *testing.T, f fixture) {
 			t.Helper()
 			writeFile(t, f.paths.LSPDir, "a file")
-		}, "bash-lsp"},
+		}, []string{"bash-lsp", "pyright-lsp", "typescript-lsp"}, 1},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
 			f := withServers(t, allServers...)
 			c.setup(t, f)
-			got := f.goRun(t, with(envNoSup, "1"), []string{"claude"})
-			if got.code != int(term.ExitFailure) || got.argv != nil || !strings.Contains(got.stderr, c.says) {
-				t.Fatalf("not refused: %+v", got)
+			got := f.goRun(t, with(envNoSup, "1"), []string{"claude", "--x"})
+			if got.code != 0 || len(pluginDirs(got.argv)) != c.left || got.argv[len(got.argv)-1] != "--x" {
+				t.Fatalf("got %d %q\n%s", got.code, got.argv, got.stderr)
+			}
+			for _, name := range c.says {
+				if !strings.Contains(got.stderr, name) {
+					t.Errorf("stderr %q does not name %s", got.stderr, name)
+				}
 			}
 		})
 	}
 }
 
-func TestAPathThatCannotBeSearchedRefusesTheStart(t *testing.T) {
-	f := withServers(t)
-	s := &start{Session: Session{LookPath: func(string) (string, error) { return "", fs.ErrPermission }}}
-	s.Paths = f.paths
-	if _, err := s.languageServerPlugins(); !errors.Is(err, fs.ErrPermission) {
-		t.Fatalf("got %v", err)
-	}
-}
-
-func TestABrokenLanguageServerManifestRefusesTheStart(t *testing.T) {
+func TestAPathThatCannotBeSearchedIsSaidAndTheSessionStarts(t *testing.T) {
 	f := withServers(t, allServers...)
-	writeFile(t, f.expand("{d}/"+phpManifest), "{")
+	f.unsearchable = "typescript-language-server"
 	got := f.goRun(t, with(envNoSup, "1"), []string{"claude"})
-	if got.code != int(term.ExitFailure) || got.argv != nil || !strings.Contains(got.stderr, "phpantom-lsp") {
-		t.Fatalf("not refused: %+v", got)
+	if got.code != 0 || len(pluginDirs(got.argv)) != len(allServers)-1 {
+		t.Fatalf("got %d %q\n%s", got.code, got.argv, got.stderr)
+	}
+	if !strings.Contains(got.stderr, "typescript-lsp") || !strings.Contains(got.stderr, fs.ErrPermission.Error()) {
+		t.Errorf("stderr %q", got.stderr)
 	}
 }

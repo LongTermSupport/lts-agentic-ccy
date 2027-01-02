@@ -31,18 +31,14 @@ const (
 )
 
 // languageServers hands claude a plugin for every language server on the PATH, for this session
-// only: nothing is installed, asked or fetched.
-func (s *start) languageServers() error {
+// only: nothing is installed, asked or fetched. A language server never stops a session, so a
+// plugin that cannot be set up is named and left out.
+func (s *start) languageServers() {
 	if s.arg0() != claudeCmd {
-		return nil
+		return
 	}
 
-	dirs, err := s.languageServerPlugins()
-	if err != nil {
-		s.sayf("✗ CCY: could not set up the language server plugins: %v\n", err)
-
-		return errRefused
-	}
+	dirs := s.languageServerPlugins()
 
 	flags := make([]string, 0, 2*len(dirs))
 	for _, dir := range dirs {
@@ -50,16 +46,16 @@ func (s *start) languageServers() error {
 	}
 
 	s.cmd.Args = slices.Concat(s.cmd.Args[:1], flags, s.cmd.Args[1:])
-
-	return nil
 }
 
 // languageServerPlugins are the directories of the plugins whose servers are all here, in the
 // order of their names.
-func (s *start) languageServerPlugins() ([]string, error) {
+func (s *start) languageServerPlugins() []string {
 	embedded, err := lspPlugins.ReadDir(lspRoot)
 	if err != nil {
-		return nil, err
+		s.sayf("CCY: no language server plugins: %v\n", err)
+
+		return nil
 	}
 
 	names := []string{phpPlugin}
@@ -74,7 +70,9 @@ func (s *start) languageServerPlugins() ([]string, error) {
 	for _, name := range names {
 		dir, err := s.languageServerPlugin(name)
 		if err != nil {
-			return nil, fmt.Errorf("%s: %w", name, err)
+			s.sayf("CCY: starting without the %s plugin: %v\n", name, err)
+
+			continue
 		}
 
 		if dir != "" {
@@ -82,7 +80,7 @@ func (s *start) languageServerPlugins() ([]string, error) {
 		}
 	}
 
-	return dirs, nil
+	return dirs
 }
 
 // languageServerPlugin is the directory of the plugin name, "" when this image has no use for it.

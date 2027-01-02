@@ -151,9 +151,7 @@ func Start(ctx context.Context, sess Session) term.ExitCode {
 		err = s.bus()
 	}
 	if err == nil {
-		err = s.languageServers()
-	}
-	if err == nil {
+		s.languageServers()
 		err = s.codeMode()
 	}
 	if err == nil {
