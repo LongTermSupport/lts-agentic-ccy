@@ -43,8 +43,9 @@ timeout = "60m"
 
 # The files a package's tests read outside its own directory: a change to one runs that package's
 # tests in a run narrowed to what changed. The analyzers report a test that builds a path out of its
-# package; they cannot see what a command run in the root opens (go build, git ls-files, a bash
-# script sourcing files), nor that an entry here is complete, so such reads are kept up by hand.
+# package and is not declared. They cannot see what a command run in the root opens (go build, git
+# ls-files, a bash script sourcing files), and once an entry names a package they no longer report a
+# base they cannot follow there: that an entry is complete is kept up by hand.
 [[test.reads]]
 files = ["internal/screen/testdata/picker-80.txt"]
 packages = ["internal/restore"]
@@ -87,6 +88,39 @@ files = ["files/var/local/claude-yolo/**"]
 packages = ["internal/ccylaunch/difftest", "qa/buildwording"]
 
 [[test.reads]]
+files = ["internal/screen/testdata/build-announcements.txt"]
+packages = ["qa/buildwording"]
+
+# These build every command, or make a release manifest from the checkout.
+[[test.reads]]
+files = ["ccyenv/**", "cmd/**", "internal/**", "matrixclients/**", "playlock/**", "version/**"]
+packages = ["cmd"]
+
+[[test.reads]]
+files = ["cmd/**", "docs/**", "files/**", "go.mod", "qa/cmd/**"]
+packages = ["internal/releasemanifest", "internal/releasemanifest/gen"]
+
+[[test.reads]]
+files = ["cmd/**", "go.mod", "qa/cmd/**"]
+packages = ["cmd/ccy-verify-release"]
+
+[[test.reads]]
+files = ["release-signers", "release-tag-signers"]
+packages = ["internal/releasetag"]
+
+[[test.reads]]
+files = ["files/var/local/claude-yolo/**", "files/opt/claude-yolo/**"]
+packages = ["qa/imagebump"]
+
+[[test.reads]]
+files = ["files/**", "internal/ccystart/ccystart.go", "qa/command-classes.tsv", "qa/command-classes-npm.tsv"]
+packages = ["qa/commandclass"]
+
+[[test.reads]]
+files = [".github/workflows/ci.yml", "qa/go-qa.toml"]
+packages = ["qa/cmd/qa-test-tools"]
+
+[[test.reads]]
 files = ["files/var/local/claude-yolo/claude-yolo", ".claude/ccy/claude-supervise", ".claude/ccy/claude-supervise.py"]
 packages = ["internal/ccclaude"]
 
@@ -96,7 +130,7 @@ packages = ["internal/ccylimits"]
 
 [[test.reads]]
 files = ["files/var/local/claude-yolo/lib/session-registry.bash"]
-packages = ["internal/registry", "internal/screen"]
+packages = ["internal/registry", "internal/screen", "internal/tmuxccy"]
 
 [[test.reads]]
 files = ["files/var/local/claude-yolo/lib/unattended-stop.bash"]
@@ -126,7 +160,7 @@ packages = ["internal/modroot", "qa/internal/reporoot"]
 # These read every file git lists, or all but a few kinds of them.
 [[test.reads]]
 files = ["**"]
-packages = ["qa/deadfunctions", "qa/discovery", "qa/enginerun", "qa/hostconfig"]
+packages = ["qa/bashlimits", "qa/deadfunctions", "qa/discovery", "qa/enginerun", "qa/hostconfig"]
 
 [[test.reads]]
 files = ["**/*Dockerfile*", "**/*.md", "**/*.txt"]
