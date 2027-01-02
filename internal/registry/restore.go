@@ -622,6 +622,8 @@ func (s *Store) MarkKept(name string) error {
 // failure, and removes its record on every status but ExitUnattendedStop.
 func Trampoline(recordPath, name, prefix string) string {
 	shown := formatInSingleQuotes(prefix)
+	again := shown + `: once the cause is put right, restore it with: ccy-sessions restore ` +
+		formatInSingleQuotes(shellword.Quote(name)) + `\n`
 	stop := shellword.Quote(stopPath(recordPath, name))
 	kept := shellword.Quote(keptPath(recordPath, name))
 	// The mark goes before the held lines, so a tmux that refuses it says so above them. Only a
@@ -631,8 +633,8 @@ func Trampoline(recordPath, name, prefix string) string {
 		screen.EndedOption + ` 1; `
 	return `rm -f -- ` + stop + ` ` + kept + `; ` + StopEnv + `=` + stop + ` "$@"; rc=$?; if [ "$rc" -eq 0 ]; then [ -e ` + kept + ` ] || rm -f -- ` +
 		shellword.Quote(recordPath) + `; exit 0; fi; ` + ended + `if [ "$rc" -eq ` + strconv.Itoa(ExitUnattendedStop) +
-		` ]; then printf '\n` + shown + `: ` + screen.UnattendedWhyText + `\n` + shown + ` ` + screen.UnattendedStopText + ` ` +
-		screen.EndedText + `\n'; else printf '\n` + shown + `: ` + screen.KeptText + `\n` + shown + ` exited with status %s. ` +
+		` ]; then printf '\n` + again + shown + `: ` + screen.UnattendedWhyText + `\n` + shown + ` ` + screen.UnattendedStopText + ` ` +
+		screen.EndedText + `\n'; else printf '\n` + again + shown + `: ` + screen.KeptText + `\n` + shown + ` exited with status %s. ` +
 		screen.EndedText + `\n' "$rc"; fi; read -r; exit "$rc"`
 }
 

@@ -244,7 +244,8 @@ func TestRecordSeatsNeverWritesThroughALinkOutOfTheCheckout(t *testing.T) {
 // record here, read as a restore reads it.
 func TestSyncSeatsRecordsTheConversationTheSessionEndedIn(t *testing.T) {
 	w := newWorld(t)
-	w.v1Session("ccy-proj", id, "1791000000000", "1@alpha")
+	// The session recorded its conversation after the seat's record was written.
+	w.v1Session("ccy-proj", id, "1794000000000", "1@alpha")
 	w.transcriptFor(otherID)
 	w.record("1@alpha", otherID, SourceLaunch)
 	got, err := SyncSeats(membership.KindCcy, w.checkout, "ccy-proj", "1@alpha", w.where(), recordMS)
@@ -254,6 +255,35 @@ func TestSyncSeatsRecordsTheConversationTheSessionEndedIn(t *testing.T) {
 	seated, err := w.forSeats("1@alpha")
 	if err != nil || seated.ID != id {
 		t.Fatalf("after the sync ForSeats = %+v, %v", seated, err)
+	}
+}
+
+// A seat taken since the closing session last recorded its conversation belongs to whoever took
+// it: the close leaves that record, however the take wrote it, and says so. The closing session's
+// other seats still get its conversation.
+func TestSyncSeatsLeavesASeatTakenSinceTheSessionRecorded(t *testing.T) {
+	for _, source := range seatSources {
+		t.Run(source, func(t *testing.T) {
+			w := newWorld(t)
+			w.v1Session("ccy-proj", id, "1791000000000", "1@alpha")
+			w.transcriptFor(otherID)
+			w.record("1@alpha", otherID, source)
+			got, err := SyncSeats(membership.KindCcy, w.checkout, "ccy-proj", "1@alpha", w.where(), recordMS+1)
+			if !errors.Is(err, errNothingToSync) || got != "" {
+				t.Fatalf("SyncSeats = %q, %v; want errNothingToSync", got, err)
+			}
+			if seated, err := w.forSeats("1@alpha"); err != nil || seated.ID != otherID {
+				t.Fatalf("ForSeats = %+v, %v; the later take was overwritten", seated, err)
+			}
+			if _, err := SyncSeats(membership.KindCcy, w.checkout, "ccy-proj", "1@alpha,1@beta", w.where(), recordMS+1); err != nil {
+				t.Fatalf("SyncSeats with a seat nobody took since: %v", err)
+			}
+			for list, want := range map[string]string{"1@alpha": otherID, "1@beta": id} {
+				if seated, err := w.forSeats(list); err != nil || seated.ID != want {
+					t.Fatalf("%s: ForSeats = %+v, %v; want %s", list, seated, err, want)
+				}
+			}
+		})
 	}
 }
 

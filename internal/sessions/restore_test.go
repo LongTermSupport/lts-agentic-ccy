@@ -1033,7 +1033,7 @@ func TestASessionThatCannotBeStartedIsAFailureAndIsNotStartedInTheManifest(t *te
 	h.fake.On([]string{"systemd-run"}, execx.Result{ExitCode: 1, Stderr: []byte("Failed to start scope")})
 	exitCodeIs(t, h.run("restore"), 1, h)
 	contains(t, "start failure", h.stderr(), "Failed to start scope", "ERROR: could not start ccy-a in "+a+" (the record is kept at "+file+").",
-		"ccy session restore: 0 started, 1 failed.")
+		"Once the cause is put right: ccy-sessions restore ccy-a\n", "ccy session restore: 0 started, 1 failed.")
 	if got := goingOf(manifestOf(t, h)); !slices.Equal(got, []string{"ccy-a not-started start-failed"}) {
 		t.Fatalf("%q", got)
 	}

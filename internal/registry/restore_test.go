@@ -15,6 +15,7 @@ import (
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/rootfs"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/screen"
 	"github.com/LongTermSupport/lts-agentic-go-kit/execx"
+	"github.com/LongTermSupport/lts-agentic-go-kit/shellword"
 	"github.com/LongTermSupport/lts-agentic-go-kit/testkit/fifotest"
 )
 
@@ -507,6 +508,14 @@ func TestTrampolineBehaviour(t *testing.T) {
 	if code != 7 || !strings.HasSuffix(out, want) || !kept {
 		t.Fatalf("fail: %q %d, record kept %v", out, code, kept)
 	}
+	// A held pane names the session and the command that starts it again, whatever stopped it.
+	for name, status := range map[string]int{"ccy-again": 7, "ccy-unattended": ExitUnattendedStop, "ccy odd's %s \\n $x": 7} {
+		out, code, kept := run(filepath.Join(dir, name), "sh", "-c", "exit "+strconv.Itoa(status))
+		again := "ccy: once the cause is put right, restore it with: ccy-sessions restore " + shellword.Quote(name) + "\n"
+		if code != status || !kept || !strings.Contains(out, again) {
+			t.Errorf("%q: %d, record kept %v, and the pane does not say how to restore it: %q", name, code, kept, out)
+		}
+	}
 	if _, code, kept := run(filepath.Join(dir, "ccy odd's \"name\" $x"), "true"); code != 0 || kept {
 		t.Fatalf("odd name: %d, record kept %v", code, kept)
 	}
@@ -558,7 +567,8 @@ func TestTrampolineKeepsTheRecordOnAnUnattendedStop(t *testing.T) {
 		if c.status == ExitUnattendedStop {
 			why = screen.UnattendedWhyText
 		}
-		want := "\nccy: " + why + "\n" + c.line + "\n"
+		want := "\nccy: once the cause is put right, restore it with: ccy-sessions restore " + name +
+			"\nccy: " + why + "\n" + c.line + "\n"
 		if got := string(res.Stdout) + string(res.Stderr); got != want {
 			t.Errorf("status %d: printed %q, want %q", c.status, got, want)
 		}
@@ -675,7 +685,8 @@ func TestTrampolineShowsAHostilePrefixLiterally(t *testing.T) {
 		if exitErr, ok := errors.AsType[*execx.ExitError](err); !ok || exitErr.Code != 3 {
 			t.Fatalf("%q: want exit 3, got %v", prefix, err)
 		}
-		want := "\n" + prefix + ": its record is kept for the next restore.\n" + prefix + " exited with status 3. Press Enter to close this session.\n"
+		want := "\n" + prefix + ": once the cause is put right, restore it with: ccy-sessions restore rec\n" +
+			prefix + ": its record is kept for the next restore.\n" + prefix + " exited with status 3. Press Enter to close this session.\n"
 		if got := string(res.Stdout) + string(res.Stderr); got != want {
 			t.Errorf("%q: printed %q, want %q", prefix, got, want)
 		}

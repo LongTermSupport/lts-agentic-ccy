@@ -20,6 +20,7 @@ import (
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/tmuxccy"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/unitnames"
 	"github.com/LongTermSupport/lts-agentic-go-kit/fsx"
+	"github.com/LongTermSupport/lts-agentic-go-kit/shellword"
 	"github.com/LongTermSupport/lts-agentic-go-kit/term"
 )
 
@@ -156,6 +157,11 @@ func staleNote(rec registry.Record, plan restorePlan) string {
 		return ""
 	}
 	return " " + rec.Name + " is a stale record: no restore can start it. Remove it with: ccy-sessions " + cmdForget + " " + rec.Name
+}
+
+// againNote ends the report of a restore that failed and kept its record: how to run it again.
+func againNote(name string) string {
+	return " Once the cause is put right: ccy-sessions restore " + shellword.Quote(name)
 }
 
 // restorePlan is how one record would be started, or why it cannot be: why is a word from the
@@ -649,7 +655,11 @@ func (r *restoreRun) record(ctx context.Context, rec registry.Record, file strin
 	}
 	plan := a.planRestore(rec, file)
 	if plan.why != "" {
-		a.fail("cannot restore " + rec.Name + ": " + plan.sentence + staleNote(rec, plan))
+		next := staleNote(rec, plan)
+		if next == "" {
+			next = againNote(rec.Name)
+		}
+		a.fail("cannot restore " + rec.Name + ": " + plan.sentence + next)
 		r.notStarted(entry, plan.why)
 		return
 	}
@@ -683,7 +693,7 @@ func (r *restoreRun) record(ctx context.Context, rec registry.Record, file strin
 	}
 	if err := a.Tmux.StartDetached(ctx, spec); err != nil {
 		a.failErr(err)
-		a.fail("could not start " + rec.Name + " in " + rec.Dir + keptAt(file))
+		a.fail("could not start " + rec.Name + " in " + rec.Dir + keptAt(file) + againNote(rec.Name))
 		r.notStarted(entry, whyStartFailed)
 		return
 	}
@@ -724,7 +734,7 @@ func (r *restoreRun) confirmStarted(ctx context.Context) {
 				"; ccy-sessions verify-restore judges it from its pane.")
 			r.failures++
 		case why != "":
-			a.fail(p.name + " died after it was started: " + deathSentence(why))
+			a.fail(p.name + " died after it was started: " + deathSentence(why) + againNote(p.name))
 			r.failEntry(p.name, why)
 		default:
 			a.sayf("%s", p.said)
