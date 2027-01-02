@@ -18,9 +18,9 @@ under `internal/teams/`, lines as the code stands.
 | `shutdown/v2host.go:200`   | `KeeperEnded && (!named \|\| over[session])` | its ended seat counts as idle |
 | `restart/jobs.go:179`      | `r.prepare(j, team, live, held[j.name])`     | prepared as held              |
 
-`picker/addrunning.go:36`, `:57` and `:280` go through `:67`. At `:36` it gates the action that
-then picks the session (`:280`). At `:57` (`restoredBy`) a held session whose record restores the
-seat counts as not running, so it is taken over like a stopped one and its restore turned off
+`picker/addrunning.go:37` and `:60` go through `:67`. At `:37` it gates the action that
+then picks the session. At `:60` (`restoredBy`) a held session whose record restores into
+the seat counts as not running, so it is taken over like a stopped one and its restore turned off
 (`picker/held_test.go`, `TestAHeldSessionWhoseRecordRestoresItsSeatIsTakenOver`).
 
 ## Display (unchanged): nothing is acted on

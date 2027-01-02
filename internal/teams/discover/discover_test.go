@@ -3,6 +3,7 @@ package discover
 import (
 	"path/filepath"
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
 
@@ -13,6 +14,63 @@ import (
 
 func rec(name, dir, prefix string, restore bool, args ...string) registry.Record {
 	return registry.Record{Name: name, Dir: dir, Prefix: prefix, Restore: restore, Args: args}
+}
+
+func TestEveryRestoringRecordOfASeatIsListedOnce(t *testing.T) {
+	ix := New()
+	ix.AddRecord(rec("ccy-z", "/a", "ccy", true, "--teams", "1@alpha"))
+	ix.AddRecord(rec("ccy-a", "/a", "ccy", true, "--teams", "1@alpha,1@alpha"))
+	ix.AddRecord(rec("ccy-off", "/a", "ccy", false, "--teams", "1@alpha"))
+	if got := ix.Restorers(Key{"/a", "alpha", "1"}); !slices.Equal(got, []string{"ccy-a", "ccy-z"}) {
+		t.Fatalf("restorers %q", got)
+	}
+}
+
+func TestSeatsAreListedByCheckoutTeamAndSeatAndAMalformedItemNamesNone(t *testing.T) {
+	ix := New()
+	ix.AddRecord(rec("ccy-b", "/b", "ccy", false, "--teams", "1@alpha"))
+	ix.AddRecord(rec("ccy-a", "/a", "ccy", false, "--teams", "alpha,@beta,3@,2@beta,2@alpha,1@alpha"))
+	want := []Key{{"/a", "alpha", "1"}, {"/a", "alpha", "2"}, {"/a", "beta", "2"}, {"/b", "alpha", "1"}}
+	if got := ix.Keys(); !slices.Equal(got, want) {
+		t.Fatalf("keys %v", got)
+	}
+	if ref := want[0].Ref(); ref != "1@alpha" {
+		t.Fatalf("ref %q", ref)
+	}
+}
+
+// A membership directory that cannot be listed is an error, never an empty answer.
+func TestAMembershipTreeThatCannotBeListedIsAnError(t *testing.T) {
+	for _, top := range []string{"ccy/membership", "pingbus/membership"} {
+		runtime := t.TempDir()
+		teamtest.MustWrite(t, filepath.Join(runtime, top), "not a directory")
+		if _, _, err := ReadDesired(runtime); err == nil {
+			t.Fatalf("%s: read as no memberships", top)
+		}
+	}
+	runtime := t.TempDir()
+	teamtest.MustWrite(t, filepath.Join(runtime, "pingbus/membership"), "not a directory")
+	if _, _, err := RunningCC(runtime, func(string) bool { return true }); err == nil {
+		t.Fatal("running cc sessions read as none")
+	}
+	if _, _, err := RunningCC("relative", func(string) bool { return true }); err == nil {
+		t.Fatal("a relative runtime dir is refused")
+	}
+}
+
+func TestOnlyASessionsOwnMembershipDirectoryCounts(t *testing.T) {
+	runtime := t.TempDir()
+	teamtest.MustWrite(t, filepath.Join(runtime, "ccy/membership/stray"), "a file, not a session")
+	teamtest.MustWrite(t, filepath.Join(membership.Dir(runtime, "ccy-empty"), "other"), "no membership file")
+	teamtest.MustWrite(t, filepath.Join(membership.Dir(runtime, "ccy-dir"), membership.File),
+		`{"v":1,"session":"ccy-elsewhere","kind":"ccy","checkout":"/h","generation":1,"written_ms":1,"seats":[],"farewell":[]}`)
+	desired, unreadable, err := ReadDesired(runtime)
+	if err != nil || len(desired) != 0 {
+		t.Fatalf("desired %v %v", desired, err)
+	}
+	if len(unreadable) != 1 || !strings.Contains(unreadable[0], "names another session, ccy-elsewhere") {
+		t.Fatalf("unreadable %v", unreadable)
+	}
 }
 
 func TestRecordsNameTheirSeatsByCheckout(t *testing.T) {

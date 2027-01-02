@@ -485,5 +485,5 @@ func TestATakeoverWhoseRestoreCannotBePutBackSaysHow(t *testing.T) {
 	h.takeOver(t, "|ccy-other", "|worker", "|YES")
 	h.wantRuns(t, []string{"add", "ccy-other", "alpha/dev", "--role=worker"})
 	h.wantErr(t, "the add did not finish, and session ccy-old's restore could not be turned on again",
-		"Start its session again after a reboot, on the seat's menu, turns it on.")
+		"It comes back on when that session is next started without --no-restore.")
 }

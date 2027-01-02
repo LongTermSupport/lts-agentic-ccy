@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/teams/board"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/teams/discover"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/teams/flow"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/teams/hot"
 	"github.com/LongTermSupport/lts-agentic-go-kit/term"
@@ -51,13 +52,12 @@ func (r *run) seatTaken(row board.Row) string {
 	return ""
 }
 
-// restoredBy is the stopped session whose record starts it again after a reboot into the seat
-// of row, "" for none: `session add` refuses that seat (H22) until the record's restore is off.
-func (r *run) restoredBy(row board.Row) string {
-	if row.Record == "" || r.live(row.Record) || !r.snap.SeatRestore[row.Dir+"|"+row.Member+"@"+row.Team] {
-		return ""
-	}
-	return row.Record
+// restoredBy is every stopped session whose record starts it again after a reboot into the seat
+// of row, whether or not the row shows it: `session add` refuses that seat (H22) until each of
+// those records has its restore off.
+func (r *run) restoredBy(row board.Row) []string {
+	names := r.snap.Seats.Restorers(discover.Key{Dir: row.Dir, Team: row.Team, Seat: row.Member})
+	return slices.DeleteFunc(names, r.live)
 }
 
 // live is whether the tmux session name is running: listed, and not over. A session that is over
@@ -157,9 +157,9 @@ func (r *run) addToSeat(ctx context.Context, row board.Row) (flow.Result, error)
 	if why := r.seatTaken(row); why != "" {
 		return k.Refuse(ctx, "Seat "+row.Member+" of "+team+" cannot take a running session: "+why+".")
 	}
-	old := r.restoredBy(row)
+	olds := r.restoredBy(row)
 	steps := 2
-	if old != "" {
+	if len(olds) > 0 {
 		steps = 3
 	}
 	h := flow.Here(team, row.Crumb(), addRunningCrumb)
@@ -189,42 +189,68 @@ func (r *run) addToSeat(ctx context.Context, row board.Row) (flow.Result, error)
 	if !ok {
 		return res, err
 	}
-	if old == "" {
+	if len(olds) == 0 {
 		return r.session(ctx, args)
 	}
 	where := seat + " of " + team
-	return r.takeOver(ctx, old, s.Name, where, h.AtStep(3, 3, "Take over").About(where+" · session "+s.Name+" · "+old+" restarts into it"), args)
+	restarts := byCount(olds, " restarts into it", " restart into it")
+	return r.takeOver(ctx, olds, s.Name, where, h.AtStep(3, 3, "Take over").About(where+" · session "+s.Name+" · "+strings.Join(olds, " and ")+restarts), args)
 }
 
-// takeOver is A16: the seat where is named by the stopped session old's record, which starts it
-// again after a reboot, so `session add` would refuse it. After a confirm (default No) that
-// names old, its restore is turned off, as the seat menu's Stop starting its session again
-// after a reboot does, and the add runs. An add that does not finish turns it on again.
-func (r *run) takeOver(ctx context.Context, old, name, where string, h ui.Heading, args []string) (flow.Result, error) {
+// byCount is one for a single name and many for more.
+func byCount(names []string, one, many string) string {
+	if len(names) == 1 {
+		return one
+	}
+	return many
+}
+
+// takeOver is A16: the seat where is named by the records of the stopped sessions olds, which
+// start them again after a reboot, so `session add` would refuse it. After a confirm (default
+// No) that names them, each one's restore is turned off, as the seat menu's Stop starting its
+// session again after a reboot does, and the add runs. An add that does not finish turns them
+// on again.
+func (r *run) takeOver(ctx context.Context, olds []string, name, where string, h ui.Heading, args []string) (flow.Result, error) {
 	k := r.p.Kit
-	yes, err := k.Confirm(ctx, h, old+" is set to restart into this seat after a reboot; attaching "+name+" stops that. "+
-		old+" will not come back after a reboot, and "+name+" takes "+where+".", "take over "+where, false)
+	who := strings.Join(olds, " and ")
+	sessions := byCount(olds, "session ", "sessions ") + who
+	yes, err := k.Confirm(ctx, h, who+byCount(olds, " is", " are")+" set to restart into this seat after a reboot; attaching "+name+" stops that. "+
+		who+" will not come back after a reboot, and "+name+" takes "+where+".", "take over "+where, false)
 	if err != nil {
 		return flow.Done, err
 	}
 	if !yes {
-		return k.Note(ctx, "Nothing was changed: session "+old+" will still be started again after a reboot into "+where+".")
+		return k.Note(ctx, "Nothing was changed: "+sessions+" will still be started again after a reboot into "+where+".")
 	}
-	if err := r.p.Seats.SetRestore(old, false); err != nil {
-		k.Term.PrintError(err.Error())
-		return k.Note(ctx, "Nothing was changed.")
-	}
-	k.Tell("Session " + old + " will not be started again after a reboot.")
-	code := r.p.Session.Run(ctx, args)
-	if code != term.ExitOK {
-		if err := r.p.Seats.SetRestore(old, true); err != nil {
-			k.Term.PrintError("the add did not finish, and session " + old + "'s restore could not be turned on again: " + err.Error() +
-				". Start its session again after a reboot, on the seat's menu, turns it on.")
-		} else {
-			k.Tell("The add did not finish, so session " + old + " will be started again after a reboot, as before.")
+	for i, old := range olds {
+		if err := r.p.Seats.SetRestore(old, false); err != nil {
+			k.Term.PrintError(err.Error())
+			if r.restoreAgain(olds[:i]) {
+				return k.Note(ctx, "Nothing was changed.")
+			}
+			return k.Note(ctx, "Nothing was added.")
 		}
 	}
+	k.Tell("S" + sessions[1:] + " will not be started again after a reboot.")
+	code := r.p.Session.Run(ctx, args)
+	if code != term.ExitOK && r.restoreAgain(olds) {
+		k.Tell("The add did not finish, so " + sessions + " will be started again after a reboot, as before.")
+	}
 	return r.ran(ctx, args, code)
+}
+
+// restoreAgain turns the restore of each named session on again after an add that did not
+// happen, naming each one it could not; it is whether all of them are on.
+func (r *run) restoreAgain(names []string) bool {
+	all := true
+	for _, old := range names {
+		if err := r.p.Seats.SetRestore(old, true); err != nil {
+			all = false
+			r.p.Kit.Term.PrintError("the add did not finish, and session " + old + "'s restore could not be turned on again: " + err.Error() +
+				". It comes back on when that session is next started without --no-restore.")
+		}
+	}
+	return all
 }
 
 // chooseRunning is A3-A6 for an add to the place named by into (team, or a seat of it): the

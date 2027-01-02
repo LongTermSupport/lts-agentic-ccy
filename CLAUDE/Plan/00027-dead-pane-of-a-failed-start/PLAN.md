@@ -152,6 +152,11 @@ see a held pane. These go by name and still count a held session as there (issue
     (`TestAHeldSessionsRecordTakesNoSeatFromARunningOne`,
     `TestATakeDownActsOnARunningSessionWhoseSeatAHeldRecordNames`,
     `TestAWindDownGoesToARunningSessionWhoseSeatAHeldRecordNames`).
+  - [ ] ⬜ **Task 4.4.18**: a seat takeover turns off the restore of every not-running session
+    whose record restores into the seat, whichever record the seat shows
+    (`TestATakeoverTurnsOffARestoringRecordTheSeatDoesNotShow`,
+    `TestATakeoverTurnsOffEveryRestoringRecordOfTheSeat`,
+    `TestATakeoverOfTwoRecordsWhoseAddFailsPutsBothRestoresBack`).
   - [x] ✅ **Task 4.4.16**: the wrapper marks and words the pane of a claude that ran and ended in
     error like a failed start's (in `lib/session-registry.bash` every non-zero status but 88, the
     unattended stop, takes the one branch), and the verdict goes by the last line
