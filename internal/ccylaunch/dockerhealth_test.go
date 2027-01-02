@@ -530,8 +530,8 @@ func TestTheLauncherCallsTheMenusAndTheCleanupAsTheLibraryNeeds(t *testing.T) {
 			strings.Count(launcher, `"$CCY_NO_CONTAINER_PROMPTS" || container_menu_rc=$?`), 2,
 		},
 		{
-			"a menu with no answer fails the launch and q exits 0",
-			strings.Count(between(t, launcher, "\nccy_container_menu_exit()", "\n}\n"), `[ "$rc" -eq 1 ] && exit 0`), 1,
+			"a menu with no answer fails the launch and q takes the cancel status",
+			strings.Count(between(t, launcher, "\nccy_container_menu_exit()", "\n}\n"), `[ "$rc" -eq 1 ] && exit "$CCY_CANCEL_STATUS"`), 1,
 		},
 	} {
 		if c.got != c.want {
