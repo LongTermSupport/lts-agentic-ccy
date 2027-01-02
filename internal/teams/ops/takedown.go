@@ -219,8 +219,8 @@ func (o *Ops) stoppedIn(team string) ([]string, term.ExitCode, bool) {
 	return names, term.ExitOK, true
 }
 
-// sessionsOff is H29: the team's running sessions are offered to be taken off it first (each a
-// session remove, so they keep running), and the team goes down only once none is left.
+// sessionsOff is H29: the team's sessions are offered to be taken off it first (each a session
+// remove, so a running one keeps running), and the team goes down only once none is left.
 func (o *Ops) sessionsOff(ctx context.Context, team string) (term.ExitCode, bool) {
 	if o.SessionsIn == nil {
 		return term.ExitOK, true
@@ -252,7 +252,11 @@ func (o *Ops) sessionsOff(ctx context.Context, team string) (term.ExitCode, bool
 	}
 	if !yes {
 		// A person's No is a decline, not a failure (Plan 00201 Task 2.29).
-		o.Term.Printf("Nothing was changed: a team is taken down once no running session is in it.\n")
+		none := "no running session"
+		if held > 0 {
+			none = "no session"
+		}
+		o.Term.Printf("Nothing was changed: a team is taken down once %s is in it.\n", none)
 		return term.ExitOK, false
 	}
 	for _, session := range in {

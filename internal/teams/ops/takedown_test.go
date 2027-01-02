@@ -308,6 +308,20 @@ func TestRemoveSaysWhichOfTheTeamsSessionsAreNotStarted(t *testing.T) {
 	}
 }
 
+func TestRemoveDeclinedWithANotStartedSessionClaimsNoneRuns(t *testing.T) {
+	r := removeRig(t)
+	r.ops.SessionsIn = func(context.Context, string) ([]string, error) { return []string{"ccy-a"}, nil }
+	r.ops.NotStarted = func(context.Context) (map[string]bool, error) { return map[string]bool{"ccy-a": true}, nil }
+	r.ops.TakeOut = func(context.Context, string, string) bool { t.Fatal("a session was taken off"); return false }
+	r.onExit("gum confirm", 1, "")
+	if code := r.ops.Remove(context.Background(), []string{"alpha"}); code != 0 || r.declaredAbsent() {
+		t.Fatalf("code %d: %s", code, r.said())
+	}
+	if !strings.Contains(r.said(), "Nothing was changed: a team is taken down once no session is in it.") {
+		t.Fatalf("said %q", r.said())
+	}
+}
+
 func TestRemoveThatCannotTellWhichSessionsStartedChangesNothing(t *testing.T) {
 	r := removeRig(t)
 	r.ops.SessionsIn = func(context.Context, string) ([]string, error) { return []string{"ccy-a"}, nil }
