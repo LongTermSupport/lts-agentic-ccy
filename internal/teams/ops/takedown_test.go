@@ -268,6 +268,59 @@ func TestRemoveTakesTheTeamsLiveSessionsOffItFirst(t *testing.T) {
 	}
 }
 
+// A session holding only a failed start is taken off like any other, and is said not to have
+// started: nothing says it runs or keeps running.
+func TestRemoveSaysWhichOfTheTeamsSessionsAreNotStarted(t *testing.T) {
+	for _, c := range []struct {
+		name, question, heading string
+		held                    map[string]bool
+	}{
+		{
+			"one of two", "gum confirm --default=true Take ccy-a, ccy-b (not started) off alpha first? The others keep running.",
+			"team alpha · in it: ccy-a, ccy-b (not started)",
+			map[string]bool{"ccy-b": true},
+		},
+		{
+			"every one", "gum confirm --default=true Take ccy-a (not started), ccy-b (not started) off alpha first?",
+			"team alpha · in it: ccy-a (not started), ccy-b (not started)",
+			map[string]bool{"ccy-a": true, "ccy-b": true},
+		},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			r := removeRig(t)
+			in := []string{"ccy-a", "ccy-b"}
+			r.ops.SessionsIn = func(context.Context, string) ([]string, error) { return in, nil }
+			r.ops.NotStarted = func(context.Context) (map[string]bool, error) { return c.held, nil }
+			r.ops.TakeOut = func(context.Context, string, string) bool {
+				in = in[1:]
+				return true
+			}
+			if code := r.ops.Remove(context.Background(), []string{"alpha"}); code != 0 {
+				t.Fatalf("code %d: %s", code, r.said())
+			}
+			if got := r.lines()[0]; got != c.question {
+				t.Errorf("first call %q", got)
+			}
+			if got := r.headings()[0]; got != "Teams › alpha › Take down › Sessions in it\n"+c.heading {
+				t.Errorf("first heading %q", got)
+			}
+		})
+	}
+}
+
+func TestRemoveThatCannotTellWhichSessionsStartedChangesNothing(t *testing.T) {
+	r := removeRig(t)
+	r.ops.SessionsIn = func(context.Context, string) ([]string, error) { return []string{"ccy-a"}, nil }
+	r.ops.NotStarted = func(context.Context) (map[string]bool, error) { return nil, errors.New("no tmux server") }
+	r.ops.TakeOut = func(context.Context, string, string) bool { t.Fatal("a session was taken off"); return false }
+	if code := r.ops.Remove(context.Background(), []string{"alpha"}); code == 0 || r.declaredAbsent() {
+		t.Fatalf("code %d: %s", code, r.said())
+	}
+	if !strings.Contains(r.said(), "no tmux server") {
+		t.Fatalf("said %q", r.said())
+	}
+}
+
 // A No to taking the team's sessions off it first is a decline: exit 0, nothing taken down.
 func TestRemoveDeclinedWhileSessionsAreInTheTeamIsNoFailure(t *testing.T) {
 	r := removeRig(t)

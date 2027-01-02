@@ -169,9 +169,10 @@ see a held pane. These go by name and still count a held session as there (issue
     `52227305172` (list), `52229890162` (the screen's view) and `52233346758` (add, move and the
     teamchat listing). Wind-down is unchanged (`TestAPaneHeldAfterAnUnattendedStopFails`,
     `TestWindDownWithAHeldPaneHasNoLiveSession`).
-  - [ ] ⬜ **Task 4.4.14**: whether a held cc session counts when its team is taken down is the
-    owner's to decide. Until then it counts
-    (`TestTakingATeamDownStillCountsAHeldCCSession`).
+  - [ ] ⬜ **Task 4.4.14**: a held cc session counts when its team is taken down, so it is taken
+    off the team (`TestTakingATeamDownStillCountsAHeldCCSession`), and is said to be not started
+    (`TestRemoveSaysWhichOfTheTeamsSessionsAreNotStarted`,
+    `TestAHeldCCSessionTakenOffATeamIsSaidNotToHaveStarted`).
   - [x] ✅ **Task 4.4.13**: shutting down a team in a container (`teams/shutdown/lxc`), red in
     run `52197992565`: a session holding only a failed start has no agent to shut down. A
     container whose held sessions cannot be read is unreachable; with every session read again,

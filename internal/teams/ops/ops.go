@@ -79,6 +79,9 @@ type Ops struct {
 	// whether it did.
 	SessionsIn func(ctx context.Context, team string) ([]string, error)
 	TakeOut    func(ctx context.Context, session, team string) bool
+	// NotStarted, when set, is every session holding only a failed start, by name: such a one in
+	// a team is taken off it like the others, and is never said to be running.
+	NotStarted func(ctx context.Context) (map[string]bool, error)
 	// ForgetTeam, when set, removes the records of the team's seats' conversations in every
 	// checkout that holds seats (conversation.ForgetTeam) once the team is down (issue 417).
 	ForgetTeam func(team string) error

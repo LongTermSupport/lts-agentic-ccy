@@ -12,6 +12,7 @@ import (
 
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/agentbus"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/declare"
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/heldsession"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/teams/flow"
 	"github.com/LongTermSupport/lts-agentic-go-kit/term"
 	"github.com/LongTermSupport/lts-agentic-go-kit/ui"
@@ -232,8 +233,20 @@ func (o *Ops) sessionsOff(ctx context.Context, team string) (term.ExitCode, bool
 	if len(in) == 0 {
 		return term.ExitOK, true
 	}
-	yes, err := o.Gum.Confirm(ctx, takeDownHeading(team).Push("Sessions in it").About("team "+team+" · running in it: "+strings.Join(in, ", ")),
-		"Take "+strings.Join(in, ", ")+" off "+team+" first? They keep running.", true)
+	named, held, err := o.namedByState(ctx, in)
+	if err != nil {
+		o.Term.PrintError("which sessions in " + team + " are not started could not be read (" + err.Error() + "), so it was not taken down.")
+		return term.ExitFailure, false
+	}
+	about, keeps := "running in it: ", " They keep running."
+	switch {
+	case held == len(in):
+		about, keeps = "in it: ", ""
+	case held > 0:
+		about, keeps = "in it: ", " The others keep running."
+	}
+	yes, err := o.Gum.Confirm(ctx, takeDownHeading(team).Push("Sessions in it").About("team "+team+" · "+about+strings.Join(named, ", ")),
+		"Take "+strings.Join(named, ", ")+" off "+team+" first?"+keeps, true)
 	if err != nil {
 		return o.questionFailed(err), false
 	}
@@ -258,6 +271,26 @@ func (o *Ops) sessionsOff(ctx context.Context, team string) (term.ExitCode, bool
 		return term.ExitFailure, false
 	}
 	return term.ExitOK, true
+}
+
+// namedByState is each session's name, followed by its state where it is not started, and how
+// many are not.
+func (o *Ops) namedByState(ctx context.Context, sessions []string) ([]string, int, error) {
+	if o.NotStarted == nil {
+		return sessions, 0, nil
+	}
+	over, err := o.NotStarted(ctx)
+	if err != nil {
+		return nil, 0, err
+	}
+	named, held := slices.Clone(sessions), 0
+	for i, name := range sessions {
+		if over[name] {
+			named[i] += " (" + heldsession.StateWord(true, false) + ")"
+			held++
+		}
+	}
+	return named, held, nil
 }
 
 // heading is the team's running sessions taken off it first (H29), then the framed title and
