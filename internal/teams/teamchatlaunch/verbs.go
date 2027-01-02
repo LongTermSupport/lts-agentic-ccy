@@ -467,7 +467,7 @@ func (v *Verbs) syncSeats(launcher, checkout string, session paths.SessionName) 
 	if err != nil || got.Left == "" {
 		return err
 	}
-	_, err = fmt.Fprintf(v.Stderr, "ccy-teams: the seats %s were taken since this session took them, so their conversation records are left as they were.\n", got.Left)
+	_, err = fmt.Fprintf(v.Stderr, "ccy-teams: the seats %s were taken since by another, so their conversation records are left as they were.\n", got.Left)
 	return err
 }
 

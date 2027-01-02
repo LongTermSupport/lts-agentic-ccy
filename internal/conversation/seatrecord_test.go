@@ -287,22 +287,22 @@ func TestSyncSeatsLeavesASeatTakenSinceTheSessionRecorded(t *testing.T) {
 	}
 }
 
-// A teamchat session took its seats when its membership was last written, by a launch or a join,
-// whenever its conversation began: a record written after that is a later take, one written
-// before it is not.
-func TestSyncSessionDatesATakeByTheMembershipNotTheConversation(t *testing.T) {
+// Who holds the seat in the pool settles it whatever the times: the closing session's own seat
+// gets its conversation even under a newer record (a take that wrote the record and was then
+// refused the seat), and a seat another session holds is left even to a newer conversation.
+func TestSyncSessionGoesByWhoHoldsTheSeat(t *testing.T) {
 	for _, c := range []struct {
-		name                 string
-		joinedMS, beganMS    int64
+		name, holder         string
+		beganMS              int64
 		wantCarried, wantRec string
 	}{
-		{"a conversation begun after the seat was taken again", recordMS - 2, recordMS + 2, "", otherID},
-		{"a seat joined after its record, by an older conversation", recordMS + 2, recordMS - 2, "1@beta", id},
+		{"held by the closing session, under a newer record", "ccy-proj", recordMS - 2, "1@beta", id},
+		{"held by another session, closing with a newer conversation", "ccy-other", recordMS + 2, "", otherID},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			w := newWorld(t)
 			w.v2Session("ccy-proj", id, c.beganMS, "1@beta")
-			w.membershipWrittenAt("ccy-proj", c.joinedMS)
+			w.holdSeat("beta", c.holder)
 			w.transcriptFor(otherID)
 			w.record("1@beta", otherID, SourceFresh)
 			got, err := SyncSession(membership.KindCcy, w.checkout, "ccy-proj", w.where(), recordMS+3)
@@ -316,23 +316,30 @@ func TestSyncSessionDatesATakeByTheMembershipNotTheConversation(t *testing.T) {
 	}
 }
 
-// membershipWrittenAt rewrites session's teamchat membership as written at ms.
-func (w *world) membershipWrittenAt(session string, ms int64) {
+// holdSeat gives seat 1 of team's pool a held record naming session, as a take leaves it.
+func (w *world) holdSeat(team, session string) {
 	w.t.Helper()
-	name, err := paths.ParseSessionName(session)
+	resolved, err := filepath.EvalSymlinks(w.checkout)
 	if err != nil {
 		w.t.Fatal(err)
 	}
-	d, found, err := readDesired(w.store.DesiredFile(name), name)
-	if err != nil || !found {
-		w.t.Fatal(found, err)
-	}
-	d.WrittenMS = ms
-	data, err := d.Encode()
+	key, err := paths.CheckoutKeyOf(resolved)
 	if err != nil {
 		w.t.Fatal(err)
 	}
-	write(w.t, w.store.DesiredFile(name), string(data))
+	teamID, err := paths.ParseTeamID(team)
+	if err != nil {
+		w.t.Fatal(err)
+	}
+	name, err := paths.ParseSeatName("repo.1+site.host")
+	if err != nil {
+		w.t.Fatal(err)
+	}
+	pool := w.store.PoolSeat(key, teamID, name)
+	if err := os.MkdirAll(pool.Held(), 0o700); err != nil {
+		w.t.Fatal(err)
+	}
+	write(w.t, pool.HeldRecord(), `{"v":1,"session":"`+session+`","claim":"0123456789abcdef","since_ms":1}`)
 }
 
 // A seat left to its later taker is named to the closing session, and an unreadable record is
