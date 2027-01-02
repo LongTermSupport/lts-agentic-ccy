@@ -92,7 +92,8 @@ nothing to install. intelephense gets none: see Switching PHP LSP Server.
 
 Pre-bundled Servers (in claude-yolo:latest)
 -------------------------------------------
-  TypeScript/JS:  typescript 7 (tsc --lsp), typescript-language-server
+  TypeScript/JS:  typescript 7 (tsc --lsp); typescript-language-server is
+                  installed too, and no plugin of ccy's runs it
   Python:         pyright
   Bash/Shell:     bash-language-server
   PHP:            phpantom_lsp (default) + intelephense (fallback)
@@ -365,7 +366,7 @@ Example 3: TypeScript with Docker-in-Docker
   # Install TypeScript tools
   RUN --mount=type=cache,target=/root/.npm \
       npm install -g \
-          typescript \
+          typescript@7 \
           ts-node \
           eslint \
           prettier

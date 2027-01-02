@@ -96,7 +96,7 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
 # Install any npm packages needed globally
 
 # Example: TypeScript tooling
-# RUN npm install -g typescript tsx ts-node
+# RUN npm install -g typescript@7 tsx ts-node
 
 # Example: Build tools
 # RUN npm install -g webpack webpack-cli

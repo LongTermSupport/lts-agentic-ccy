@@ -5,6 +5,7 @@ import (
 	"io/fs"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strings"
 	"testing"
@@ -108,14 +109,25 @@ func TestACommandThatIsNotClaudeGetsNoPlugin(t *testing.T) {
 	}
 }
 
-// The TypeScript plugin runs the compiler's own server, which TypeScript has from major 7.
-func TestTheImageInstallsATypeScriptThatHasItsOwnServer(t *testing.T) {
-	dockerfile, err := rootfs.ReadFile(filepath.Join(modroot.Dir(t), "files/var/local/claude-yolo/Dockerfile"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	if !strings.Contains(string(dockerfile), "\n    typescript@7 \\\n") {
-		t.Error("the image does not install typescript held to major 7")
+// The TypeScript plugin runs the compiler's own server, which TypeScript has from major 7, so
+// the image and every documented install hold it there.
+func TestTypeScriptIsInstalledHeldToTheMajorThatHasItsOwnServer(t *testing.T) {
+	unheld := regexp.MustCompile(`(?m)(npm install[^\n]*[ \t]|^#?[ \t]+)typescript([ \t\\]|$)`)
+	for _, name := range []string{
+		"files/var/local/claude-yolo/Dockerfile",
+		"files/var/local/claude-yolo/Dockerfile.project-template",
+		"files/opt/claude-yolo/docs/CUSTOM-DOCKERFILES.txt",
+	} {
+		text, err := rootfs.ReadFile(filepath.Join(modroot.Dir(t), name))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if found := unheld.FindString(string(text)); found != "" {
+			t.Errorf("%s installs typescript with no major: %q", name, found)
+		}
+		if !strings.Contains(string(text), "typescript@7") {
+			t.Errorf("%s does not install typescript@7", name)
+		}
 	}
 }
 
