@@ -287,10 +287,10 @@ func (s *Snapshot) addRecord(rec registry.Record) {
 	s.fillSeats()
 }
 
-// addDesired notes a live session's desired membership: a seat a hot add gave it that its record
-// does not name yet.
+// addDesired notes a running session's desired membership: a seat a hot add gave it that its
+// record does not name yet. A held session has no agent, so its membership takes no seat.
 func (s *Snapshot) addDesired(d membership.Desired) {
-	if _, live := s.Live[d.Session]; !live {
+	if _, live := s.Live[d.Session]; !live || s.Over[d.Session] {
 		return
 	}
 	s.addCheckout(d.Checkout)

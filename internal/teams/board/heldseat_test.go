@@ -7,10 +7,9 @@ import (
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/teams/teamtest"
 )
 
-// What the board does today, not what it should do (Plan 00027 Task 4.4.15, undecided): a session
-// that is over and left a membership naming a seat takes that seat from the running session whose
-// record names it.
-func TestAHeldSessionsMembershipStillTakesTheSeatFromARunningOne(t *testing.T) {
+// A session that is over has no agent, so the membership it left behind takes no seat from the
+// running session whose record names it.
+func TestAHeldSessionsMembershipTakesNoSeatFromARunningOne(t *testing.T) {
 	h := populated(t)
 	runtime := t.TempDir()
 	h.Env["XDG_RUNTIME_DIR"] = runtime
@@ -23,7 +22,7 @@ func TestAHeldSessionsMembershipStillTakesTheSeatFromARunningOne(t *testing.T) {
 	if err := h.c.collectSessions(t.Context(), s); err != nil {
 		t.Fatal(err)
 	}
-	if got := s.SeatSession[h.Checkout()+"|1@alpha"]; got != "ccy-held" {
+	if got := s.SeatSession[h.Checkout()+"|1@alpha"]; got != "ccy-proj" {
 		t.Fatalf("seat 1 is named %q", got)
 	}
 }

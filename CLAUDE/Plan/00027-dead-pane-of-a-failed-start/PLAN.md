@@ -142,17 +142,12 @@ see a held pane. These go by name and still count a held session as there (issue
     counts no held session as holding a seat, red in run `52240080849`, green in run
     `52240558791`.
     Every reader of the board's session answers, with what it does with a held session and, for
-    the unchanged ones, why, is in [board-readers.md](board-readers.md); `addDesired` is
-    Task 4.4.15.
-  - [ ] ⬜ **Task 4.4.15**: a held session's leftover membership takes its seat over another
-    session's record (`discover/discover.go:89`), so the readers above can see the held name where
-    a running session also holds the seat. Which
-    session a wind-down, a take-down and a restart then act on is the owner's to decide, with
-    Task 4.4.14. Today's answer is pinned, no behaviour changed: the board names the held session
-    (`TestAHeldSessionsMembershipStillTakesTheSeatFromARunningOne`), a take-down leaves the
-    running one alone (`TestATakeDownLeavesARunningSessionWhoseSeatAHeldMembershipNames`) and a
-    wind-down goes to the held name (`TestAWindDownGoesToTheHeldNameOnARunningSessionsSeat`),
-    each red by plant in run `52241347924`. Open until the owner decides; until then as pinned.
+    the unchanged ones, why, is in [board-readers.md](board-readers.md).
+  - [ ] ⬜ **Task 4.4.15**: a held session's leftover membership takes no seat, so a wind-down
+    and a take-down act on the running session whose record names it
+    (`TestAHeldSessionsMembershipTakesNoSeatFromARunningOne`,
+    `TestATakeDownActsOnARunningSessionWhoseSeatAHeldMembershipNames`,
+    `TestAWindDownGoesToARunningSessionWhoseSeatAHeldMembershipNames`).
   - [x] ✅ **Task 4.4.16**: the wrapper marks and words the pane of a claude that ran and ended in
     error like a failed start's (in `lib/session-registry.bash` every non-zero status but 88, the
     unattended stop, takes the one branch), and the verdict goes by the last line
@@ -169,7 +164,7 @@ see a held pane. These go by name and still count a held session as there (issue
     `52227305172` (list), `52229890162` (the screen's view) and `52233346758` (add, move and the
     teamchat listing). Wind-down is unchanged (`TestAPaneHeldAfterAnUnattendedStopFails`,
     `TestWindDownWithAHeldPaneHasNoLiveSession`).
-  - [ ] ⬜ **Task 4.4.14**: a held cc session counts when its team is taken down, so it is taken
+  - [x] ✅ **Task 4.4.14**: a held cc session counts when its team is taken down, so it is taken
     off the team (`TestTakingATeamDownStillCountsAHeldCCSession`), and is said to be not started
     (`TestRemoveSaysWhichOfTheTeamsSessionsAreNotStarted`,
     `TestAHeldCCSessionTakenOffATeamIsSaidNotToHaveStarted`).
