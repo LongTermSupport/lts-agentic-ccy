@@ -21,7 +21,7 @@ func phpHandedOver(f fixture, argv []string) bool {
 
 // An image built on the base stage ships no PHPantom and so no plugin for it.
 func TestAnImageWithoutThePHPPluginStillStarts(t *testing.T) {
-	f := withServers(t, "typescript-language-server")
+	f := withServers(t, "tsc")
 	if err := os.RemoveAll(f.expand("{d}/image/plugins")); err != nil {
 		t.Fatal(err)
 	}

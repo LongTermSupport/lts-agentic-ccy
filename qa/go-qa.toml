@@ -142,7 +142,7 @@ packages = ["internal/screen"]
 
 [[test.reads]]
 files = ["files/var/local/claude-yolo/Dockerfile"]
-packages = ["internal/sessprobe"]
+packages = ["internal/ccystart", "internal/sessprobe"]
 
 [[test.reads]]
 files = ["files/var/local/claude-code/cc-teams-settings.json"]

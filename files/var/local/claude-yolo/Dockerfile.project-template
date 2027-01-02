@@ -12,7 +12,7 @@
 # │ FROM claude-yolo:base   │ Lean image without LSP servers.                  │
 # │                         │   Use when you only need specific LSPs or none.  │
 # │                         │   Add only the servers your project needs:       │
-# │                         │   RUN npm install -g typescript-language-server  │
+# │                         │   RUN npm install -g typescript@7                │
 # └─────────────────────────┴──────────────────────────────────────────────────┘
 #
 # INSTRUCTIONS FOR CLAUDE CODE:
@@ -80,7 +80,7 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
 # Switch between them via enabledPlugins in .claude/settings.json.
 # If you used FROM claude-yolo:base, add only what your project needs:
 
-# RUN npm install -g typescript-language-server typescript   # TypeScript/JavaScript
+# RUN npm install -g typescript@7                            # TypeScript/JavaScript
 # RUN npm install -g pyright                                 # Python
 # RUN npm install -g bash-language-server                    # Bash/Shell
 # RUN npm install -g intelephense                            # PHP (Intelephense)

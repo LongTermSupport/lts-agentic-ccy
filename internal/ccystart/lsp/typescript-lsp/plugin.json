@@ -4,8 +4,8 @@
   "version": "1.0.0",
   "lspServers": {
     "typescript": {
-      "command": "typescript-language-server",
-      "args": ["--stdio"],
+      "command": "tsc",
+      "args": ["--lsp", "--stdio"],
       "extensionToLanguage": {
         ".ts": "typescript",
         ".tsx": "typescriptreact",

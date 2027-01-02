@@ -86,13 +86,13 @@ and symbol search across the entire project — much faster than grep.
 The LSP tool is automatically enabled (ENABLE_LSP_TOOL=1 in settings.json) when
 you use any CCY image. Language servers must be installed for it to work.
 
-A session is given a plugin for typescript-language-server, pyright,
+A session is given a plugin for tsc (TypeScript 7 or later), pyright,
 bash-language-server and phpantom_lsp, each where the image has it, so there is
 nothing to install. intelephense gets none: see Switching PHP LSP Server.
 
 Pre-bundled Servers (in claude-yolo:latest)
 -------------------------------------------
-  TypeScript/JS:  typescript-language-server + typescript
+  TypeScript/JS:  typescript 7 (tsc --lsp), typescript-language-server
   Python:         pyright
   Bash/Shell:     bash-language-server
   PHP:            phpantom_lsp (default) + intelephense (fallback)
@@ -126,7 +126,7 @@ If you want a leaner image with only the servers your project needs:
   FROM claude-yolo:base
 
   # Add only what you need:
-  RUN npm install -g typescript-language-server typescript
+  RUN npm install -g typescript@7
   RUN npm install -g pyright
 
 This avoids ~200-400MB of unused LSP packages.

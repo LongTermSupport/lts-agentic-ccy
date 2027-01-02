@@ -9,10 +9,11 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/modroot"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/rootfs"
 )
 
-var allServers = []string{"bash-language-server", "phpantom_lsp", "pyright-langserver", "typescript-language-server"}
+var allServers = []string{"bash-language-server", "phpantom_lsp", "pyright-langserver", "tsc"}
 
 const phpManifest = "image/plugins/phpantom-lsp/.claude-plugin/plugin.json"
 
@@ -56,7 +57,7 @@ func TestClaudeIsHandedAPluginForEachLanguageServerTheImageHas(t *testing.T) {
 	if rest := got.argv[1+2*len(want):]; !slices.Equal(rest, []string{"--x", "a prompt"}) {
 		t.Errorf("the session's own arguments became %q", rest)
 	}
-	for dir, command := range map[string]string{"bash-lsp": "bash-language-server", "pyright-lsp": "pyright-langserver", "typescript-lsp": "typescript-language-server"} {
+	for dir, command := range map[string]string{"bash-lsp": "bash-language-server", "pyright-lsp": "pyright-langserver", "typescript-lsp": "tsc"} {
 		raw, err := rootfs.ReadFile(filepath.Join(f.paths.LSPDir, dir, pluginManifest))
 		if err != nil {
 			t.Fatal(err)
@@ -83,7 +84,7 @@ func TestClaudeIsHandedAPluginForEachLanguageServerTheImageHas(t *testing.T) {
 }
 
 func TestOnlyTheServersAnImageHasGetAPlugin(t *testing.T) {
-	f := withServers(t, "typescript-language-server")
+	f := withServers(t, "tsc")
 	got := f.goRun(t, with(envNoSup, "1"), []string{"claude"})
 	want := []string{filepath.Join(f.paths.LSPDir, "typescript-lsp")}
 	if got.code != 0 || !slices.Equal(pluginDirs(got.argv), want) {
@@ -104,6 +105,17 @@ func TestACommandThatIsNotClaudeGetsNoPlugin(t *testing.T) {
 	got := f.goRun(t, with(envNoSup, "1"), []string{"bash", "-l"})
 	if got.code != 0 || !slices.Equal(got.argv, []string{"bash", "-l"}) {
 		t.Fatalf("got %d %q\n%s", got.code, got.argv, got.stderr)
+	}
+}
+
+// The TypeScript plugin runs the compiler's own server, which TypeScript has from major 7.
+func TestTheImageInstallsATypeScriptThatHasItsOwnServer(t *testing.T) {
+	dockerfile, err := rootfs.ReadFile(filepath.Join(modroot.Dir(t), "files/var/local/claude-yolo/Dockerfile"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(dockerfile), "\n    typescript@7 \\\n") {
+		t.Error("the image does not install typescript held to major 7")
 	}
 }
 
@@ -143,7 +155,7 @@ func TestAPluginThatCannotBeSetUpIsSaidAndLeftOut(t *testing.T) {
 
 func TestAPathThatCannotBeSearchedIsSaidAndTheSessionStarts(t *testing.T) {
 	f := withServers(t, allServers...)
-	f.unsearchable = "typescript-language-server"
+	f.unsearchable = "tsc"
 	got := f.goRun(t, with(envNoSup, "1"), []string{"claude"})
 	if got.code != 0 || len(pluginDirs(got.argv)) != len(allServers)-1 {
 		t.Fatalf("got %d %q\n%s", got.code, got.argv, got.stderr)
