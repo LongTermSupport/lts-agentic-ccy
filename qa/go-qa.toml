@@ -42,7 +42,9 @@ max_review_days = 30
 timeout = "60m"
 
 # The files a package's tests read outside its own directory: a change to one runs that package's
-# tests in a run narrowed to what changed.
+# tests in a run narrowed to what changed. The analyzers report a test that builds a path out of its
+# package; they cannot see what a command run in the root opens (go build, git ls-files, a bash
+# script sourcing files), nor that an entry here is complete, so such reads are kept up by hand.
 [[test.reads]]
 files = ["internal/screen/testdata/picker-80.txt"]
 packages = ["internal/restore"]
@@ -71,6 +73,96 @@ packages = ["cmd/ccy-verify-release"]
 [[test.reads]]
 files = [".github/workflows/release.yml"]
 packages = ["cmd", "internal/releasemanifest", "internal/releasetag"]
+
+# These build the commands, so any Go source those are built from counts, and they run the launcher.
+[[test.reads]]
+files = [
+  "ccyenv/**", "cmd/**", "docs/**", "files/**", "internal/**", "matrixclients/**", "playlock/**",
+  "qa/go.mod", "version/**",
+]
+packages = ["internal/ccylaunch"]
+
+[[test.reads]]
+files = ["files/var/local/claude-yolo/**"]
+packages = ["internal/ccylaunch/difftest", "qa/buildwording"]
+
+[[test.reads]]
+files = ["files/var/local/claude-yolo/claude-yolo", ".claude/ccy/claude-supervise", ".claude/ccy/claude-supervise.py"]
+packages = ["internal/ccclaude"]
+
+[[test.reads]]
+files = ["files/var/local/claude-yolo/lib/container-limits.bash"]
+packages = ["internal/ccylimits"]
+
+[[test.reads]]
+files = ["files/var/local/claude-yolo/lib/session-registry.bash"]
+packages = ["internal/registry", "internal/screen"]
+
+[[test.reads]]
+files = ["files/var/local/claude-yolo/lib/unattended-stop.bash"]
+packages = ["internal/registry"]
+
+[[test.reads]]
+files = ["files/var/local/claude-yolo/lib/common-pure.bash"]
+packages = ["internal/screen"]
+
+[[test.reads]]
+files = ["files/var/local/claude-yolo/Dockerfile"]
+packages = ["internal/sessprobe"]
+
+[[test.reads]]
+files = ["files/var/local/claude-code/cc-teams-settings.json"]
+packages = ["internal/teams/teamchatlaunch"]
+
+[[test.reads]]
+files = ["internal/conversation/**", "internal/teams/**"]
+packages = ["internal/teams/hot"]
+
+# The root is found by its go.mod.
+[[test.reads]]
+files = ["go.mod"]
+packages = ["internal/modroot", "qa/internal/reporoot"]
+
+# These read every file git lists, or all but a few kinds of them.
+[[test.reads]]
+files = ["**"]
+packages = ["qa/deadfunctions", "qa/discovery", "qa/enginerun", "qa/hostconfig"]
+
+[[test.reads]]
+files = ["**/*Dockerfile*", "**/*.md", "**/*.txt"]
+packages = ["qa/dockersteps"]
+
+[[test.reads]]
+files = ["**/*.go"]
+packages = ["qa/rules"]
+
+[[test.reads]]
+files = ["files/**", "scripts/**", "sgconfig.yml"]
+packages = ["qa/shellglobs"]
+
+[[test.reads]]
+files = ["internal/testbound/testbound.go"]
+packages = ["qa/internal/testbound"]
+
+[[test.reads]]
+files = ["qa/**/*.go"]
+packages = ["qa/internal/qatrees"]
+
+[[test.reads]]
+files = ["qa/cmd/*/main.go"]
+packages = ["qa/internal/cmdmain"]
+
+[[test.reads]]
+files = ["qa/go-qa.toml"]
+packages = ["qa/cmd/qa-image-version-bump", "qa/gatetimeout"]
+
+[[test.reads]]
+files = [".semgrep/lxc-attach-streams.bash"]
+packages = ["qa/lxcattach"]
+
+[[test.reads]]
+files = [".semgrep/lxc-attach-streams.bash", "qa/trees.tsv"]
+packages = ["qa/cmd/qa-lxc-attach-streams"]
 
 [coverage]
 fail_under_statements = 90
