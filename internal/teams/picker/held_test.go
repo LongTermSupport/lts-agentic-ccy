@@ -109,6 +109,7 @@ func TestATakeoverOfTwoRecordsWhoseAddFailsPutsBothRestoresBack(t *testing.T) {
 	if !h.restores(t, "ccy-old") || !h.restores(t, "ccy-zed") {
 		t.Fatal("the failed add left a restore off")
 	}
+	h.wantErr(t, "Sessions ccy-old and ccy-zed will not be started again after a reboot.")
 }
 
 // The second record is gone by the time its restore is turned off: nothing is added, and the

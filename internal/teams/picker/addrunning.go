@@ -247,7 +247,7 @@ func (r *run) restoreAgain(names []string) bool {
 		if err := r.p.Seats.SetRestore(old, true); err != nil {
 			all = false
 			r.p.Kit.Term.PrintError("the add did not finish, and session " + old + "'s restore could not be turned on again: " + err.Error() +
-				". Start its session again after a reboot, on the seat's menu, turns it on.")
+				". It comes back on when that session is next started without --no-restore.")
 		}
 	}
 	return all
