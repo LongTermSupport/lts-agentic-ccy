@@ -145,6 +145,13 @@ files = ["files/var/local/claude-yolo/Dockerfile"]
 packages = ["internal/ccystart", "internal/sessprobe"]
 
 [[test.reads]]
+files = [
+  "files/var/local/claude-yolo/Dockerfile.project-template",
+  "files/opt/claude-yolo/docs/CUSTOM-DOCKERFILES.txt",
+]
+packages = ["internal/ccystart"]
+
+[[test.reads]]
 files = ["files/var/local/claude-code/cc-teams-settings.json"]
 packages = ["internal/teams/teamchatlaunch"]
 
