@@ -1,7 +1,6 @@
 package conversation
 
 import (
-	"encoding/json"
 	"errors"
 	"io/fs"
 	"os"
@@ -345,30 +344,10 @@ func TestSyncSessionLeavesATakeMadeBeforeItsLaterClear(t *testing.T) {
 	}
 }
 
-// joinedAt writes session's ccy membership as its launch does at ms, and is a Where that finds it.
+// joinedAt is a Where whose agent-bus membership of session says it joined its seats at ms.
 func (w *world) joinedAt(session string, ms int64) Where {
-	w.t.Helper()
-	runtimeDir := w.t.TempDir()
-	data, err := json.Marshal(membership.Desired{
-		V: 1, Session: session, Kind: membership.KindCcy, Checkout: w.checkout, Generation: 1, WrittenMS: ms,
-		Seats: []membership.Seat{{Team: "alpha", Seat: "1"}}, Farewell: []membership.Farewell{},
-	})
-	if err != nil {
-		w.t.Fatal(err)
-	}
-	dir := membership.Dir(runtimeDir, session)
-	if err := os.MkdirAll(dir, 0o700); err != nil {
-		w.t.Fatal(err)
-	}
-	write(w.t, filepath.Join(dir, membership.File), string(data))
 	where := w.where()
-	base := where.Getenv
-	where.Getenv = func(k string) string {
-		if k == "XDG_RUNTIME_DIR" {
-			return runtimeDir
-		}
-		return base(k)
-	}
+	where.Joined = func(rec registry.Record) (int64, bool, error) { return ms, rec.Name == session, nil }
 	return where
 }
 

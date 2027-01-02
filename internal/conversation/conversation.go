@@ -50,6 +50,9 @@ const File = "conversation.json"
 type Where struct {
 	ClaudeHome string
 	Getenv     func(string) string
+	// Joined is when an agent-bus session joined its seats, as its membership says; nil, or found
+	// false, where that is not known. Only a session's end asks.
+	Joined func(registry.Record) (ms int64, found bool, err error)
 }
 
 // Here is Where for the environment getenv reads.
