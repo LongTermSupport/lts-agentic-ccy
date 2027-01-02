@@ -41,6 +41,37 @@ max_review_days = 30
 # Each stage below that runs go test passes this itself (qa/gatetimeout holds them to it).
 timeout = "60m"
 
+# The files a package's tests read outside its own directory: a change to one runs that package's
+# tests in a run narrowed to what changed.
+[[test.reads]]
+files = ["internal/screen/testdata/picker-80.txt"]
+packages = ["internal/restore"]
+
+[[test.reads]]
+files = ["internal/screen/testdata/picker-wide.txt"]
+packages = ["internal/sessions"]
+
+[[test.reads]]
+files = ["internal/screen/testdata/**"]
+packages = ["internal/tmuxccy"]
+
+[[test.reads]]
+files = ["internal/ccylaunch/difftest/testdata/golden/**"]
+packages = ["internal/seatwall"]
+
+[[test.reads]]
+files = ["internal/teams/usage.txt"]
+packages = ["internal/teams/restart"]
+
+# The documented verify scripts run against a release built from the checkout's own files.
+[[test.reads]]
+files = ["docs/**", "files/**"]
+packages = ["cmd/ccy-verify-release"]
+
+[[test.reads]]
+files = [".github/workflows/release.yml"]
+packages = ["cmd", "internal/releasemanifest", "internal/releasetag"]
+
 [coverage]
 fail_under_statements = 90
 
