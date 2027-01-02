@@ -24,8 +24,30 @@ func TestAHeldSessionIsNotMoved(t *testing.T) {
 		t.Fatalf("killed %v, restores %v: %+v", r.killed, r.restores, res)
 	}
 
+	line := res.line("ccy-a")
+	if !strings.HasPrefix(line, "ccy-a RETARGETED ") || !strings.Contains(line, "only its pane is held") {
+		t.Fatalf("got %+v", res)
+	}
+
 	if got := r.tokenOf("ccy-a"); got != "beta" {
 		t.Fatalf("its record names %s: %+v", got, res)
+	}
+}
+
+// A held session with the copy of an unfinished move is put back as any stopped one is.
+func TestAHeldSessionWithAKeptCopyHasItsRecordPutBack(t *testing.T) {
+	r := newRig(t)
+	r.seat("ccy-a", dirA, "alpha", "beta")
+
+	raw, err := r.store.Raw("ccy-a")
+	r.must(err)
+	r.must(r.stateDir().ensure())
+	r.must(r.stateDir().keepMoved("ccy-a", raw))
+	r.held["ccy-a"] = true
+
+	res := r.run()
+	if !strings.Contains(res.line("ccy-a"), "its record is put back") || len(r.killed) != 0 {
+		t.Fatalf("killed %v: %+v", r.killed, res)
 	}
 }
 
