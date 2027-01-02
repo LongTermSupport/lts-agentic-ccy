@@ -2,6 +2,7 @@ package ccylaunch
 
 import (
 	"bytes"
+	"context"
 	"encoding/binary"
 	"errors"
 	"io"
@@ -121,7 +122,7 @@ func (w *filterWorld) launch(listen, upstream string, allowed []string, extra ..
 	}
 
 	log := &lockedBuffer{}
-	cmd := exec.CommandContext(w.t.Context(), "python3", append(append([]string{"-B"}, argv...), extra...)...)
+	cmd := exec.CommandContext(context.WithoutCancel(w.t.Context()), "python3", append(append([]string{"-B"}, argv...), extra...)...)
 	cmd.Env = append([]string{"PATH=" + os.Getenv("PATH")}, w.base...)
 	cmd.Stderr = log
 
@@ -130,6 +131,7 @@ func (w *filterWorld) launch(listen, upstream string, allowed []string, extra ..
 	}
 
 	f := &runningFilter{cmd: cmd, log: log, sock: listen}
+	f.endOnCleanup(w.t)
 
 	return f
 }
@@ -140,23 +142,27 @@ func (w *filterWorld) start(listen string, allowed []string, upstream string, ex
 	f := w.launch(listen, upstream, allowed, extra...)
 	waitForSigningSocket(w.t, listen)
 
-	// Cleanup only when the test never waited for the filter itself.
-	w.t.Cleanup(func() {
+	return f
+}
+
+// endOnCleanup ends the filter when the test does, unless the test waited for it itself.
+func (f *runningFilter) endOnCleanup(t *testing.T) {
+	t.Helper()
+
+	t.Cleanup(func() {
 		if f.cmd.ProcessState != nil {
 			return
 		}
 
-		if err := f.cmd.Process.Signal(syscall.SIGTERM); err != nil && !errors.Is(err, os.ErrProcessDone) {
-			w.t.Error(err)
+		if err := f.cmd.Process.Kill(); err != nil && !errors.Is(err, os.ErrProcessDone) {
+			t.Error(err)
 		}
 
 		var exit *exec.ExitError
 		if err := f.cmd.Wait(); err != nil && !errors.As(err, &exit) {
-			w.t.Error(err)
+			t.Error(err)
 		}
 	})
-
-	return f
 }
 
 // exitCode ends the filter with SIGTERM when stop is set and returns how it ended.
@@ -186,7 +192,11 @@ func (f *runningFilter) exitCode(t *testing.T, stop bool) int {
 
 		return 0
 	case <-time.After(testbound.Wait):
-		t.Fatal("the filter did not end")
+		if err := f.cmd.Process.Kill(); err != nil && !errors.Is(err, os.ErrProcessDone) {
+			t.Error(err)
+		}
+
+		t.Fatalf("the filter did not end: %v", <-done)
 
 		return -1
 	}

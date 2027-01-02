@@ -1,6 +1,7 @@
 package ccylaunch
 
 import (
+	"context"
 	"encoding/base64"
 	"encoding/binary"
 	"errors"
@@ -144,7 +145,7 @@ func TestTheOneKeyAgentRefusesToSignWithAKeyItDoesNotList(t *testing.T) {
 	})
 
 	sock := filepath.Join(short, "agent.sock")
-	cmd := exec.CommandContext(t.Context(), "python3", "-I", "-B", helper, "--listen", sock, "--upstream", agent,
+	cmd := exec.CommandContext(context.WithoutCancel(t.Context()), "python3", "-I", "-B", helper, "--listen", sock, "--upstream", agent,
 		"--allow", fingerprint, "--parent-pid", strconv.Itoa(os.Getpid()))
 
 	if err := cmd.Start(); err != nil {
@@ -153,6 +154,10 @@ func TestTheOneKeyAgentRefusesToSignWithAKeyItDoesNotList(t *testing.T) {
 
 	t.Cleanup(func() {
 		var exit *exec.ExitError
+
+		if err := cmd.Process.Kill(); err != nil && !errors.Is(err, os.ErrProcessDone) {
+			t.Error(err)
+		}
 
 		if err := cmd.Wait(); err != nil && !errors.As(err, &exit) {
 			t.Error(err)

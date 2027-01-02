@@ -43,7 +43,7 @@ func rrAgent(t *testing.T, dir string) string {
 	t.Helper()
 
 	sock := filepath.Join(dir, "agent.sock")
-	agent := exec.CommandContext(t.Context(), "ssh-agent", "-D", "-a", sock)
+	agent := exec.CommandContext(context.WithoutCancel(t.Context()), "ssh-agent", "-D", "-a", sock)
 
 	if err := agent.Start(); err != nil {
 		t.Fatalf("ssh-agent: %v", err)
@@ -51,6 +51,10 @@ func rrAgent(t *testing.T, dir string) string {
 
 	t.Cleanup(func() {
 		var exit *exec.ExitError
+		if err := agent.Process.Kill(); err != nil && !errors.Is(err, os.ErrProcessDone) {
+			t.Errorf("ssh-agent: %v", err)
+		}
+
 		if err := agent.Wait(); err != nil && !errors.As(err, &exit) {
 			t.Errorf("ssh-agent: %v", err)
 		}

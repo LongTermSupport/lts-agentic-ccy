@@ -396,7 +396,7 @@ func TestTheFilterStopsOnEverySignalAndWhenItsParentGoesWithNobodyConnected(t *t
 
 	for _, sig := range []syscall.Signal{syscall.SIGTERM, syscall.SIGINT, syscall.SIGHUP} {
 		listen := filepath.Join(u.dir, "sig-"+itoa(int(sig))+".sock")
-		cmd := exec.CommandContext(t.Context(), "python3", "-I", "-B", u.helper, "--listen", listen, "--upstream", upstream, "--allow", u.fpA)
+		cmd := exec.CommandContext(context.WithoutCancel(t.Context()), "python3", "-I", "-B", u.helper, "--listen", listen, "--upstream", upstream, "--allow", u.fpA)
 		cmd.Env = append([]string{"PATH=" + os.Getenv("PATH")}, u.env...)
 
 		log := &lockedBuffer{}
@@ -408,13 +408,15 @@ func TestTheFilterStopsOnEverySignalAndWhenItsParentGoesWithNobodyConnected(t *t
 			t.Fatal(err)
 		}
 
+		running := &runningFilter{cmd: cmd, log: log, sock: listen}
+		running.endOnCleanup(t)
 		serving.waitFor(t)
 
 		if err := cmd.Process.Signal(sig); err != nil {
 			t.Fatal(err)
 		}
 
-		(&runningFilter{cmd: cmd, log: log, sock: listen}).expectClean(t, sig.String())
+		running.expectClean(t, sig.String())
 
 		if _, err := os.Lstat(listen); !errors.Is(err, os.ErrNotExist) {
 			t.Errorf("%s: the socket is left behind: %v", sig, err)
@@ -431,7 +433,7 @@ func TestTheFilterStopsOnEverySignalAndWhenItsParentGoesWithNobodyConnected(t *t
 	}
 
 	listen := filepath.Join(u.dir, "parent.sock")
-	cmd := exec.CommandContext(t.Context(), "python3", "-I", "-B", u.helper, "--listen", listen, "--upstream", upstream, "--allow", u.fpA, "--parent-pid", itoa(parent.Process.Pid))
+	cmd := exec.CommandContext(context.WithoutCancel(t.Context()), "python3", "-I", "-B", u.helper, "--listen", listen, "--upstream", upstream, "--allow", u.fpA, "--parent-pid", itoa(parent.Process.Pid))
 	cmd.Env = append([]string{"PATH=" + os.Getenv("PATH")}, u.env...)
 
 	log := &lockedBuffer{}
@@ -442,6 +444,8 @@ func TestTheFilterStopsOnEverySignalAndWhenItsParentGoesWithNobodyConnected(t *t
 		t.Fatal(err)
 	}
 
+	running := &runningFilter{cmd: cmd, log: log, sock: listen}
+	running.endOnCleanup(t)
 	waitForSigningSocket(t, listen)
 
 	if err := parent.Process.Kill(); err != nil {
@@ -455,7 +459,7 @@ func TestTheFilterStopsOnEverySignalAndWhenItsParentGoesWithNobodyConnected(t *t
 		}
 	}
 
-	(&runningFilter{cmd: cmd, log: log, sock: listen}).expectClean(t, "parent gone")
+	running.expectClean(t, "parent gone")
 
 	if !strings.Contains(log.String(), "process "+itoa(parent.Process.Pid)+" is gone; stopping") {
 		t.Errorf("the parent's going is not logged:\n%s", log.String())
