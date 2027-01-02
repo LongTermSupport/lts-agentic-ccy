@@ -70,6 +70,16 @@ type session struct {
 	server string
 }
 
+// listLine is a session's line of the list, a held one marked with a leading ':' as the real
+// format does.
+func listLine(name string, attached int, dir string, over bool) string {
+	line := name + ":" + strconv.Itoa(attached) + ":" + dir + "\n"
+	if over {
+		return ":" + line
+	}
+	return line
+}
+
 // machine is teamtest's populated world with a stateful tmux, seat list and clock.
 type machine struct {
 	*teamtest.World
@@ -186,7 +196,7 @@ func (m *machine) tmuxOn(key string, args []string) execx.Result {
 		var b strings.Builder
 		for _, s := range m.sessions {
 			if s.server == key {
-				b.WriteString(s.name + ":" + strconv.Itoa(s.attached) + ":" + s.dir + "\n")
+				b.WriteString(listLine(s.name, s.attached, s.dir, s.over))
 			}
 		}
 		return execx.Result{Stdout: []byte(b.String())}

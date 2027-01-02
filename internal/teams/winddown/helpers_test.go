@@ -87,6 +87,16 @@ type session struct {
 	over bool
 }
 
+// listLine is a session's line of the list, a held one marked with a leading ':' as the real
+// format does.
+func listLine(name, dir string, over bool) string {
+	line := name + ":0:" + dir + "\n"
+	if over {
+		return ":" + line
+	}
+	return line
+}
+
 // machine is teamtest's populated world with a stateful tmux and a clock.
 type machine struct {
 	*teamtest.World
@@ -238,7 +248,7 @@ func (m *machine) answer(sessions []*session, args []string) (execx.Result, erro
 	case "list-sessions":
 		var b strings.Builder
 		for _, s := range sessions {
-			b.WriteString(s.name + ":0:" + s.dir + "\n")
+			b.WriteString(listLine(s.name, s.dir, s.over))
 		}
 		return execx.Result{Stdout: []byte(b.String())}, nil
 	case "list-panes":

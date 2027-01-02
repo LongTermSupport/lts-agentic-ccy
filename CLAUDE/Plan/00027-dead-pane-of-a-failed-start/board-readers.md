@@ -66,6 +66,7 @@ by the lock, whatever the panes say.
 | `winddown/winddown.go:366` | `_, live := snap.Live[row.Record]`              | taken as a job                        |
 | `winddown/windstep.go:190` | `"claude is not running in it (...)"`, `j.fail` | a dead or ended pane fails it by name |
 
-## Open
+## Desired membership
 
-`board/snapshot.go:293` `addDesired` filters on `Live` alone: Task 4.4.15.
+`board/snapshot.go:293` `addDesired` takes no seat from a held session's membership, so a seat
+is the running session's; a held session keeps the seats its record names.
