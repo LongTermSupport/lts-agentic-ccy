@@ -242,6 +242,45 @@ func takenSince(checkout string, s membership.Seat, id string, since int64) (boo
 	return decodes && old.WrittenMS > since && old.SessionID != "" && old.SessionID != id, nil
 }
 
+// takesSince is the time after which a seat's record is a later take to the closing session of
+// rec: when it joined its seats, as its membership says, or when it recorded its conversation
+// (recordedMS) if that is earlier or it has no membership. A /clear moves recordedMS and not the
+// membership. A launch writes the seats' records before its membership, so its own is not later.
+func takesSince(rec registry.Record, recordedMS int64, getenv func(string) string) (int64, error) {
+	joined, found, err := joinedMS(rec, getenv)
+	if err != nil {
+		return 0, fmt.Errorf("when session %s joined its seats: %w", rec.Name, err)
+	}
+	if found {
+		return min(joined, recordedMS), nil
+	}
+	return recordedMS, nil
+}
+
+// joinedMS is when the membership of rec's session was written: a teamchat session's desired
+// membership, else the one its launch wrote under the runtime directory.
+func joinedMS(rec registry.Record, getenv func(string) string) (int64, bool, error) {
+	if name, err := paths.ParseSessionName(rec.Name); err == nil {
+		store, err := seatStore(getenv)
+		if err != nil {
+			return 0, false, err
+		}
+		d, found, err := readDesired(store.DesiredFile(name), name)
+		if err != nil || found {
+			return d.WrittenMS, found, err
+		}
+	}
+	runtimeDir := getenv("XDG_RUNTIME_DIR")
+	if !filepath.IsAbs(runtimeDir) {
+		return 0, false, nil
+	}
+	d, err := membership.Read(membership.DirOf(runtimeDir, rec.Prefix, rec.Name))
+	if errors.Is(err, fs.ErrNotExist) {
+		return 0, false, nil
+	}
+	return d.WrittenMS, err == nil, err
+}
+
 // seatHolders is who holds the seats of checkout's pool, by team and seat: true where session
 // does, false where only others do. A seat nobody holds is not in it.
 func seatHolders(checkout, session string, getenv func(string) string) (map[membership.Seat]bool, error) {
@@ -953,6 +992,10 @@ func syncSeats(rec registry.Record, checkout, list string, where Where, nowMS in
 	if err != nil {
 		return "", "", "", err
 	}
+	since, err := takesSince(rec, r.writtenMS, where.Getenv)
+	if err != nil {
+		return "", "", "", err
+	}
 	root, err := os.OpenRoot(checkout)
 	if err != nil {
 		return "", "", "", fmt.Errorf("the seat records of %s: %w", checkout, err)
@@ -961,7 +1004,7 @@ func syncSeats(rec registry.Record, checkout, list string, where Where, nowMS in
 		if mine, held := holders[s]; held {
 			return !mine, nil
 		}
-		return takenSince(checkout, s, ended.SessionID, r.writtenMS)
+		return takenSince(checkout, s, ended.SessionID, since)
 	})
 	if err := errors.Join(err, root.Close()); err != nil {
 		return "", "", "", err

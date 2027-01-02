@@ -1,11 +1,13 @@
 package conversation
 
 import (
+	"encoding/json"
 	"errors"
 	"io/fs"
 	"os"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
 	"syscall"
 	"testing"
@@ -314,6 +316,60 @@ func TestSyncSessionGoesByWhoHoldsTheSeat(t *testing.T) {
 			}
 		})
 	}
+}
+
+// A /clear moves the time of the closing session's own record past a later take of a seat it no
+// longer holds; the take still keeps the seat, judged from when the session joined its seats.
+func TestSyncSessionLeavesATakeMadeBeforeItsLaterClear(t *testing.T) {
+	for _, kind := range []string{"teamchat", "agent-bus"} {
+		t.Run(kind, func(t *testing.T) {
+			w := newWorld(t)
+			where := w.where()
+			cleared := int64(recordMS + 1)
+			if kind == "teamchat" {
+				w.v2Session("ccy-proj", id, cleared, "1@alpha")
+			} else {
+				w.v1Session("ccy-proj", id, strconv.FormatInt(cleared, 10), "1@alpha")
+				where = w.joinedAt("ccy-proj", recordMS-1)
+			}
+			w.transcriptFor(otherID)
+			w.record("1@alpha", otherID, SourceFresh)
+			got, err := SyncSession(membership.KindCcy, w.checkout, "ccy-proj", where, recordMS+2)
+			if err != nil || got.Nothing == "" {
+				t.Fatalf("SyncSession = %+v, %v; want nothing carried", got, err)
+			}
+			if seated, err := w.forSeats("1@alpha"); err != nil || seated.ID != otherID {
+				t.Fatalf("ForSeats = %+v, %v; the later take was overwritten", seated, err)
+			}
+		})
+	}
+}
+
+// joinedAt writes session's ccy membership as its launch does at ms, and is a Where that finds it.
+func (w *world) joinedAt(session string, ms int64) Where {
+	w.t.Helper()
+	runtimeDir := w.t.TempDir()
+	data, err := json.Marshal(membership.Desired{
+		V: 1, Session: session, Kind: membership.KindCcy, Checkout: w.checkout, Generation: 1, WrittenMS: ms,
+		Seats: []membership.Seat{{Team: "alpha", Seat: "1"}}, Farewell: []membership.Farewell{},
+	})
+	if err != nil {
+		w.t.Fatal(err)
+	}
+	dir := membership.Dir(runtimeDir, session)
+	if err := os.MkdirAll(dir, 0o700); err != nil {
+		w.t.Fatal(err)
+	}
+	write(w.t, filepath.Join(dir, membership.File), string(data))
+	where := w.where()
+	base := where.Getenv
+	where.Getenv = func(k string) string {
+		if k == "XDG_RUNTIME_DIR" {
+			return runtimeDir
+		}
+		return base(k)
+	}
+	return where
 }
 
 // holdSeat gives seat 1 of team's pool a held record naming session, as a take leaves it.
