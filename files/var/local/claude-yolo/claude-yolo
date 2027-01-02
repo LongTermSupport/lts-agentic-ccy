@@ -891,6 +891,10 @@ ccy_token_mode_check "$CREATE_TOKEN_MODE" "$UPDATE_TOKEN_MODE" "$UPDATE_TOKEN_NA
 # with --teams (lib/agent-bus-membership.bash).
 ccy_no_bus_check "$NO_BUS_MODE" "${TEAMS_GIVEN%false}" || exit $?
 CCY_SEATS=""
+# A launch cancelled at a question starts no session. A restore or a restart was asked for a
+# session, so there it exits non-zero, which is what keeps a restored session's record.
+CCY_CANCEL_STATUS=0
+[ -z "${CCY_SESSION_RESTORE:-}${CCY_RESTART_RELAUNCH_SESSION}" ] || CCY_CANCEL_STATUS=1
 ccy_launch_teams() {
     local rc=0 attended=false next
     # Attended only when none of these holds. Not written as `if ccy_nobody_to_ask`: that
@@ -902,7 +906,7 @@ ccy_launch_teams() {
     if { [ "$attended" = true ] && [ -z "$TEAMS_LIST" ]; } || [[ ",$TEAMS_LIST" =~ ,[^@,]+(,|$) ]]; then
         TEAMS_GIVEN_LIST=$TEAMS_LIST TEAMS_LIST=$(ccy-teams choose-teams --type=podman "--attended=$attended" "$TEAMS_LIST") || exit $?
         # Empty: the owner left the chooser, and said so is already on stderr.
-        [ -n "$TEAMS_LIST" ] || exit 0
+        [ -n "$TEAMS_LIST" ] || exit "$CCY_CANCEL_STATUS"
     fi
     CCY_SEATS=$(ccy_seats_check "$TEAMS_LIST" "$attended") || rc=$?
     if [ "$rc" -ne 0 ]; then
@@ -1105,7 +1109,7 @@ if [ "$SHOW_DEBUG_CHOOSER" = true ]; then
     read -rp "Continue with this configuration? [Y/n]: " confirm
     if [[ "$confirm" =~ ^[Nn] ]]; then
         echo "Aborted."
-        exit 0
+        exit "$CCY_CANCEL_STATUS"
     fi
 
     # Only enable DEBUG_MODE and logging for CCY layer
@@ -1483,7 +1487,7 @@ fi
 post_create_token_exit() {
     if [ -n "${CREATED_TOKEN_FILE:-}" ]; then
         echo "✓ Token created. Re-run 'ccy' to launch with it."
-        exit 0
+        exit "$CCY_CANCEL_STATUS"
     fi
     echo "Cancelled. Create a token with: ccy --create-token"
     exit 1
@@ -1585,7 +1589,7 @@ if [ -z "$SELECTED_TOKEN" ]; then
 
         if [ "$create_now" = "n" ] || [ "$create_now" = "N" ]; then
             echo "Cancelled. Create a token later with: ccy --create-token"
-            exit 0
+            exit "$CCY_CANCEL_STATUS"
         fi
 
         # Jump directly to token creation
@@ -1820,7 +1824,7 @@ fi
 ccy_container_menu_exit() {
     local rc="$1"
     [ "$rc" -eq 0 ] && return 0
-    [ "$rc" -eq 1 ] && exit 0
+    [ "$rc" -eq 1 ] && exit "$CCY_CANCEL_STATUS"
     exit 1
 }
 
@@ -2563,7 +2567,7 @@ if [[ -n "$SPECIFIED_NETWORK" ]]; then
                             echo "  • Restart your docker-compose project"
                             echo "  • Or use: ccy --no-network"
                             echo "  • Or use: ccy --network <different-network>"
-                            exit 0
+                            exit "$CCY_CANCEL_STATUS"
                             ;;
                         *)
                             echo "Invalid choice. Please enter Y or n"
@@ -2865,7 +2869,7 @@ if [[ "$CROSS_ENGINE_MISMATCH" = true ]]; then
                     echo ""
                     echo "Or add to ~/.bashrc:"
                     echo "  export CCY_CONTAINER_ENGINE=docker"
-                    exit 0
+                    exit "$CCY_CANCEL_STATUS"
                     ;;
                 3)
                     echo "Continuing without network connection..."
@@ -2874,7 +2878,7 @@ if [[ "$CROSS_ENGINE_MISMATCH" = true ]]; then
                     ;;
                 4)
                     echo "Cancelled."
-                    exit 0
+                    exit "$CCY_CANCEL_STATUS"
                     ;;
                 *)
                     echo "Invalid choice. Please enter 1-4"
@@ -2944,7 +2948,7 @@ if [[ "$CROSS_ENGINE_MISMATCH" = true ]]; then
                     ;;
                 N|n|No|no)
                     echo "Cancelled. Fix the container engine mismatch first."
-                    exit 0
+                    exit "$CCY_CANCEL_STATUS"
                     ;;
                 *)
                     echo "Invalid choice. Please enter Y or n"
