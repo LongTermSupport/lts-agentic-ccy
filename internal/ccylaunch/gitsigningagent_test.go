@@ -1,6 +1,7 @@
 package ccylaunch
 
 import (
+	"context"
 	"errors"
 	"os"
 	"os/exec"
@@ -60,7 +61,7 @@ func startSigningAgent(t *testing.T) string {
 	})
 
 	sock := filepath.Join(dir, "agent.sock")
-	cmd := exec.CommandContext(t.Context(), "ssh-agent", "-D", "-a", sock)
+	cmd := exec.CommandContext(context.WithoutCancel(t.Context()), "ssh-agent", "-D", "-a", sock)
 
 	if err := cmd.Start(); err != nil {
 		t.Fatal(err)
@@ -68,6 +69,10 @@ func startSigningAgent(t *testing.T) string {
 
 	t.Cleanup(func() {
 		var exit *exec.ExitError
+
+		if err := cmd.Process.Kill(); err != nil && !errors.Is(err, os.ErrProcessDone) {
+			t.Error(err)
+		}
 
 		if err := cmd.Wait(); err != nil && !errors.As(err, &exit) {
 			t.Error(err)

@@ -2,6 +2,7 @@ package sessions
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -112,7 +113,7 @@ func TestListReadsTheStateOfASessionFromARealServer(t *testing.T) {
 		t.Fatalf("a session with no terminal reads detached: %q", state)
 	}
 
-	attach := exec.CommandContext(t.Context(), "tmux", "-L", "ccy", "-C", "attach-session", "-t", "=ccy-a")
+	attach := exec.CommandContext(context.WithoutCancel(t.Context()), "tmux", "-L", "ccy", "-C", "attach-session", "-t", "=ccy-a")
 	attach.Stdout = io.Discard
 
 	hold, err := attach.StdinPipe()
@@ -127,6 +128,10 @@ func TestListReadsTheStateOfASessionFromARealServer(t *testing.T) {
 	t.Cleanup(func() {
 		if closeErr := hold.Close(); closeErr != nil {
 			t.Logf("closing the client's input: %v", closeErr)
+		}
+
+		if killErr := attach.Process.Kill(); killErr != nil && !errors.Is(killErr, os.ErrProcessDone) {
+			t.Error(killErr)
 		}
 
 		if waitErr := attach.Wait(); waitErr != nil {

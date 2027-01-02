@@ -134,7 +134,7 @@ func TestARealServerCountsAnAttachedClientAndDetachesItByTheSessionTarget(t *tes
 	ctx := context.Background()
 	startSession(t, tm, "alpha", t.TempDir())
 
-	attach := exec.CommandContext(t.Context(), "tmux", "-L", tm.Socket, "-C", "attach-session", "-t", "=alpha")
+	attach := exec.CommandContext(context.WithoutCancel(t.Context()), "tmux", "-L", tm.Socket, "-C", "attach-session", "-t", "=alpha")
 	attach.Stdout = io.Discard
 
 	hold, err := attach.StdinPipe()
@@ -149,6 +149,10 @@ func TestARealServerCountsAnAttachedClientAndDetachesItByTheSessionTarget(t *tes
 	t.Cleanup(func() {
 		if closeErr := hold.Close(); closeErr != nil {
 			t.Logf("closing the client's input: %v", closeErr)
+		}
+
+		if killErr := attach.Process.Kill(); killErr != nil && !errors.Is(killErr, os.ErrProcessDone) {
+			t.Error(killErr)
 		}
 
 		if waitErr := attach.Wait(); waitErr != nil {
