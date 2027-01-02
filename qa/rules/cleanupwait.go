@@ -17,8 +17,9 @@ testing package cancels that context before the cleanups run: the command is kil
 Wait answers with the cancellation when the process had already ended, so the test fails or not by
 timing (issue 386). A struct field counts as bound when any value the package gives it is.
 
-Not caught: a wait reached through a function the cleanup calls; a command or context handed in
-as a parameter or returned by a function.
+Not caught: a wait reached through a function the cleanup calls, or a method value given to
+Cleanup; a command or context handed in as a parameter, returned by a function, or put in a
+struct by position.
 
 How to fix: make the command with context.WithoutCancel(t.Context()) and have the cleanup end the
 process itself before it waits.`,

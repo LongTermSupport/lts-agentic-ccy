@@ -131,6 +131,7 @@ func (w *filterWorld) launch(listen, upstream string, allowed []string, extra ..
 	}
 
 	f := &runningFilter{cmd: cmd, log: log, sock: listen}
+	f.endOnCleanup(w.t)
 
 	return f
 }
@@ -140,8 +141,6 @@ func (w *filterWorld) start(listen string, allowed []string, upstream string, ex
 
 	f := w.launch(listen, upstream, allowed, extra...)
 	waitForSigningSocket(w.t, listen)
-
-	f.endOnCleanup(w.t)
 
 	return f
 }
