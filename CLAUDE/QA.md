@@ -3,9 +3,9 @@
 The Go gate is `go -C qa tool go-qa --root .. run --no-fix` (go-qa-ci, configured by
 `qa/go-qa.toml`). CI runs the same gate through go-qa-ci's reusable workflows.
 
-A local gate that fails a detector runs no `runners` stage. Before work is pushed, run the tests
-as well: `go test ./...`, `go -C qa test ./...` and `go test -tags ccyteamstest ./internal/teams/...`,
-never only the changed package, since a class guard judges files outside its own.
+A local gate that fails a detector runs no `runners` stage. Before work is pushed, run
+`go test -timeout=60m ./...` and the command of each `runners` stage in `qa/go-qa.toml`, over every
+package, never only the changed one, since a class guard judges files outside its own.
 
 ## bash-limits
 
