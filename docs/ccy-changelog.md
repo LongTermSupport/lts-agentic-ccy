@@ -29,6 +29,8 @@ Two version numbers move independently — see
 - `ccy-verify-release` refuses an owned directory of a class it does not know, and a comparison
   that finds none of the release's files; a message holding a control character is quoted. Issue
   384\.
+- A start no longer copies PHPantom's plugin manifest into `.claude/ccy/plugins/`, and removes
+  the copy an earlier start installed unless it has been changed. Issue 387.
 
 ## 0.1.120 — container 2.84.774
 
