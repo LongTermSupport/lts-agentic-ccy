@@ -59,6 +59,7 @@ type Paths struct {
 	ImageRoot         string // where the image keeps what a start installs in StateDir
 	StateDir          string // Claude Code's directory, kept by the project between sessions
 	LSPDir            string // where a start writes the language-server plugins the image has no files for
+	ProjectClaudeDir  string // the checkout's own Claude Code settings
 }
 
 // ImagePaths are the ccy image's.
@@ -76,6 +77,7 @@ func ImagePaths() Paths {
 		ImageRoot:         "/opt/claude-yolo",
 		StateDir:          "/root/.claude",
 		LSPDir:            "/var/tmp/ccy-lsp-plugins",
+		ProjectClaudeDir:  "/workspace/.claude",
 	}
 }
 

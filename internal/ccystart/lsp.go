@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io/fs"
 	"os/exec"
 	"path"
 	"path/filepath"
@@ -25,6 +26,8 @@ const (
 	phpPlugin      = "phpantom-lsp"
 	pluginManifest = ".claude-plugin/plugin.json"
 	pluginDirFlag  = "--plugin-dir"
+
+	officialPHPPlugin = "php-lsp@claude-plugins-official"
 )
 
 // languageServers hands claude a plugin for every language server on the PATH, for this session
@@ -93,6 +96,10 @@ func (s *start) languageServerPlugin(name string) (string, error) {
 
 	if name == phpPlugin {
 		manifest, err = rootfs.ReadFile(filepath.Join(dir, pluginManifest))
+		// An image built on the base stage ships no PHPantom and no manifest for it.
+		if errors.Is(err, fs.ErrNotExist) || (err == nil && s.officialPHPPluginOn()) {
+			return "", nil
+		}
 	} else {
 		dir = filepath.Join(s.Paths.LSPDir, name)
 		manifest, err = lspPlugins.ReadFile(path.Join(lspRoot, name, "plugin.json"))
@@ -116,6 +123,44 @@ func (s *start) languageServerPlugin(name string) (string, error) {
 	return dir, nil
 }
 
+// officialPHPPluginOn is whether the settings turn the marketplace's PHP plugin on, which takes
+// the .php files from PHPantom. The checkout's local settings beat its shared ones, and those the
+// user's. A file that cannot be read is said and passed over: Claude Code reports it itself.
+func (s *start) officialPHPPluginOn() bool {
+	on := false
+
+	for _, file := range []string{
+		s.Paths.UserSettings,
+		filepath.Join(s.Paths.ProjectClaudeDir, "settings.json"),
+		filepath.Join(s.Paths.ProjectClaudeDir, "settings.local.json"),
+	} {
+		raw, err := rootfs.ReadFileFollowing(file)
+		if errors.Is(err, fs.ErrNotExist) {
+			continue
+		}
+
+		var settings struct {
+			EnabledPlugins map[string]any `json:"enabledPlugins"`
+		}
+
+		if err == nil {
+			err = json.Unmarshal(raw, &settings)
+		}
+
+		if err != nil {
+			s.sayf("CCY: %s could not be read for its PHP plugin choice: %v\n", file, err)
+
+			continue
+		}
+
+		if choice, set := settings.EnabledPlugins[officialPHPPlugin].(bool); set {
+			on = choice
+		}
+	}
+
+	return on
+}
+
 // serversFound is whether the manifest names a language server and each one it names is on the
 // PATH.
 func (s *start) serversFound(manifest []byte) (bool, error) {
@@ -132,6 +177,13 @@ func (s *start) serversFound(manifest []byte) (bool, error) {
 	for _, server := range plugin.LSPServers {
 		_, err := s.LookPath(server.Command)
 		if errors.Is(err, exec.ErrNotFound) {
+			return false, nil
+		}
+
+		// Claude Code is not handed a server that only the working directory would find.
+		if errors.Is(err, exec.ErrDot) {
+			s.sayf("CCY: no plugin for %s: %v\n", server.Command, err)
+
 			return false, nil
 		}
 

@@ -86,8 +86,9 @@ and symbol search across the entire project — much faster than grep.
 The LSP tool is automatically enabled (ENABLE_LSP_TOOL=1 in settings.json) when
 you use any CCY image. Language servers must be installed for it to work.
 
-Each session is given a plugin for every server below that the image has, so
-there is nothing to install. An image without a server gets no plugin for it.
+A session is given a plugin for typescript-language-server, pyright,
+bash-language-server and phpantom_lsp, each where the image has it, so there is
+nothing to install. intelephense gets none: see Switching PHP LSP Server.
 
 Pre-bundled Servers (in claude-yolo:latest)
 -------------------------------------------
@@ -113,7 +114,8 @@ To switch, edit enabledPlugins in .claude/settings.json (or settings.local.json)
     "phpantom-lsp@inline": false,
     "php-lsp@claude-plugins-official": true
   (the second plugin comes from the official marketplace and is installed
-  with "claude plugin install", which needs the network)
+  with "claude plugin install", which needs the network; while it is enabled
+  a session is not given PHPantom's plugin)
 
 Only enable one PHP LSP at a time — both map .php files to the same language.
 

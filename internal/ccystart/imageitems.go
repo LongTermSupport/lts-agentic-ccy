@@ -120,36 +120,52 @@ func (s *start) shipped() ([]shippedFile, error) {
 			continue
 		}
 
-		err := fs.WalkDir(image, source, func(at string, entry fs.DirEntry, err error) error {
-			if err != nil || entry.IsDir() {
-				return err
-			}
-
-			info, err := fs.Stat(image, at)
-			if err != nil {
-				return err
-			}
-
-			name := target + strings.TrimPrefix(at, source)
-			if !info.Mode().IsRegular() || strings.ContainsRune(name, '\n') {
-				return fmt.Errorf("%q cannot be installed: not a regular file with a one-line name", at)
-			}
-
-			data, err := fs.ReadFile(image, at)
-			if err != nil {
-				return err
-			}
-
-			files = append(files, shippedFile{installed{digestOf(data), name}, data, 0o600 | info.Mode().Perm()&0o111})
-
-			return nil
-		})
+		under, err := shippedUnder(image, target, source)
 		if err != nil {
 			return nil, fmt.Errorf("the image's %s: %w", source, err)
 		}
+
+		files = append(files, under...)
 	}
 
 	return files, nil
+}
+
+// shippedUnder is the image's files under source, each installed under target.
+func shippedUnder(image fs.FS, target, source string) ([]shippedFile, error) {
+	var files []shippedFile
+
+	err := fs.WalkDir(image, source, func(at string, entry fs.DirEntry, err error) error {
+		// An image built on the base stage has no plugin to install.
+		if at == pluginItem && errors.Is(err, fs.ErrNotExist) {
+			return nil
+		}
+
+		if err != nil || entry.IsDir() {
+			return err
+		}
+
+		info, err := fs.Stat(image, at)
+		if err != nil {
+			return err
+		}
+
+		name := target + strings.TrimPrefix(at, source)
+		if !info.Mode().IsRegular() || strings.ContainsRune(name, '\n') {
+			return fmt.Errorf("%q cannot be installed: not a regular file with a one-line name", at)
+		}
+
+		data, err := fs.ReadFile(image, at)
+		if err != nil {
+			return err
+		}
+
+		files = append(files, shippedFile{installed{digestOf(data), name}, data, 0o600 | info.Mode().Perm()&0o111})
+
+		return nil
+	})
+
+	return files, err
 }
 
 // readRecord is the record and whether there is one. A line no start could have written refuses

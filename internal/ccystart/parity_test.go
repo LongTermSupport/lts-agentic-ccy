@@ -34,6 +34,7 @@ type fixture struct {
 	paths       Paths
 	pingbusLink string
 	servers     []string // the language servers on the session's PATH
+	relative    string   // a server reached only through a relative PATH entry
 }
 
 func newFixture(t *testing.T) fixture {
@@ -50,6 +51,8 @@ func newFixture(t *testing.T) fixture {
 		ImageRoot:         filepath.Join(dir, "image"),
 		StateDir:          filepath.Join(dir, "state"),
 		LSPDir:            filepath.Join(dir, "lsp-plugins"),
+		UserSettings:      filepath.Join(dir, "state/settings.json"),
+		ProjectClaudeDir:  filepath.Join(dir, "ws/.claude"),
 	}}
 	files := map[string]string{
 		"image/skills/browsing/SKILL.md":                           "browsing\n",
@@ -199,6 +202,9 @@ func (f fixture) runGo(t *testing.T, env map[string]string, args []string) outco
 		Runner: envRunner{env: env, dir: f.dir},
 		Execer: fake,
 		LookPath: func(name string) (string, error) {
+			if name == f.relative {
+				return name, &exec.Error{Name: name, Err: exec.ErrDot}
+			}
 			if !slices.Contains(f.servers, name) {
 				return "", exec.ErrNotFound
 			}
