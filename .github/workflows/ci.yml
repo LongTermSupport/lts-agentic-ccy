@@ -47,7 +47,7 @@ concurrency:
 
 jobs:
   go-qa:
-    uses: LongTermSupport/go-qa-ci/.github/workflows/reusable-go-qa.yml@cc7a8cfe8021f8403763241fac274bb6bece2232
+    uses: LongTermSupport/go-qa-ci/.github/workflows/reusable-go-qa.yml@fbdb61c270cecb5b3aee93d75ad62b03d08fdf97
     with:
       module-dir: qa
       command: go tool go-qa --root .. run
@@ -59,7 +59,7 @@ jobs:
       apt-packages: "tmux jq"
 
   cross-build:
-    uses: LongTermSupport/go-qa-ci/.github/workflows/reusable-cross-build.yml@cc7a8cfe8021f8403763241fac274bb6bece2232
+    uses: LongTermSupport/go-qa-ci/.github/workflows/reusable-cross-build.yml@fbdb61c270cecb5b3aee93d75ad62b03d08fdf97
     with:
       commands: ./...
       tool-dir: qa
