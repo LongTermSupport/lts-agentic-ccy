@@ -143,8 +143,8 @@ see a held pane. These go by name and still count a held session as there (issue
     `52240558791`.
     Every reader of the board's session answers, with what it does with a held session and, for
     the unchanged ones, why, is in [board-readers.md](board-readers.md).
-  - [ ] ⬜ **Task 4.4.15**: a held session's leftover membership takes no seat, so a wind-down,
-    a take-down and a restart act on the running session whose record names it
+  - [ ] ⬜ **Task 4.4.15**: a held session's leftover membership takes no seat, so a wind-down
+    and a take-down act on the running session whose record names it
     (`TestAHeldSessionsMembershipTakesNoSeatFromARunningOne`,
     `TestATakeDownActsOnARunningSessionWhoseSeatAHeldMembershipNames`,
     `TestAWindDownGoesToARunningSessionWhoseSeatAHeldMembershipNames`).
