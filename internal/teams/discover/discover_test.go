@@ -3,6 +3,7 @@ package discover
 import (
 	"path/filepath"
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
 
@@ -13,6 +14,16 @@ import (
 
 func rec(name, dir, prefix string, restore bool, args ...string) registry.Record {
 	return registry.Record{Name: name, Dir: dir, Prefix: prefix, Restore: restore, Args: args}
+}
+
+func TestEveryRestoringRecordOfASeatIsListedOnce(t *testing.T) {
+	ix := New()
+	ix.AddRecord(rec("ccy-z", "/a", "ccy", true, "--teams", "1@alpha"))
+	ix.AddRecord(rec("ccy-a", "/a", "ccy", true, "--teams", "1@alpha,1@alpha"))
+	ix.AddRecord(rec("ccy-off", "/a", "ccy", false, "--teams", "1@alpha"))
+	if got := ix.Restorers(Key{"/a", "alpha", "1"}); !slices.Equal(got, []string{"ccy-a", "ccy-z"}) {
+		t.Fatalf("restorers %q", got)
+	}
 }
 
 func TestRecordsNameTheirSeatsByCheckout(t *testing.T) {

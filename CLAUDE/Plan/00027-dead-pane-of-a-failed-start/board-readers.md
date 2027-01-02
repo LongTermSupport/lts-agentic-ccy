@@ -19,8 +19,8 @@ under `internal/teams/`, lines as the code stands.
 | `restart/jobs.go:179`      | `r.prepare(j, team, live, held[j.name])`     | prepared as held              |
 
 `picker/addrunning.go:36`, `:57` and `:280` go through `:67`. At `:36` it gates the action that
-then picks the session (`:280`). At `:57` (`restoredBy`) a held session whose record restores the
-seat counts as not running, so it is taken over like a stopped one and its restore turned off
+then picks the session (`:280`). At `:57` (`restoredBy`) a held session whose record restores into
+the seat counts as not running, so it is taken over like a stopped one and its restore turned off
 (`picker/held_test.go`, `TestAHeldSessionWhoseRecordRestoresItsSeatIsTakenOver`).
 
 ## Display (unchanged): nothing is acted on

@@ -33,11 +33,13 @@ type Index struct {
 	restore  map[Key]bool
 	desired  map[Key][]string
 	recorded map[Key]string
+	// restorers is every session whose record starts it again after a reboot into the seat.
+	restorers map[Key][]string
 }
 
 // New is an empty Index.
 func New() *Index {
-	return &Index{session: map[Key]string{}, restore: map[Key]bool{}, desired: map[Key][]string{}, recorded: map[Key]string{}}
+	return &Index{session: map[Key]string{}, restore: map[Key]bool{}, desired: map[Key][]string{}, recorded: map[Key]string{}, restorers: map[Key][]string{}}
 }
 
 // IsLauncher is whether a record's prefix is one of the two launchers that hold seats.
@@ -79,8 +81,14 @@ func (ix *Index) AddRecord(rec registry.Record) {
 		ix.session[k] = rec.Name
 		ix.restore[k] = rec.Restore
 		ix.recorded[k] = rec.Name
+		if rec.Restore && !slices.Contains(ix.restorers[k], rec.Name) {
+			ix.restorers[k] = append(ix.restorers[k], rec.Name)
+		}
 	}
 }
+
+// Restorers is every session whose record starts it again after a reboot into the seat, by name.
+func (ix *Index) Restorers(k Key) []string { return slices.Sorted(slices.Values(ix.restorers[k])) }
 
 // AddDesired notes the seats a live session's desired membership names (the caller adds only
 // live sessions'). The live session is the seat's session, over a record of another session that
