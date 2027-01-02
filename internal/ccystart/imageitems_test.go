@@ -139,18 +139,24 @@ func TestAnEarlierPluginCopyIsRemovedUnlessItWasChanged(t *testing.T) {
 	}
 }
 
-// A recorded copy goes when it holds what was recorded, whatever this image's manifest says, and
-// so does one on an image that ships none.
+// A recorded copy goes when it holds what was recorded, whether this image's manifest says
+// something else or it ships none.
 func TestARecordedPluginCopyGoesOnAnImageWithoutItsText(t *testing.T) {
 	t.Parallel()
 
-	f := newFixture(t)
-	writeFile(t, f.state(pluginCopy), "{\"old\":1}\n")
-	writeFile(t, f.state(itemsRecord), digestOf([]byte("{\"old\":1}\n"))+"  "+pluginCopy+"\n")
-	removeTree(t, f.image(pluginItem))
-	f.mustStart(t)
+	for _, shipsOne := range []bool{true, false} {
+		f := newFixture(t)
+		writeFile(t, f.state(pluginCopy), "{\"old\":1}\n")
+		writeFile(t, f.state(itemsRecord), digestOf([]byte("{\"old\":1}\n"))+"  "+pluginCopy+"\n")
 
-	wantGone(t, f.state(pluginCopyHome))
+		if !shipsOne {
+			removeTree(t, f.image(pluginItem))
+		}
+
+		f.mustStart(t)
+
+		wantGone(t, f.state(pluginCopyHome))
+	}
 }
 
 // An unrecorded copy is not reached through a link.
