@@ -224,7 +224,7 @@ func Wire(h *host.Host) *App {
 	list.Humans = humanadmin.Admin{Sudo: h.Sudo}
 	session := hot.New(h, kit, s.Roles)
 	session.V1Deactivated = true
-	o.SessionsIn, o.TakeOut = session.SessionsIn, session.TakeOut
+	o.SessionsIn, o.TakeOut, o.NotStarted = session.SessionsIn, session.TakeOut, h.Tmux.DeadSessions
 	o.ForgetTeam = func(team string) error { return forgetTeam(h.Registry, team) }
 	o.StoppedIn = func(team string) ([]string, error) { return stoppedOnBus(h.Registry, h.Getenv, team) }
 	o.TakeStoppedOff = func(team string, names []string) error { return takeStoppedOffIn(h.Registry, team, names) }

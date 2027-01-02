@@ -69,12 +69,24 @@ func TestAHeldCCSessionIsNotListed(t *testing.T) {
 	}
 }
 
-// SessionsIn serves the take-down of a team. Whether a held session counts there is not decided,
-// so it counts, as any session with a pane does.
+// SessionsIn serves the take-down of a team. A held session counts there, as any session with a
+// pane does, so that it is taken off the team; it is said to be not started.
 func TestTakingATeamDownStillCountsAHeldCCSession(t *testing.T) {
 	r := newHeldCCRig(t)
 	if in, err := r.x.SessionsIn(t.Context(), "beta"); err != nil || !slices.Equal(in, []string{ccSession}) {
 		t.Fatalf("in beta: %v %v", in, err)
+	}
+}
+
+// It is cleaned like any other, and no line of it says it runs.
+func TestAHeldCCSessionTakenOffATeamIsSaidNotToHaveStarted(t *testing.T) {
+	r := newHeldCCRig(t)
+	if !r.x.TakeOut(t.Context(), ccSession, "beta") {
+		t.Fatalf("not taken off:\n%s", r.ErrOut.String())
+	}
+	if said := r.ErrOut.String(); !strings.Contains(said, "session "+ccSession+": not started") ||
+		strings.Contains(said, ": running, can be hot-controlled") {
+		t.Fatalf("said:\n%s", said)
 	}
 }
 

@@ -59,6 +59,13 @@ func TestForgetTeamRemovesTheRecordsInACheckoutWhoseSessionHasEnded(t *testing.T
 	}
 }
 
+// Without it remove would say that a session holding only a failed start runs.
+func TestWireGivesRemoveWhichSessionsAreNotStarted(t *testing.T) {
+	if newHarness(t).app.Ops.NotStarted == nil {
+		t.Fatal("Wire leaves Ops.NotStarted unset")
+	}
+}
+
 // The real wiring hands ccy-teams remove the forgetting, over the host's own registry (independent
 // review of R36, finding 4: Ops skips the step when it is unset).
 func TestWireGivesRemoveTheForgettingOfTheTeamsSeatRecords(t *testing.T) {

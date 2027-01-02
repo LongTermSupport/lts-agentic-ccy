@@ -6,6 +6,7 @@ import (
 	"os"
 	"strings"
 
+	"github.com/LongTermSupport/lts-agentic-ccy/internal/heldsession"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/sessprobe"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/teams/discover"
 	"github.com/LongTermSupport/lts-agentic-ccy/internal/teams/membership"
@@ -69,6 +70,22 @@ func (x *Hot) ccHeld(ctx context.Context, t *target) (term.ExitCode, bool) {
 		return exitConfig, true
 	}
 	return term.ExitOK, false
+}
+
+// stateOf is what is said of a session found: a cc session holding only a failed start is "not
+// started".
+func (x *Hot) stateOf(ctx context.Context, t *target) (string, error) {
+	if !t.cc() {
+		return hotControlled, nil
+	}
+	over, err := x.Host.Tmux.DeadSessions(ctx)
+	if err != nil {
+		return "", err
+	}
+	if over[t.session] {
+		return heldsession.StateWord(true, false), nil
+	}
+	return hotControlled, nil
 }
 
 // ccNotRunningText ends the refusal of a cc session with nothing running in its tmux session.

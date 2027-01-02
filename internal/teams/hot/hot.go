@@ -525,7 +525,13 @@ func (x *Hot) resolve(ctx context.Context, r request) (*target, term.ExitCode, b
 		if run.Bus == BusV2 {
 			t.desired.Checkout = rec.Dir
 		}
-		x.step(markDone, fmt.Sprintf(stepSessionNamed, session), hotControlled)
+		word, err := x.stateOf(ctx, t)
+		if err != nil {
+			x.mark(markFailed, "session "+session+": "+err.Error())
+			x.letGo(t.lock)
+			return nil, term.ExitFailure, false
+		}
+		x.step(markDone, fmt.Sprintf(stepSessionNamed, session), word)
 		return t, term.ExitOK, true
 	}
 	x.letGo(t.lock)
