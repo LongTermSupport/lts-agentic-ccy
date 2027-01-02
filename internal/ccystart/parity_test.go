@@ -33,6 +33,7 @@ type fixture struct {
 	dir         string
 	paths       Paths
 	pingbusLink string
+	servers     []string // the language servers on the session's PATH
 }
 
 func newFixture(t *testing.T) fixture {
@@ -48,6 +49,7 @@ func newFixture(t *testing.T) fixture {
 		SeatSettings:      filepath.Join(dir, "image/seat-settings.json"),
 		ImageRoot:         filepath.Join(dir, "image"),
 		StateDir:          filepath.Join(dir, "state"),
+		LSPDir:            filepath.Join(dir, "lsp-plugins"),
 	}}
 	files := map[string]string{
 		"image/skills/browsing/SKILL.md":                           "browsing\n",
@@ -196,6 +198,12 @@ func (f fixture) runGo(t *testing.T, env map[string]string, args []string) outco
 		Stderr: &stderr,
 		Runner: envRunner{env: env, dir: f.dir},
 		Execer: fake,
+		LookPath: func(name string) (string, error) {
+			if !slices.Contains(f.servers, name) {
+				return "", exec.ErrNotFound
+			}
+			return "/usr/bin/" + name, nil
+		},
 	}
 	code := Start(context.Background(), s)
 	o := outcome{code: int(code), stderr: stderr.String(), link: readLink(f.pingbusLink), wrapper: "unset", execs: fake.Execs()}

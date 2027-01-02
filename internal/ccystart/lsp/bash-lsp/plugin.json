@@ -1,0 +1,15 @@
+{
+  "name": "bash-lsp",
+  "description": "Bash language server for code intelligence",
+  "version": "1.0.0",
+  "lspServers": {
+    "bash": {
+      "command": "bash-language-server",
+      "args": ["start"],
+      "extensionToLanguage": {
+        ".sh": "shellscript",
+        ".bash": "shellscript"
+      }
+    }
+  }
+}

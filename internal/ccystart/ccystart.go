@@ -58,6 +58,7 @@ type Paths struct {
 	UserSettings      string // Claude Code's user settings, whose env block can turn Code Mode on
 	ImageRoot         string // where the image keeps what a start installs in StateDir
 	StateDir          string // Claude Code's directory, kept by the project between sessions
+	LSPDir            string // where a start writes the language-server plugins the image has no files for
 }
 
 // ImagePaths are the ccy image's.
@@ -74,6 +75,7 @@ func ImagePaths() Paths {
 		UserSettings:      "/root/.claude/settings.json",
 		ImageRoot:         "/opt/claude-yolo",
 		StateDir:          "/root/.claude",
+		LSPDir:            "/var/tmp/ccy-lsp-plugins",
 	}
 }
 
@@ -86,6 +88,8 @@ type Session struct {
 	Stderr io.Writer
 	Runner execx.Runner // the supervisor's syntax probe
 	Execer execx.Execer
+	// LookPath finds a language server on the session's PATH.
+	LookPath func(string) (string, error)
 }
 
 const (
@@ -143,6 +147,9 @@ func Start(ctx context.Context, sess Session) term.ExitCode {
 	err := s.imageItems()
 	if err == nil {
 		err = s.bus()
+	}
+	if err == nil {
+		err = s.languageServers()
 	}
 	if err == nil {
 		err = s.codeMode()
