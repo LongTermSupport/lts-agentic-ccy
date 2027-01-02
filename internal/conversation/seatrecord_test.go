@@ -244,7 +244,8 @@ func TestRecordSeatsNeverWritesThroughALinkOutOfTheCheckout(t *testing.T) {
 // record here, read as a restore reads it.
 func TestSyncSeatsRecordsTheConversationTheSessionEndedIn(t *testing.T) {
 	w := newWorld(t)
-	w.v1Session("ccy-proj", id, "1791000000000", "1@alpha")
+	// The session recorded its conversation after the seat's record was written.
+	w.v1Session("ccy-proj", id, "1794000000000", "1@alpha")
 	w.transcriptFor(otherID)
 	w.record("1@alpha", otherID, SourceLaunch)
 	got, err := SyncSeats(membership.KindCcy, w.checkout, "ccy-proj", "1@alpha", w.where(), recordMS)
@@ -254,6 +255,107 @@ func TestSyncSeatsRecordsTheConversationTheSessionEndedIn(t *testing.T) {
 	seated, err := w.forSeats("1@alpha")
 	if err != nil || seated.ID != id {
 		t.Fatalf("after the sync ForSeats = %+v, %v", seated, err)
+	}
+}
+
+// A seat taken since the closing session last recorded its conversation belongs to whoever took
+// it: the close leaves that record, however the take wrote it, and says so. The closing session's
+// other seats still get its conversation.
+func TestSyncSeatsLeavesASeatTakenSinceTheSessionRecorded(t *testing.T) {
+	for _, source := range seatSources {
+		t.Run(source, func(t *testing.T) {
+			w := newWorld(t)
+			w.v1Session("ccy-proj", id, "1791000000000", "1@alpha")
+			w.transcriptFor(otherID)
+			w.record("1@alpha", otherID, source)
+			got, err := SyncSeats(membership.KindCcy, w.checkout, "ccy-proj", "1@alpha", w.where(), recordMS+1)
+			if !errors.Is(err, errNothingToSync) || got != "" {
+				t.Fatalf("SyncSeats = %q, %v; want errNothingToSync", got, err)
+			}
+			if seated, err := w.forSeats("1@alpha"); err != nil || seated.ID != otherID {
+				t.Fatalf("ForSeats = %+v, %v; the later take was overwritten", seated, err)
+			}
+			if _, err := SyncSeats(membership.KindCcy, w.checkout, "ccy-proj", "1@alpha,1@beta", w.where(), recordMS+1); err != nil {
+				t.Fatalf("SyncSeats with a seat nobody took since: %v", err)
+			}
+			for list, want := range map[string]string{"1@alpha": otherID, "1@beta": id} {
+				if seated, err := w.forSeats(list); err != nil || seated.ID != want {
+					t.Fatalf("%s: ForSeats = %+v, %v; want %s", list, seated, err, want)
+				}
+			}
+		})
+	}
+}
+
+// Who holds the seat in the pool settles it whatever the times: the closing session's own seat
+// gets its conversation even under a newer record (a take that wrote the record and was then
+// refused the seat), and a seat another session holds is left even to a newer conversation.
+func TestSyncSessionGoesByWhoHoldsTheSeat(t *testing.T) {
+	for _, c := range []struct {
+		name, holder         string
+		beganMS              int64
+		wantCarried, wantRec string
+	}{
+		{"held by the closing session, under a newer record", "ccy-proj", recordMS - 2, "1@beta", id},
+		{"held by another session, closing with a newer conversation", "ccy-other", recordMS + 2, "", otherID},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			w := newWorld(t)
+			w.v2Session("ccy-proj", id, c.beganMS, "1@beta")
+			w.holdSeat("beta", c.holder)
+			w.transcriptFor(otherID)
+			w.record("1@beta", otherID, SourceFresh)
+			got, err := SyncSession(membership.KindCcy, w.checkout, "ccy-proj", w.where(), recordMS+3)
+			if err != nil || (c.wantCarried != "" && (got.List != c.wantCarried || got.ID != id)) || (c.wantCarried == "" && got.Nothing == "") {
+				t.Fatalf("SyncSession = %+v, %v; want %q carried", got, err, c.wantCarried)
+			}
+			if seated, err := w.forSeats("1@beta"); err != nil || seated.ID != c.wantRec {
+				t.Fatalf("ForSeats = %+v, %v; want %s", seated, err, c.wantRec)
+			}
+		})
+	}
+}
+
+// holdSeat gives seat 1 of team's pool a held record naming session, as a take leaves it.
+func (w *world) holdSeat(team, session string) {
+	w.t.Helper()
+	resolved, err := filepath.EvalSymlinks(w.checkout)
+	if err != nil {
+		w.t.Fatal(err)
+	}
+	key, err := paths.CheckoutKeyOf(resolved)
+	if err != nil {
+		w.t.Fatal(err)
+	}
+	teamID, err := paths.ParseTeamID(team)
+	if err != nil {
+		w.t.Fatal(err)
+	}
+	name, err := paths.ParseSeatName("repo.1+site.host")
+	if err != nil {
+		w.t.Fatal(err)
+	}
+	pool := w.store.PoolSeat(key, teamID, name)
+	if err := os.MkdirAll(pool.Held(), 0o700); err != nil {
+		w.t.Fatal(err)
+	}
+	write(w.t, pool.HeldRecord(), `{"v":1,"session":"`+session+`","claim":"0123456789abcdef","since_ms":1}`)
+}
+
+// A seat left to its later taker is named to the closing session, and an unreadable record is
+// replaced as a close always has.
+func TestSyncSessionNamesTheSeatsItLeft(t *testing.T) {
+	w := newWorld(t)
+	w.v2Session("ccy-proj", id, recordMS-2, "1@alpha", "1@beta")
+	w.transcriptFor(otherID)
+	w.record("1@alpha", otherID, SourceFresh)
+	write(t, SeatRecordPath(w.checkout, membership.Seat{Team: "beta", Seat: "1"}), "cut sho")
+	got, err := SyncSession(membership.KindCcy, w.checkout, "ccy-proj", w.where(), recordMS+1)
+	if err != nil || got.List != "1@beta" || got.Left != "1@alpha" {
+		t.Fatalf("SyncSession = %+v, %v; want 1@beta carried and 1@alpha left", got, err)
+	}
+	if seated, err := w.forSeats("1@beta"); err != nil || seated.ID != id {
+		t.Fatalf("ForSeats = %+v, %v", seated, err)
 	}
 }
 

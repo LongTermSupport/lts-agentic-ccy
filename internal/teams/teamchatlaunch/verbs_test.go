@@ -243,6 +243,11 @@ func TestBusDisconnectedSaysWhatItCouldNotRecord(t *testing.T) {
 		t.Fatalf("exit %d: %s", code, w.err)
 	}
 	w = newVerbs(t)
+	w.sync = conversation.Synced{ID: "0f1e2d3c-4b5a-4968-8776-655443322110", List: "1@alpha", Left: "2@beta"}
+	if code := w.disconnect("0"); code != term.ExitOK || !strings.Contains(w.err.String(), "ccy-teams: the seats 2@beta were taken since by another, so their conversation records are left as they were.\n") {
+		t.Fatalf("exit %d: %s", code, w.err)
+	}
+	w = newVerbs(t)
 	w.holder.holdings = []seat.Holding{holding(t, "s1", "repo.1+site.podman")}
 	w.syncErr = errors.New("disk full")
 	if code := w.disconnect("0"); code != term.ExitFailure || !strings.Contains(w.err.String(), "disk full") || len(w.forgot) != 1 {

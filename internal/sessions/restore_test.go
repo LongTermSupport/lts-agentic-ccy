@@ -1033,9 +1033,24 @@ func TestASessionThatCannotBeStartedIsAFailureAndIsNotStartedInTheManifest(t *te
 	h.fake.On([]string{"systemd-run"}, execx.Result{ExitCode: 1, Stderr: []byte("Failed to start scope")})
 	exitCodeIs(t, h.run("restore"), 1, h)
 	contains(t, "start failure", h.stderr(), "Failed to start scope", "ERROR: could not start ccy-a in "+a+" (the record is kept at "+file+").",
-		"ccy session restore: 0 started, 1 failed.")
+		"Once the cause is put right: ccy-sessions restore ccy-a\n", "ccy session restore: 0 started, 1 failed.")
 	if got := goingOf(manifestOf(t, h)); !slices.Equal(got, []string{"ccy-a not-started start-failed"}) {
 		t.Fatalf("%q", got)
+	}
+}
+
+// A record refused before any start says how to run the restore again, except a stale one, which
+// no restore can start: that one says how to remove it.
+func TestARefusedRecordSaysWhatToDoNext(t *testing.T) {
+	h := newHarness(t)
+	restoreHost(h)
+	record(t, h, registry.Record{Name: "ccy-gone", Dir: filepath.Join(h.root, "no-such-dir"), Launcher: "/launch/ccy", Prefix: "ccy", Restore: true})
+	record(t, h, registry.Record{Name: "ccy-stale", Dir: realDir(t, h, "a"), Launcher: "/launch/ccy", Prefix: "ccy", Restore: true, Args: []string{"--no-bus"}})
+	exitCodeIs(t, h.run("restore"), 1, h)
+	contains(t, "next step", h.stderr(), "Once the cause is put right: ccy-sessions restore ccy-gone\n",
+		"ccy-stale is a stale record: no restore can start it. Remove it with: ccy-sessions forget ccy-stale\n")
+	if strings.Contains(h.stderr(), "ccy-sessions restore ccy-stale") {
+		t.Fatalf("a stale record is offered another restore: %q", h.stderr())
 	}
 }
 

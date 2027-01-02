@@ -11,7 +11,7 @@ tool (
 replace github.com/LongTermSupport/lts-agentic-ccy => ../
 
 require (
-	github.com/LongTermSupport/go-qa-ci v0.30.1
+	github.com/LongTermSupport/go-qa-ci v0.31.0
 	github.com/LongTermSupport/lts-agentic-ccy v0.0.0-00010101000000-000000000000
 	github.com/LongTermSupport/lts-agentic-go-kit v0.26.0
 	github.com/LongTermSupport/lts-agentic-go-kit/qa v0.18.0

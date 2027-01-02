@@ -47,7 +47,8 @@ func TestALaunchThatDiesAtOnceIsAFailureNotAStart(t *testing.T) {
 	if strings.Contains(h.stderr(), "restored ccy-a in") {
 		t.Fatalf("a dead launch is reported as restored: %q", h.stderr())
 	}
-	contains(t, "reason", h.stderr(), "ccy-a died after it was started: its launcher exited")
+	contains(t, "reason", h.stderr(), "ccy-a died after it was started: its launcher exited",
+		"Once the cause is put right: ccy-sessions restore ccy-a\n")
 	got := entryOf(t, h, "ccy-a")
 	if got.Going != restore.GoingNotStarted || got.Detail != restore.DetailLauncherExited {
 		t.Fatalf("the manifest holds %+v, want a not-started entry saying launcher-exited", got)
