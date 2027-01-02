@@ -228,15 +228,42 @@ func recordSeatsIn(root *os.Root, checkout string, seats []membership.Seat, base
 }
 
 // takenSince is whether the record of s names a conversation other than id written after since.
+// A file that does not decode names no conversation, so no take is read from it.
 func takenSince(checkout string, s membership.Seat, id string, since int64) (bool, error) {
 	if since == everyRecord {
 		return false, nil
 	}
-	old, found, err := readSeatRecord(checkout, s)
+	data, err := readFile(SeatRecordPath(checkout, s))
+	if errors.Is(err, errNotRecorded) {
+		return false, nil
+	}
 	if err != nil {
 		return false, err
 	}
-	return found && old.WrittenMS > since && old.SessionID != id, nil
+	var old seatRecord
+	decodes := json.Unmarshal(data, &old) == nil
+	return decodes && old.WrittenMS > since && old.SessionID != "" && old.SessionID != id, nil
+}
+
+// tookSeatsMS is when the session of rec took the seats it holds: when its teamchat membership
+// was last written, by a launch or a join. A session with no membership file has only the time
+// its conversation was recorded.
+func tookSeatsMS(rec registry.Record, recordedMS int64, getenv func(string) string) (int64, error) {
+	// Only a teamchat session's name has a membership file.
+	if name, nameErr := paths.ParseSessionName(rec.Name); nameErr == nil {
+		store, err := seatStore(getenv)
+		if err != nil {
+			return 0, err
+		}
+		d, found, err := readDesired(store.DesiredFile(name), name)
+		if err != nil {
+			return 0, err
+		}
+		if found {
+			return d.WrittenMS, nil
+		}
+	}
+	return recordedMS, nil
 }
 
 // writeSeatRecord writes base as the record of s, inside root.
@@ -781,7 +808,9 @@ func fromSeatRecords(launcher, checkout, dir, canonical string, seats []membersh
 // was carried (Nothing, with ID empty), which is an answer and not a failure.
 type Synced struct {
 	ID, List string
-	Nothing  string
+	// Left is the seats not carried into, taken since the session took them.
+	Left    string
+	Nothing string
 }
 
 // SyncSession is SyncSeats for the seats session holds by its own state, read before the session's
@@ -833,11 +862,11 @@ func syncSession(rec registry.Record, checkout string, where Where, nowMS int64)
 	if list == "" {
 		return Synced{Nothing: fmt.Sprintf("session %s holds no seat", session)}, nil
 	}
-	id, carried, err := syncSeats(rec, checkout, list, where, nowMS)
+	id, carried, left, err := syncSeats(rec, checkout, list, where, nowMS)
 	if errors.Is(err, errNothingToSync) {
 		return Synced{List: list, Nothing: err.Error()}, nil
 	}
-	return Synced{ID: id, List: carried}, err
+	return Synced{ID: id, List: carried, Left: left}, err
 }
 
 // sessionSeats is the seat list session's own state names, "" for none.
@@ -880,7 +909,7 @@ var errNothingToSync = errors.New("nothing to carry into its seats")
 // SyncSeats carries the conversation session ended in (its own record, read as a restore reads it,
 // the transcript where launcher keeps it) into the records of the seats of list it held, as
 // launcher's, and is that id. A seat whose record names another conversation and was written
-// after the session last recorded its own was taken since, and is left. A session with no
+// after the session took its seats was taken since, and is left. A session with no
 // conversation (none recorded, or one that never took a turn), or whose seats were all taken
 // since, is errNothingToSync.
 func SyncSeats(launcher, checkout, session, list string, where Where, nowMS int64) (string, error) {
@@ -888,40 +917,48 @@ func SyncSeats(launcher, checkout, session, list string, where Where, nowMS int6
 	if err != nil {
 		return "", err
 	}
-	id, _, err := syncSeats(rec, checkout, list, where, nowMS)
+	id, _, _, err := syncSeats(rec, checkout, list, where, nowMS)
 	return id, err
 }
 
 // syncSeats is SyncSeats for the session of rec, a ccy or a host cc one: the one writer of a
-// session's end into its seats' records. carried is the seats it wrote, as a --teams list.
-func syncSeats(rec registry.Record, checkout, list string, where Where, nowMS int64) (id, carried string, err error) {
+// session's end into its seats' records. carried is the seats it wrote and left those it did not,
+// each as a --teams list.
+func syncSeats(rec registry.Record, checkout, list string, where Where, nowMS int64) (id, carried, left string, err error) {
 	seats, err := parseList(list)
 	if err != nil {
-		return "", "", err
+		return "", "", "", err
 	}
 	canonical := membership.Canonical(seats)
 	rec.Args = []string{ccyenv.FlagTeams, canonical}
 	r, err := readRecorded(rec, where)
 	if errors.Is(err, errNotRecorded) || errors.Is(err, errNoTranscript) {
-		return "", "", fmt.Errorf("%w: the session recorded no conversation (%w)", errNothingToSync, err)
+		return "", "", "", fmt.Errorf("%w: the session recorded no conversation (%w)", errNothingToSync, err)
 	}
 	if err != nil {
-		return "", "", fmt.Errorf("the conversation of session %s: %w", rec.Name, err)
+		return "", "", "", fmt.Errorf("the conversation of session %s: %w", rec.Name, err)
+	}
+	took, err := tookSeatsMS(rec, r.writtenMS, where.Getenv)
+	if err != nil {
+		return "", "", "", err
 	}
 	ended, err := newSeatRecord(rec.Prefix, rec.Dir, r.id, SourceExit, nowMS)
 	if err != nil {
-		return "", "", err
+		return "", "", "", err
 	}
 	root, err := os.OpenRoot(checkout)
 	if err != nil {
-		return "", "", fmt.Errorf("the seat records of %s: %w", checkout, err)
+		return "", "", "", fmt.Errorf("the seat records of %s: %w", checkout, err)
 	}
-	written, err := recordSeatsIn(root, checkout, seats, ended, r.writtenMS)
+	written, err := recordSeatsIn(root, checkout, seats, ended, took)
 	if err := errors.Join(err, root.Close()); err != nil {
-		return "", "", err
+		return "", "", "", err
 	}
 	if len(written) == 0 {
-		return "", "", fmt.Errorf("%w: each was taken after the session last recorded its conversation", errNothingToSync)
+		return "", "", "", fmt.Errorf("%w: each was taken after the session took it", errNothingToSync)
 	}
-	return r.id, membership.Canonical(written), nil
+	if skipped := slices.DeleteFunc(slices.Clone(seats), func(s membership.Seat) bool { return slices.Contains(written, s) }); len(skipped) > 0 {
+		left = membership.Canonical(skipped)
+	}
+	return r.id, membership.Canonical(written), left, nil
 }

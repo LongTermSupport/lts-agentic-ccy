@@ -1039,6 +1039,21 @@ func TestASessionThatCannotBeStartedIsAFailureAndIsNotStartedInTheManifest(t *te
 	}
 }
 
+// A record refused before any start says how to run the restore again, except a stale one, which
+// no restore can start: that one says how to remove it.
+func TestARefusedRecordSaysWhatToDoNext(t *testing.T) {
+	h := newHarness(t)
+	restoreHost(h)
+	record(t, h, registry.Record{Name: "ccy-gone", Dir: filepath.Join(h.root, "no-such-dir"), Launcher: "/launch/ccy", Prefix: "ccy", Restore: true})
+	record(t, h, registry.Record{Name: "ccy-stale", Dir: realDir(t, h, "a"), Launcher: "/launch/ccy", Prefix: "ccy", Restore: true, Args: []string{"--no-bus"}})
+	exitCodeIs(t, h.run("restore"), 1, h)
+	contains(t, "next step", h.stderr(), "Once the cause is put right: ccy-sessions restore ccy-gone\n",
+		"ccy-stale is a stale record: no restore can start it. Remove it with: ccy-sessions forget ccy-stale\n")
+	if strings.Contains(h.stderr(), "ccy-sessions restore ccy-stale") {
+		t.Fatalf("a stale record is offered another restore: %q", h.stderr())
+	}
+}
+
 func TestAManifestThatCannotBeWrittenIsAFailure(t *testing.T) {
 	h := newHarness(t)
 	restoreHost(h)

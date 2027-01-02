@@ -287,6 +287,71 @@ func TestSyncSeatsLeavesASeatTakenSinceTheSessionRecorded(t *testing.T) {
 	}
 }
 
+// A teamchat session took its seats when its membership was last written, by a launch or a join,
+// whenever its conversation began: a record written after that is a later take, one written
+// before it is not.
+func TestSyncSessionDatesATakeByTheMembershipNotTheConversation(t *testing.T) {
+	for _, c := range []struct {
+		name                 string
+		joinedMS, beganMS    int64
+		wantCarried, wantRec string
+	}{
+		{"a conversation begun after the seat was taken again", recordMS - 2, recordMS + 2, "", otherID},
+		{"a seat joined after its record, by an older conversation", recordMS + 2, recordMS - 2, "1@beta", id},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			w := newWorld(t)
+			w.v2Session("ccy-proj", id, c.beganMS, "1@beta")
+			w.membershipWrittenAt("ccy-proj", c.joinedMS)
+			w.transcriptFor(otherID)
+			w.record("1@beta", otherID, SourceFresh)
+			got, err := SyncSession(membership.KindCcy, w.checkout, "ccy-proj", w.where(), recordMS+3)
+			if err != nil || (c.wantCarried != "" && (got.List != c.wantCarried || got.ID != id)) || (c.wantCarried == "" && got.Nothing == "") {
+				t.Fatalf("SyncSession = %+v, %v; want %q carried", got, err, c.wantCarried)
+			}
+			if seated, err := w.forSeats("1@beta"); err != nil || seated.ID != c.wantRec {
+				t.Fatalf("ForSeats = %+v, %v; want %s", seated, err, c.wantRec)
+			}
+		})
+	}
+}
+
+// membershipWrittenAt rewrites session's teamchat membership as written at ms.
+func (w *world) membershipWrittenAt(session string, ms int64) {
+	w.t.Helper()
+	name, err := paths.ParseSessionName(session)
+	if err != nil {
+		w.t.Fatal(err)
+	}
+	d, found, err := readDesired(w.store.DesiredFile(name), name)
+	if err != nil || !found {
+		w.t.Fatal(found, err)
+	}
+	d.WrittenMS = ms
+	data, err := d.Encode()
+	if err != nil {
+		w.t.Fatal(err)
+	}
+	write(w.t, w.store.DesiredFile(name), string(data))
+}
+
+// A seat left to its later taker is named to the closing session, and an unreadable record is
+// replaced as a close always has.
+func TestSyncSessionNamesTheSeatsItLeft(t *testing.T) {
+	w := newWorld(t)
+	w.v2Session("ccy-proj", id, recordMS-2, "1@alpha", "1@beta")
+	w.transcriptFor(otherID)
+	w.record("1@alpha", otherID, SourceFresh)
+	write(t, SeatRecordPath(w.checkout, membership.Seat{Team: "beta", Seat: "1"}), "cut sho")
+	got, err := SyncSession(membership.KindCcy, w.checkout, "ccy-proj", w.where(), recordMS+1)
+	if err != nil || got.List != "1@beta" || got.Left != "1@alpha" {
+		t.Fatalf("SyncSession = %+v, %v; want 1@beta carried and 1@alpha left", got, err)
+	}
+	if seated, err := w.forSeats("1@beta"); err != nil || seated.ID != id {
+		t.Fatalf("ForSeats = %+v, %v", seated, err)
+	}
+}
+
 // A session that recorded nothing leaves the seats' records as they are, and says so.
 func TestSyncSeatsWithNothingRecordedChangesNothing(t *testing.T) {
 	w := newWorld(t)
