@@ -27,7 +27,7 @@ seat counts as not running, so it is taken over like a stopped one and its resto
 
 | Line                   | Words                                    | With a held session     |
 | ---------------------- | ---------------------------------------- | ----------------------- |
-| `board/collect.go:600` | `session += "(stopped)"` when not listed | name shown without mark |
+| `board/collect.go:606` | `session += "(stopped)"` when not listed | name shown without mark |
 | `board/v2.go:150`      | `session += "(stopped)"` when not listed | name shown without mark |
 | `board/table.go:131`   | prints `r.Session`                       | prints the name         |
 | `board/graph.go:146`   | `"session "+r.Session`                   | prints the name         |
