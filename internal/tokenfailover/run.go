@@ -321,7 +321,13 @@ func (r *runner) look(l listed) *view {
 
 	v.copyRaw, v.haveCopy = raw, found
 
-	v.born, v.running = r.born[l.name]
+	// A held pane with a record is not running; without one it is what the record is declared
+	// again from.
+	var listedNow bool
+
+	v.born, listedNow = r.born[l.name]
+	v.running = listedNow && (!v.born.Over || !v.haveRec)
+
 	if !v.running || !v.haveRec || v.unknown != "" {
 		return v
 	}
@@ -363,7 +369,7 @@ func (r *runner) usedByOthers(name, dir string) []string {
 	}
 
 	for other, b := range r.born {
-		if other != name && filepath.Clean(b.Path) == dir {
+		if other != name && !b.Over && filepath.Clean(b.Path) == dir {
 			others = append(others, other)
 		}
 	}

@@ -131,7 +131,12 @@ func (r *runner) notRunning(v *view) outcome {
 	note := r.forgetUncompacted(v.l.name)
 
 	if !v.haveCopy {
-		return outcome{state: stateNotRun, detail: "no tmux session, so nothing to move"}.said(note)
+		why := "no tmux session, so nothing to move"
+		if r.born[v.l.name].Over {
+			why = "its session is over and only its pane is held, so nothing to move"
+		}
+
+		return outcome{state: stateNotRun, detail: why}.said(note)
 	}
 
 	// A record marked restore off was written after the copy, by somebody stopping the session:
@@ -433,7 +438,7 @@ func (r *runner) restoreWouldStart(name string) []string {
 	var starts []string
 
 	for _, rec := range r.records.Records {
-		if _, running := r.born[rec.Name]; running || rec.Name == name || !rec.Restore {
+		if b, listedNow := r.born[rec.Name]; (listedNow && !b.Over) || rec.Name == name || !rec.Restore {
 			continue
 		}
 
@@ -813,7 +818,7 @@ func (r *runner) backOn(name, project, token string) (bool, error) {
 		return false, fmt.Errorf("looking for the session: %w", err)
 	}
 
-	if !slices.ContainsFunc(born, func(b tmuxccy.Born) bool { return b.Name == name }) {
+	if !slices.ContainsFunc(born, func(b tmuxccy.Born) bool { return b.Name == name && !b.Over }) {
 		return false, nil
 	}
 

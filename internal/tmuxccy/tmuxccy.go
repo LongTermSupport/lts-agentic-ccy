@@ -54,10 +54,12 @@ type Session struct {
 	Over bool
 }
 
-// listFormat is a session's line, with a ':' before the name of one that is over, where no name
-// can start with one.
-const listFormat = "#{?#{m:*0*,#{W:#{P:#{?#{||:#{pane_dead},#{" + screen.EndedOption + "}},1,0}}}},,:}" +
-	"#{session_name}:#{session_attached}:#{session_path}"
+// overMark starts a session's line with a ':' when the session is over, where no name can start
+// with one.
+const overMark = "#{?#{m:*0*,#{W:#{P:#{?#{||:#{pane_dead},#{" + screen.EndedOption + "}},1,0}}}},,:}"
+
+// listFormat is a session's line.
+const listFormat = overMark + "#{session_name}:#{session_attached}:#{session_path}"
 
 // Client is one terminal on a session: its tty and last activity (unix seconds).
 type Client struct {

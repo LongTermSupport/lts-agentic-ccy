@@ -13,11 +13,15 @@ type Born struct {
 	Name    string
 	Created string
 	Path    string
+	// Over is a session every one of whose panes is over, as Session.Over says.
+	Over bool
 }
+
+const bornFormat = overMark + "#{session_name}:#{session_created}:#{session_path}"
 
 // Born is every session's birth. No server yet is an empty list; any other failure is real.
 func (t *Tmux) Born(ctx context.Context) ([]Born, error) {
-	res, err := t.Run(ctx, "list-sessions", "-F", "#{session_name}:#{session_created}:#{session_path}")
+	res, err := t.Run(ctx, "list-sessions", "-F", bornFormat)
 	if err != nil {
 		if goneAnswer(err, serverGone) {
 			return nil, nil
@@ -34,12 +38,14 @@ func (t *Tmux) Born(ctx context.Context) ([]Born, error) {
 		}
 
 		// A name holds no ':', and the path, which may, is last.
-		fields := strings.SplitN(line, ":", 3)
+		rest, over := strings.CutPrefix(line, ":")
+
+		fields := strings.SplitN(rest, ":", 3)
 		if len(fields) != 3 {
 			return nil, fmt.Errorf("tmux list-sessions: unreadable line %q", line)
 		}
 
-		born = append(born, Born{Name: fields[0], Created: fields[1], Path: fields[2]})
+		born = append(born, Born{Name: fields[0], Created: fields[1], Path: fields[2], Over: over})
 	}
 
 	return born, nil

@@ -31,6 +31,8 @@ Two version numbers move independently — see
   384\.
 - A start no longer copies PHPantom's plugin manifest into `.claude/ccy/plugins/`, and removes
   the copy an earlier start installed unless it has been changed. Issue 387.
+- The token failover counts a session held at a failed start as not running, including when it
+  checks what a move's restore would start and whether a moved session is back. Issue 363.
 
 ## 0.1.120 — container 2.84.774
 

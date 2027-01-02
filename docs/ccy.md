@@ -288,6 +288,10 @@ to the next run, and a compaction that failed is said with its reason on the ses
 without failing the run, because only a move fails a run. Typing `/compact` into an idle session
 is a default policy: raise `--compact-at`, or set it to 100, to compact only when a move needs it.
 
+A session held at a failed start counts as not running: nothing of it is moved, its record is
+retargeted like any other stopped session's, and a move it would be started by is refused by
+name. One that has also lost its record is declared again.
+
 A move goes to a token in the session's list that is usable, has headroom and is not busy under
 another session. A list is read as tiers, earliest first: a comma joins the tokens of one tier
 (`ccy-a own-1 spare-1,spare-2`), a token with no comma is a tier of its own, and the earliest tier

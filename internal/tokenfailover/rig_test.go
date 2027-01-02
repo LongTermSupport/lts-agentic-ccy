@@ -29,6 +29,16 @@ type seat struct {
 	tokens    []string
 }
 
+// listedAs is a session's name in a list-sessions line: as tmux does, a held one is marked with
+// a ':' only where the format asks whether its panes are over.
+func (r *rig) listedAs(name, format string) string {
+	if r.held[name] && strings.Contains(format, "pane_dead") {
+		return ":" + name
+	}
+
+	return name
+}
+
 // rig is a failover run's whole world: a home directory, a scripted set of programs and a clock.
 type rig struct {
 	t          *testing.T
@@ -41,6 +51,7 @@ type rig struct {
 	seats      []seat
 	tmux       map[string]string   // session name -> "<created> <path>"
 	panes      map[string]string   // session name -> its pane
+	held       map[string]bool     // session name -> every pane of it is over
 	containers map[string][]string // label filter -> the ccy-token of each container
 	usage      string              // when set, the report's text instead of the seats'
 	pct        map[string]float64
@@ -88,6 +99,7 @@ func newRig(t *testing.T) *rig {
 		fake:       &execx.Fake{},
 		tmux:       map[string]string{},
 		panes:      map[string]string{},
+		held:       map[string]bool{},
 		containers: map[string][]string{},
 		interrupts: make(chan os.Signal, 1),
 		compactor:  &fakeCompactor{},
@@ -227,7 +239,7 @@ func (r *rig) declare(entries map[string]string) {
 }
 
 // sessionList is the fake tmux's list-sessions output, in name order.
-func (r *rig) sessionList() string {
+func (r *rig) sessionList(format string) string {
 	names := make([]string, 0, len(r.tmux))
 	for name := range r.tmux {
 		names = append(names, name)
@@ -238,7 +250,7 @@ func (r *rig) sessionList() string {
 	var out strings.Builder
 
 	for _, name := range names {
-		fmt.Fprintf(&out, "%s:%s\n", name, r.tmux[name])
+		fmt.Fprintf(&out, "%s:%s\n", r.listedAs(name, format), r.tmux[name])
 	}
 
 	return out.String()
@@ -246,8 +258,8 @@ func (r *rig) sessionList() string {
 
 // script wires every program the command runs to the rig's state.
 func (r *rig) script() {
-	r.fake.OnFunc([]string{"tmux", "-L", "ccy", "list-sessions"}, func(execx.Cmd) (execx.Result, error) {
-		return execx.Result{Stdout: []byte(r.sessionList())}, nil
+	r.fake.OnFunc([]string{"tmux", "-L", "ccy", "list-sessions"}, func(c execx.Cmd) (execx.Result, error) {
+		return execx.Result{Stdout: []byte(r.sessionList(c.Args[len(c.Args)-1]))}, nil
 	})
 	// Which sessions hold only a failed start: here none does.
 	r.fake.On([]string{"tmux", "-L", "ccy", "list-panes"}, execx.Result{})
@@ -273,6 +285,7 @@ func (r *rig) script() {
 		name := strings.TrimPrefix(c.Args[len(c.Args)-1], "=")
 		r.killed = append(r.killed, name)
 		delete(r.tmux, name)
+		delete(r.held, name)
 		delete(r.containers, "ccy-session="+name)
 
 		if r.onKill != nil {
